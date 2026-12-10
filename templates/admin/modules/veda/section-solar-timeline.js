@@ -41,7 +41,7 @@ export function sectionSolarPacket(models,section,bearing){
     if(ids.size!==section.samples.size||[...section.samples.keys()].some(id=>!ids.has(id)))return null;
     if(p.state!=='ready')return p.frames.length===0&&p.distances_m.length===0?p:null;
     const count=p.epochs.length*p.points.length,radials=p.distances_m.length;
-    if(count>512||radials<1||radials>128||count*radials>8192||p.frames.length!==p.epochs.length||
+    if(count>2048||radials<1||radials>128||count*radials>65536||p.frames.length!==p.epochs.length||
         p.distances_m.some((d,i)=>!decimal(d,1,500000)||(i&&Number(d)<=Number(p.distances_m[i-1]))))return null;
     for(const [i,f] of p.frames.entries()){
         if(f?.epoch!==p.epochs[i]||!digest(f.result_sha256)||!Array.isArray(f.rows)||f.rows.length!==p.points.length)return null;

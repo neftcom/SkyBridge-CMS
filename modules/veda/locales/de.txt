@@ -131,11 +131,11 @@ Städteebene nicht verfügbar: Der lokale Katalog konnte nicht geprüft werden.
 Sonnenbeleuchtung und Strahlen (schematisch)
 Solaranalyse des Geländes
 Schatten und Dauer
-Geprüftes Gelände erforderlich. Höchstens 16 native Zellen, 256 Zell-Zeit-Kombinationen, 8192 potenzielle radiale Stichproben und 96 Zeitintervalle für die Dauer. Vergrößern Sie den Maßstab, verkürzen Sie den Zeitraum oder erhöhen Sie den Zeitschritt.
+Geprüftes Gelände erforderlich. Pro Anfrage bis zu 256 native Zellen, 2048 Zell-Zeit-Kombinationen, 65536 potenzielle radiale Stichproben, 192 Operationsaufrufe und 96 Zeitintervalle für die Dauer. Vergrößern Sie den Maßstab, verkürzen Sie den Zeitraum oder erhöhen Sie den Zeitschritt.
 Winkel zwischen Sonnenrichtung und Oberflächennormale
 Zeitintervalle
 Berechnete Solarfarben auf dem Gelände
 Die Farben zeigen Stichprobenwerte an den Mittelpunkten nativer Zellen auf den beiden ursprünglichen Geländedreiecken. Sie belegen weder kontinuierlichen Schatten noch Bestrahlungsstärke. Vereinfachte oder fehlende Geometrie wird nicht eingefärbt.
 Schnittschatten am Zeitcursor
-Ein geprüfter Schnitt ist erforderlich. Höchstens 512 Punkt-Zeit-Kombinationen und 8192 potenzielle radiale Stichproben. Verkürzen Sie den Zeitraum, erhöhen Sie den Zeitschritt oder verkleinern Sie den Radius.
+Ein geprüfter Schnitt ist erforderlich. Bis zu 2048 Punkt-Zeit-Kombinationen und 65536 potenzielle radiale Stichproben. Verkürzen Sie den Zeitraum, erhöhen Sie den Zeitschritt oder verkleinern Sie den Radius.
 Farbige Punkte zeigen die Stichprobenzustände der Sonnenstrahlen zur gewählten UTC. Gestrichelte Klammern markieren benachbarte gegensätzliche Zustände, keine kontinuierliche Schattengrenze. Der einfallende Pfeil ist die in den Schnitt projizierte Beobachterrichtung.

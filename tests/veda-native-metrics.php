@@ -65,7 +65,8 @@ $solar=veda_solar_context($review,$model,'both');$distances=['25','50','100','20
 veda_metric_check($solar['state']==='pending'&&veda_solar_budget($solar,$distances),'Native solar context and combined budget');
 $bad=$model;$bad['timeline']['frames']=[['epoch'=>1000],['epoch'=>1599]];
 veda_metric_check(veda_solar_context($review,$bad,'both')===null,'Refuse missing exact epoch');
-$bad=$solar;$bad['total_cells']=17;veda_metric_check(!veda_solar_budget($bad,$distances),'No coarse shadow substitution');
+$bad=$solar;$bad['total_cells']=257;$bad['viewport']=['column_start'=>0,'column_end'=>257,'row_start'=>0,'row_end'=>1];
+veda_metric_check(!veda_solar_budget($bad,$distances),'No coarse shadow substitution above native metric capacity');
 $bad=$solar;$bad['epochs']=range(1000,1300);veda_metric_check(!veda_solar_budget($bad,$distances),'Bound combined time-cell cost');
 $references=array_map(static fn(array $w):array=>['index'=>$w['index'],'reference'=>$w['reference']],$a['mesh']['windows']);
 $reply=['engine'=>$engine,'viewport'=>$solar['viewport'],'references'=>$references,'total_cells'=>8,'available_cells'=>8,

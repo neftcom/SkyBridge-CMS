@@ -44,7 +44,7 @@ function veda_section_solar_context(array $reviewed,array $model,int $bearing): 
 }
 function veda_section_solar_budget(array $base,array $distances): bool {
     $count=count($base['points'])*count($base['epochs']);
-    return $count>0&&$count<=512&&count($distances)>0&&count($distances)<=128&&$count*count($distances)<=8192;
+    return $count>0&&$count<=2048&&count($distances)>0&&count($distances)<=128&&$count*count($distances)<=65536;
 }
 function veda_section_solar_frame(array $base,array $reply,array $references,array $distances,int $epoch): array {
     $hash=$reply['result_sha256']??null;$body=$reply;unset($body['result_sha256']);

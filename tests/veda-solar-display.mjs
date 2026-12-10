@@ -111,3 +111,5 @@ assert.equal(nativeSolarSurfaceColors(shadowBinding,1000,'frames').get('face-0')
 console.log('VEDA_SOLAR_SURFACE=PASS exact native face pairs, ECEF/ENU identity, gap and coarse refusal');
 
 }
+
+await import('./veda-solar-windows.mjs');

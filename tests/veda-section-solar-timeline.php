@@ -56,7 +56,8 @@ section_check(veda_section_solar_context($review,$bad,90)===null,'Refuse missing
 section_check(veda_section_solar_context($review,$model,95)===null,'Refuse different bearing');
 $bad=$review;$bad['section'][0]['height_m']='11';
 section_check(veda_section_solar_context($bad,$model,90)===null,'Refuse different profile station');
-$bad=$base;$bad['epochs']=range(1,100);
+$larger=$base;$larger['epochs']=range(1,60);section_check(veda_section_solar_budget($larger,$distances),'Expanded exact section time budget');
+$bad=$base;$bad['epochs']=range(1,145);
 section_check(!veda_section_solar_budget($bad,$distances),'Refuse oversized exact grid');
 $eq=['utc'=>$epoch,'engine'=>$engine,'gast_degrees'=>'0','positions'=>[
     ['body'=>'sun','right_ascension_degrees'=>'45','declination_degrees'=>'0','distance_km'=>'149597870.7']]];

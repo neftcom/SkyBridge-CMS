@@ -131,11 +131,11 @@ City layer unavailable: the local catalogue could not be verified.
 Solar illumination and rays (schematic)
 Native terrain solar analysis
 Shadows and duration
-Requires reviewed terrain. Use at most 16 native cells, 256 cell–time combinations, 8192 potential radial samples and 96 duration bins. Zoom in, shorten the period or increase the time step.
+Requires reviewed terrain. Up to 256 original cells, 2048 cell–time combinations, 65536 potential radial samples, 192 operation calls and 96 duration bins per request. Zoom in, shorten the period or increase the time step.
 Angle between solar direction and surface normal
 Time bins
 Calculated solar colours on terrain
 Colours show the sampled values at native cell centres on the two original terrain triangles. They do not prove continuous shadow or irradiance. Coarse or missing geometry is not coloured.
 Section shadows on the time cursor
-Requires a reviewed section. Up to 512 point–time combinations and 8192 potential radial samples. Shorten the period, increase the time step or reduce the radius.
+Requires a reviewed section. Up to 2048 point–time combinations and 65536 potential radial samples. Shorten the period, increase the time step or reduce the radius.
 Coloured markers show sampled solar ray states at the selected UTC. Dashed brackets mark adjacent opposite states, not a continuous shadow boundary. The incoming arrow is the observer direction projected onto the section.

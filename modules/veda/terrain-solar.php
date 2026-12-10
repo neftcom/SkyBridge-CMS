@@ -3,6 +3,7 @@
 // Veda presentation composition. Astronomy and Position own all numerical
 // results; re-admit the reviewed regional source before using their APIs.
 require_once __DIR__.'/terrain-metrics.php';
+require_once __DIR__.'/terrain-solar-windows.php';
 
 function veda_solar_context(array $reviewed,array $model,string $mode): ?array {
     if(!in_array($mode,['frames','duration','both'],true))return null;
@@ -25,20 +26,16 @@ function veda_solar_context(array $reviewed,array $model,string $mode): ?array {
         $native['dataset_sha256']===$metric['dataset_sha256']&&$native['viewport']===$metric['viewport']&&
         $native['plan_sha256']===$metric['plan_sha256']&&$native['result_sha256']!==null&&
         count($native['cells'])===$metric['total_cells'];
-    return ['format'=>1,'mode'=>$mode,'plan_sha256'=>$metric['plan_sha256'],'dataset_sha256'=>$metric['dataset_sha256'],
+    return ['format'=>2,'mode'=>$mode,'plan_sha256'=>$metric['plan_sha256'],'dataset_sha256'=>$metric['dataset_sha256'],
         'source_sha256'=>$metric['source_sha256'],'observation_sha256'=>$model['binding']['observation_sha256'],
         'track_sha256'=>$model['observation']['track_sha256'],'engine'=>$model['observation']['engine'],
         'viewport'=>$metric['viewport'],'total_cells'=>$metric['total_cells'],'epochs'=>$epochs,
         'start_utc'=>$in['start_utc'],'end_utc_exclusive'=>$in['end_utc'],'step_seconds'=>$in['step_seconds'],
-        'state'=>$metric['total_cells']>16?'budget':($ready?'pending':'unavailable'),
-        'distances_m'=>[],'frames'=>[],'duration'=>null];
+        'state'=>$metric['total_cells']>256?'budget':($ready?'pending':'unavailable'),
+        'distances_m'=>[],'frames'=>[],'duration'=>null,'window_plan'=>null];
 }
 function veda_solar_budget(array $base,array $distances): bool {
-    $count=$base['total_cells'];$bins=(int)ceil(($base['end_utc_exclusive']-$base['start_utc'])/$base['step_seconds']);
-    $frames=$base['mode']==='duration'?0:count($base['epochs']);
-    $period=$base['mode']==='frames'?0:$bins;
-    return $count>=1&&$count<=16&&$distances&&count($distances)<=128&&$period<=96&&
-        ($frames+$period)*$count<=256&&($frames+$period)*$count*count($distances)<=8192;
+    return veda_solar_window_plan($base,$distances)!==null;
 }
 function veda_solar_decimal(mixed $v,float $min,float $max): bool {
     return is_string($v)&&is_numeric($v)&&is_finite((float)$v)&&(float)$v>=$min&&(float)$v<=$max;
@@ -154,12 +151,14 @@ function veda_observer_solar(PDO $db,array $reviewed,array $model,string $radius
     $base=veda_solar_context($reviewed,$model,$mode);
     if($base===null||$base['state']!=='pending')return $base;
     $base['state']='unavailable';$distances=cms_visualizer_sky_terrain_grid($radius)['distances_m'];
-    if(!veda_solar_budget($base,$distances))return array_replace($base,['state'=>'budget']);
+    $windows=veda_solar_window_plan($base,$distances);
+    if($windows===null)return array_replace($base,['state'=>'budget']);
     try{
-        return cms_transaction($db,static function(PDO $db)use($base,$reviewed,$model,$radius,$now,$distances):array {
+        return cms_transaction($db,static function(PDO $db)use($base,$reviewed,$model,$radius,$now,$distances,$windows):array {
             $point=array_intersect_key($reviewed['input']['observer'],array_fill_keys(['latitude','longitude'],true));
             $plan=cms_geodata_observer_terrain_plan_inside($db,$point,$radius,$now);$source=$plan['source'];
             if($source===null||$plan['plan_sha256']!==$base['plan_sha256']||
+                $plan['catalogue_sha256']!==$reviewed['source']['catalogue_sha256']||
                 ($source['region_sha256']??$source['dataset_sha256'])!==$base['dataset_sha256'])return $base;
             $spec=$plan['regional']??cms_visualizer_sky_tile_region($plan['tile']);
             if(array_intersect_key($spec,array_fill_keys(['region','anchor_longitude','window_rows','window_columns'],true))!==
@@ -167,18 +166,18 @@ function veda_observer_solar(PDO $db,array $reviewed,array $model,string $radius
             $references=array_map(static fn(array $w):array=>['index'=>$w['index'],'reference'=>$w['reference']],
                 $reviewed['terrain']['mesh']['windows']);
             $ctx=CmsCoreApiContext::session($db);$native=$model['native_terrain_metrics'];
-            $request=$spec+['viewport'=>$base['viewport'],'distances_m'=>$distances];$frames=[];$duration=null;
-            if($base['mode']!=='duration')foreach($base['epochs'] as $epoch){
-                $reply=cms_core_api_call('block.astronomy.terrain_region_solar_shadows',$request+['utc'=>$epoch],$ctx,1);
-                $frames[]=veda_solar_frame($base,$native,$reply,$references,$distances,$epoch);
-            }
-            if($base['mode']!=='frames'){
-                $reply=cms_core_api_call('block.astronomy.terrain_region_solar_duration',$request+[
-                    'start_utc'=>$base['start_utc'],'end_utc'=>$base['end_utc_exclusive'],'step_seconds'=>$base['step_seconds']],$ctx,1);
-                $duration=veda_solar_duration($base,$native,$reply,$references,$distances);
-            }
+            // The complete reviewed regional mosaic is passed to every call.
+            // Never trim obstacle search to the calculation window.
+            $read=static function(string $kind,array $view,?int $epoch)use($spec,$distances,$base,$ctx,$source):array {
+                if(PHP_SAPI!=='cli'&&time()>=$source['valid_until'])throw new DomainException('Terrain source review expired.');
+                $request=$spec+['viewport'=>$view,'distances_m'=>$distances];
+                return $kind==='frames'?cms_core_api_call('block.astronomy.terrain_region_solar_shadows',$request+['utc'=>$epoch],$ctx,1):
+                    cms_core_api_call('block.astronomy.terrain_region_solar_duration',$request+[
+                        'start_utc'=>$base['start_utc'],'end_utc'=>$base['end_utc_exclusive'],'step_seconds'=>$base['step_seconds']],$ctx,1);
+            };
+            $result=veda_solar_window_run($base,$native,$distances,$references,$windows,$read);
             if(PHP_SAPI!=='cli'&&time()>=$source['valid_until'])return $base;
-            return array_replace($base,['state'=>'ready','distances_m'=>$distances,'frames'=>$frames,'duration'=>$duration,
+            return array_replace($base,$result,['state'=>'ready','distances_m'=>$distances,
                 'surface_binding'=>veda_solar_surface_binding($base,$reviewed,$model)]);
         });
     }catch(Throwable $e){error_log('Veda native solar analysis unavailable: '.get_class($e));return $base;}

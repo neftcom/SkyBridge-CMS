@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: MIT
 // Native-cell results only: no re-sampling, interpolation or DEM shadow solver.
+import {solarWindowReceipts} from './terrain-solar-windows.js';
 const digest=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const decimal=(v,min,max)=>typeof v==='string'&&v.trim()===v&&v!==''&&Number.isFinite(Number(v))&&Number(v)>=min&&Number(v)<=max;
 const states=['sampled-clear','sampled-obstructed','back-facing','sampled-contact','unknown'];
 export function nativeSolarPacket(models){
     const p=models?.native_terrain_solar,m=models?.native_terrain_metrics,s=models?.observation?.terrain_surface;
-    if(p?.format!==1||!['frames','duration','both'].includes(p.mode)||!['ready','budget','unavailable'].includes(p.state)||
+    if(![1,2].includes(p?.format)||!['frames','duration','both'].includes(p.mode)||!['ready','budget','unavailable'].includes(p.state)||
         !digest(p.source_sha256)||p.source_sha256!==s?.source_sha256||p.source_sha256!==models.local?.surface?.source_sha256||
         p.source_sha256!==models.earth?.surface?.source_sha256||!digest(p.dataset_sha256)||p.dataset_sha256!==s?.dataset_sha256||
         !digest(p.observation_sha256)||p.observation_sha256!==models.binding?.observation_sha256||
@@ -17,10 +18,11 @@ export function nativeSolarPacket(models){
         !Number.isSafeInteger(p.step_seconds)||p.step_seconds<1||p.epochs[0]!==p.start_utc||p.epochs.at(-1)!==p.end_utc_exclusive-1||
         !Array.isArray(p.frames)||!Array.isArray(p.distances_m)||p.epochs.some((t,i)=>!Number.isSafeInteger(t)||
             (i>0&&(t<=p.epochs[i-1]||t!==Math.min(p.end_utc_exclusive-1,p.epochs[i-1]+p.step_seconds)))))return null;
-    if(p.state!=='ready')return p.frames.length===0&&p.duration===null&&p.distances_m.length===0?p:null;
+    if(p.state!=='ready')return p.frames.length===0&&p.duration===null&&p.distances_m.length===0&&
+        (p.format===1||p.window_plan===null)?p:null;
     const v=p.viewport,n=p.total_cells;
     if(!v||!['column_start','column_end','row_start','row_end'].every(k=>Number.isSafeInteger(v[k])&&v[k]>=0)||
-        !Number.isSafeInteger(n)||n<1||n>16||v.column_end<=v.column_start||v.row_end<=v.row_start||
+        !Number.isSafeInteger(n)||n<1||n>(p.format===2?256:16)||v.column_end<=v.column_start||v.row_end<=v.row_start||
         (v.column_end-v.column_start)*(v.row_end-v.row_start)!==n||!Array.isArray(m.cells)||m.cells.length!==n||
         !digest(m.result_sha256)||!p.distances_m.length||p.distances_m.length>128||
         p.distances_m.some((d,i)=>!decimal(d,1,500000)||(i&&Number(d)<=Number(p.distances_m[i-1]))))return null;
@@ -31,7 +33,8 @@ export function nativeSolarPacket(models){
     }
     if(p.mode==='duration'?p.frames.length!==0:p.frames.length!==p.epochs.length)return null;
     const bins=p.mode==='frames'?0:Math.ceil((p.end_utc_exclusive-p.start_utc)/p.step_seconds);
-    if(bins>96||(p.frames.length+bins)*n>256||(p.frames.length+bins)*n*p.distances_m.length>8192)return null;
+    if(p.format===2?!solarWindowReceipts(p):
+        bins>96||(p.frames.length+bins)*n>256||(p.frames.length+bins)*n*p.distances_m.length>8192)return null;
     for(const [i,f] of p.frames.entries()){
         if(f?.epoch!==p.epochs[i]||!digest(f.result_sha256)||!Array.isArray(f.cells)||f.cells.length!==n)return null;
         for(const [j,c] of f.cells.entries()){
@@ -83,8 +86,10 @@ export function attachNativeSolarMap(root,models,timeline,signal,link=null){
         scroll=host.querySelector('[data-solar-map-scroll]'),frameLegend=host.querySelector('[data-solar-frame-legend]'),durationLegend=host.querySelector('[data-solar-duration-legend]');
     if(!svg||!status||!mode||!table||!source||!frameHead||!durationHead||!notice||!legend||!scroll||!frameLegend||!durationLegend||!timeline)return null;
     const doc=svg.ownerDocument,labels=JSON.parse(host.dataset.states),format=new Intl.NumberFormat(root.lang||doc.documentElement.lang||'en',{maximumFractionDigits:4});
+    const receipts=root.querySelector('[data-solar-window-receipts]'),receiptList=receipts?.querySelector('ul');
     const fmt=v=>v===null||v===undefined?'—':format.format(Number(v));
-    const clear=()=>{svg.replaceChildren();table.replaceChildren();source.textContent='';mode.disabled=true;frameHead.hidden=true;durationHead.hidden=true;legend.hidden=true;scroll.hidden=true;notice.textContent='';status.textContent=host.dataset.unknown;};
+    const clearReceipts=()=>{if(receipts)receipts.hidden=true;receiptList?.replaceChildren();};
+    const clear=()=>{clearReceipts();svg.replaceChildren();table.replaceChildren();source.textContent='';mode.disabled=true;frameHead.hidden=true;durationHead.hidden=true;legend.hidden=true;scroll.hidden=true;notice.textContent='';status.textContent=host.dataset.unknown;};
     clear();
     const p=nativeSolarPacket(models);
     if(!p||p.state!=='ready'){if(p?.state==='budget')status.textContent=host.dataset.limit;return null;}
@@ -98,13 +103,22 @@ export function attachNativeSolarMap(root,models,timeline,signal,link=null){
         const period=mode.value==='duration',epoch=p.epochs[timeline.index()],f=period?p.duration:solarFrameAt(p,epoch);
         const focused=table.contains(doc.activeElement)?doc.activeElement.dataset.solarCellSelect:null;
         const selected=link?.faces.get(link.selected());
-        svg.replaceChildren();table.replaceChildren();source.textContent='';frameHead.hidden=period;durationHead.hidden=!period;
+        clearReceipts();svg.replaceChildren();table.replaceChildren();source.textContent='';frameHead.hidden=period;durationHead.hidden=!period;
         legend.hidden=!f;scroll.hidden=!f;frameLegend.hidden=period;durationLegend.hidden=!period;
         notice.textContent=period?host.dataset.durationNotice:host.dataset.frameNotice;
         if(!f){status.textContent=host.dataset.unknown;return;}
         const date=t=>new Date(t*1000).toISOString();
         status.textContent=period?date(p.start_utc)+' – '+date(p.end_utc_exclusive)+' · '+host.dataset.bins+' '+f.bins:date(epoch);
         source.textContent='SHA-256 · '+f.result_sha256+' · DEM '+p.dataset_sha256+' · '+host.dataset.distances+': '+p.distances_m.join(', ')+' m';
+        const windows=p.format===2?(period?p.window_plan.duration_windows:p.window_plan.frame_windows):[];
+        if(windows.length){
+            status.textContent+=' · '+host.dataset.windows+': '+windows.length;
+            if(receiptList&&receipts){
+                receiptList.replaceChildren(...windows.map((w,i)=>{const li=doc.createElement('li');
+                    li.textContent=`R ${w.row_start}–${w.row_end-1} / C ${w.column_start}–${w.column_end-1} · SHA-256 ${f.window_sha256[i]}`;return li;}));
+                receipts.hidden=false;
+            }
+        }
         const rows=[];
         for(const [i,c] of f.cells.entries()){
             const m=metrics[i],key=m.row+'/'+m.column,x=margin+(m.column-v.column_start)*size,y=margin+(v.row_end-1-m.row)*size;
@@ -127,6 +141,10 @@ export function attachNativeSolarMap(root,models,timeline,signal,link=null){
                     fmt(c.unoccluded_projected_factor),fmt(c.sampled_direct_factor),fmt(c.sampled_clearance_degrees),fmt(c.available_radial_samples)])];
             for(const value of values){const td=doc.createElement('td');td.textContent=value;row.append(td);}rows.push(row);
         }
+        if(windows.length>1)for(const window of windows)svg.append(svgNode(doc,'rect',{'data-solar-window':'',
+            x:margin+(window.column_start-v.column_start)*size,y:margin+(v.row_end-window.row_end)*size,
+            width:(window.column_end-window.column_start)*size,height:(window.row_end-window.row_start)*size,
+            fill:'none',stroke:'#273747','stroke-dasharray':'5 3','stroke-width':1.5,'pointer-events':'none'}));
         svg.append(svgNode(doc,'text',{x:margin,y:17},'N ↑'),svgNode(doc,'text',{x:w-margin,y:h-6,'text-anchor':'end'},'E →'));
         table.replaceChildren(...rows);
         if(focused!==null&&focused!==undefined)for(const button of table.querySelectorAll('[data-solar-cell-select]'))

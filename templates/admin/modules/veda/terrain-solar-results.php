@@ -11,4 +11,5 @@
             <th scope="col"><?=$vw('solar_lit')?></th><th scope="col"><?=$vw('solar_dark')?></th><th scope="col"><?=$vw('solar_unknown')?></th><th scope="col">0–1</th></tr>
         </thead><tbody data-solar-cell-rows></tbody></table></div>
     <p data-solar-map-source></p>
+    <details data-solar-window-receipts hidden><summary><?=$vw('solar_windows')?> · SHA-256</summary><ul></ul></details>
 </div>

@@ -7,7 +7,7 @@ SOLAR_LABELS = (' native_metrics native_metrics_notice native_metric_limit nativ
                 'solar_analysis solar_analysis_limit solar_incidence_angle solar_clearance solar_shadow_map solar_duration_map '
                 'solar_shadow_help solar_duration_help solar_bins solar_distances solar_altitude solar_incidence_map solar_factor '
                 'solar_samples solar_lit solar_dark solar_unknown solar_clear solar_obstructed solar_back_facing solar_contact '
-                'solar_lit_fraction solar_surface_layer solar_surface_notice '
+                'solar_lit_fraction solar_surface_layer solar_surface_notice solar_windows '
                 'section_solar_dynamic section_solar_dynamic_limit section_solar_dynamic_notice section_solar_dynamic_stale '
                 'section_solar_unavailable section_solar_boundary section_solar_distance section_solar_horizon section_solar_peak')
 
@@ -58,6 +58,12 @@ def add_solar_fixture(model, camera_faces):
         duration=dict(result_sha256='a'*64, bins=(total+step-1)//step, cells=duration),
         surface_binding=dict(format=1, source_sha256=source, columns=3, rows=3,
                              node_indices=nodes, cell_indices=cell_indices))
+    p=model['native_terrain_solar'];p['format']=2
+    bins=p['duration']['bins'];work=(len(epochs)+bins)*4
+    p['window_plan']=dict(format=1,algorithm='native-solar-aligned-window-v1',frame_windows=[viewport],duration_windows=[viewport],
+        potential_cell_times=work,potential_radial_samples=work*2,api_calls=len(epochs)+1)
+    for frame in p['frames']:frame['window_sha256']=['f'*64]
+    p['duration']['window_sha256']=['a'*64]
     # Synthetic section shadows use the existing exact section point IDs.
     points = [dict(point_id=f'section-point-{i}', distance_m=str(d), height_m=str(11+i),
                    latitude='51.4779', longitude=str(lon), state='ok')
@@ -118,6 +124,7 @@ def check_solar_surface(page):
     page.locator('[data-native-solar-cell="0/0"] rect').click()
     assert page.evaluate('() => fixture.adapters.cesium.selected()') == 'face-0'
     assert page.locator('[data-solar-cell-select="0"]').get_attribute('aria-pressed') == 'true'
+    assert page.locator('[data-solar-window-receipts] li').count()==1
     frame(2)
     assert page.locator('[data-native-solar-cell="0/0"] rect').get_attribute('fill') == '#a761a5'
     frame(3)

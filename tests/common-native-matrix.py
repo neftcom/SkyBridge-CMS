@@ -54,7 +54,7 @@ VEDA = [
     ('node', 'veda-astrology-layer.mjs'),
     ('node', 'visualizer-vendor-links.mjs'),
     *[('php', name+'.php') for name in (
-        'veda-module-astrology', 'veda-astrology-layer', 'veda-setup-contract', 'veda-avatars', 'veda-native-metrics', 'veda-section-solar-timeline',
+        'veda-module-astrology', 'veda-astrology-layer', 'veda-setup-contract', 'veda-avatars', 'veda-native-metrics', 'veda-section-solar-timeline', 'veda-solar-windows',
         'astro-calculations-archive', 'astro-calendar', 'astro-panchang',
         'astro-months', 'astro-interpretation', 'astro-ai-evidence')],
 ]

@@ -262,3 +262,7 @@
 [data-section-shadow-legend][hidden],[data-section-shadow-table][hidden],[data-section-shadow-boundaries][hidden]{display:none!important}
 [data-section-shadow-source]{overflow-wrap:anywhere}
 [data-section-shadow-legend] p{margin:.25rem 0}
+
+[data-solar-window-receipts][hidden]{display:none!important}
+[data-solar-window-receipts]{min-width:0;max-width:100%;overflow-wrap:anywhere}
+[data-solar-window-receipts] ul{font-size:.85rem}
