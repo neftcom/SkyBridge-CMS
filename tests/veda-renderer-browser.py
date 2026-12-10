@@ -16,7 +16,7 @@ from urllib.request import urlopen
 
 from playwright.sync_api import sync_playwright
 from browser_runtime import executable
-from veda_places_browser import city_markup, check_cities, check_display, check_spatial_panel_controls, LABELS
+from veda_places_browser import city_markup, check_cities, check_display, check_spatial_panel_controls, check_unified_scene, fixture_markup, LABELS
 from veda_solar_surface_browser import SOLAR_LABELS, add_solar_fixture, check_solar_surface
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -251,6 +251,8 @@ def browser_check(origin, model):
             assert page.locator('.pane canvas').count() == 0
             assert not page.evaluate('() => fixture.controller.select(0,{})')
             print('VEDA_REAL_RENDERER_BROWSER=PASS browser='+browser.version)
+            check_unified_scene(page,origin)
+            assert not outside and not errors and not responses,(outside,errors,responses)
             page.goto(origin+'/preview',wait_until='load')
             view=page.locator('[data-observer-location-view]')
             page.wait_for_function("() => document.querySelector('[data-observer-location-view]').dataset.globeReady==='1'",timeout=90000)
@@ -319,9 +321,8 @@ with tempfile.TemporaryDirectory(prefix='cms-veda-browser-') as name:
         '<button type="button" data-camera-context="'+'a'*64+'" data-region-camera-fit="'+escape(camera_faces,quote=True)+'" data-source-sha256="'+
         model['observation']['terrain_surface']['source_sha256']+'" hidden>Fit terrain</button>'
         '<output data-region-camera-status hidden>Unavailable</output>').encode()
-    markup = run('php', '-r',
-                 '$visualizerWorkspaceLabels=array_fill_keys(explode(" ",$argv[1]),"Fixture"); $visualizerTerrainMarkup="<p data-fixture-terrain>Measured section data</p>";$visualizerSectionMarkup="<p data-fixture-section>Section chart</p>";$visualizerSectionBearing=90;$visualizerSectionDigest=$argv[3];$visualizerGroundAvailable=$visualizerNativeMetricsAvailable=$visualizerSolarAvailable=$visualizerSectionSolarAvailable=true;require $argv[2];',
-                 LABELS+SOLAR_LABELS, ROOT / 'templates/admin/modules/veda/workspace.php',model['observation']['section_sha256'])
+    markup=fixture_markup(run,ROOT,LABELS+SOLAR_LABELS,model['observation']['section_sha256'])
+    unified=fixture_markup(run,ROOT,LABELS+SOLAR_LABELS,model['observation']['section_sha256'],True)
     html = (b'<!doctype html><html lang="en"><meta charset="utf-8"><title>Renderer fixture</title>'
             b'<link rel="icon" href="data:,"><link rel="stylesheet" href="/templates/admin/modules/veda/workspace.css">'
             b'<link rel="stylesheet" href="/vendor/spatial-renderers/assets/cesiumjs/Build/Cesium/Widgets/widgets.css">'
@@ -364,7 +365,8 @@ try{
         b'<input name="sky_height_m" value="20"><button type="button" data-location-request>Location</button>'
         b'<output data-location-status></output>'+city_markup(run,ROOT)+b'</form><section class="veda-observer-stage" data-observer-stage>'
         +preview_markup+b'</section></div><script type="module" src="/templates/admin/modules/veda/observer-location.js"></script></html>')
-    memory = {'/':(html,'text/html; charset=utf-8'),'/preview':(preview_html,'text/html; charset=utf-8'),'/models':(raw,'application/json'),
+    memory = {'/':(html,'text/html; charset=utf-8'),'/unified':(html.replace(markup,unified,1),'text/html; charset=utf-8'),
+              '/preview':(preview_html,'text/html; charset=utf-8'),'/models':(raw,'application/json'),
               '/fixture.js':(script,'text/javascript; charset=utf-8')}
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *_):

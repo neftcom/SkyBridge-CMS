@@ -359,3 +359,98 @@ def check_terrain_plan(page, count):
     assert page.locator('[data-terrain-plan-vertices] tr').count()==0
     assert page.locator('[data-terrain-plan-object="face-0"]').get_attribute('stroke')=='#466b61'
     print('VEDA_TERRAIN_PLAN_BROWSER=PASS')
+
+def fixture_markup(run,root,labels,digest,unified=False):
+    return run('php','-r',
+        ('$visualizerInitialView="unified";' if unified else '')+
+        '$visualizerWorkspaceLabels=array_fill_keys(explode(" ",$argv[1]),"Fixture");'
+        '$visualizerTerrainMarkup="<p data-fixture-terrain>Measured section data</p>";'
+        '$visualizerSectionMarkup="<p data-fixture-section>Section chart</p>";'
+        '$visualizerSectionBearing=90;$visualizerSectionDigest=$argv[3];'
+        '$visualizerGroundAvailable=$visualizerNativeMetricsAvailable=$visualizerSolarAvailable=$visualizerSectionSolarAvailable=true;require $argv[2];',
+        labels,root/'templates/admin/modules/veda/workspace.php',digest)
+
+
+def check_unified_scene(page,origin):
+    """Actual calculated site path, not the native comparison fixture."""
+    requests=[]
+    record=lambda r:requests.append(r.url)
+    page.on('request',record)
+    try:
+        page.goto(origin+'/unified',wait_until='load')
+        page.locator('[data-renderer-state]').wait_for(state='attached',timeout=90000)
+        assert page.evaluate('() => fixture.error || null') is None,page.evaluate('() => fixture.engines')
+        assert page.evaluate('() => fixture.engines')=={'cesium':'ready','chart':'ready'}
+        assert page.evaluate('() => fixture.adapters.enu.analysisOnly && !fixture.adapters.three')
+        assert page.locator('[data-spatial-panel]').count()==1
+        assert page.locator('[data-view-panel="sphere"] canvas').count()==1
+        assert page.locator('[data-spatial-panel-toggle],[data-renderer="three"]').count()==0
+        assert page.evaluate("() => fixture.presentation.snapshot().mode==='unified'")
+        assert page.evaluate("() => fixture.adapters.cesium.earthGlobeVisible() && fixture.adapters.cesium.celestialShellVisible() && fixture.adapters.cesium.observerVisible()")
+        identity=page.evaluate('() => fixture.panels.map(a=>a.scene_sha256)')
+        page.locator('[data-display-menu] > summary').click()
+        auto=page.locator('[data-region-camera-auto]')
+        if auto.is_visible():auto.uncheck()
+        planet=page.locator('[data-earth-globe]')
+        grid=page.locator('[data-sky-grid]')
+        horizon=page.locator('[data-spatial-layer="horizon"]')
+        bodies=page.locator('[data-spatial-layer="bodies"]')
+        frame=page.evaluate('() => fixture.timeline.index()')
+        assert planet.is_checked() and grid.is_checked() and horizon.is_checked() and bodies.is_checked()
+        planet.uncheck()
+        assert page.evaluate("""() => {
+            const a=fixture.adapters.cesium;return !a.earthGlobeVisible() && a.celestialShellVisible() &&
+                a.isSpatialObjectVisible(a.timeObjects()[0]) && a.zodiacSectorCount()===12 && a.houseMarkerCount()===14;
+        }""")
+        planet.check()
+        grid.uncheck()
+        assert page.evaluate("() => !fixture.adapters.cesium.celestialShellVisible() && fixture.adapters.cesium.isSpatialObjectVisible('cardinal-0')")
+        horizon.uncheck();grid.check()
+        assert page.evaluate("() => fixture.adapters.cesium.celestialShellVisible() && !fixture.adapters.cesium.isSpatialObjectVisible('cardinal-0')")
+        horizon.check()
+        bodies.uncheck()
+        assert page.evaluate('() => fixture.adapters.cesium.earthGlobeVisible() && !fixture.adapters.cesium.isSpatialObjectVisible(fixture.adapters.cesium.timeObjects()[0])')
+        bodies.check()
+        assert page.evaluate('() => fixture.timeline.index()')==frame
+
+        page.locator('[data-map-menu] > summary').click()
+        page.locator('[data-earth-view="local"]').click()
+        assert page.evaluate('() => fixture.adapters.cesium.celestialShellVisible() && fixture.adapters.cesium.zodiacSectorCount()===12')
+        assert page.evaluate("""() => {
+            const a=fixture.adapters.cesium,m=fixture.models.local;
+            return a.restoreOrbit({position:m.camera.position.map(Number),target:m.camera.target.map(Number)});
+        }""")
+        assert page.evaluate('() => fixture.adapters.enu.cameraOrbit()!==null && fixture.adapters.enu.visibleSurfaceFaces().length>0')
+        assert page.evaluate("""() => {
+            const a=fixture.adapters.enu;
+            return fixture.controller.select(1,{observation_sha256:fixture.models.binding.observation_sha256,
+                scene_sha256:a.scene_sha256,selected:'face-0'}) && fixture.adapters.cesium.selected()==='face-0';
+        }""")
+        solar=page.locator('[data-solar-display]');solar.check()
+        page.evaluate('() => fixture.timeline.setFrame(1)')
+        assert page.evaluate('() => fixture.adapters.cesium.localSolarRayCount()===1 && fixture.adapters.cesium.terrainShadowDisplay()')
+        palette=page.locator('[data-solar-surface]');palette.check()
+        assert page.evaluate("() => fixture.adapters.cesium.terrainColor('face-0')!==null && !fixture.adapters.cesium.terrainShadowDisplay()")
+        palette.uncheck()
+        page.evaluate('() => fixture.timeline.setFrame(3)')
+        assert page.evaluate('() => fixture.adapters.cesium.localSolarRayCount()===0 && !fixture.adapters.cesium.terrainShadowDisplay()')
+        solar.uncheck()
+        page.evaluate('() => fixture.timeline.setFrame(1)')
+        pose=page.evaluate('() => fixture.adapters.cesium.cameraPose()')
+        page.locator('[data-view-tab="horizontal"]').click()
+        assert page.locator('[data-view-panel="plane"]').is_visible()
+        assert page.locator('[data-plane-data] tr').count()==2
+        page.locator('[data-view-tab="sphere"]').click()
+        assert page.locator('[data-view-panel="sphere"] canvas').count()==1
+        assert page.evaluate('() => fixture.adapters.cesium.cameraPose()')==pose
+        assert page.evaluate('() => fixture.panels.map(a=>a.scene_sha256)')==identity
+        page.locator('[data-camera-reset="cesium"]').click()
+        page.wait_for_function('() => fixture.adapters.cesium.overviewFit() && fixture.adapters.cesium.celestialShellVisible()')
+        page.evaluate('() => new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
+        assert not page.evaluate('() => fixture.violations')
+        assert not [url for url in requests if '/threejs/' in url or url.endswith('/renderer-three.js')],requests
+        page.evaluate('() => fixture.dispose()')
+        assert page.locator('.pane canvas').count()==0
+        print('VEDA_UNIFIED_REAL_SCENE=PASS one WebGL field, independent layers, ENU selection, terrain, solar, camera and views')
+    finally:
+        page.remove_listener('request',record)

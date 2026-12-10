@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
-import {visualizerCesium,visualizerThree,visualizerECharts,visualizerVendorController,visualizerVendorTimeline} from './renderer-adapters.js';
+import {visualizerCesium} from './renderer-cesium.js';
+import {visualizerECharts} from './renderer-echarts.js';
 import {mountAstrologyLayer} from './astrology-layer.js';
-import {localAnalysisAdapter} from './renderer-shared.js';
+import {localAnalysisAdapter,visualizerVendorController,visualizerVendorTimeline} from './renderer-shared.js';
 import {attachResultTabs} from './result-tabs.js';
 import {attachAnalysisViews} from './analysis-views.js';
 import {attachSectionOverlay} from './section-overlay.js';
@@ -330,7 +331,7 @@ export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/s
         if(unified){
             if(engines.cesium!=='ready')throw Error('Unified renderer startup: '+engines.cesium);
             adapters.enu=localAnalysisAdapter(models.local,adapters.cesium);
-        }else await attempt('three',async()=>{const [T,O]=await r.three;return visualizerThree(T,hosts[1],models.local,O.OrbitControls,root.dataset.observerLabel||'Observer');});
+        }else await attempt('three',async()=>{const [{visualizerThree},[T,O]]=await Promise.all([import('./renderer-three.js'),r.three]);return visualizerThree(T,hosts[1],models.local,O.OrbitControls,root.dataset.observerLabel||'Observer');});
         await attempt('chart',async()=>{const E=await r.chart,lang=vedaLocale(root.lang||document.documentElement.lang);return visualizerECharts(E,hosts[2],models.chart,v=>select(2,v.scene_sha256,v.object_id),vedaChartLocale(E,lang),lang);});
         if(Object.values(engines).some(v=>v!=='ready'))throw new Error('Renderer startup: '+JSON.stringify(engines));
         const panels=state.panels=[adapters.cesium,unified?adapters.enu:adapters.three,adapters.chart];
