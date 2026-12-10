@@ -139,3 +139,5 @@ I colori mostrano i valori campionati al centro delle celle native sui due trian
 Ombre della sezione al cursore temporale
 È richiesta una sezione verificata. Fino a 2048 combinazioni punto-tempo e 65536 campioni radiali potenziali. Ridurre il periodo, aumentare il passo temporale o ridurre il raggio.
 I punti colorati mostrano gli stati campionati dei raggi solari all'UTC selezionato. Le parentesi tratteggiate indicano stati opposti adiacenti, non un confine continuo dell'ombra. La freccia entrante proietta la direzione dell'osservatore sulla sezione.
+Riutilizzato dalla cache
+Calcolato nuovamente

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import assert from 'node:assert/strict';
-import {solarWindowRectangles,solarWindowPlan,solarWindowReceipts} from '../templates/admin/modules/veda/terrain-solar-windows.js';
+import {solarWindowRectangles,solarWindowPlan,solarWindowReceipts,solarCacheStats,solarCacheText} from '../templates/admin/modules/veda/terrain-solar-windows.js';
 import {nativeSolarPacket} from '../templates/admin/modules/veda/terrain-solar.js';
 const view=(x,y,w,h)=>({column_start:x,column_end:x+w,row_start:y,row_end:y+h});
 const indices=v=>{const out=[];for(let r=v.row_start;r<v.row_end;r++)for(let c=v.column_start;c<v.column_end;c++)out.push(r+'/'+c);return out;};
@@ -42,6 +42,13 @@ const model={native_terrain_solar:p,native_terrain_metrics:{plan_sha256:h,source
     binding:{observation_sha256:h},timeline:{frames:epochs.map(epoch=>({epoch}))}};
 assert.equal(solarWindowReceipts(p),p.window_plan);assert.equal(nativeSolarPacket(model),p);
 assert(p.total_cells>16&&p.window_plan.frame_windows.length>1);
+p.cache={hits:p.window_plan.api_calls,computed:0,stored:0};assert.equal(nativeSolarPacket(model),p);
+assert.equal(solarCacheStats(p.cache,p.window_plan.api_calls),p.cache);
+assert(solarCacheText(p.cache,{cacheReuse:'Reuse',cacheComputed:'Compute'}).includes('Reuse: '+p.cache.hits));
+for(const bad of [{hits:-1,computed:p.window_plan.api_calls+1,stored:0},{hits:p.window_plan.api_calls,computed:0,stored:1},{...p.cache,extra:true}]){
+    p.cache=bad;assert.equal(nativeSolarPacket(model),null);
+}
+delete p.cache;
 for(const mutate of [
     p=>p.window_plan.frame_windows.pop(),
     p=>p.window_plan.frame_windows[1]=p.window_plan.frame_windows[0],

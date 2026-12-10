@@ -6,6 +6,7 @@ $sectionSolarLabels=['sampled-clear'=>$visualizerWorkspaceLabels['solar_clear'],
 <div data-result-panel="section-shadow" id="veda-result-section-shadow" role="tabpanel" aria-labelledby="veda-tab-section-shadow"
     data-section-shadow-results data-unavailable="<?=$vw('section_solar_unavailable')?>" data-limit="<?=$vw('section_solar_dynamic_limit')?>"
     data-stale="<?=$vw('section_solar_dynamic_stale')?>"
+    data-cache-reuse="<?=$vw('solar_cache_reuse')?>" data-cache-computed="<?=$vw('solar_cache_computed')?>"
     data-states="<?=htmlspecialchars(json_encode($sectionSolarLabels,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')?>">
     <p data-section-shadow-status role="status"><?=$vw('section_solar_unavailable')?></p>
     <div class="table-wrap" data-section-shadow-table hidden>

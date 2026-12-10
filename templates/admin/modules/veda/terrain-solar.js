@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Native-cell results only: no re-sampling, interpolation or DEM shadow solver.
-import {solarWindowReceipts} from './terrain-solar-windows.js';
+import {solarWindowReceipts,solarCacheText} from './terrain-solar-windows.js';
 const digest=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const decimal=(v,min,max)=>typeof v==='string'&&v.trim()===v&&v!==''&&Number.isFinite(Number(v))&&Number(v)>=min&&Number(v)<=max;
@@ -19,7 +19,7 @@ export function nativeSolarPacket(models){
         !Array.isArray(p.frames)||!Array.isArray(p.distances_m)||p.epochs.some((t,i)=>!Number.isSafeInteger(t)||
             (i>0&&(t<=p.epochs[i-1]||t!==Math.min(p.end_utc_exclusive-1,p.epochs[i-1]+p.step_seconds)))))return null;
     if(p.state!=='ready')return p.frames.length===0&&p.duration===null&&p.distances_m.length===0&&
-        (p.format===1||p.window_plan===null)?p:null;
+        (p.format===1||p.window_plan===null)&&p.cache===undefined?p:null;
     const v=p.viewport,n=p.total_cells;
     if(!v||!['column_start','column_end','row_start','row_end'].every(k=>Number.isSafeInteger(v[k])&&v[k]>=0)||
         !Number.isSafeInteger(n)||n<1||n>(p.format===2?256:16)||v.column_end<=v.column_start||v.row_end<=v.row_start||
@@ -109,7 +109,7 @@ export function attachNativeSolarMap(root,models,timeline,signal,link=null){
         if(!f){status.textContent=host.dataset.unknown;return;}
         const date=t=>new Date(t*1000).toISOString();
         status.textContent=period?date(p.start_utc)+' – '+date(p.end_utc_exclusive)+' · '+host.dataset.bins+' '+f.bins:date(epoch);
-        source.textContent='SHA-256 · '+f.result_sha256+' · DEM '+p.dataset_sha256+' · '+host.dataset.distances+': '+p.distances_m.join(', ')+' m';
+        source.textContent='SHA-256 · '+f.result_sha256+' · DEM '+p.dataset_sha256+' · '+host.dataset.distances+': '+p.distances_m.join(', ')+' m'+solarCacheText(p.format===2?p.cache:null,host.dataset);
         const windows=p.format===2?(period?p.window_plan.duration_windows:p.window_plan.frame_windows):[];
         if(windows.length){
             status.textContent+=' · '+host.dataset.windows+': '+windows.length;

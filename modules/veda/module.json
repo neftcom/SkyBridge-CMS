@@ -66,7 +66,8 @@
     "README.md",
     "terrain-solar.php",
     "section-solar-timeline.php",
-    "terrain-solar-windows.php"
+    "terrain-solar-windows.php",
+    "solar-cache.php"
   ],
   "template_files": [
     "templates/admin/modules/veda/panel.php",

@@ -56,5 +56,18 @@ export function solarWindowReceipts(packet){
         result.window_sha256.every(digest)&&digest(result.result_sha256);
     if(packet.frames.some(f=>!matches(f,plan.frame_windows))||
         (packet.duration!==null&&!matches(packet.duration,plan.duration_windows)))return null;
+    if(packet.cache!==undefined&&!solarCacheStats(packet.cache,plan.api_calls))return null;
     return plan;
+}
+
+export function solarCacheStats(stats,total){
+    if(!stats||Object.keys(stats).sort().join(',')!=='computed,hits,stored'||
+        !Number.isSafeInteger(total)||total<0||
+        !['hits','computed','stored'].every(k=>Number.isSafeInteger(stats[k])&&stats[k]>=0)||
+        stats.hits+stats.computed!==total||stats.stored>stats.computed)return null;
+    return stats;
+}
+export function solarCacheText(stats,labels){
+    return stats&&labels.cacheReuse&&labels.cacheComputed?
+        ' · '+labels.cacheReuse+': '+stats.hits+' / '+(stats.hits+stats.computed)+' · '+labels.cacheComputed+': '+stats.computed:'';
 }

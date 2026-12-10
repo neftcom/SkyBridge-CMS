@@ -72,6 +72,7 @@ $visualizerWorkspaceLabels=['title'=>cms_mt('veda','title'),'notice'=>cms_mt('ve
     'solar_shadow_help'=>cms_t('visualizer_terrain_solar_shadow_help'),
     'solar_duration_help'=>cms_t('visualizer_terrain_solar_duration_help'),
     'solar_bins'=>cms_mt('veda','solar_analysis_bins'),'solar_windows'=>cms_t('visualizer_terrain_region_windows'),
+    'solar_cache_reuse'=>cms_mt('veda','solar_cache_reuse'),'solar_cache_computed'=>cms_mt('veda','solar_cache_computed'),
     'solar_clear'=>cms_t('visualizer_terrain_solar_clear'),'solar_obstructed'=>cms_t('visualizer_terrain_solar_obstructed'),
     'solar_back_facing'=>cms_t('visualizer_terrain_solar_back_facing'),'solar_contact'=>cms_t('visualizer_terrain_solar_contact'),
     'solar_lit_fraction'=>cms_t('visualizer_terrain_solar_lit_fraction'),

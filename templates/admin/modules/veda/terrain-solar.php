@@ -9,6 +9,7 @@ $solarStateLabels=['sampled-clear'=>$visualizerWorkspaceLabels['solar_clear'],'s
     <div data-native-solar-map data-unknown="<?=$vw('native_metric_unknown')?>" data-limit="<?=$vw('solar_analysis_limit')?>"
         data-frame-notice="<?=$vw('solar_shadow_help')?>" data-duration-notice="<?=$vw('solar_duration_help')?>"
         data-bins="<?=$vw('solar_bins')?>" data-distances="<?=$vw('solar_distances')?>" data-windows="<?=$vw('solar_windows')?>"
+        data-cache-reuse="<?=$vw('solar_cache_reuse')?>" data-cache-computed="<?=$vw('solar_cache_computed')?>"
         data-states="<?=htmlspecialchars(json_encode($solarStateLabels,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')?>">
         <label><?=$vw('solar_analysis')?> <select data-solar-map-mode disabled><option value="frames"><?=$vw('solar_shadow_map')?></option><option value="duration"><?=$vw('solar_duration_map')?></option></select></label>
         <p class="veda-plane-caption" data-solar-map-notice></p>

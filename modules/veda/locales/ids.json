@@ -143,5 +143,7 @@
   "solar_surface_notice": 138,
   "section_solar_dynamic": 139,
   "section_solar_dynamic_limit": 140,
-  "section_solar_dynamic_notice": 141
+  "section_solar_dynamic_notice": 141,
+  "solar_cache_reuse": 142,
+  "solar_cache_computed": 143
 }

@@ -14,6 +14,8 @@ if(is_string($isolated)&&$isolated!==''){
     if(!is_resource($child))throw new RuntimeException('Cannot start isolated solar window fixture.');
     exit(proc_close($child));
 }
+require_once __DIR__.'/calculation-fixture.php';
+calculation_fixture_source();
 require_once $root.'/system/core/block-datasets.php';
 require_once $root.'/system/core/geodata-catalog.php';
 require_once $root.'/system/core/visualizer/sky-spatial.php';
@@ -163,6 +165,28 @@ $packet=veda_observer_solar($db,$review,$model,'1000',1000,'both');
 sw_check($packet!==null&&$packet['format']===2&&$packet['state']==='ready'&&$packet['total_cells']===24&&
     count($packet['window_plan']['frame_windows'])>1&&count($packet['frames'])===3&&
     count($packet['surface_binding']['cell_indices'])===48,'Owner regional orchestration, real provider and native 3D binding');
+sw_check($packet['cache']['hits']===0&&$packet['cache']['computed']===$packet['window_plan']['api_calls']&&
+    $packet['cache']['stored']===$packet['cache']['computed'],'Cold owner request stores validated numerical windows');
+$warm=veda_observer_solar($db,$review,$model,'1000',1001,'both');
+sw_check($warm['cache']['hits']===$packet['window_plan']['api_calls']&&$warm['cache']['computed']===0&&$warm['cache']['stored']===0,
+    'Warm owner request reuses all numerical windows');
+unset($warm['cache']);$cold=$packet;unset($cold['cache']);
+sw_check($warm===$cold,'Warm and cold values, original and mosaic receipts, surface binding identical');
+$view=$packet['window_plan']['frame_windows'][0];
+$viewRequest=['sky_region_plan'=>$review['terrain_plan_sha256'],'region_viewport'=>json_encode($view,JSON_THROW_ON_ERROR),'region_stride'=>'0'];
+$zoomReview=cms_visualizer_sky_catalogue_observation($db,$in,'1000','2',1001,null,$viewRequest);
+sw_check($zoomReview!==null&&$zoomReview['terrain_navigation']['viewport']===$view&&
+    $zoomReview['terrain_plan_sha256']===$review['terrain_plan_sha256'],'Current reviewed zoom viewport and unchanged source');
+$zoomModel=cms_visualizer_spatial_sky($track,$zoomReview['profile'],$options['options'],$options['labels'],'1000000',
+    $session,$fallback,false,$zoomReview['terrain']);
+$zoomModel['native_terrain_metrics']=veda_observer_native_metrics($db,$zoomReview,$zoomModel,'1000',1001);
+$zoom=veda_observer_solar($db,$zoomReview,$zoomModel,'1000',1001,'both');
+sw_check($zoom['state']==='ready'&&$zoom['source_sha256']!==$packet['source_sha256']&&
+    $zoom['cache']['hits']===$zoom['window_plan']['api_calls']&&$zoom['cache']['computed']===0&&
+    $zoom['frames'][0]['window_sha256'][0]===$packet['frames'][0]['window_sha256'][0],
+    'Exact window reused after new viewport and new display mesh receipt');
+sw_check($zoom['frames'][0]['result_sha256']!==$packet['frames'][0]['result_sha256'],'New mosaic binds new display receipt');
+echo "VEDA_SOLAR_WINDOW_CACHE=PASS exact warm parity, viewport reuse, fresh mosaic receipt\n";
 $expired=veda_observer_solar($db,$review,$model,'1000',2000,'both');
 sw_check($expired['state']==='unavailable'&&!$expired['frames']&&$expired['window_plan']===null,'Expired catalogue rejected before reuse');
 echo "VEDA_SOLAR_WINDOW_OWNER=PASS reviewed 24 cells, native colour binding and expiry\n";

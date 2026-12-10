@@ -11,7 +11,8 @@ const analysis=url(read('analysis-views.js').replace("'./renderer-shared.js'",JS
 const source=read('section-overlay.js').replace("'./renderer-shared.js'",JSON.stringify(shared))
     .replace("'./analysis-views.js'",JSON.stringify(analysis)).replace("'./renderer-location.js'",JSON.stringify(location))
     .replace("'./analysis-presentation.js'",JSON.stringify(presentation))
-    .replace("'./section-solar-timeline.js'",JSON.stringify(url(read('section-solar-timeline.js'))));
+    .replace("'./section-solar-timeline.js'",JSON.stringify(url(read('section-solar-timeline.js').replace(
+        "'./terrain-solar-windows.js'",JSON.stringify(url(read('terrain-solar-windows.js')))))));
 const {metricSectionProjection,metricSectionGeometry,metricSectionExtent,clipSectionDirection}=await import(url(source));
 const near=(a,b)=>a.every((x,i)=>Math.abs(x-b[i])<1e-8);
 assert(near(metricSectionProjection([110,220,35],[10,20,5],0),[200,30,100]));

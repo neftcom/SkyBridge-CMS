@@ -16,6 +16,8 @@ if(is_string($isolated)&&$isolated!==''){
     if(!is_resource($child))throw new RuntimeException('Cannot start isolated solar section fixture');
     exit(proc_close($child));
 }
+require_once __DIR__.'/calculation-fixture.php';
+calculation_fixture_source();
 require_once $root.'/system/core/block-datasets.php';
 require_once $root.'/system/core/geodata-catalog.php';
 require_once $root.'/system/core/visualizer/sky-spatial.php';
@@ -96,6 +98,16 @@ if(is_dir($root.'/vendor/astronomy-php/library')){
     section_check($packet['frames'][2]['result_sha256']===$review['section_solar']['result_sha256'],'Exact anchor reused');
     section_check($packet['frames'][0]['rows'][8]['solar_state']==='sampled-obstructed'&&
         $packet['frames'][4]['rows'][8]['solar_state']==='sampled-clear','Sunrise changes native sampled state');
+    section_check($packet['cache']===['hits'=>0,'computed'=>4,'stored'=>4],'Cold section caches only non-anchor frames');
+    $warm=veda_observer_section_solar($db,$review,$scene,'1000',1001,90);
+    section_check($warm['cache']===['hits'=>4,'computed'=>0,'stored'=>0]&&$warm['frames']===$packet['frames'],
+        'Warm section reconstructs exact original receipts without raw coordinates');
+    foreach(glob(veda_solar_cache_dir(false).'/*.json') as $path){
+        $saved=veda_solar_cache_entry($path);
+        section_check($saved!==null&&!str_contains(json_encode($saved['value'],JSON_THROW_ON_ERROR),'"latitude"')&&
+            !str_contains(json_encode($saved['value'],JSON_THROW_ON_ERROR),'"longitude"'),'Private section cache stores no raw position rows');
+    }
+    echo "VEDA_SECTION_SOLAR_CACHE=PASS compact exact receipt reconstruction and warm reuse\n";
     $expired=veda_observer_section_solar($db,$review,$scene,'1000',2000,90);
     section_check($expired['state']==='unavailable'&&!$expired['frames'],'Re-admission refuses expired catalogue source');
     echo "VEDA_SECTION_SOLAR_PROVIDER=PASS reviewed catalogue, exact frames, sunrise, anchor, expiry\n";

@@ -27,6 +27,8 @@ const models={observation:{mode:'topocentric-geometric',terrain_sha256:secDigest
     terrain_surface:{dataset_sha256:secDigest},engine},binding:{observation_sha256:secDigest},
     timeline:{frames:epochs.map(epoch=>({epoch}))},section_solar_timeline:packet};
 assert.equal(sectionSolarPacket(models,sectionGeometry,90),packet);
+packet.cache={hits:1,computed:1,stored:1};assert.equal(sectionSolarPacket(models,sectionGeometry,90),packet);
+packet.cache.hits=2;assert.equal(sectionSolarPacket(models,sectionGeometry,90),null);delete packet.cache;
 assert.equal(sectionSolarAt(packet,1001),null);
 assert.equal(sectionSolarAt(packet,1300),frames[1]);
 assert.deepEqual(frames[0].boundaries,[[0,1]]);

@@ -139,3 +139,5 @@ Die Farben zeigen Stichprobenwerte an den Mittelpunkten nativer Zellen auf den b
 Schnittschatten am Zeitcursor
 Ein geprüfter Schnitt ist erforderlich. Bis zu 2048 Punkt-Zeit-Kombinationen und 65536 potenzielle radiale Stichproben. Verkürzen Sie den Zeitraum, erhöhen Sie den Zeitschritt oder verkleinern Sie den Radius.
 Farbige Punkte zeigen die Stichprobenzustände der Sonnenstrahlen zur gewählten UTC. Gestrichelte Klammern markieren benachbarte gegensätzliche Zustände, keine kontinuierliche Schattengrenze. Der einfallende Pfeil ist die in den Schnitt projizierte Beobachterrichtung.
+Aus Cache wiederverwendet
+Neu berechnet

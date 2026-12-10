@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Presentation of already calculated, exact UTC solar ray results. Never
 // extrapolate a shadow between points or between time samples.
+import {solarCacheStats,solarCacheText} from './terrain-solar-windows.js';
 const digest=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const decimal=(v,lo,hi)=>typeof v==='string'&&v.trim()===v&&v!==''&&Number.isFinite(Number(v))&&Number(v)>=lo&&Number(v)<=hi;
@@ -39,7 +40,8 @@ export function sectionSolarPacket(models,section,bearing){
         }else if(row.point_id!==null||row.height_m!==null)return null;
     }
     if(ids.size!==section.samples.size||[...section.samples.keys()].some(id=>!ids.has(id)))return null;
-    if(p.state!=='ready')return p.frames.length===0&&p.distances_m.length===0?p:null;
+    if(p.state!=='ready')return p.frames.length===0&&p.distances_m.length===0&&p.cache===undefined?p:null;
+    if(p.cache!==undefined&&!solarCacheStats(p.cache,p.epochs.length-1))return null;
     const count=p.epochs.length*p.points.length,radials=p.distances_m.length;
     if(count>2048||radials<1||radials>128||count*radials>65536||p.frames.length!==p.epochs.length||
         p.distances_m.some((d,i)=>!decimal(d,1,500000)||(i&&Number(d)<=Number(p.distances_m[i-1]))))return null;
@@ -101,7 +103,7 @@ export function attachSectionSolarTimeline(root,models,section,bearing,timeline,
         if(last!==epoch){
             const date=new Date(epoch*1000).toISOString();
             status.textContent=date;time.textContent=date;
-            source.textContent='SHA-256 · '+frame.result_sha256+' · DEM '+packet.dataset_sha256;
+            source.textContent='SHA-256 · '+frame.result_sha256+' · DEM '+packet.dataset_sha256+solarCacheText(packet.cache,host.dataset);
             const rows=frame.rows.map((r,i)=>{
                 const p=packet.points[i],tr=doc.createElement('tr');
                 for(const value of [number(p.distance_m),number(p.height_m),number(r.solar_altitude_degrees),

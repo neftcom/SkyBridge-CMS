@@ -139,3 +139,5 @@ Colours show the sampled values at native cell centres on the two original terra
 Section shadows on the time cursor
 Requires a reviewed section. Up to 2048 point–time combinations and 65536 potential radial samples. Shorten the period, increase the time step or reduce the radius.
 Coloured markers show sampled solar ray states at the selected UTC. Dashed brackets mark adjacent opposite states, not a continuous shadow boundary. The incoming arrow is the observer direction projected onto the section.
+Reused from cache
+Newly calculated

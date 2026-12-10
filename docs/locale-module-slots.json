@@ -2488,7 +2488,9 @@
       "solar_surface_notice",
       "section_solar_dynamic",
       "section_solar_dynamic_limit",
-      "section_solar_dynamic_notice"
+      "section_solar_dynamic_notice",
+      "solar_cache_reuse",
+      "solar_cache_computed"
     ],
     "shared": {
       "pause": -1750,

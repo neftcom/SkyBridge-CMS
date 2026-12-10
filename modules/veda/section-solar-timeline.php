@@ -86,6 +86,27 @@ function veda_section_solar_frame(array $base,array $reply,array $references,arr
     }
     return ['epoch'=>$epoch,'result_sha256'=>$hash,'rows'=>$rows,'boundaries'=>$boundaries];
 }
+// Reconstruct the original ordered numerical reply from the current
+// admitted section and compact cached samples. The original source SHA-256
+// must match, even though no raw observer/section positions were retained.
+function veda_section_solar_cached_reply(array $base,array $part,array $references,array $distances,int $epoch): array {
+    if(!cms_block_dataset_keys($part,['epoch','result_sha256','rows','boundaries'])||
+        $part['epoch']!==$epoch||!is_array($part['rows'])||!array_is_list($part['rows'])||
+        count($part['rows'])!==count($base['points']))throw new LogicException('Cached section frame shape.');
+    $rows=[];
+    $fields=['solar_state','solar_altitude_degrees','solar_azimuth_degrees','maximum_sampled_altitude_degrees',
+        'sampled_clearance_degrees','peak_distance_m','available_samples'];
+    foreach($base['points'] as $i=>$point){
+        unset($point['point_id']);$sample=$part['rows'][$i];
+        if(!is_array($sample)||array_keys($sample)!==$fields)throw new LogicException('Cached section row shape.');
+        $rows[]=$point+$sample;
+    }
+    $body=['algorithm'=>'sampled-section-solar-centre-v1','coverage'=>'sampled-terrain-rays-only',
+        'utc'=>$epoch,'engine'=>$base['engine'],'references'=>$references,'section_sha256'=>$base['section_sha256'],
+        'observer_offset_m'=>'0.01','distances_m'=>$distances,'rows'=>$rows,
+        'boundaries'=>cms_visualizer_sky_section_boundaries($rows)];
+    return $body+['result_sha256'=>$part['result_sha256']];
+}
 function veda_observer_section_solar(PDO $db,array $reviewed,array $model,string $radius,int $now,int $bearing): ?array {
     $base=veda_section_solar_context($reviewed,$model,$bearing);if($base===null)return null;
     $distances=cms_visualizer_sky_terrain_grid($radius)['distances_m'];
@@ -104,15 +125,21 @@ function veda_observer_section_solar(PDO $db,array $reviewed,array $model,string
             $spec=$plan['regional']??cms_visualizer_sky_tile_region($plan['tile']);
             if(array_intersect_key($spec,array_fill_keys(['region','anchor_longitude','window_rows','window_columns'],true))!==
                 $reviewed['terrain_navigation']['spec'])return $base;
-            $ctx=CmsCoreApiContext::session($db);$frames=[];
+            $ctx=CmsCoreApiContext::session($db);$frames=[];$stats=veda_solar_cache_stats();
+            $cache=veda_solar_cache_scope($db,$base,$plan,$spec,$anchor['references'],$now);
             foreach($base['epochs'] as $epoch){
                 if(PHP_SAPI!=='cli'&&time()>=$source['valid_until'])return $base;
-                $reply=$epoch===$anchor['utc']?$anchor:cms_visualizer_sky_section_solar(
-                    $reviewed['section'],$plan['tile'],$distances,$epoch,$ctx,$plan['regional']);
-                $frames[]=veda_section_solar_frame($base,$reply,$anchor['references'],$distances,$epoch);
+                $validate=static fn(array $reply):array=>veda_section_solar_frame($base,$reply,$anchor['references'],$distances,$epoch);
+                if($epoch===$anchor['utc']){$frames[]=$validate($anchor);continue;}
+                $query=['operation'=>'section-solar-centre','version'=>1,'section_sha256'=>$base['section_sha256'],
+                    'utc'=>$epoch,'distances_m'=>$distances];
+                $frames[]=veda_solar_cache_resolve($cache,$query,static fn()=>cms_visualizer_sky_section_solar(
+                    $reviewed['section'],$plan['tile'],$distances,$epoch,$ctx,$plan['regional']),$validate,$stats,
+                    static fn(array $part):array=>$part,
+                    static fn(array $part):array=>veda_section_solar_cached_reply($base,$part,$anchor['references'],$distances,$epoch));
             }
             if(PHP_SAPI!=='cli'&&time()>=$source['valid_until'])return $base;
-            return array_replace($base,['state'=>'ready','distances_m'=>$distances,'frames'=>$frames]);
+            return array_replace($base,['state'=>'ready','distances_m'=>$distances,'frames'=>$frames,'cache'=>$stats]);
         });
     }catch(Throwable $e){error_log('Veda section solar timeline unavailable: '.get_class($e));return $base;}
 }

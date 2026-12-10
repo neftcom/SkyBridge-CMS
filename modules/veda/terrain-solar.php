@@ -4,6 +4,7 @@
 // results; re-admit the reviewed regional source before using their APIs.
 require_once __DIR__.'/terrain-metrics.php';
 require_once __DIR__.'/terrain-solar-windows.php';
+require_once __DIR__.'/solar-cache.php';
 
 function veda_solar_context(array $reviewed,array $model,string $mode): ?array {
     if(!in_array($mode,['frames','duration','both'],true))return null;
@@ -175,7 +176,8 @@ function veda_observer_solar(PDO $db,array $reviewed,array $model,string $radius
                     cms_core_api_call('block.astronomy.terrain_region_solar_duration',$request+[
                         'start_utc'=>$base['start_utc'],'end_utc'=>$base['end_utc_exclusive'],'step_seconds'=>$base['step_seconds']],$ctx,1);
             };
-            $result=veda_solar_window_run($base,$native,$distances,$references,$windows,$read);
+            $cache=veda_solar_cache_scope($db,$base,$plan,$spec,$references,$now);
+            $result=veda_solar_window_run($base,$native,$distances,$references,$windows,$read,$cache);
             if(PHP_SAPI!=='cli'&&time()>=$source['valid_until'])return $base;
             return array_replace($base,$result,['state'=>'ready','distances_m'=>$distances,
                 'surface_binding'=>veda_solar_surface_binding($base,$reviewed,$model)]);
