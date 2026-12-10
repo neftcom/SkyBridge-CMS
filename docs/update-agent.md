@@ -102,3 +102,12 @@ command, release signer or installed trust has been extended yet. The
 next stage binds and verifies the archive manifest and plan on private
 staging; a separately authorized privileged upgrade and real host
 qualification remain prerequisites to production admission.
+
+UPDATE-WEB-02 adds an isolated candidate archive manifest validator and
+private download/staging library (update-agent-package-manifest.py and
+update-agent-package-stage.py). It shares the existing Ed25519 trust
+primitive, verifies the exact immutable artifact, and produces only
+STAGED_NOT_INSTALLED receipts. It is not imported by the active agent;
+no new privileged slot or web command is authorized. Native lifecycle
+review, replay-state persistence, signed package publication tooling,
+actual host qualification and application remain separate gates.

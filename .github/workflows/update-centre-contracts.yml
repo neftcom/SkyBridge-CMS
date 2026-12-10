@@ -42,6 +42,7 @@ jobs:
           python3 -B tests/update-agent-signing.py
           python3 -B tests/update-agent-catalog.py
           python3 -B tests/update-agent-package-contract.py
+          python3 -B tests/update-agent-package-stage.py
           php -l system/admin-release.php
           php -l system/admin-release-intake.php
           php -l vid/update.php

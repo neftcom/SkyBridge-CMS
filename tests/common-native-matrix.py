@@ -46,6 +46,7 @@ CORE = [
     ('node', 'visualizer-vendor-links.mjs'),
     ('python3', 'update-agent-contract.py'),
     ('python3', 'update-agent-package-contract.py'),
+    ('python3', 'update-agent-package-stage.py'),
     ('python3', 'update-agent-executor.py'),
     ('python3', 'update-agent-lifecycle.py'),
     ('python3', 'folder-source-composition.py'),

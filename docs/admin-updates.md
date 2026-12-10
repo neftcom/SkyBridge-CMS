@@ -360,3 +360,73 @@ template isolation, dependency constraints, real Ed25519 signatures and
 malformed metadata. It is registered in the update and native test gates.
 Qualification is pending; no installation path or database change is
 enabled by this candidate contract.
+
+### UPDATE-WEB-02 — candidate archive and isolated staging
+
+The candidate manifest format skybridge.cms.package-manifest/1 now binds
+the family, identity, exact target receipt, sorted complete owned target
+file inventory and one sorted complete source inventory for each signed
+source receipt. Every file row is exactly path, bytes, sha256. Inventory
+SHA-256 is calculated over canonical UTF-8 compact JSON of the sorted
+rows (sorted object keys, no trailing newline, no ASCII escaping). A
+fresh source has null receipt and empty inventory. Each source carries
+the explicit deletion list; add/replace/delete sets are recomputed
+against the exact target. Full and component archives contain all target
+files under payload/; a cumulative archive contains only changed/new
+target members. No deletion is performed during preparation. For files-only
+transitions, changes to reviewed database material and schema contract
+paths are rejected. Core VERSION/schema and shipped component manifest
+identities are checked; module theme paths must match declared ownership.
+
+The first candidate ownership rules deliberately fail closed: core cannot
+own site data, independently installed module/vendor/block/theme files
+or the privileged updater files; modules may only own their own trees and
+declared module-specific template paths; vendors and thematic blocks own
+their registered root namespaces. Templates are strictly files-only and
+cannot contain SQL/database/migration material. Module presentation
+overrides with ambiguous template/module ownership are not admitted as
+template payloads until the existing ownership catalogue is reconciled.
+This is a candidate review boundary, not a claim that every existing
+deployed tree is already representable; actual module/vendor/block/theme
+manifest validators and native storage-effect qualification remain
+mandatory. Render code is never executed by the staging service.
+
+Database-writing packages carry a separate database/plan.json with the
+signed plan SHA-256, exact package/backend/effect/source/target context
+and reviewed migration input receipts. Migration inputs are confined to
+database/migrations/ with fixed numeric SQL filenames; configuration
+packages cannot carry SQL migration inputs. The native_plan object is
+bound as opaque signed JSON and must later be validated by the existing
+native core/component lifecycle, not executed as a generic command or SQL
+dispatcher. Staging checks only shape, bytes and declared scope; it does
+not certify SQL safety, migration completeness or successful rehearsal.
+
+The candidate host-side library update-agent-package-stage.py verifies
+the selected offer signature with the existing pinned release key before
+contacting the fixed immutable GitHub URL. It uses TLS, no environment
+proxy, redirect or arbitrary origin, streamed signed size/SHA-256 checks
+and download/disk budgets. It creates a unique mode-0700 directory under
+a trusted private staging root disjoint from DocumentRoot. The outer
+archive hash is verified before reading ZIP contents; the signed inner
+manifest and exact member list are checked before copying files. Reject
+traversal, absolute paths, links/special entries, duplicate, case and
+file/directory collisions, encrypted/unsupported members, oversized
+metadata and decompression budgets. Stream each member to a new private
+file, verify bytes/hash, fsync, retain original signed offer/manifest
+and archive. Write stage.json last as STAGED_NOT_INSTALLED with
+apply_authorized=false and native_review_required=true. Exceptions
+remove the new incomplete stage; hard interruption can leave an
+uncommitted directory, never an admitted stage. Revalidate every receipt
+before future application. No live files, settings or database are written,
+and no package code is loaded.
+
+The staging fixture uses real Ed25519 signatures and real ZIP archives,
+injects a deterministic download stream, covers all six package families,
+bad signatures, truncated/changed archives, budgets, unowned paths,
+database effects and cleanup. Both update/native gates include the
+fixture. The actual HTTPS download is implemented but not exercised
+against a published release or deployed host. Durable catalogue receipt
+persistence, web/agent integration, native plan review, actual package
+builder/signer and recovery lifecycle still require development and
+qualification. Existing signed release files and privileged execution
+slots remain unchanged.

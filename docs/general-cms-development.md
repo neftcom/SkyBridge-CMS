@@ -856,9 +856,12 @@ new tests have not yet been executed in this snapshot.
   settings contract for vendor requirements/settings via the central
   registry, not a template-owned database or migration mechanism.
   UPDATE-WEB-01 candidate signed offer/catalogue validator and compatibility
-  selection are implemented for isolated qualification; the exact archive
-  manifest/staging, protected apply and manifest vendor extension are still
-  pending. This is not an enabled installer.
+  selection passed its isolated contract gate. UPDATE-WEB-02 adds candidate
+  exact manifest/owned-inventory validation, immutable GitHub download and
+  private ZIP staging with signed receipts and no live writes; new staging
+  qualification is pending. Native migration review, protected apply,
+  catalogue persistence, publication tooling and manifest vendor extension
+  are still pending. This is not an enabled installer.
 - Qualification: focused contract tests and browser/runtime checks on a real
   installation; SQLite and PostgreSQL qualification separately, with the
   existing production admission policy intact.
