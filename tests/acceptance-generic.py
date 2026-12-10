@@ -7,6 +7,7 @@ import shutil
 import sys
 sys.dont_write_bytecode = True
 from gate_runner import Gate
+from managed_browser_gate import EXPECTED_MANAGED_BROWSER_DIAGNOSTICS
 from acceptance_storage_modules import run_storage_modules
 from browser_runtime import probe as browser_probe
 
@@ -39,6 +40,7 @@ node = shutil.which("node") or "node"
 _slice = "CMS: calculation slice failed: "
 _repair = "CMS: scheduled title repair not confirmed: "
 _expected_diagnostics = {
+    "managed-browser-set.py": EXPECTED_MANAGED_BROWSER_DIAGNOSTICS,
     "calculations.php": (
         [_slice + "DomainException"] * 4 + [_slice + "CmsCalculationBusy"],
         ["CALCULATION_SCHEDULER_FIXTURE=PASS checks="]),

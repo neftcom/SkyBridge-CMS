@@ -292,3 +292,9 @@ The owner-only workspace offers a disclosure for selecting original native metri
 ### Site observation presentation — development increment 20261210007
 
 The geographic overview, topocentric direction projection and independently selectable thematic overlays continue to share the exact admitted data and time cursor; the local ENU renderer remains available for metric terrain work. The initial uncalculated location picker still requires a valid observer and explicit calculation confirmation, and does not silently submit device coordinates. The combined scene is schematic, not a physical-distance Solar System. The new camera, left disclosure, single-field and drawing-buffer contracts require real WebGL and deployed tablet verification before candidate publication.
+
+### Overview input and qualification correction — 20261210008
+
+The overview camera now uses the actual radial distance above the WGS84 ellipsoid for wheel and two-finger pinch input rather than native scene-pick zoom, which can select schematic sky geometry. The overview keeps its orientation, physical model, active time and layer masks; the ellipsoid surface and existing maximum distance remain the only distance bounds. Regional camera modes retain their native geographic controls. Explicit reset restores the whole-sphere fit. Input handlers are removed with the renderer.
+
+The managed browser-set fixture emits verified vendor staging progress to stderr while leaving its JSON receipt on stdout. The full acceptance gate now checks the exact pinned transcript and all 22 completed fixture checks; unexpected warnings, errors and nonzero exits still fail. The requested unsigned development candidate is gated on the real browser wheel/pinch/reset test and the full development gate. The signed release channel and schema 69 remain unchanged.

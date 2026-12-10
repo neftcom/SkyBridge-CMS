@@ -8,7 +8,7 @@ permissions:
 jobs:
   standalone:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -77,6 +77,7 @@ jobs:
           node tests/visualizer-vendor-links.mjs
           python3 -B tests/install-tree-package.py --development
           python3 -B tests/common-native-matrix.py core
+          python3 -B tests/managed_browser_gate.py
       - name: Eleven standard modules
         if: ${{ !cancelled() && steps.source.outcome == 'success' && steps.runtime.outcome == 'success' }}
         shell: bash
@@ -125,11 +126,27 @@ jobs:
           "$RUNNER_TEMP/cms-browser-venv/bin/python" -B tests/browser_runtime.py
           "$RUNNER_TEMP/cms-browser-venv/bin/python" -B tests/veda-renderer-browser.py
 
+      - name: Full development gate for requested test candidate
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, 'Seal Veda 20261210008 qualification candidate')
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/cms-browser-cache" CMS_TEST_CHROMIUM=managed
+          "$RUNNER_TEMP/cms-browser-venv/bin/python" -B docs/tools/run-native-gate.py --sha "$GITHUB_SHA" --output "$RUNNER_TEMP/cms-full-gate"
+      - name: Retain full gate evidence
+        if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, 'Seal Veda 20261210008 qualification candidate') }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: CMS-20261210008-full-gate
+          path: ${{ runner.temp }}/cms-full-gate/
+          if-no-files-found: ignore
+          retention-days: 30
+
   intermediate-candidate:
-    # Explicit fifth-package publication only. The signed release channel is
-    # never modified, and a failed native/browser qualification blocks it.
+    # Explicit test-candidate publication; the signed release channel is
+    # never modified. Native, browser and full development gates must pass.
     needs: standalone
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, 'Seal exact source inventory for Veda development package 5 of 5')
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, 'Seal Veda 20261210008 qualification candidate')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -151,12 +168,12 @@ jobs:
           python3 -B tests/update-agent-signing.py
           python3 -B tests/update-agent-catalog.py
           python3 -B docs/tools/publish-qualified-candidate.py --expected-source "$GITHUB_SHA" \
-            --build 20261210006 --changes 'Veda: dynamic solar sections, regional calculation windows, verified cache, adaptive terrain detail and explicitly selected AI evidence. Schema 69, unsigned intermediate candidate.' \
+            --build 20261210008 --changes 'Veda: unified site field, ellipsoid wheel and pinch zoom, adaptive resolution, lateral observation panel and failure-only 2D fallback. Schema 69, unsigned intermediate candidate.' \
             --artifact "$RUNNER_TEMP/cms-intermediate-candidate"
       - name: Retain verified candidate artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: SkyBridge-CMS-20261210006-unsigned-candidate
+          name: SkyBridge-CMS-20261210008-unsigned-candidate
           path: ${{ runner.temp }}/cms-intermediate-candidate/
           if-no-files-found: error
           retention-days: 30
@@ -167,5 +184,5 @@ jobs:
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Publish qualified unsigned CMS candidate 20261210006"
+          git commit -m "Publish qualified unsigned CMS candidate 20261210008"
           git push origin HEAD:refs/heads/main
