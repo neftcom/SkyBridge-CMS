@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "1730475e36b385f461978918ce90b868e933d24f",
-  "local_candidate": "Qualified unsigned folder candidate 20261210012; source 2e6830f4d414c33cd9283fc7a9c3aadb3aedf164; schema 69, reproducible exact reviewed baseline and independent intake verification. Signed channel unchanged. ACCESS-SERVICES-03 prototype preserved under docs/experiments/access-services-03 as non-installable, unintegrated source and tests; active schema and published candidate unchanged.",
-  "inventory_sha256": "1f15b55fb727f20a3f68786b6b45a6e83a84c041fdec9b341db2a056da6540b0",
+  "base_code_commit": "e88fc0b906034035e92929025a9ebbc2185d581b",
+  "local_candidate": "Unpackaged candidate 20261210013: authorized 2D sky and altitude layer labels in six locales; compact shared layer disclosure; PHP and responsive browser regression coverage added, qualification pending. Active schema 69 and published build 20261210012 unchanged. ACCESS-SERVICES-03 prototype preserved under docs/experiments/access-services-03, not activated.",
+  "inventory_sha256": "9afcf6efa4170c6673cd63dafca958f8d385de3ba566fc788d61930324a2642b",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -49,7 +49,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "65837e52599a3cb3a61313155a14e67449a40beb"
+      "git_blob_sha1": "cd5e95a0a740788c1e57a81949b2db31a0748fcd"
     },
     {
       "path": "account.php",
@@ -398,8 +398,8 @@
     },
     {
       "path": "docs/locale-core-slots.json",
-      "bytes": 47118,
-      "git_blob_sha1": "57ddb6df2d02840c9950df83649716045408f5e9"
+      "bytes": 47296,
+      "git_blob_sha1": "f9d0fd1c9710ed1174cdb6c6323b5d0cd951fded"
     },
     {
       "path": "docs/locale-module-slots.json",
@@ -5083,8 +5083,8 @@
     },
     {
       "path": "system/core/visualizer/browser-panel.php",
-      "bytes": 1619,
-      "git_blob_sha1": "02578b24c640b9059ff189d5478d5f95f6bbd798"
+      "bytes": 2291,
+      "git_blob_sha1": "d0545a61c081040cd459795e0cba7f1d8f53bfcd"
     },
     {
       "path": "system/core/visualizer/browser-selection.php",
@@ -5193,8 +5193,8 @@
     },
     {
       "path": "system/core/visualizer/sky-timeline.php",
-      "bytes": 3405,
-      "git_blob_sha1": "5e41c06ce0da606a34980f45b6e2620db0bb55e4"
+      "bytes": 3993,
+      "git_blob_sha1": "88307233f1335712cda646bf62850f7487fb34f5"
     },
     {
       "path": "system/core/visualizer/spatial-model.php",
@@ -5603,38 +5603,38 @@
     },
     {
       "path": "system/locales/be.txt",
-      "bytes": 101271,
-      "git_blob_sha1": "a6ce72fd0fec3aeaf6b1f1ccd177baa6f020be49"
+      "bytes": 101488,
+      "git_blob_sha1": "becfd38782078856a98b00453967158c731dad00"
     },
     {
       "path": "system/locales/de.txt",
-      "bytes": 61292,
-      "git_blob_sha1": "27f4665db34abf0dbd5388d5425c630561f1320b"
+      "bytes": 61427,
+      "git_blob_sha1": "596f982a4f5485c2ede4c7b1709cbb428faefcba"
     },
     {
       "path": "system/locales/en.txt",
-      "bytes": 53153,
-      "git_blob_sha1": "1b49d7daf20e0bc4c9025ed910da160db3f79839"
+      "bytes": 53267,
+      "git_blob_sha1": "09389593852a264e18584f42a7302aba3596db9b"
     },
     {
       "path": "system/locales/fr.txt",
-      "bytes": 65101,
-      "git_blob_sha1": "f52eeb1ffd49ada80061d466bed8b0b431f85442"
+      "bytes": 65268,
+      "git_blob_sha1": "8632b5fc47066909b86dcc3315235a74aab76e58"
     },
     {
       "path": "system/locales/ids.json",
-      "bytes": 52873,
-      "git_blob_sha1": "a38c43fb68833c4f94750f6bdf21761c58c5aed3"
+      "bytes": 53071,
+      "git_blob_sha1": "9ddfbf9aea8dfbc27fb669309da055c21c82f119"
     },
     {
       "path": "system/locales/it.txt",
-      "bytes": 61040,
-      "git_blob_sha1": "9e83e3c8d0fbef03de3e4d17dfcf1048fec50a76"
+      "bytes": 61207,
+      "git_blob_sha1": "54ae517f4d5c2411a6cbb73392e5cdb1528ce18f"
     },
     {
       "path": "system/locales/ru.txt",
-      "bytes": 105989,
-      "git_blob_sha1": "3982ab023e4399f130ff0617eec6116df7f1b65b"
+      "bytes": 106204,
+      "git_blob_sha1": "6c767ebd574d3d48e53d86f6c79a37bf20992be7"
     },
     {
       "path": "system/login-limit.php",
@@ -6093,8 +6093,8 @@
     },
     {
       "path": "templates/admin/assets/core/visualizer.css",
-      "bytes": 1910,
-      "git_blob_sha1": "71e7c6333a888bd70489eaaf44f3449c861d4ab2"
+      "bytes": 2462,
+      "git_blob_sha1": "165ff671503b8742f9d927674afbf4929dc282ae"
     },
     {
       "path": "templates/admin/assets/core/visualizer.js",
@@ -6558,8 +6558,8 @@
     },
     {
       "path": "templates/admin/components/visualizer-panel.php",
-      "bytes": 2981,
-      "git_blob_sha1": "5c1d7be44f714eb5e9a7ce4607dcc902e88ae816"
+      "bytes": 3651,
+      "git_blob_sha1": "fe1128156aa646b3c4f3445184f10a1f0ff998a1"
     },
     {
       "path": "templates/admin/components/visualizer-selection.php",
@@ -8743,8 +8743,8 @@
     },
     {
       "path": "tests/astro-sky-visualizer.php",
-      "bytes": 4749,
-      "git_blob_sha1": "c76d827175697c8084468711e83c6a9ad064daa7"
+      "bytes": 5722,
+      "git_blob_sha1": "82d02e53fcb16f9176bad91116f6c50769b8600d"
     },
     {
       "path": "tests/audit-refactor.php",
@@ -9388,8 +9388,8 @@
     },
     {
       "path": "tests/core-visualizer-browser.php",
-      "bytes": 1413,
-      "git_blob_sha1": "c21152cb8238979a558e7a8b969d7bb2a80f3180"
+      "bytes": 2049,
+      "git_blob_sha1": "dfbe847f4a9518e197d5908ae908ce73cdf2e846"
     },
     {
       "path": "tests/core-visualizer-camera.php",
@@ -10078,8 +10078,8 @@
     },
     {
       "path": "tests/locale-dictionaries.php",
-      "bytes": 4144,
-      "git_blob_sha1": "0574600dfb91ff7a7551f47c4c5901c6c8e63b36"
+      "bytes": 5802,
+      "git_blob_sha1": "ccf6aa73365113d2c30ccfd474d9e366411ede53"
     },
     {
       "path": "tests/locale-dictionaries.py",
@@ -11098,8 +11098,8 @@
     },
     {
       "path": "tests/veda-compact-workspace-browser.py",
-      "bytes": 9246,
-      "git_blob_sha1": "76c8c14c89ab115fe27c05d475b3331b5a8ae4e4"
+      "bytes": 12403,
+      "git_blob_sha1": "ff864d59e015d8827493c2df245a644bda3d41bb"
     },
     {
       "path": "tests/veda-earth-basemap.py",
