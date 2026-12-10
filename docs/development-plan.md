@@ -232,14 +232,17 @@ access. Trial expiry must not disable independent public visualization
 or erase previous permitted results. Record grant provenance and audit
 administrator changes; no user-controlled test-mode bypass.
 
-Implementation boundary for the next increment: the existing purchased
+Historical boundary (schema 69): the purchased
 entitlement table has a mandatory verified settlement receipt, immutable
 tariff revision and quote digest. Do not populate those fields with
 synthetic payments for trials. Extend the common service entitlement
 model with an explicitly typed administrative trial grant, independent
 of a payment provider. Review the required schema migration and
 backup/restore contract before enabling it; the schema-69 observation
-candidate is not that migration.
+candidate is not that migration. Schema 70 implements the common storage
+and local transactional issue/use boundary. Native qualification,
+operator-facing grant routes and durable external AI execution remain
+separate gates.
 
 A trial policy must bind a stable service/action, eligible account or
 group, allowed profiles/topics/methods, an exclusive expiry and/or a

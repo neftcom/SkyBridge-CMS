@@ -10,8 +10,7 @@ require_once __DIR__.'/baseline-receipts.php';
 
 final class CmsPortableLifecycleFixture {
     private static function guard(PDO $db,CmsPortableDataPlan $plan,?array $reference,?array &$snapshot=null): string {
-        if(PHP_SAPI!=='cli'||!$db->inTransaction()||$plan->physical->version!==CMS_DB_BASE||
-            CMS_DB_BASE!==CMS_DB_SCHEMA)
+        if(PHP_SAPI!=='cli'||!$db->inTransaction()||$plan->physical->version!==CMS_DB_SCHEMA)
             throw new DomainException('Current isolated lifecycle baseline required.');
         if(CmsDatabaseConnections::adapter($db) instanceof CmsPostgresqlAdapter) {
             cms_pg_fixture_exclusive_inside($db);

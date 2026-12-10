@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "logical_core_schema": 69,
+  "logical_core_schema": 70,
   "site_installable": false,
   "logical_sources": {
     "system/core/schema.sql": "0f7223635bbfc7812da98afb01bb6564a320f0d2",
@@ -17,7 +17,7 @@
     "system/core/content-delivery.sql": "6ca15bc7cedd2e180815f6d032207396e75bdb9b",
     "system/core/content-import.sql": "26d17067758bff9c7845843cfec2ac6a48bac8aa",
     "system/core/workspaces.sql": "f6a7eea5e5b00e18e65182fc024237600e04fee9",
-    "system/core/paid-entitlements.sql": "1a346c70879d45ebe5c7aeb931212488fc088a04",
+    "system/core/paid-entitlements.sql": "e2e6dec5c572b77f3f2ad539e1141a621e1f03d6",
     "system/database/title-index-sqlite.sql": "3855575fd6d3f54ca558d86d4dee60fa4fb8106a"
   },
   "core": [
@@ -137,6 +137,7 @@
     {
       "path": "system/database/postgresql/paid-entitlements.sql",
       "tables": [
+        "core_service_trials",
         "core_paid_entitlements",
         "core_paid_uses"
       ]

@@ -70,7 +70,16 @@ with tempfile.TemporaryDirectory(prefix='cms-published-folder-test-') as name:
     current=builder['pkg']['IDENTITY']['release_identity']((ROOT/'VERSION').read_bytes())
     key=builder['pkg']['IDENTITY']['build_key']
     pinned=work/'verified.zip'
-    if key(old['build'])<key(current[1]):
+    contract=json.loads((ROOT/'system/core/schema-contract.json').read_text())
+    if contract['base']<contract['target']:
+        migration=work/'migration.zip'
+        builder['build'](migration,include_candidate_baseline=True)
+        reject(lambda:gate['review'](migration,digest(migration),old['sha256'],work/'wrong-type.zip'))
+        ck(not (work/'wrong-type.zip').exists())
+        original=ROOT/'downloads'/old['file']
+        identity=(old['version'],old['build'])
+        ck(digest(original)==old['sha256'])
+    elif key(old['build'])<key(current[1]):
         original=work/'candidate.zip'
         builder['build'](original,include_candidate_baseline=True)
         identity=current

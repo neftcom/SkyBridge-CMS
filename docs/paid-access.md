@@ -23,3 +23,7 @@ extension requires a reviewed migration, including backup/restore and
 the database candidate contract. Do not add a dummy settlement or
 substitute a permissive account role for a bounded trial. The trial
 implementation remains planned under ACCESS-SERVICES-03.
+
+## Schema 70: administrative trials
+
+The schema-69 payment evidence and usage history remain intact. Migration `install/update/core/000070.sql` separates administrator-approved immutable policies in `core_service_trials` from per-account balances in `core_paid_entitlements`. Each group member materializes at most one balance for each policy, with live membership and ACL required for new use. `core_paid_uses` remains the common request-identity ledger; trial uses bind the exact service/resource. Legacy paid uses inherit their target from the paid entitlement. No synthetic settlement is accepted. Detached principals and revoked policies cannot be revived by replay. Canonical terms and scope checks are shared with the existing trial preview; trusted local callers use `service-trial-store.php`. The selection rule prefers applicable unmetered rights, then a trial rather than a paid metered debit. External work reservation/settlement, administrator UI and production PostgreSQL migration require separate qualification. Same-schema visualizer installers must reject this migration.

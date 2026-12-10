@@ -19,9 +19,11 @@ assert '[VERSION](../VERSION)' in readme
 assert re.fullmatch(r'\d{10,11}', build)
 for title, number in [('Core schema',schema),('Core migration base',base),('New installation schema',schema),('AI Chat schema',chat['schema_version'])]:
     assert f'| {title} | **{number}** |' in readme
-assert base == schema == 69
-assert json.loads(read('system/core/schema-contract.json')) == {'format':1,'base':base,'target':schema,'steps':{},'objects':{}}
-assert not list((root/'install/update').rglob('*.sql'))
+assert (base,schema)==(69,70)
+contract=json.loads(read('system/core/schema-contract.json'))
+assert (contract['format'],contract['base'],contract['target'])==(1,base,schema)
+assert set(contract['steps'])=={'70'} and set(contract['objects'])=={'69'}
+assert list((root/'install/update').rglob('*.sql'))==[root/'install/update/core/000070.sql']
 assert chat['schema_base'] == chat['schema_version'] == 6
 assert (root/'templates/base-minimal/template.json').is_file() and not (root/'install/demo/site.json').exists()
 assert not (root/'demo').exists() and not (root/'update').exists()

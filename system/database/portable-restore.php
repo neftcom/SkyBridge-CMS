@@ -149,6 +149,12 @@ function cms_portable_verify_logical_inside(PDO $db,CmsPortableDataPlan $plan): 
         'paid-use-time'=>"SELECT 1 FROM core_paid_uses u JOIN core_paid_entitlements e USING(entitlement_id)
             WHERE u.used_at<e.issued_at OR (e.expires_at IS NOT NULL AND u.used_at>=e.expires_at)
                 OR (e.revoked_at IS NOT NULL AND u.used_at>e.revoked_at)",
+        'trial-entitlement-policy'=>"SELECT 1 FROM core_paid_entitlements e JOIN core_service_trials t ON t.grant_id=e.trial_grant_id
+            WHERE e.grant_source='trial' AND (e.origin<>t.origin OR e.starts_at<>t.starts_at OR e.units_total<>t.units_total
+                OR e.expires_at IS DISTINCT FROM t.expires_at OR (t.principal='account' AND e.trial_subject_id<>t.principal_account_id))",
+        'trial-use-policy-time'=>"SELECT 1 FROM core_paid_uses u JOIN core_paid_entitlements e USING(entitlement_id)
+            JOIN core_service_trials t ON t.grant_id=e.trial_grant_id
+            WHERE u.used_at<t.issued_at OR (t.revoked_at IS NOT NULL AND u.used_at>t.revoked_at)",
         'operation-resource'=>"SELECT 1 FROM core_operation_events e WHERE
             (e.domain='project' AND NOT EXISTS(SELECT 1 FROM core_group_records g WHERE g.kind='project' AND g.group_id=e.subject))
             OR (e.domain='file' AND NOT EXISTS(SELECT 1 FROM core_workspaces w WHERE w.workspace_id=e.subject))"
@@ -162,6 +168,23 @@ function cms_portable_verify_logical_inside(PDO $db,CmsPortableDataPlan $plan): 
             SELECT edition_id,id FROM mod_text_library__sections WHERE parent_id IS NULL
             UNION SELECT e.edition_id,e.id FROM mod_text_library__sections e JOIN tree t ON t.edition_id=e.edition_id AND t.id=e.parent_id)
             SELECT 1 FROM mod_text_library__sections e WHERE NOT EXISTS(SELECT 1 FROM tree t WHERE t.edition_id=e.edition_id AND t.id=e.id)";
+    }
+    require_once dirname(__DIR__).'/core/service-trial-store.php';
+    $policies=[];
+    foreach($db->query('SELECT * FROM core_service_trials') as $row){
+        $policies[$row['grant_id']]=cms_trial_policy_terms($row);
+    }
+    foreach($db->query("SELECT e.grant_source,e.trial_grant_id,e.service_id AS paid_service,e.resource_kind AS paid_kind,
+        e.resource_id AS paid_resource,u.service_id,u.resource_kind,u.resource_id FROM core_paid_uses u
+        JOIN core_paid_entitlements e USING(entitlement_id)") as $row){
+        if($row['grant_source']==='trial'){
+            $policy=$policies[$row['trial_grant_id']]??null;
+            if($policy===null||$row['service_id']===null||!cms_service_scope_contains($policy['scope'],$row['service_id'],
+                ['kind'=>$row['resource_kind'],'id'=>$row['resource_id']]))
+                throw new DomainException('Portable logical invariant failed: trial-use-scope');
+        }elseif($row['service_id']!==null&&($row['service_id']!==$row['paid_service']||
+            $row['resource_kind']!==$row['paid_kind']||$row['resource_id']!==$row['paid_resource']))
+            throw new DomainException('Portable logical invariant failed: paid-use-scope');
     }
     foreach($checks as $name=>$sql) {
         $q=$db->query($sql.' LIMIT 1');

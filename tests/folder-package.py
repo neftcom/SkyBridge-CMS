@@ -29,7 +29,7 @@ with tempfile.TemporaryDirectory() as work:
     meta = json.loads((install / 'release.json').read_bytes())
     contract = json.loads((root/'system/core/schema-contract.json').read_text())
     assert meta['target'] == contract['target'] and meta['base'] == contract['base']
-    assert contract['base'] == contract['target'], 'pre-release clean-install contract'
+    assert contract['base'] <= contract['target'], 'forward migration contract'
     assert hashlib.sha256((install / 'release.json').read_bytes()).hexdigest() in (install / 'index.php').read_text()
     with zipfile.ZipFile(install / 'release.zip') as archive:
         assert set(archive.namelist()) == set(meta['files'])

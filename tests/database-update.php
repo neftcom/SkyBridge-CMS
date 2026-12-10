@@ -7,9 +7,17 @@ require dirname(__DIR__).'/system/content-backup.php';
 $n=0;function ck($ok): void {global $n;if (!$ok) throw new LogicException('Database update scenario '.($n+1));++$n;}
 function reject(callable $fn): void {try {$fn();}catch(RuntimeException|LogicException $e){ck(true);return;}throw new LogicException('Invalid update accepted.');}
 try {
-    ck(CMS_DB_BASE===69&&CMS_DB_SCHEMA===CMS_DB_BASE);
+    ck(CMS_DB_BASE===69&&CMS_DB_SCHEMA===70);
     ck(cms_core_migration_steps(CMS_DB_BASE,CMS_DB_BASE)===[]);
     foreach([0,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,CMS_DB_SCHEMA+1] as $v) reject(fn()=>cms_core_migration_steps($v));
+    $legacy=cms_database_adapter('sqlite')->reference();
+    foreach(cms_core_base_sql() as $sql) $legacy->exec($sql===cms_core_read_sql('paid-entitlements.sql')?
+        file_get_contents(dirname(__DIR__).'/docs/experiments/access-services-03/tests/schema69-fixture.sql'):$sql);
+    $legacy->exec('PRAGMA user_version=69');cms_core_verify_schema($legacy,69);
+    cms_transaction($legacy,static fn(PDO $db)=>cms_core_migrate_inside($db,69,null));
+    cms_core_verify_schema($legacy,70);cms_db_integrity($legacy,true);
+    ck(cms_sqlite_schema_version($legacy)===70);
+    $legacy=null;
     sps_private_area('core');$db=cms_db_connect(cms_db_path());chmod(cms_db_path(),0600);cms_db_require_version($db);
     cms_transaction($db,static function(PDO $db) {
         cms_core_install_inside($db);
@@ -48,7 +56,7 @@ try {
     }
     $result=cms_db_apply_update($db,$plan['id']);
     ck($result===['status'=>'CURRENT','schema'=>CMS_DB_SCHEMA,'checkpoint'=>null]);
-    ck((int)$db->query('SELECT count(*) FROM core_schema_migrations')->fetchColumn()===0);
+    ck((int)$db->query('SELECT count(*) FROM core_schema_migrations')->fetchColumn()===CMS_DB_SCHEMA-CMS_DB_BASE);
     ck($db->query('SELECT login FROM core_accounts')->fetchColumn()==='fixture');
     ck((int)$db->query('PRAGMA foreign_keys')->fetchColumn()===1);
     ck(str_contains($db->query("SELECT sql FROM sqlite_schema WHERE name='core_content_entries'")->fetchColumn(),'locale NOT GLOB'));

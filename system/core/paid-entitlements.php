@@ -61,7 +61,7 @@ function cms_paid_live_acl(PDO $db,array $target,callable $acl): bool {
 }
 function cms_paid_candidate(PDO $db,array $target,int $now): ?string {
     $id=cms_query($db,'SELECT entitlement_id FROM core_paid_entitlements
-        WHERE account_id=? AND origin=? AND service_id=? AND resource_kind=? AND resource_id=?
+        WHERE grant_source='payment' AND account_id=? AND origin=? AND service_id=? AND resource_kind=? AND resource_id=?
         AND revoked_at IS NULL AND issued_at<=? AND (expires_at IS NULL OR expires_at>?) AND (units_total=0 OR units_left>0)
         ORDER BY CASE WHEN units_total>0 THEN 1 ELSE 0 END,CASE WHEN expires_at IS NULL THEN 1 ELSE 0 END,expires_at,entitlement_id LIMIT 1',[...$target,$now,$now])->fetchColumn();
     return $id===false?null:(string)$id;
@@ -96,7 +96,7 @@ function cms_paid_revoke_inside(PDO $db,string $id,string $reason,string $receip
     cms_paid_id($id);cms_paid_receipt_hash($receipt);cms_paid_entitlement_clock($now);cms_store_reserve_inside($db);
     if (!in_array($reason,['refund','dispute','administrative'],true)) throw new InvalidArgumentException('Invalid revocation reason.');
     $row=cms_query($db,'SELECT * FROM core_paid_entitlements WHERE entitlement_id=?',[$id])->fetch();
-    if (!$row||$now<(int)$row['issued_at']||$authorize($db,$row,$reason,$receipt)!==true) throw new DomainException('Revocation unavailable.');
+    if (!$row||$row['grant_source']!=='payment'||$now<(int)$row['issued_at']||$authorize($db,$row,$reason,$receipt)!==true) throw new DomainException('Revocation unavailable.');
     if ($row['revoked_at']!==null) {
         if ($row['revoke_reason']!==$reason||$row['revoke_receipt_sha256']!==$receipt) throw new DomainException('Entitlement already revoked.');
         return;

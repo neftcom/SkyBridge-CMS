@@ -27,11 +27,11 @@ final class CmsPostgresqlSchemaPlan {
         return $raw;
     }
     private static function blob(string $raw): string {return sha1('blob '.strlen($raw)."\0".$raw);}
-    // This is a baseline-only plan. Future forward steps must be separately
-    // declared, backend-specific and bound to a verified recovery checkpoint.
+    // Clean current physical fixture only. This is not a PostgreSQL
+    // forward migrator or an installed-site admission.
     public static function create(array $ids,int $version=CMS_DB_SCHEMA): self {
-        if($version!==CMS_DB_SCHEMA||$version!==CMS_DB_BASE)
-            throw new DomainException('PostgreSQL forward migration is not qualified.');
+        if($version!==CMS_DB_SCHEMA)
+            throw new DomainException('Historical PostgreSQL schema is not qualified.');
         if(!array_is_list($ids)) throw new InvalidArgumentException('Invalid physical module composition.');
         $root=dirname(__DIR__,3);
         $catalogue=json_decode(self::read(__DIR__.'/catalogue.json'),true,32,JSON_THROW_ON_ERROR);

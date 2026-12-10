@@ -14,7 +14,7 @@ final class CmsPortableDataPlan {
         'quiesce'=>['core_scheduled_operations','core_calculation_items'],
         'reconcile'=>['core_content_types','core_content_fields','core_content_entries','core_content_reply_counter',
             'core_content_role_templates','core_content_access','core_scoped_roles','core_placement_access',
-            'core_site_sections','core_site_instances','core_content_publications','core_paid_entitlements','core_paid_uses'],
+            'core_site_sections','core_site_instances','core_content_publications','core_service_trials','core_paid_entitlements','core_paid_uses'],
         'ordered'=>['core_group_records','core_group_memberships','core_content_sets','core_pages',
             'core_content_documents','core_content_pages','core_workspace_nodes','core_workspace_versions'],
         'rows'=>['core_accounts','core_rate_events','core_media_claims','core_media_references','core_site_owner',

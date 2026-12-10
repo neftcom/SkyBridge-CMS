@@ -89,7 +89,7 @@ final class CmsDatabaseBaselineReceipts {
         return ['modules'=>$modules,'migrations'=>$migrations,'objects'=>$objects,'auxiliary'=>$auxiliary];
     }
     private static function transaction(PDO $db,string $engine): void {
-        if(!$db->inTransaction()||CMS_DB_BASE!==CMS_DB_SCHEMA)
+        if(!$db->inTransaction()||CMS_DB_BASE>CMS_DB_SCHEMA)
             throw new DomainException('Current baseline transaction required.');
         if($engine==='postgresql') {cms_pg_schema_transaction($db);return;}
         if($engine!=='sqlite'||!(CmsDatabaseConnections::adapter($db) instanceof CmsSqliteAdapter))
@@ -107,7 +107,7 @@ final class CmsDatabaseBaselineReceipts {
     public static function rebuildFixtureInside(PDO $db,CmsPortableDataPlan|CmsPostgresqlSchemaPlan $plan,?array $reference,int $at): array {
         if(PHP_SAPI!=='cli'||$at<1) throw new DomainException('Isolated baseline receipt preparation required.');
         $physical=$plan instanceof CmsPortableDataPlan?$plan->physical:$plan;
-        if($physical->version!==CMS_DB_BASE||CMS_DB_BASE!==CMS_DB_SCHEMA)
+        if($physical->version!==CMS_DB_SCHEMA)
             throw new DomainException('Current baseline required.');
         if(CmsDatabaseConnections::adapter($db) instanceof CmsPostgresqlAdapter) {
             cms_pg_fixture_exclusive_inside($db);
@@ -139,9 +139,11 @@ final class CmsDatabaseBaselineReceipts {
         }
         foreach($want['objects'] as $row)
             cms_query($db,"INSERT INTO $objects(name,module_id,object_type,sha256) VALUES(?,?,?,?)",array_values($row));
-        // Current core baseline has no forward migration receipt rows.
-        // SQLite's native user_version represents that exact baseline;
-        // PostgreSQL's version is bound by the external schema receipt.
+        // Clean reconstruction derives current core receipts from the
+        // deployment contract, not from caller-supplied archived rows.
+        $core=self::relation($engine,'core_schema_migrations');
+        foreach(cms_core_migration_hashes(CMS_DB_BASE) as $v=>$sha)
+            cms_query($db,"INSERT INTO $core(version,sha256,applied_at,checkpoint_id) VALUES(?,?,?,NULL)",[$v,$sha,$at]);
         if($engine==='sqlite') $db->exec('PRAGMA user_version='.CMS_DB_SCHEMA);
     }
     public static function verifyRows(PDO $db,string $engine,array $want,?int $at=null): array {
@@ -162,8 +164,14 @@ final class CmsDatabaseBaselineReceipts {
         }
         foreach($db->query("SELECT name,module_id,object_type,sha256 FROM $objects ORDER BY name") as $row)
             $actual[$row['name']]=$row;
+        $core=[];
+        foreach($db->query('SELECT version,sha256,applied_at,checkpoint_id FROM '.self::relation($engine,'core_schema_migrations').' ORDER BY version') as $row){
+            if($row['checkpoint_id']!==null||(int)$row['applied_at']<1||($at!==null&&(int)$row['applied_at']!==$at))
+                throw new RuntimeException('Reconstructed core receipt timestamp or provenance differs.');
+            $at??=(int)$row['applied_at'];$core[(int)$row['version']]=$row['sha256'];
+        }
         if($rows!==$want['modules']||$receipts!==$want['migrations']||$actual!==$want['objects']||
-            $db->query('SELECT 1 FROM '.self::relation($engine,'core_schema_migrations').' LIMIT 1')->fetchColumn()!==false)
+            $core!==cms_core_migration_hashes(CMS_DB_BASE))
             throw new RuntimeException('Reconstructed lifecycle receipt mismatch.');
         return ['modules'=>$rows,'migrations'=>$receipts,'objects'=>$actual,'auxiliary'=>$want['auxiliary']];
     }

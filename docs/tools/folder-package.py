@@ -34,7 +34,7 @@ def update_inventory(root, records):
     base = int(re.search(rb'const CMS_DB_BASE=(\d+);',(root/'system/core/db-migrations.php').read_bytes())[1])
     target = int(re.search(rb'const CMS_DB_SCHEMA=(\d+);',(root/'system/core/db.php').read_bytes())[1])
     if (set(core) != {'format','base','target','steps','objects'} or core['format'] != 1 or
-            core['base'] != base or core['target'] != target or base != target or
+            core['base'] != base or core['target'] != target or base > target or
             set(core['steps']) != {str(v) for v in range(base+1,target+1)} or
             set(core['objects']) != {str(v) for v in range(base,target)}):
         raise ValueError('Invalid core forward schema contract')
@@ -97,7 +97,9 @@ def candidate_baseline(root, records, base, target, version, build, offer_path='
             raise ValueError('Unexpected previous candidate members')
         meta = json.loads(outer.read('release.json'))
         payload = outer.read('release.zip')
-    if ((meta['base'], meta['target'], meta['version']) != (base, target, prior_version) or
+    if (type(meta['base']) is not int or type(meta['target']) is not int or
+            not meta['base']<=meta['target'] or not base<=meta['target']<=target or
+            meta['version']!=prior_version or
             hashlib.sha256(payload).hexdigest() != meta['zip']):
         raise ValueError('Previous candidate schema or payload mismatch')
     with zipfile.ZipFile(io.BytesIO(payload)) as archive:

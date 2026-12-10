@@ -1,11 +1,13 @@
 <?php
 if (PHP_SAPI!=='cli') exit;
-require dirname(__DIR__).'/system/core/paid-entitlements.php';
+require dirname(__DIR__).'/system/core/service-trial-store.php';
 $n=0;
 function ck(bool $ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 function denied(callable $fn): void {try {$fn();}catch(InvalidArgumentException|DomainException|LogicException|PDOException $e){ck(true,'rejected');return;}throw new RuntimeException('Invalid operation accepted.');}
 $db=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_STRINGIFY_FETCHES=>false]);
 $db->exec('PRAGMA foreign_keys=ON;PRAGMA trusted_schema=OFF;CREATE TABLE core_accounts(id INTEGER PRIMARY KEY AUTOINCREMENT,email_checked INTEGER NOT NULL,banned_until INTEGER NOT NULL);CREATE TABLE core_site_owner(account_id INTEGER PRIMARY KEY);CREATE TABLE core_records(revision INTEGER NOT NULL);INSERT INTO core_accounts VALUES (1,1,0),(2,1,0),(3,0,0),(4,1,0);INSERT INTO core_site_owner VALUES(4)');
+$db->exec("CREATE TABLE core_group_records(kind TEXT,group_id TEXT,state TEXT,site_group_id TEXT GENERATED ALWAYS AS(CASE WHEN kind='site' THEN group_id END) STORED UNIQUE,PRIMARY KEY(kind,group_id));
+    CREATE TABLE core_group_memberships(kind TEXT,group_id TEXT,account_id INTEGER,state TEXT,PRIMARY KEY(kind,group_id,account_id),FOREIGN KEY(kind,group_id) REFERENCES core_group_records(kind,group_id) ON DELETE CASCADE)");
 $db->exec(file_get_contents(dirname(__DIR__).'/system/core/paid-entitlements.sql'));
 $now=time();$o='https://example.test';$s=str_repeat('a',32);$resource=['kind'=>'module.consultation','id'=>'consultation-1'];$other=['kind'=>'module.consultation','id'=>'consultation-2'];
 $terms=['service_id'=>$s,'revision'=>1,'title'=>'Consultation','currency'=>'RUB','amount_minor'=>12345,'access_mode'=>'once','duration_seconds'=>0,'units'=>1];
@@ -57,3 +59,81 @@ ck((int)$db->query('SELECT count(*) FROM core_paid_uses')->fetchColumn()===6,'hi
 ck((int)$db->query('SELECT count(*) FROM core_paid_entitlements WHERE account_id IS NULL')->fetchColumn()===5,'detached history');
 $db->commit();
 denied(fn()=>$allowed());echo "PASS: $n native paid entitlement checks.\n";
+
+// The trial contract uses the existing real actor, membership and exact
+// resource ACL. Fixture usage is server-owned test state, not a new DB
+// grant or simulated payment settlement.
+require_once dirname(__DIR__).'/system/core/service-trial.php';
+$before=$n;
+$db->exec("INSERT INTO core_accounts VALUES (5,1,0),(6,1,0);
+    INSERT INTO core_group_records(kind,group_id,state) VALUES ('site','trial-users','active'),('project','trial-users','active');
+    INSERT INTO core_group_memberships VALUES ('site','trial-users',2,'active'),('site','trial-users',5,'active'),
+        ('project','trial-users',6,'active')");
+$scope=[['service_id'=>$s,'resource'=>$resource],['service_id'=>$s,'resource'=>$other]];
+$trial=['schema'=>1,'source'=>'administrative-trial','grant_id'=>$id(51),'revision'=>1,'issuer_account_id'=>4,'origin'=>$o,
+    'principal'=>'site_group','account_id'=>0,'site_group_id'=>'trial-users','scope'=>$scope,
+    'starts_at'=>$now,'expires_at'=>$now+60,'units_total'=>2];
+$trial=cms_trial_terms($trial);$digest=cms_trial_terms_digest($trial);
+ck(cms_trial_terms_digest(array_replace($trial,['scope'=>array_reverse($scope)]))===$digest,'canonical scope');
+ck(cms_trial_terms_digest(array_replace($trial,['revision'=>2]))!==$digest,'revision bound');
+ck(cms_trial_terms_digest(array_replace($trial,['issuer_account_id'=>5]))!==$digest,'issuer bound');
+ck(cms_service_scope_contains($scope,$s,$resource)&&!cms_service_scope_contains($scope,str_repeat('b',32),$resource),'exact service scope');
+foreach([['scope'=>[]],['scope'=>[$scope[0],$scope[0]]],['expires_at'=>$now],['expires_at'=>null,'units_total'=>0],
+    ['units_total'=>-1],['source'=>'paid'],['receipt_sha256'=>str_repeat('a',64)],['account_id'=>2],
+    ['origin'=>'http://example.test'],['principal'=>'project_group'],['site_group_id'=>'@public-features']] as $bad)
+    denied(fn()=>cms_trial_terms(array_replace($trial,$bad)));
+$usage=[2=>['terms_sha256'=>$digest,'account_id'=>2,'used'=>1,'revoked_at'=>null],
+    5=>['terms_sha256'=>$digest,'account_id'=>5,'used'=>0,'revoked_at'=>null]];
+$reader=static function(PDO $actual,string $grant,int $actor)use(&$usage,$db,$trial):?array {
+    if($actual!==$db||$grant!==$trial['grant_id'])throw new LogicException('Wrong fixture grant.');
+    return $usage[$actor]??null;
+};
+$preview=static fn(int $actor=2,int $at=0,?array $r=null)=>cms_trial_preview(
+    $db,$trial,$actor,$o,$s,$r??$resource,$reader,$authorize,$at?:$now);
+denied(fn()=>$preview());
+$db->beginTransaction();
+ck($preview()['units_left']===1&&$preview(5)['units_left']===2,'individual group allowances');
+ck($preview(6)===null&&$preview(3)===null&&$preview(4)===null,'no project, unverified or owner grant');
+ck($preview(2,$now-1)===null&&$preview(2,$now+60)===null,'exclusive lifetime');
+ck($preview(2,$now,$other)===null,'resource ACL independently required');
+$acl=false;ck($preview()===null,'live ACL denial');$acl=true;
+$db->exec("UPDATE core_group_memberships SET state='invited' WHERE kind='site' AND account_id=2");
+ck($preview()===null,'membership revocation');$db->exec("UPDATE core_group_memberships SET state='active' WHERE kind='site' AND account_id=2");
+$db->exec("UPDATE core_group_records SET state='archived' WHERE kind='site'");
+ck($preview()===null,'archived group denial');$db->exec("UPDATE core_group_records SET state='active' WHERE kind='site'");
+$usage[2]['used']=2;ck($preview()===null&&$preview(5)['units_left']===2,'exhaustion isolated');
+$usage[2]['used']=1;$usage[2]['revoked_at']=$now;ck($preview()===null,'revocation terminal in snapshot');
+$usage[2]['revoked_at']=null;$usage[2]['account_id']=5;denied(fn()=>$preview());
+$usage[2]['account_id']=2;$usage[2]['terms_sha256']=str_repeat('0',64);denied(fn()=>$preview());
+$usage[2]['terms_sha256']=$digest;unset($usage[2]);ck($preview()===null,'missing durable account state is not free allowance');
+$accountTrial=cms_trial_terms(array_replace($trial,['principal'=>'account','account_id'=>2,'site_group_id'=>'','units_total'=>0]));
+$accountReader=static fn(PDO $db,string $grant,int $actor)=>['terms_sha256'=>cms_trial_terms_digest($accountTrial),'account_id'=>$actor,'used'=>0,'revoked_at'=>null];
+ck(cms_trial_preview($db,$accountTrial,2,$o,$s,$resource,$accountReader,$authorize,$now)['units_left']===null,'time-only trial');
+ck(cms_trial_preview($db,$accountTrial,5,$o,$s,$resource,$accountReader,$authorize,$now)===null,'exact account principal');
+$db->commit();
+echo 'SERVICE_TRIAL_POLICY=PASS checks='.($n-$before)."\n";
+
+$db->beginTransaction();
+$allowBoth=static fn(PDO $db,int $actor,string $origin,string $service,array $r):bool=>$origin===$o&&$service===$s&&in_array($r,[$resource,$other],true);
+$approve=static fn()=> $trial;
+ck(cms_trial_issue_inside($db,$trial['grant_id'],$approve,$now)===$trial['grant_id'],'durable group trial');
+$spend=static fn(int $actor,int $request,array $r)=>cms_service_use_inside($db,$actor,$o,$s,$r,$id($request),$allowBoth,$now);
+ck(cms_service_access_allowed($db,2,$o,$s,$resource,$allowBoth,$now),'group trial available');
+ck($spend(2,201,$resource)['source']==='trial'&&$spend(2,201,$resource)['replayed'],'common usage replay');
+denied(fn()=>$spend(2,201,$other));
+denied(fn()=>$spend(5,201,$resource));
+ck(!$spend(2,202,$other)['replayed'],'same policy across resources');
+ck(!cms_service_access_allowed($db,2,$o,$s,$resource,$allowBoth,$now),'individual allowance exhausted');
+ck($spend(5,203,$resource)['source']==='trial','independent member allowance');
+$db->exec("DELETE FROM core_group_memberships WHERE kind='site' AND account_id=5");
+ck(!cms_service_access_allowed($db,5,$o,$s,$other,$allowBoth,$now),'live group removal');
+$db->exec("INSERT INTO core_group_memberships VALUES('site','trial-users',5,'active')");
+ck(!$spend(5,204,$other)['replayed'],'rejoin retains allowance');
+denied(fn()=>$spend(5,205,$other));
+ck(cms_trial_issue_inside($db,$trial['grant_id'],$approve,$now)===$trial['grant_id'],'approval replay');
+ck(!cms_service_access_allowed($db,2,$o,$s,$other,$allowBoth,$now),'approval does not recharge');
+cms_trial_revoke_inside($db,$trial['grant_id'],str_repeat('d',64),4,static fn()=>true,$now);
+ck(!cms_service_access_allowed($db,5,$o,$s,$resource,$allowBoth,$now),'terminal policy revoked');
+ck((int)$db->query("SELECT count(*) FROM core_paid_entitlements WHERE grant_source='trial' AND receipt_sha256 IS NULL")->fetchColumn()===2,'no payment evidence fabricated');
+$db->commit();
+echo "SERVICE_TRIAL_STORAGE=PASS\n";
