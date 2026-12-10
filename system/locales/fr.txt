@@ -1842,12 +1842,12 @@ La préparation PDF locale utilise le planificateur commun. Choisissez le fichie
 La liste des tâches de préparation PDF est indisponible.
 Progression
 Page suivante : %d
-En attente
-En cours
-En pause
-Terminé
-Arrêté sur erreur
-Annulé
+Préparation du PDF : en attente
+Préparation du PDF : en cours
+Préparation du PDF : en pause
+Préparation du PDF : terminée
+Préparation du PDF : arrêtée sur erreur
+Préparation du PDF : annulée
 Cache occupé ; nouvelle tentative en attente.
 La source ou les autorisations ont changé ; une nouvelle sélection est requise.
 La préparation de la page a échoué ; vérifiez le processeur.

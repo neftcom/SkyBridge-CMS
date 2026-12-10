@@ -1842,12 +1842,12 @@ Local PDF preparation uses the common scheduler. Select a file and pages; the wo
 The PDF preparation job list is unavailable.
 Progress
 Next page: %d
-Queued
-Processing
-Paused
-Completed
-Stopped with an error
-Cancelled
+PDF preparation: queued
+PDF preparation: processing
+PDF preparation: paused
+PDF preparation: completed
+PDF preparation: stopped with an error
+PDF preparation: cancelled
 Cache busy; waiting to retry.
 The source or permissions have changed; a new selection is required.
 Page preparation failed; check the processor.

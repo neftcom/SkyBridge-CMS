@@ -135,4 +135,5 @@ va_uncertain(fn()=>$retain($t,$distinct));va_check($calls===10,'terminal receipt
 $t=$prepare();$r=$run($t,$send);
 va_check($phase($t)==='completed'&&$countArchives()===1&&$calls===11,'non-retained path preserves prior behavior');
 va_check(fixture_media_read($db,$address)===$bytes&&fixture_media_read($db,$pa)===$pdfBytes,'retention leaves originals unchanged');
-echo "PASS: $n durable Vision attempt, managed source, consent, replay, retention and uncertain outcome checks (mock inference).\n";
+require __DIR__.'/ai-usage-receipt-fixture.php';
+echo "PASS: $n durable Vision attempt, managed source, consent, replay, retention, usage and uncertain outcome checks (mock inference).\n";

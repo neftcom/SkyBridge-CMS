@@ -63,6 +63,28 @@ foreach(['[]','not JSON','{"text":'] as $bad) {
 }
 $sent=0;$badfinish=static function()use(&$sent){++$sent;return ['choices'=>[['finish_reason'=>'length','message'=>['content'=>'{}']]]];};
 cap_reject(fn()=>cms_ai_vision_exchange('Read',$bytes,$stamp,$resolve,$badfinish,$guard));cap_check($sent===1,'truncated response not retried');
+// Provider usage metadata is not model content or proof of a charge.
+$usageRaw=['usage'=>['prompt_tokens'=>10,'completion_tokens'=>5,'total_tokens'=>15,
+    'prompt_tokens_details'=>['cached_tokens'=>4],'completion_tokens_details'=>['reasoning_tokens'=>2],'secret'=>'fixture']];
+$reported=cms_ai_usage_report($usageRaw,'openai');
+cap_check($reported===['schema'=>1,'protocol'=>'openai','state'=>'reported','counts'=>['input_tokens'=>10,'output_tokens'=>5,
+    'cached_input_tokens'=>4,'cache_creation_input_tokens'=>null,'reasoning_tokens'=>2,'total_tokens'=>15]],'OpenAI report preserves included counters');
+cap_check(cms_ai_usage_report_validate($reported)===$reported,'canonical usage contract');
+$anthropic=cms_ai_usage_report(['usage'=>['input_tokens'=>10,'output_tokens'=>5,'cache_read_input_tokens'=>4,'cache_creation_input_tokens'=>3]],'anthropic');
+cap_check($anthropic['counts']===['input_tokens'=>10,'output_tokens'=>5,'cached_input_tokens'=>4,'cache_creation_input_tokens'=>3,
+    'reasoning_tokens'=>null,'total_tokens'=>null],'Anthropic cache counts separate, no fabricated total');
+$unknown=cms_ai_usage_report(['usage'=>['prompt_tokens'=>'5','completion_tokens'=>-1,'total_tokens'=>false]],'openai');
+cap_check($unknown['state']==='unknown'&&count(array_filter($unknown['counts'],static fn($v)=>$v!==null))===0,'malformed usage is unknown, not zero');
+$partial=cms_ai_usage_report(['usage'=>['prompt_tokens'=>0,'completion_tokens_details'=>'bad']],'openai');
+cap_check($partial['state']==='partial'&&$partial['counts']['input_tokens']===0&&$partial['counts']['output_tokens']===null,'explicit zero and missing output distinguished');
+cap_reject(fn()=>cms_ai_usage_report_validate(array_replace($reported,['state'=>'unknown'])));
+cap_reject(fn()=>cms_ai_usage_report_validate(array_replace($reported,['counts'=>array_replace($reported['counts'],['secret'=>'fixture'])])));
+$observed=[];$observe=static function(array $report)use(&$observed):void {$observed[]=$report;};
+$usageSend=static fn()=>['choices'=>[['finish_reason'=>'stop','message'=>['content'=>'{"text":"fixture"}']]]]+$usageRaw;
+cap_check(cms_ai_vision_exchange('Read',$bytes,$stamp,$resolve,$usageSend,$guard,$observe)===['text'=>'fixture']&&$observed===[$reported],'observe response usage once before result acceptance');
+$badUsageSend=static fn()=>['choices'=>[['finish_reason'=>'length','message'=>['content'=>'{}']]]]+$usageRaw;
+cap_reject(fn()=>cms_ai_vision_exchange('Read',$bytes,$stamp,$resolve,$badUsageSend,$guard,$observe));
+cap_check($observed===[$reported,$reported],'usage observed even when result is rejected');
 foreach(CMS_LOCALE_IDS as $locale) foreach(['ai_capabilities','ai_capabilities_help','ai_adapter_available'] as $key)
     cap_check(cms_t($key,$locale)!==$key&&cms_t($key,$locale)!=='','localized UI');
 echo "PASS: $n common AI capability, vision adapter, grant and consent checks (mock transport).\n";

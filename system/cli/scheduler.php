@@ -12,9 +12,9 @@ try {
         if ($n===false) throw new InvalidArgumentException('Invalid numeric argument.');
         return $n;
     };
-    if (!match($action) {'run'=>$argc===2||$argc===3,'system-list'=>$argc===2,'system-set'=>$argc===5,'system-pause'=>$argc===4,'title-repair-queue'=>($argc===4||$argc===5)&&$argv[$argc-1]==='--approve','pending'=>$argc===2||$argc===3,'document-prepare'=>$argc===4||$argc===5,'document-list'=>$argc===2||$argc===3,'document-vision-preview'=>$argc===8,
+    if (!match($action) {'run'=>$argc===2||$argc===3,'system-list'=>$argc===2,'system-set'=>$argc===5,'system-pause'=>$argc===4,'title-repair-queue'=>($argc===4||$argc===5)&&$argv[$argc-1]==='--approve','pending'=>$argc===2||$argc===3,'document-prepare'=>$argc===4||$argc===5,'document-list'=>$argc===2||$argc===3,'document-vision-preview'=>$argc===8,'ai-usage'=>$argc===3,
         'document-pause','document-resume','document-cancel'=>$argc===4,'document-retry'=>$argc===4||$argc===5,default=>false})
-        throw new InvalidArgumentException('Usage: scheduler.php run [seconds] | system-list | system-set OP PERIOD REVISION | system-pause OP REVISION | title-repair-queue REVISION [AFTER] --approve | pending [age] | document-prepare MEDIA-ID.pdf PAGES [REQUEST-KEY] | document-list [offset] | document-vision-preview JOB REVISION CURRENCY ESTIMATE-PER-PAGE-MICROS MAX-ESTIMATE-MICROS MAX-REQUESTS | document-pause|document-resume|document-cancel JOB REVISION | document-retry JOB REVISION [REQUEST-KEY]');
+        throw new InvalidArgumentException('Usage: scheduler.php run [seconds] | system-list | system-set OP PERIOD REVISION | system-pause OP REVISION | title-repair-queue REVISION [AFTER] --approve | pending [age] | ai-usage SUBJECT | document-prepare MEDIA-ID.pdf PAGES [REQUEST-KEY] | document-list [offset] | document-vision-preview JOB REVISION CURRENCY ESTIMATE-PER-PAGE-MICROS MAX-ESTIMATE-MICROS MAX-REQUESTS | document-pause|document-resume|document-cancel JOB REVISION | document-retry JOB REVISION [REQUEST-KEY]');
     sps_maintenance_gate();sps_storage_assert_layout();
     if (!cms_db_exists()) throw new RuntimeException('Database not initialized.');
     $schema=sps_storage_lock(dirname(cms_db_path()).'/schema.lock',$action==='title-repair-queue',false,true);
@@ -24,6 +24,11 @@ try {
             $db=cms_db();$now=time();
             if ($action==='system-list') $result=cms_scheduler_system_list($db);
             elseif ($action==='pending') $result=cms_external_open_attempts($db,$now-$integer($argv[2]??180,0));
+            elseif ($action==='ai-usage') {
+                require_once DR.'/system/core/ai-usage-receipts.php';
+                $observation=cms_ai_usage_observation_open($db,cms_owner_id($db)??0,$argv[2]);
+                $result=['response_observed'=>$observation!==null,'billing_verified'=>false,'observation'=>$observation];
+            }
             elseif (str_starts_with($action,'document-')) {
                 require_once DR.'/system/core/document-prepare-job.php';$actor=cms_owner_id($db)??0;
                 if ($action==='document-prepare') {

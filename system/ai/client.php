@@ -3,6 +3,7 @@ require_once dirname(__DIR__).'/core/locale.php';
 require_once __DIR__.'/policy.php';
 require_once __DIR__.'/web-format.php';
 require_once __DIR__.'/vision.php';
+require_once __DIR__.'/usage.php';
 require_once dirname(__DIR__).'/network/transport.php';
 require_once dirname(__DIR__).'/network/profiles.php';
 
@@ -10,16 +11,6 @@ require_once dirname(__DIR__).'/network/profiles.php';
 function cms_ai_public_resolve(string $url,?callable $lookup=null): array {
     try {return cms_net_public_dns($url,$lookup);}
     catch(DomainException|InvalidArgumentException $e) {throw new DomainException(cms_t('ai_endpoint_invalid'),0,$e);}
-}
-// Numeric usage only; never record a prompt, response body, credential,
-// destination URL or raw HTTP headers. Provider-native counts are normalized.
-function cms_ai_usage_metrics(array $result): array {
-    $usage=$result['usage']??null;if (!is_array($usage)) return [];
-    $fields=['prompt_tokens'=>$usage['prompt_tokens']??$usage['input_tokens']??null,
-        'completion_tokens'=>$usage['completion_tokens']??$usage['output_tokens']??null,
-        'reasoning_tokens'=>$usage['completion_tokens_details']['reasoning_tokens']??$usage['reasoning_tokens']??null,
-        'total_tokens'=>$usage['total_tokens']??null];
-    return array_filter($fields,static fn($v)=>is_int($v)&&$v>=0);
 }
 function cms_ai_track_id($value): ?string {
     return is_string($value)&&preg_match('/\A[A-Za-z0-9._:-]{1,128}\z/D',$value)?$value:null;
@@ -140,7 +131,7 @@ function cms_ai_web(string $module,string $task,array $input,string $stamp): arr
 
 // The caller must bind the image bytes to a reviewed source revision and
 // explicit external-transfer consent. Guard throws on revoked/stale scope.
-function cms_ai_vision(string $module,string $task,string $prompt,string $bytes,string $stamp,callable $guard): array {
+function cms_ai_vision(string $module,string $task,string $prompt,string $bytes,string $stamp,callable $guard,?callable $observeUsage=null): array {
     cms_ai_check_caller($module,debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]['file']??'');
-    return cms_ai_vision_exchange($prompt,$bytes,$stamp,static fn()=>cms_ai_resolve($module,$task),'sps_ai_request',$guard);
+    return cms_ai_vision_exchange($prompt,$bytes,$stamp,static fn()=>cms_ai_resolve($module,$task),'sps_ai_request',$guard,$observeUsage);
 }

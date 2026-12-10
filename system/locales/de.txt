@@ -1842,12 +1842,12 @@ Die lokale PDF-Vorbereitung nutzt den gemeinsamen Planer. Wählen Sie Datei und 
 Die Liste der PDF-Vorbereitungsaufgaben ist nicht verfügbar.
 Fortschritt
 Nächste Seite: %d
-In Warteschlange
-In Bearbeitung
-Pausiert
-Abgeschlossen
-Mit Fehler gestoppt
-Abgebrochen
+PDF-Vorbereitung: in Warteschlange
+PDF-Vorbereitung: in Bearbeitung
+PDF-Vorbereitung: pausiert
+PDF-Vorbereitung: abgeschlossen
+PDF-Vorbereitung: mit Fehler gestoppt
+PDF-Vorbereitung: abgebrochen
 Cache belegt; neuer Versuch steht aus.
 Quelle oder Berechtigungen wurden geändert; eine neue Auswahl ist erforderlich.
 Seitenvorbereitung fehlgeschlagen; prüfen Sie den Prozessor.

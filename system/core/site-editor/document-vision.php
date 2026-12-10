@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 require_once dirname(__DIR__).'/document-structure.php';
 require_once __DIR__.'/document-vision-attempt.php';
+require_once dirname(__DIR__).'/ai-usage-receipts.php';
 require_once dirname(__DIR__).'/media-records.php';
 require_once dirname(__DIR__).'/access.php';
 require_once dirname(__DIR__,2).'/storage/pdf-raster.php';
@@ -92,9 +93,9 @@ function cms_document_vision_preview(PDO $db,int $actor,string $origin,$ticket,$
         throw new DomainException('Document page changed.');
     return $image;
 }
-function cms_document_vision_ai(string $prompt,string $bytes,string $stamp,callable $guard): array {
+function cms_document_vision_ai(string $prompt,string $bytes,string $stamp,callable $guard,?callable $observeUsage=null): array {
     require_once dirname(__DIR__,2).'/ai/client.php';
-    return cms_ai_vision('site-editor','document-page-vision',$prompt,$bytes,$stamp,$guard);
+    return cms_ai_vision('site-editor','document-page-vision',$prompt,$bytes,$stamp,$guard,$observeUsage);
 }
 // The owner controller consumes the ticket before calling this method. No
 // transaction spans provider I/O; check source, permission and session on
@@ -113,8 +114,9 @@ function cms_document_vision_run(PDO $db,int $actor,string $origin,$ticket,$toke
         throw new DomainException('Document page changed.');
     $guard();
     $scope=cms_document_vision_attempt_scope('ticket',$ticket['token']);
-    return cms_document_vision_attempt_run($db,$actor,$scope,$ticket['source']['page'],$guard,static function()use($ticket,$image,$recognize,$guard): array {
-        $reply=($recognize??'cms_document_vision_ai')(cms_document_structure_vision_prompt(),$image['bytes'],$ticket['access']['stamp'],$guard);
+    $observeUsage=static fn(array $report)=>cms_ai_usage_observe($db,CMS_DOCUMENT_VISION_ATTEMPT,$scope,$ticket['source']['page'],$actor,$report,$clock());
+    return cms_document_vision_attempt_run($db,$actor,$scope,$ticket['source']['page'],$guard,static function()use($ticket,$image,$recognize,$guard,$observeUsage): array {
+        $reply=($recognize??'cms_document_vision_ai')(cms_document_structure_vision_prompt(),$image['bytes'],$ticket['access']['stamp'],$guard,$observeUsage);
         $guard();
         $document=cms_document_structure_vision_page($ticket['source']['page'],$reply);
         return ['source'=>$ticket['source'],'provider'=>$ticket['access']['provider'],'model'=>$ticket['access']['model'],'document'=>$document];

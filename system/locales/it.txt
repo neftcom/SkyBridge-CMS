@@ -1842,12 +1842,12 @@ La preparazione locale dei PDF usa il pianificatore comune. Scegli il file e le 
 L’elenco delle attività di preparazione PDF non è disponibile.
 Avanzamento
 Pagina successiva: %d
-In coda
-In elaborazione
-In pausa
-Completato
-Interrotto per errore
-Annullato
+Preparazione PDF: in coda
+Preparazione PDF: in elaborazione
+Preparazione PDF: in pausa
+Preparazione PDF: completata
+Preparazione PDF: interrotta per errore
+Preparazione PDF: annullata
 Cache occupata; in attesa di un nuovo tentativo.
 La sorgente o le autorizzazioni sono cambiate; è necessaria una nuova selezione.
 Preparazione della pagina non riuscita; controlla il processore.

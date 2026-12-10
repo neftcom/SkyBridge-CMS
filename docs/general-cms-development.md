@@ -628,6 +628,50 @@ selection, estimate boundaries, overflow and no-write behavior. The
 localization ledger also reuses the existing Apply label while retaining
 its retired slot number. Test execution is required before qualification.
 
+## Provider-reported AI usage observations
+
+The common Vision transport has an optional trusted response observer. It
+receives only a typed numeric projection of usage reported by the selected
+adapter, before checking the live source/grant or accepting the recognized
+content. OpenAI and Anthropic use their own counter semantics; cached and
+reasoning counters are kept separately without addition, and a missing
+count is null, never inferred as zero. Existing transport diagnostic logs
+remain separate. No pricing, invoice or currency conversion is inferred.
+
+The document Vision caller now attaches this observation to the opaque
+subject of the claimed external attempt using the existing private logical
+record store. The writer verifies that the exact claim and actor match,
+inserts an immutable record under service-data/ai-usage and rejects repeat
+insertion. It saves only the subject, timestamp, protocol, report state and
+numeric counts: no credentials, endpoint, image, prompt, recognized text or
+raw provider response. The transaction is intentionally independent of the
+document candidate, so observed consumption survives rejected output, source
+or grant revocation and failure of the final result transaction. A timeout,
+transport exception before decoded response, or failed observation write
+may leave no record; these cases are unconfirmed, not free or safe to replay.
+Existing result and replay guards are unchanged.
+
+The site owner can inspect an observation by opaque external subject:
+
+    php system/cli/scheduler.php pending 0
+    php system/cli/scheduler.php ai-usage SUBJECT
+
+The second command is read-only and distinguishes absence of an observation
+from a response whose usage metadata was missing or malformed. Neither
+state proves actual billing. The current implementation is attached to
+single-page Vision, not to all AI tasks. It supplies a common service
+for later scheduled batches and other reviewed callers. No public API,
+database migration, automatic resend or paid scheduler worker is enabled.
+Restoring an older backup can remove evidence of external consumption;
+reconciliation is required before any such job is resumed.
+
+Mock transport and the existing native Vision attempt fixture now cover
+both protocol projections, malformed/missing counts, denied consent,
+rejected results, revocation, usage and result transaction failures and
+replay refusal. The PDF preparation status labels were also made specific
+to their context in all six languages to resolve global catalogue conflicts.
+The full native, browser and live-provider qualifications remain required.
+
 ## Remaining common requirements
 
 - Files: extend reviewed reference/duplicate workflows, reversible trash and

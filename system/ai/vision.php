@@ -1,6 +1,7 @@
 <?php
 // SPDX-License-Identifier: MIT
 require_once __DIR__.'/policy-format.php';
+require_once __DIR__.'/usage.php';
 require_once dirname(__DIR__).'/core/plain-text.php';
 // One bounded image per request. The caller owns authorization, provenance,
 // consent and any required metadata stripping/redaction. No path, URL or
@@ -21,12 +22,14 @@ function cms_ai_vision_payload(array $c,string $prompt,string $bytes): array {
         ['role'=>'system','content'=>$system],['role'=>'user','content'=>[
             ['type'=>'image_url','image_url'=>['url'=>'data:'.$mime.';base64,'.$data]],['type'=>'text','text'=>$prompt]]]]];
 }
-function cms_ai_vision_exchange(string $prompt,string $bytes,string $stamp,callable $resolve,callable $send,callable $guard): array {
+function cms_ai_vision_exchange(string $prompt,string $bytes,string $stamp,callable $resolve,callable $send,callable $guard,?callable $observeUsage=null): array {
     if (!cms_ai_hex($stamp,64)) throw new DomainException(cms_t('ai_permission_changed'));
     $live=static fn()=>cms_ai_binding_for_capability($resolve(),'vision-json');
-    return cms_ai_authorized_call($live,static function(array $c) use($prompt,$bytes,$send,$guard): array {
+    return cms_ai_authorized_call($live,static function(array $c) use($prompt,$bytes,$send,$guard,$observeUsage): array {
         $guard();$payload=cms_ai_vision_payload($c,$prompt,$bytes);
-        $reply=$send($c,$c['url'],$payload);$guard();
+        $reply=$send($c,$c['url'],$payload);
+        if ($observeUsage!==null) $observeUsage(cms_ai_usage_report($reply,cms_ai_vision_adapter($c)));
+        $guard();
         $content=cms_ai_response_content($c,$reply);
         if (!is_string($content)||strlen($content)>262144||!str_starts_with(ltrim($content),'{'))
             throw new RuntimeException(cms_t('ai_invalid_response'));
