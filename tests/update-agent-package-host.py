@@ -227,14 +227,15 @@ for fn in (lambda:(update/'core/000070.sql').write_bytes(b'changed'),
             subprocess.run([sys.executable,'-I','-c',check_code,str(exposed),str(state),str(root)],
                            user=role['uid'],group=role['gid'],extra_groups=[],cwd='/',check=True)
             ck((exposed/'core/000070.sql').read_bytes()==sql)
-            ck(not os.access(exposed/'core/000070.sql',os.W_OK,effective_ids=True) or os.geteuid()==0)
-            outsider=r"from pathlib import Path; import sys; p=Path(sys.argv[1]);\ntry: p.read_bytes()\nexcept PermissionError: sys.exit(0)\nsys.exit(1)"
+            ck(stat.S_IMODE((exposed/'core/000070.sql').stat().st_mode)==0o440)
+            outsider="from pathlib import Path; import sys; p=Path(sys.argv[1]);\ntry: p.read_bytes()\nexcept PermissionError: sys.exit(0)\nsys.exit(1)"
             subprocess.run([sys.executable,'-I','-c',outsider,str(exposed/'core/000070.sql')],
                            user=65533,group=65533,extra_groups=[],cwd='/',check=True)
         ck(not list(root.iterdir()))
         ck((state/'before.sqlite3').read_bytes()==b'private recovery sentinel')
         reject(lambda:H['root_directory'](root,0o700))
         reject(lambda:H['database_role']({'uid':0,'gid':0}))
+        print('LINUX_UID_SQL_HANDOFF=PASS',flush=True)
         # Actual root-owned slot verification, with no source execution.
         slot=top/'slot';slot.mkdir(mode=0o755)
         openssl,trust,sign=keys(top)
@@ -253,6 +254,7 @@ for fn in (lambda:(update/'core/000070.sql').write_bytes(b'changed'),
         reject(lambda:V['verify_slot'](slot,manifest));tamper.write_bytes(original)
         (slot/'extra.py').write_bytes(b'extra')
         reject(lambda:V['verify_slot'](slot,manifest))
+        print('ROOT_OWNED_V2_SLOT=PASS',flush=True)
         # Static probe qualifies actual mount/UID/socket isolation separately
         # from the real CMS PHP lifecycle, which runs in the native matrix.
         source=top/'probe.c';source.write_text(PROBE)

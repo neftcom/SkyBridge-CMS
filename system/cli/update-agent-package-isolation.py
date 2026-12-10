@@ -176,7 +176,7 @@ def invoke(unit,runtime,code,data,update,role,args,limits):
         try:
             result=subprocess.run(argv,env=HOST_ENV,cwd='/',stdin=subprocess.DEVNULL,stdout=out,stderr=err,
                                   timeout=limits['download_seconds']+40,check=False)
-            need(result.returncode==0,'Isolated native command failed')
+            need(result.returncode==0,'Isolated native command failed: exit='+str(result.returncode))
             need(out.tell()<=limits['manifest_bytes'],'Isolated native report exceeds budget')
             out.seek(0)
             value=C['decode'](out.read(limits['manifest_bytes']+1))
