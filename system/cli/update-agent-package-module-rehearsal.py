@@ -3,7 +3,7 @@
 
 A trusted host must hold the shared lock and writer fence and supply a
 coherent sealed snapshot and a runner isolated from the installed site.
-The existing read-only core sandbox cannot run this writable code fixture.
+The native host runner uses a separate writable disposable site mount.
 No live attach, registration, activation or service admission is granted.
 """
 import hashlib
@@ -11,6 +11,8 @@ import os
 from pathlib import Path
 import runpy
 import shutil
+import tempfile
+import uuid
 
 HERE=Path(__file__).resolve().parent
 R=runpy.run_path(str(HERE/'update-agent-package-rehearsal.py'))
@@ -22,15 +24,15 @@ DB=R['DB']
 FORMAT='skybridge.cms.module-rehearsal/1'
 
 
-def verify_code(site,role,expected):
+def verify_code(site,role,expected,*,private=True):
     """Exact disposable code inventory including module-owned theme fragments."""
     dirs=set()
-    found=set(K['walk'](site,[],role,True,lambda name:name=='data',dirs))
+    found=set(K['walk'](site,[],role,private,lambda name:name=='data',dirs))
     wanted={p.as_posix() for name in expected for p in Path(name).parents if str(p)!='.'}
     need(found==set(expected) and dirs==wanted|{'modules','templates'},
          'Isolated module composition differs')
     for name,row in expected.items():
-        K['transfer'](site,name,role,row,private=True)
+        K['transfer'](site,name,role,row,private=private)
 
 
 def projection(offer,review,source,core,independent):
@@ -215,3 +217,140 @@ def rehearsal(root,stage_id,site,role,core,backend,components,component_rows,
         return work,receipt
     except BaseException:
         shutil.rmtree(work);S['fsync_dir'](root);raise
+
+
+I=runpy.run_path(str(HERE/'update-agent-package-isolation.py'))
+H=I['H']
+
+
+class ModuleRunner(I['IsolatedRunner']):
+    """Protected callback: native attach runs only on a fresh isolated copy.
+
+    Code and DB must be on the same mount for the existing atomic package
+    rename. All writable paths belong to the dedicated rehearsal UID, never
+    a live role. Import no executable bytes or native checkpoints from that
+    copy: compare the full code inventory, reconstruct the selected module
+    from the original protected signed inputs, and transfer only the sealed
+    DB for the independent module data gate in rehearsal().
+    """
+    def __call__(self,trial,action,archive,sha):
+        need(self.active and action in ('review','pending','apply'),'Invalid module runner action')
+        trial=Path(trial);archive=Path(archive);work=trial.parent
+        need(trial.name=='module-trial' and work.parent==self.state and
+             work.name.startswith('module-review-') and len(work.name)==22 and
+             archive==work/'native-module.zip' and P['digest'](sha),
+             'Invalid protected module review source')
+        H['root_directory'](work,0o700);H['root_directory'](trial,0o700)
+        owner={'uid':0,'gid':0};limit=self.limits['expanded_bytes'];metadata=self.limits['manifest_bytes']
+        e=C['decode'](K['metadata'](work,'module-review.json',owner,metadata))
+        raw=K['metadata'](work,'offer.json',owner,P['OFFER_LIMIT']);offer=P['parse_offer'](raw)
+        manifest=K['metadata'](work,'manifest.json',owner,metadata)
+        need(e['format']==A['FORMAT'] and e['state']=='MODULE_NATIVE_INPUTS_PREPARED_NOT_REVIEWED' and
+             e['operation']==work.name and e['apply_authorized'] is False and
+             e['activation_requested'] is False and e['backend']=='sqlite' and
+             offer['family']=='module' and e['id']==offer['id'] and e['target']==offer['target'] and
+             e['offer_sha256']==M['sha'](raw) and e['manifest_sha256']==M['sha'](manifest) and
+             e['effect']==offer['database']['effect'] and e['archive']['sha256']==sha and
+             e['archive']['path']==archive.name,'Protected module inputs differ')
+        ident=e['id'];review=M['parse_manifest'](manifest,offer)
+        match=[t for t in review['transitions'] if t['source']==e['source']]
+        need(len(match)==1,'Exact protected module transition required')
+        before,after=match[0]['before'],review['target']
+        need(e['roots']==A['roots'](ident,after) and
+             e['old_roots']==(A['roots'](ident,before) if before else []),
+             'Module root receipt differs')
+        K['verify_tree'](work/'target',owner,after,True)
+        zipped={'path':archive.name,'bytes':e['archive']['bytes'],'sha256':sha}
+        K['transfer'](work,archive.name,owner,zipped,private=True)
+        args=('module-'+action,ident,sha) if action=='apply' else ('module-'+action,)
+        I['native_command'](args,True)
+        names=sorted(K['walk'](trial,[],owner,True,lambda name:name=='data'))
+        need(len(names)<=self.limits['members'],'Module code member budget exceeded')
+        rows={name:I['measure'](trial,name,owner,limit) for name in names}
+        verify_code(trial,owner,rows)
+        expected=rows
+        if action=='apply':
+            need(e['effect'] in ('migration','configuration') and
+                 all(rows.get(n)==row for n,row in before.items()),
+                 'Module attach source differs')
+            retained={n:r for n,r in rows.items() if n not in before}
+            need(not set(after)&set(retained),'Module attach target overlaps retained code')
+            expected={**retained,**after};M['collision_check'](expected)
+        data={name:I['measure'](trial,name,owner,limit) for name in ('data/layout.json',DB)}
+        R['D']['no_sidecars'](trial/DB)
+        total=sum(r['bytes'] for inv in (rows,data,after) for r in inv.values())+zipped['bytes']+2*data[DB]['bytes']
+        need(total<=limit and len(expected)<=self.limits['members'] and
+             shutil.disk_usage(self.root).free>=total+self.limits['reserve_bytes'],
+             'Module workspace budget exceeded')
+        folder=Path(tempfile.mkdtemp(prefix='rehearsal-',dir=self.root))
+        record=H['mark_workspace'](self.root,self.state,self.site,folder,'rehearsal')
+        active=folder/H['ACTIVE'];code=folder/'code';inputs=folder/'inputs'
+        def run(command):
+            runtime,identity=I['copy_runtime'](self.runtime,self.runtime_rows,folder,self.limits)
+            unit='cms-rehearsal-'+uuid.uuid4().hex+'.service'
+            S['write_private'](active,M['canonical']({'unit':unit,'folder_id':record['workspace_id']})+b'\n')
+            os.chown(active,0,0);S['fsync_dir'](folder)
+            try:
+                result=I['invoke'](unit,runtime,code,None,inputs,self.role,command,self.limits)
+            except I['StopUncertain']:
+                raise
+            except BaseException:
+                active.unlink();S['fsync_dir'](folder);raise
+            else:
+                active.unlink();S['fsync_dir'](folder)
+            I['discard_runtime'](runtime,identity,self.runtime_rows,self.runtime,self.limits)
+            K['verify_tree'](inputs,owner,{archive.name:zipped})
+            return result
+        def database():
+            # Descriptor-based opening checks all ancestors, file type and
+            # hard links before any host-side sidecar or data inspection.
+            result=I['measure'](code,DB,self.role,limit,False)
+            R['D']['no_sidecars'](code/DB)
+            need(result['bytes']>0,'Empty module database result')
+            return result
+        try:
+            code.mkdir(mode=0o700);inputs.mkdir(mode=0o700)
+            for name,row in {**rows,**data}.items():
+                K['transfer'](trial,name,owner,row,private=True,dest=code/name,dest_root=code)
+            for name in ('modules','templates','data/config'):
+                (code/name).mkdir(mode=0o700,exist_ok=True)
+            verify_code(code,owner,rows)
+            K['transfer'](work,archive.name,owner,zipped,private=True,
+                          dest=inputs/archive.name,dest_root=inputs)
+            (inputs/archive.name).chmod(0o444);inputs.chmod(0o555)
+            for path in [code,*code.rglob('*')]:
+                os.chown(path,self.role['uid'],self.role['gid'])
+                path.chmod(0o700 if path.is_dir() else 0o600)
+            folder.chmod(0o711);S['fsync_dir'](folder);S['fsync_dir'](self.root)
+            need(database()==data[DB],'Module database copy differs')
+            result=run(args)
+            verify_code(code,self.role,expected,private=False)
+            sealed=database()
+            if action=='apply':
+                # Check the real native journal on the same writable copy,
+                # not a new site reconstructed after the import.
+                need(run(('module-pending',))=={'pending':[]},'Native module transaction is still pending')
+                verify_code(code,self.role,expected,private=False)
+                need(database()==sealed,'Native pending check changed the database')
+                verify_code(trial,owner,rows)
+                K['transfer'](trial,DB,owner,data[DB],private=True)
+                K['verify_tree'](work/'target',owner,after,True)
+                replace_trial_module(trial,work,owner,e,after)
+                verify_code(trial,owner,expected)
+                tmp=trial/('data/private/core/.module-'+uuid.uuid4().hex)
+                try:
+                    K['transfer'](code,DB,self.role,sealed,dest=tmp,dest_root=trial)
+                    os.replace(tmp,trial/DB);S['fsync_dir'](tmp.parent)
+                finally:
+                    if tmp.exists(): tmp.unlink()
+                K['transfer'](trial,DB,owner,sealed,private=True)
+            else:
+                need(sealed==data[DB],'Read-only module command changed the database')
+                verify_code(trial,owner,rows)
+                K['transfer'](trial,DB,owner,data[DB],private=True)
+            K['transfer'](work,archive.name,owner,zipped,private=True)
+            return result
+        finally:
+            # Unknown termination keeps the independent writable workspace
+            # and lease. The shared recovery path stops its cgroup first.
+            if not active.exists(): H['remove_workspace'](self.root,self.state,self.site,folder,record)
