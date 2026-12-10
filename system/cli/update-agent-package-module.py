@@ -13,7 +13,6 @@ import runpy
 import shutil
 import stat
 import tempfile
-import zipfile
 
 K=runpy.run_path(str(Path(__file__).with_name('update-agent-package-core.py')))
 S,M,P,C,need=[K[n] for n in ('S','M','P','C','need')]
@@ -177,40 +176,13 @@ def selected_inputs(offer,review,installed,previous,target,native):
 
 
 def native_zip(work,ident,inventory,selected,inputs,role,limits):
-    """Translate verified bytes to the existing root-relative ZIP contract."""
-    members={n:(n,row) for n,row in inventory.items()}
+    members={n:(work/'target',n,row) for n,row in inventory.items()}
     for version,digest in selected.items():
         name=f'{int(version):06d}.sql';src='database/migrations/'+name
         dest=f'modules/{ident}/migrations/'+name
         need(inputs[src]['sha256']==digest,'Native ZIP migration differs')
-        members[dest]=(src,inputs[src])
-    M['collision_check'](members)
-    total=sum(row['bytes'] for _,row in members.values())
-    need(total<=limits['expanded_bytes'] and len(members)<=limits['members'] and
-         shutil.disk_usage(work).free>=total+limits['reserve_bytes'],'Native ZIP budget exceeded')
-    path=work/'native-module.zip'
-    with path.open('xb') as f:
-        os.fchmod(f.fileno(),0o600)
-        with zipfile.ZipFile(f,'w',compression=zipfile.ZIP_STORED,allowZip64=True) as z:
-            for dest,(src,row) in sorted(members.items()):
-                root=work if src.startswith('database/') else work/'target'
-                info=zipfile.ZipInfo(dest,(1980,1,1,0,0,0));info.create_system=3
-                info.external_attr=(stat.S_IFREG|0o644)<<16
-                info.file_size=row['bytes']
-                with K['opened'](root,src,role,True) as (inp,st),z.open(info,'w',force_zip64=row['bytes']>=2**31) as out:
-                    need(st.st_size==row['bytes'],'Native ZIP source size differs')
-                    h=K['hashlib'].sha256();count=0
-                    while True:
-                        block=inp.read(S['CHUNK'])
-                        if not block: break
-                        count+=len(block);need(count<=row['bytes'],'Native ZIP source grew')
-                        h.update(block);out.write(block)
-                    need(count==row['bytes'] and h.hexdigest()==row['sha256'],'Native ZIP source digest differs')
-        f.flush();os.fsync(f.fileno())
-    size=path.stat().st_size
-    need(size<=limits['archive_bytes'],'Native ZIP exceeds archive budget')
-    with path.open('rb') as f: digest=K['hashlib'].file_digest(f,'sha256').hexdigest()
-    return {'bytes':size,'sha256':digest,'files':{n:r['bytes'] for n,(_,r) in sorted(members.items())}}
+        members[dest]=(work,src,inputs[src])
+    return K['build_native_zip'](work,'native-module.zip',members,role,limits)
 
 
 def prepare_module(root,stage_id,site,role,installed,core,backend,components,der,openssl,limits=None):
@@ -228,15 +200,7 @@ def prepare_module(root,stage_id,site,role,installed,core,backend,components,der
     ident=offer['id']
     need(P['select_offer']([(offer,evidence[0],evidence[1])],'module',ident,installed,core,backend,components)
          is not None,'No exact compatible module transition')
-    # Check the real core identity rather than relying solely on caller data.
-    raw=K['opened']
-    with raw(site,'VERSION',role) as (f,st):
-        need(st.st_size<=256,'Invalid installed core VERSION')
-        need(C['release_identity'](f.read(257))==(core['version'],core['build']),'Installed core VERSION differs')
-    with raw(site,'system/core/db.php',role) as (f,st):
-        need(st.st_size<=1048576,'Invalid installed core schema source')
-        v=re.findall(rb'const CMS_DB_SCHEMA=(\d+);',f.read(1048577))
-        need(len(v)==1 and int(v[0])==core['schema'],'Installed core schema differs')
+    core_inventory=K['verify_enrolled_core'](site,role,core,limits)
     matches=[t for t in review['transitions'] if t['source']==installed]
     need(len(matches)==1,'Exact signed module source required')
     before=matches[0]['before'];after=review['target']
@@ -271,6 +235,7 @@ def prepare_module(root,stage_id,site,role,installed,core,backend,components,der
                           dest=work/name,dest_root=work)
         archive=native_zip(work,ident,after,selected,review['database_inputs'],private,limits)
         verify_source(site,role,ident,before)
+        need(K['verify_enrolled_core'](site,role,core,limits)==core_inventory,'Core changed during preparation')
         receipt={'format':FORMAT,'state':'MODULE_NATIVE_INPUTS_PREPARED_NOT_REVIEWED',
                  'operation':work.name,'package_operation':stage_id,'id':ident,'source':installed,'target':offer['target'],
                  'offer_sha256':saved['offer_sha256'],'manifest_sha256':offer['artifact']['manifest_sha256'],

@@ -697,3 +697,21 @@ native backup/restore, writer fencing, forward migration and independent
 physical observation adapter before enabling it. No fallback from a
 PostgreSQL request to SQLite, and no implication of production readiness
 from a shared package contract.
+
+### UPDATE-WEB-05 — signed vendor package preparation
+
+The common stage reader and deterministic native ZIP builder now serve
+modules and vendors. Both also recheck the complete installed core
+inventory against its independently enrolled receipt, before and after
+preparation. The vendor bridge accepts only exact signed source/target
+inventories, matches the inner vendor manifest inventory, validates the
+registered generic consumer type from the verified core, and constructs
+an independent root-relative vendor ZIP. Native archive, compatibility
+and installed-tree observations must all match the signed preparation.
+The initial profile is files-only on either declared database backend;
+no database access or activation occurs. Registered generic candidates
+and the pinned PHP provider use their existing native contracts. Editor
+and browser sets require their existing specialized adapters, not generic
+replacement. Database/configuration effects on vendors remain blocked
+until an explicit native backend lifecycle and recovery contract is
+qualified. No live vendor switch is enabled by preparation.

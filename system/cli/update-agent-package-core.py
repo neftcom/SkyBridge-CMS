@@ -14,6 +14,7 @@ import runpy
 import shutil
 import stat
 import tempfile
+import zipfile
 
 S = runpy.run_path(str(Path(__file__).with_name('update-agent-package-stage.py')))
 M = S['M']; P = S['P']; C = P['C']; need = C['require']
@@ -182,6 +183,65 @@ def verify_core(root,role,offer,expected,receipt):
     db=transfer(root,'system/core/db.php',role,expected['system/core/db.php'],limit=1048576)
     schemas=re.findall(rb'const CMS_DB_SCHEMA=(\d+);',db)
     need(len(schemas)==1 and int(schemas[0])==receipt['schema'],'Core schema declaration differs')
+
+
+def verify_enrolled_core(site,role,receipt,limits):
+    """Verify exact core bytes against an independently enrolled receipt."""
+    P['receipt']('core-full',receipt)
+    site=protected_site(site,role)
+    rows={};total=0
+    paths=sorted(core_paths(site,role))
+    need(len(paths)<=limits['members'],'Core inventory budget exceeded')
+    for name in paths:
+        M['owned']({'family':'core-full','id':'core'},name)
+        with opened(site,name,role) as (f,st):
+            total+=st.st_size
+            need(total<=limits['expanded_bytes'],'Core inventory byte budget exceeded')
+            h=hashlib.sha256();count=0
+            while True:
+                block=f.read(S['CHUNK'])
+                if not block: break
+                count+=len(block);need(count<=st.st_size,'Core source grew');h.update(block)
+            need(count==st.st_size,'Core source size changed')
+            rows[name]={'path':name,'bytes':count,'sha256':h.hexdigest()}
+    need(M['inventory_digest'](rows)==receipt['inventory_sha256'],'Enrolled core inventory differs')
+    verify_core(site,role,{'family':'core-full','id':'core'},rows,receipt)
+    return rows
+
+
+def build_native_zip(work,filename,members,role,limits):
+    """Deterministic root-relative archive from independently verified rows.
+
+    members maps destination -> (protected source root, relative path, row).
+    No payload execution, no compression expansion or live-path extraction.
+    """
+    need(filename in ('native-module.zip','native-vendor.zip'),'Invalid native archive name')
+    M['collision_check'](members)
+    total=sum(row['bytes'] for _,_,row in members.values())
+    need(total<=limits['expanded_bytes'] and len(members)<=limits['members'] and
+         shutil.disk_usage(work).free>=total+limits['reserve_bytes'],'Native ZIP budget exceeded')
+    path=work/filename
+    with path.open('xb') as f:
+        os.fchmod(f.fileno(),0o600)
+        with zipfile.ZipFile(f,'w',compression=zipfile.ZIP_STORED,allowZip64=True) as z:
+            for dest,(root,src,row) in sorted(members.items()):
+                info=zipfile.ZipInfo(dest,(1980,1,1,0,0,0));info.create_system=3
+                info.external_attr=(stat.S_IFREG|0o644)<<16
+                info.file_size=row['bytes']
+                with opened(root,src,role,True) as (inp,st),z.open(info,'w',force_zip64=row['bytes']>=2**31) as out:
+                    need(st.st_size==row['bytes'],'Native ZIP source size differs')
+                    h=hashlib.sha256();count=0
+                    while True:
+                        block=inp.read(S['CHUNK'])
+                        if not block: break
+                        count+=len(block);need(count<=row['bytes'],'Native ZIP source grew')
+                        h.update(block);out.write(block)
+                    need(count==row['bytes'] and h.hexdigest()==row['sha256'],'Native ZIP source digest differs')
+        f.flush();os.fsync(f.fileno())
+    size=path.stat().st_size
+    need(size<=limits['archive_bytes'],'Native ZIP exceeds archive budget')
+    with path.open('rb') as f: digest=hashlib.file_digest(f,'sha256').hexdigest()
+    return {'bytes':size,'sha256':digest,'files':{n:r['bytes'] for n,(_,_,r) in sorted(members.items())}}
 
 
 def reopen_stage(root,stage_id,site,der,openssl,limits,*,families=('core-full','core-cumulative')):
