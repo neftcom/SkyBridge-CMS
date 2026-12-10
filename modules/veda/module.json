@@ -1,7 +1,7 @@
 {
   "id": "veda",
   "api": 1,
-  "version": "0.1.0-dev.28",
+  "version": "0.1.0-dev.29",
   "schema_version": 1,
   "storage": "none",
   "requires": [],
@@ -108,6 +108,8 @@
     "templates/admin/modules/veda/terrain-plan.php",
     "templates/admin/modules/veda/terrain-contours.js",
     "templates/admin/modules/veda/terrain-metrics.js",
-    "templates/admin/modules/veda/terrain-metrics.php"
+    "templates/admin/modules/veda/terrain-metrics.php",
+    "templates/admin/modules/veda/terrain-gradient-map.js",
+    "templates/admin/modules/veda/terrain-gradient-map.php"
   ]
 }

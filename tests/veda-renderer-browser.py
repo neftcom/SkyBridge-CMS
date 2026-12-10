@@ -415,3 +415,6 @@ try{
 
 # Verify actual pixels of the shared Three.js screen-space strokes at DPR 1/2.
 print(run(sys.executable, '-B', ROOT/'tests/veda-three-strokes-browser.py').decode(), end='')
+
+# Native-cell diagram: independent DOM/SVG check at desktop and mobile widths.
+print(run(sys.executable, '-B', ROOT/'tests/veda-native-gradient-browser.py').decode(), end='')

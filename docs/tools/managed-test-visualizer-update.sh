@@ -26,6 +26,10 @@ for path in "$STATE/pending.json" "$STATE/vendor-pending.json" "$SITE/.cms-updat
 done
 cd "$ROOT"
 export PATH="$(dirname -- "$PHP"):$PATH"
+# Fail before creating php-fpm.next or starting any installation transaction.
+command -v node >/dev/null || { echo 'Refused: Node.js 22 or newer required for source qualification.' >&2; exit 2; }
+node -e 'if(Number(process.versions.node.split(".")[0])<22){console.error("Refused: Node.js 22 or newer required; found "+process.version);process.exit(2)}'
+echo "NODE=$(node -v)"
 echo "WORK=$WORK"
 echo "SOURCE=$REV"
 VERSION=$(sed -n '1p' VERSION)

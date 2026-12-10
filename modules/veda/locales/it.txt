@@ -121,3 +121,7 @@ Pendenza ed esposizione
 Position calcola pendenza e direzione di discesa nei centri delle celle native DEM, non dai triangoli 3D semplificati. L’azimut di discesa è misurato in senso orario dal nord geodetico.
 Pendenza (°)
 Azimut di discesa (°)
+Mappa delle pendenze
+Griglia degli indici delle celle native DEM, non una carta metrica. Il colore indica la pendenza, le frecce la direzione di discesa dal nord geodetico. Le celle mancanti restano sconosciute.
+Cella del rilievo
+Direzioni di discesa

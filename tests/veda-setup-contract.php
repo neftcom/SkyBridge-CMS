@@ -91,10 +91,13 @@ foreach(CMS_LOCALE_IDS as $lang)foreach(['topocentric-geometric'=>'sample_distan
     $model=json_decode(html_entity_decode($match[1],ENT_QUOTES|ENT_HTML5,'UTF-8'),true,32,JSON_THROW_ON_ERROR);
     veda_check(array_column($model['samples'],'distance_km')===['147349962','411365'],'Unchanged distance in kilometres');
     veda_check(!str_contains($html,'data-result-panel="native-metrics"'),'No native metrics for reference sky');
+    veda_check(!str_contains($html,'data-native-gradient-map'),'No gradient diagram for reference sky');
     if($mode==='topocentric-geometric'){
         $ground=$renderSamples($mode,$lang,true);
         veda_check(str_contains($ground,'data-result-panel="native-metrics"')&&str_contains($ground,'data-native-metrics-rows')&&
             str_contains($ground,cms_h(cms_mt('veda','native_metrics','',$lang))),'Native result tab with localized heading');
+        veda_check(str_contains($ground,'data-native-gradient-map')&&str_contains($ground,'data-gradient-chooser')&&
+            str_contains($ground,cms_h(cms_mt('veda','gradient_map_title','',$lang))),'Native gradient diagram with localized heading');
     }
 }
 $_GET=$previousGet;

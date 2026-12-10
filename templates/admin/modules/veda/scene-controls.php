@@ -22,6 +22,9 @@ if(!is_callable($vw??null))throw new InvalidArgumentException('visualizer_scene_
         <?php if(!empty($hasGround)): ?>
         <label hidden><input type="checkbox" data-terrain-contours checked disabled> <?=$vw('ground_contours')?></label>
         <?php endif; ?>
+        <?php if(!empty($hasNativeMetrics)): ?>
+        <label hidden><input type="checkbox" data-native-gradient-arrows checked disabled> <?=$vw('gradient_arrows')?></label>
+        <?php endif; ?>
         <label hidden><input type="checkbox" data-plane-rays> <?=$vw('plane_rays')?></label>
         <?php if(!empty($hasSectionOverlay)): ?>
         <label hidden><input type="checkbox" data-section-ray-toggle checked> <?=$vw('plane_rays')?></label>

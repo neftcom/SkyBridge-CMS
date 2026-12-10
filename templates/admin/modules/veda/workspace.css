@@ -203,3 +203,24 @@
 .veda-ground-navigation button{width:auto;min-width:36px;min-height:36px;padding:.3rem .6rem}
 .veda-ground-navigation[hidden]{display:none!important}
 @media(max-width:600px){.veda-analysis-plane text{font-size:16px}}
+
+/* Native-cell index diagram; keep long narrow regions inside their own scroll area. */
+[data-native-gradient-map]{min-width:0;max-width:100%}
+.veda-gradient-scroll{overflow:auto;max-width:100%;max-height:min(65vh,640px);min-width:0;border:1px solid var(--line,#d5dce5);border-radius:.35rem}
+.veda-gradient-scroll svg{display:block;max-width:none;flex:none;margin-inline:auto}
+.veda-gradient-scroll svg text{font:12px system-ui,sans-serif;fill:currentColor}
+.veda-gradient-scroll [data-gradient-cell]{cursor:pointer}
+.veda-gradient-scroll :is(path,rect){stroke-linejoin:round;stroke-linecap:round}
+.veda-gradient-scroll [data-gradient-active] [data-gradient-rect]{stroke:#d97706;stroke-width:3}
+.veda-gradient-scroll [data-arrows-visible="false"] [data-gradient-arrow]{display:none}
+.veda-gradient-legend{display:flex;flex-wrap:wrap;gap:.3rem .6rem;margin:.5rem 0;font-size:.8rem}
+.veda-gradient-legend span{display:inline-flex;align-items:center;gap:.25rem}
+.veda-gradient-legend i{width:1rem;height:1rem;border:1px solid #85939a;border-radius:2px}
+[data-gradient-band="0"]{background:#e7ecec}[data-gradient-band="1"]{background:#d1e5c1}
+[data-gradient-band="2"]{background:#9dcc99}[data-gradient-band="3"]{background:#edcf87}
+[data-gradient-band="4"]{background:#df9975}[data-gradient-band="5"]{background:#ab655c}
+[data-native-cell-active] td{outline:2px solid #d97706;outline-offset:-2px}
+[data-gradient-chooser]{max-width:100%}
+[data-gradient-scroll][hidden],[data-gradient-legend][hidden]{display:none!important}
+.veda-gradient-scroll [data-gradient-cell] :is(path,circle){pointer-events:none}
+[data-native-metrics-source],[data-gradient-detail]{overflow-wrap:anywhere}

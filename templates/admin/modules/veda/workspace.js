@@ -6,6 +6,7 @@ import {attachAnalysisViews} from './analysis-views.js';
 import {attachSectionOverlay} from './section-overlay.js';
 import {attachTerrainPlan} from './terrain-plan.js';
 import {attachNativeTerrainMetrics} from './terrain-metrics.js';
+import {attachNativeGradientMap} from './terrain-gradient-map.js';
 import {attachEarthControls} from './renderer-location.js';
 import {attachSpatialControls,initialSpatialPresentation} from './scene-controls.js';
 import {vedaLocale,vedaChartLocale} from './vendor-locale.js';
@@ -330,6 +331,7 @@ export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/s
         state.terrainPlan=attachTerrainPlan(root,models,panels[1],
             id=>select(1,panels[1].scene_sha256,id),signal);
         attachNativeTerrainMetrics(root,models);
+        state.nativeGradientMap=attachNativeGradientMap(root,models,signal);
         state.ready=true;root.dataset.rendererState='ready';
         return state;
     }catch(e){state.error=String(e);root.dataset.rendererState='error';dispose();throw e;}

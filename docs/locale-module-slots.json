@@ -2470,7 +2470,11 @@
       "native_metrics",
       "native_metrics_notice",
       "native_slope",
-      "native_aspect"
+      "native_aspect",
+      "gradient_map_title",
+      "gradient_map_notice",
+      "gradient_cell",
+      "gradient_arrows"
     ],
     "shared": {
       "pause": -1750,

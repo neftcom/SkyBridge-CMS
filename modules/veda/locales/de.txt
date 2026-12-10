@@ -121,3 +121,7 @@ Hangneigung und Exposition
 Position berechnet Neigung und Gefällerichtung in den Mittelpunkten nativer DEM-Zellen, nicht aus vereinfachten 3D-Dreiecken. Der Gefälleazimut wird im Uhrzeigersinn ab geodätisch Nord gemessen.
 Neigung (°)
 Gefälleazimut (°)
+Hangneigungskarte
+Indexraster der nativen DEM-Zellen, keine metrische Karte. Die Farbe zeigt die Hangneigung, Pfeile die Gefällerichtung ab geodätisch Nord. Fehlende Zellen bleiben unbekannt.
+Geländezelle
+Gefällerichtungen

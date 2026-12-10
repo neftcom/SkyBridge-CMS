@@ -125,5 +125,9 @@
   "native_metrics": 120,
   "native_metrics_notice": 121,
   "native_slope": 122,
-  "native_aspect": 123
+  "native_aspect": 123,
+  "gradient_map_title": 124,
+  "gradient_map_notice": 125,
+  "gradient_cell": 126,
+  "gradient_arrows": 127
 }

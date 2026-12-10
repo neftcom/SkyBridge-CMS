@@ -32,6 +32,8 @@ $visualizerWorkspaceLabels=['title'=>cms_mt('veda','title'),'notice'=>cms_mt('ve
     'observation_parameters'=>cms_mt('veda','observation_parameters'),
     'result_chart'=>cms_mt('veda','result_chart'),'result_samples'=>cms_mt('veda','result_samples'),
     'ground_contours'=>cms_mt('veda','ground_contours'),'ground_zoom'=>cms_mt('veda','ground_zoom'),'ground_pan'=>cms_mt('veda','ground_pan'),
+    'gradient_map_title'=>cms_mt('veda','gradient_map_title'),'gradient_map_notice'=>cms_mt('veda','gradient_map_notice'),
+    'gradient_cell'=>cms_mt('veda','gradient_cell'),'gradient_arrows'=>cms_mt('veda','gradient_arrows'),
     'native_metrics'=>cms_mt('veda','native_metrics'),'native_metrics_notice'=>cms_mt('veda','native_metrics_notice'),
     'native_slope'=>cms_mt('veda','native_slope'),'native_aspect'=>cms_mt('veda','native_aspect'),
     'native_metric_limit'=>cms_t('visualizer_terrain_region_metric_limit'),'native_metric_flat'=>cms_t('visualizer_terrain_region_metric_flat'),

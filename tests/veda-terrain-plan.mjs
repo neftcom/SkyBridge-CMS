@@ -1,14 +1,23 @@
 // SPDX-License-Identifier: MIT
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
-import {relative,resolve,sep} from 'node:path';
+import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 const dir=new URL('../templates/admin/modules/veda/',import.meta.url);
 const read=name=>readFileSync(new URL(name,dir),'utf8'),url=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64');
 const manifest=JSON.parse(read('../../../../modules/veda/module.json'));
 const declared=new Set(manifest.template_files);
-for(const entry of readdirSync(dir,{recursive:true,withFileTypes:true}))if(entry.isFile()){
-    const path='templates/admin/modules/veda/'+relative(fileURLToPath(dir),resolve(entry.parentPath,entry.name)).split(sep).join('/');
+// Explicit directory traversal does not depend on version-specific Dirent.path or parentPath.
+function* members(directory,prefix=''){
+    for(const entry of readdirSync(directory,{withFileTypes:true})){
+        const name=prefix+entry.name;
+        if(entry.isDirectory())yield* members(join(directory,entry.name),name+'/');
+        else if(entry.isFile())yield name;
+        else assert.fail('Unexpected Veda package entry: '+name);
+    }
+}
+for(const name of members(fileURLToPath(dir))){
+    const path='templates/admin/modules/veda/'+name;
     assert(declared.has(path),'Missing Veda package member: '+path);
 }
 const core=url(read('../../assets/core/visualizer.js'));

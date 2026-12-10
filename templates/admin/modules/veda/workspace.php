@@ -17,7 +17,7 @@ $hasSectionOverlay=$sectionMarkup!==''&&is_int($sectionBearing)&&$sectionBearing
 $hasGround=!empty($visualizerGroundAvailable);
 $hasNativeMetrics=$hasGround&&!empty($visualizerNativeMetricsAvailable);
 $views=['sphere'=>'view_sphere','horizontal'=>'view_horizontal','meridian'=>'view_meridian','vertical'=>'view_vertical','custom'=>'view_custom_plane']
-    +($hasGround?['ground'=>'view_ground']:[])+($sectionMarkup!==''?['terrain'=>'section_title']:[]);
+    +($hasGround?['ground'=>'view_ground']:[])+($hasNativeMetrics?['gradients'=>'gradient_map_title']:[])+($sectionMarkup!==''?['terrain'=>'section_title']:[]);
 $tabs=['plane'=>'plane_components']+($hasAstrology?['layers'=>'observation_parameters','positions'=>'result_positions','aspects'=>'aspects','houses'=>'house_layer']:[])
     +['chart'=>'result_chart','samples'=>'result_samples']+($hasGround?['ground'=>'ground_face']:[])
     +($hasNativeMetrics?['native-metrics'=>'native_metrics']:[])
@@ -25,7 +25,7 @@ $tabs=['plane'=>'plane_components']+($hasAstrology?['layers'=>'observation_param
 $planeViews='horizontal meridian vertical custom';
 $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$planeViews,'houses'=>'sphere',
     'plane'=>$planeViews,'chart'=>'sphere '.$planeViews,
-    'samples'=>'sphere '.$planeViews,'terrain'=>($sectionMarkup!==''?'terrain':'sphere').($hasGround?' ground':''),'ground'=>'ground','native-metrics'=>'ground','section-rays'=>'terrain','info'=>implode(' ',array_keys($views))];
+    'samples'=>'sphere '.$planeViews,'terrain'=>($sectionMarkup!==''?'terrain':'sphere').($hasGround?' ground':''),'ground'=>'ground','native-metrics'=>'ground gradients','section-rays'=>'terrain','info'=>implode(' ',array_keys($views))];
 ?>
 <div class="cms-observation-workspace" data-visualizer-workspace <?=$hasAstrology?'data-astrology-layer':''?>
     data-observer-label="<?=$vw('observer_marker')?>"
@@ -43,7 +43,7 @@ $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$pla
             </div>
         </section>
         <nav class="wide veda-view-tablist" data-view-tabs role="tablist" aria-label="<?=$vw('scene_view')?>" hidden>
-            <?php foreach($views as $key=>$label): ?><button type="button" id="veda-view-<?=$key?>" role="tab" data-view-tab="<?=$key?>" aria-controls="veda-view-panel-<?=in_array($key,['sphere','terrain','ground'],true)?$key:'plane'?>" aria-selected="false" tabindex="-1"><?=$vw($label)?></button><?php endforeach; ?>
+            <?php foreach($views as $key=>$label): ?><button type="button" id="veda-view-<?=$key?>" role="tab" data-view-tab="<?=$key?>" aria-controls="veda-view-panel-<?=in_array($key,['sphere','terrain','ground','gradients'],true)?$key:'plane'?>" aria-selected="false" tabindex="-1"><?=$vw($label)?></button><?php endforeach; ?>
         </nav>
         <?php require __DIR__.'/scene-controls.php'; ?>
         <section class="wide veda-main-view" data-view-panel="sphere" id="veda-view-panel-sphere" role="tabpanel" aria-labelledby="veda-view-sphere">
@@ -75,6 +75,7 @@ $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$pla
             <p class="veda-plane-caption"><?=$vw('plane_notice')?></p>
         </section>
         <?php if($hasGround)require __DIR__.'/terrain-plan.php'; ?>
+        <?php if($hasNativeMetrics)require __DIR__.'/terrain-gradient-map.php'; ?>
         <?php if($sectionMarkup!==''): ?><section class="wide veda-main-view" data-view-panel="terrain" id="veda-view-panel-terrain" role="tabpanel" aria-labelledby="veda-view-terrain" hidden>
             <?php if($hasSectionOverlay): ?>
             <div data-section-overlay data-section-bearing="<?=$sectionBearing?>" data-section-digest="<?=$sectionDigest?>" hidden>

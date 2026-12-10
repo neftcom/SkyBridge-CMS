@@ -5,9 +5,10 @@ const sphereLayers=['cities','astrology','bodies','tracks','horizon','equator','
 const planeLayers=['astrology','bodies','tracks','horizon','equator','ecliptic','aspects','plane-rays'];
 const controls=[['data-earth-places','cities'],['data-astrology-toggle','astrology'],
     ['data-zodiac-toggle','zodiac'],['data-aspect-toggle','aspects'],['data-house-toggle','houses'],
-    ['data-plane-rays','plane-rays'],['data-section-ray-toggle','section-rays'],['data-terrain-contours','contours']];
+    ['data-plane-rays','plane-rays'],['data-section-ray-toggle','section-rays'],['data-terrain-contours','contours'],['data-native-gradient-arrows','gradient-arrows']];
 
 export function analysisLayerVisible(view,key,sectionReady=false,sphereMode='both'){
+    if(view==='gradients')return key==='gradient-arrows';
     if(view==='ground')return ['terrain','contours'].includes(key);
     if(view==='terrain')return sectionReady&&['bodies','section-rays'].includes(key);
     if(view==='sphere')return sphereLayers.includes(key)&&!(key==='cities'&&sphereMode==='local');
