@@ -134,6 +134,18 @@ def contracts():
                          (('optimize','1'),False),(('php','/tmp/evil.php'),False),
                          (('plan','--update-root','/etc'),False)):
             reject(lambda:I['native_command'](args,has))
+        ck(I['native_command'](('component-review','block','geometry'),False)==
+           ['/site/system/cli/component-package-review.php','block','geometry'])
+        ck(I['native_command'](('vendor-compatible','phpmailer'),True)[1:]==
+           ['check-tree','/update/candidate','/site','phpmailer'])
+        for args,has in ((('component-review','module','fixture'),False),
+                         (('component-review','template','admin'),False),
+                         (('component-review','block','../geometry'),False),
+                         (('component-review','block','geometry'),True),
+                         (('vendor-review',),False),
+                         (('vendor-compatible','../etc'),True),
+                         (('vendor-stage','phpmailer'),True)):
+            reject(lambda:I['native_command'](args,has))
         paths=[top/n for n in ('runtime','code','data')]
         for p in paths: p.mkdir()
         unit='cms-rehearsal-'+'a'*32+'.service';role={'uid':65534,'gid':65534}
@@ -148,6 +160,15 @@ def contracts():
         ck('--property=UnsetEnvironment=LD_PRELOAD LD_AUDIT LD_DEBUG LD_PROFILE LD_ORIGIN_PATH LD_TRACE_LOADED_OBJECTS' in argv)
         ck(argv[-3:]==['plan','--update-root','/update'])
         ck(sum(x.startswith('--property=BindReadOnlyPaths=') for x in argv)==1)
+        ro=I['launch_args'](unit,paths[0],paths[1],None,None,role,
+                            ('component-review','template','base-minimal'),limits)
+        ck('--property=ReadWritePaths=+/tmp' in ro and
+           not any(x.startswith('--property=BindPaths=') for x in ro))
+        ck(ro[-3:]==['/site/system/cli/component-package-review.php','template','base-minimal'])
+        ro=I['launch_args'](unit,paths[0],paths[1],None,update,role,('vendor-review',),limits)
+        ck(ro[-3:]==['/site/system/cli/vendor-package.php','review','/update/native-vendor.zip'])
+        reject(lambda:I['launch_args'](unit,*paths,None,role,('component-review','block','geometry'),limits))
+        reject(lambda:I['launch_args'](unit,paths[0],paths[1],None,None,role,('check',),limits))
         reject(lambda:I['launch_args']('malicious.service',*paths,update,role,('plan',),limits))
         reject(lambda:I['launch_args'](unit,*paths,update,{'uid':0,'gid':0},('plan',),limits))
         reject(lambda:I['launch_args'](unit,paths[0],paths[0],paths[2],None,role,('check',),limits))
@@ -186,6 +207,32 @@ int main(int argc,char **argv) {
     struct io_uring_params params={0};
     if (syscall(SYS_io_uring_setup,1,&params)>=0) return 35;
 #endif
+    const char *review=NULL;
+    for(int i=1;i<argc;i++) {
+        if(!strcmp(argv[i],"/site/system/cli/component-package-review.php") ||
+           !strcmp(argv[i],"/site/system/cli/vendor-package.php")) review=argv[i];
+    }
+    if(review) {
+        int f=open(review,O_RDONLY);
+        if(f<0) return 36; close(f);
+        if(open(review,O_WRONLY)>=0 || access("/site/data",F_OK)==0 ||
+           access("/update/candidate/data",F_OK)==0 ||
+           open("/site/rogue",O_WRONLY|O_CREAT,0600)>=0) return 37;
+        if(strstr(review,"vendor-package")) {
+            f=open("/update/native-vendor.zip",O_RDONLY);
+            if(f<0) return 38; close(f);
+            if(open("/update/native-vendor.zip",O_WRONLY)>=0 ||
+               access("/update/candidate/index.php",R_OK)!=0 ||
+               open("/update/candidate/index.php",O_WRONLY)>=0) return 39;
+            for(int i=1;i+2<argc;i++) {
+                if(!strcmp(argv[i],"check-installed") && !strcmp(argv[i+1],"/site")) {
+                    puts("null"); return 0;
+                }
+            }
+        }
+        puts("{\"sandbox_probe\":true}");
+        return 0;
+    }
     int fd=open("/site/system/cli/database-update.php",O_RDONLY);
     if(fd<0) return 27; close(fd);
     if(open("/site/system/cli/database-update.php",O_WRONLY)>=0) return 28;
@@ -411,8 +458,34 @@ for fn in (lambda:(update/'core/000070.sql').write_bytes(b'changed'),
             ck(len(launched)==4 and all(not p.exists() for p in launched))
             ck(I['verify_runtime'](runtime,runtime_rows,limits)==runtime)
             ck(rows(runtime)==runtime_rows)
+        # Reuse the actual transient service probe, with no data binding.
+        comp=state/'composition-review-abcd1234';comp.mkdir(mode=0o700)
+        candidate=comp/'candidate';candidate.mkdir(mode=0o700)
+        put(candidate,'system/cli/component-package-review.php',b'fixture review')
+        args=(state,site,root,runtime,runtime_rows,role,live_roles,limits)
+        for family,ident in (('block','geometry'),('template','base-minimal')):
+            with I['ReadOnlyRunner'](*args,family=family) as runner:
+                ck(runner(candidate,family,ident)=={'sandbox_probe':True})
+                reject(lambda:runner(candidate,'module',ident))
+                put(candidate,'data/secret',b'not admitted')
+                reject(lambda:runner(candidate,family,ident))
+                shutil.rmtree(candidate/'data')
+        work=state/'vendor-review-abcd1234';work.mkdir(mode=0o700)
+        first=work/'baseline-site';first.mkdir(mode=0o700)
+        second=work/'trial-site';second.mkdir(mode=0o700)
+        put(first,'system/cli/vendor-package.php',b'fixture vendor')
+        put(second,'index.php',b'fixture candidate')
+        archive=put(work,'native-vendor.zip',b'fixture archive')
+        with I['ReadOnlyRunner'](*args,family='vendor') as runner:
+            report=runner(first,second,archive,'phpmailer')
+            ck(report=={'review':{'sandbox_probe':True},'compatible':{'sandbox_probe':True},
+                        'previous':None,'candidate':{'sandbox_probe':True}})
+            reject(lambda:runner(first,second,archive,'../etc'))
+        ck(len(launched)==10 and all(not p.exists() for p in launched))
+        ck(rows(runtime)==runtime_rows and not list(root.iterdir()))
         subprocess.run=original_run
         print('DISPOSABLE_RUNTIME_ROOT=PASS',flush=True)
+        print('READ_ONLY_COMPONENT_SANDBOX=PASS',flush=True)
         ck(not list(root.iterdir()))
         ck((site/'live-secret').read_bytes()==b'live secret' and
            (state/'before.sqlite3').read_bytes()==b'private recovery sentinel')
