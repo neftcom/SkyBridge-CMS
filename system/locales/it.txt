@@ -1837,3 +1837,17 @@ Importa la pagina riconosciuta
 Scegli il tipo di materiale e la lingua. Verifica testo, tabelle e frammenti incerti. Viene creata solo una bozza; un nuovo riconoscimento non sovrascrive il materiale esistente. La versione originale del file deve essere ancora attuale.
 Importazione non disponibile. Controlla il risultato conservato, la versione corrente della sorgente, le autorizzazioni e il tipo; ripeti l’anteprima.
 Ho confrontato il risultato con l’originale, inclusi i frammenti incerti, e confermo la creazione di una bozza.
+Preparazione PDF
+Monitora la preparazione locale dei PDF tramite il pianificatore comune. L’invio, la pausa, la ripresa, l’annullamento e il nuovo tentativo avvengono attualmente tramite CLI. Le immagini preparate possono essere eliminate durante la pulizia della cache. Non vengono inviate richieste IA.
+L’elenco delle attività di preparazione PDF non è disponibile.
+Avanzamento
+Pagina successiva: %d
+In coda
+In elaborazione
+In pausa
+Completato
+Interrotto per errore
+Annullato
+Cache occupata; in attesa di un nuovo tentativo.
+La sorgente o le autorizzazioni sono cambiate; è necessaria una nuova selezione.
+Preparazione della pagina non riuscita; controlla il processore.

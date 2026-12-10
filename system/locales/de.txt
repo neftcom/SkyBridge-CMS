@@ -1837,3 +1837,17 @@ Erkannte Seite importieren
 Wählen Sie Materialtyp und Sprache. Prüfen Sie Text, Tabellen und unsichere Stellen. Es wird nur ein Entwurf erstellt; eine erneute Erkennung überschreibt kein vorhandenes Material. Die ursprüngliche Dateiversion muss aktuell sein.
 Import nicht möglich. Prüfen Sie das gespeicherte Ergebnis, die aktuelle Quelldateiversion, Berechtigungen und Materialtyp; öffnen Sie erneut die Vorschau.
 Ich habe das Ergebnis einschließlich unsicherer Stellen mit dem Original verglichen und bestätige die Erstellung eines Entwurfs.
+PDF-Vorbereitung
+Verfolgen Sie die lokale PDF-Vorbereitung über den gemeinsamen Planer. Einreichen, Pausieren, Fortsetzen, Abbrechen und Wiederholen erfolgen derzeit über die CLI. Vorbereitete Bilder können bei der Cache-Bereinigung entfernt werden. Es werden keine KI-Anfragen gesendet.
+Die Liste der PDF-Vorbereitungsaufgaben ist nicht verfügbar.
+Fortschritt
+Nächste Seite: %d
+In Warteschlange
+In Bearbeitung
+Pausiert
+Abgeschlossen
+Mit Fehler gestoppt
+Abgebrochen
+Cache belegt; neuer Versuch steht aus.
+Quelle oder Berechtigungen wurden geändert; eine neue Auswahl ist erforderlich.
+Seitenvorbereitung fehlgeschlagen; prüfen Sie den Prozessor.

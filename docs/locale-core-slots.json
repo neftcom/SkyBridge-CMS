@@ -1838,7 +1838,21 @@
     "document_vision_import",
     "document_vision_import_help",
     "document_vision_import_error",
-    "document_vision_import_review"
+    "document_vision_import_review",
+    "document_prepare",
+    "document_prepare_help",
+    "document_prepare_unavailable",
+    "document_prepare_progress",
+    "document_prepare_next_page",
+    "document_prepare_queued",
+    "document_prepare_leased",
+    "document_prepare_paused",
+    "document_prepare_completed",
+    "document_prepare_denied",
+    "document_prepare_cancelled",
+    "document_prepare_busy",
+    "document_prepare_changed",
+    "document_prepare_issue"
   ],
   "aliases": {
     "content_files": "files",

@@ -73,6 +73,7 @@ $ready=$secure&&$access!==null;
 <h2><?=$t('document_vision')?></h2>
 <p><?=$t('document_vision_help')?></p>
 <p><?=$t('document_vision_pdf_help')?></p>
+<p><a href="core.php?view=document_prepare"><?=$t('document_prepare')?></a></p>
 <?php if($message!==''): ?><p role="alert"><?=$h($message)?></p><?php endif; ?>
 <?php if(!$ready): ?><p><?=$t('document_vision_unavailable')?> <a href="core.php?view=ai_permissions"><?=$t('ai_permissions')?></a></p><?php endif; ?>
 <form method="post" action="<?=$h($url)?>" class="core-field-form"><?=sps_admin_csrf_input()?>

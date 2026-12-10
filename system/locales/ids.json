@@ -1861,5 +1861,19 @@
   "document_vision_import": 1836,
   "document_vision_import_help": 1837,
   "document_vision_import_error": 1838,
-  "document_vision_import_review": 1839
+  "document_vision_import_review": 1839,
+  "document_prepare": 1840,
+  "document_prepare_help": 1841,
+  "document_prepare_unavailable": 1842,
+  "document_prepare_progress": 1843,
+  "document_prepare_next_page": 1844,
+  "document_prepare_queued": 1845,
+  "document_prepare_leased": 1846,
+  "document_prepare_paused": 1847,
+  "document_prepare_completed": 1848,
+  "document_prepare_denied": 1849,
+  "document_prepare_cancelled": 1850,
+  "document_prepare_busy": 1851,
+  "document_prepare_changed": 1852,
+  "document_prepare_issue": 1853
 }

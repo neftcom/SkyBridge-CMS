@@ -447,6 +447,36 @@ separately qualify non-repeatable external attempts, consent and cost controls.
 The next steps remain the Publications job interface and the remaining agreed
 common CMS tracks.
 
+## Publications PDF preparation monitor
+
+The owner-only Publications catalogue now exposes `document_prepare`, a
+read-only GET/HEAD view linked from page recognition. It reuses the
+existing scheduler document-job list and shows the logical source and
+version, selected ranges, job identifier/revision, state, completed page
+count, next page and issue. Pagination uses the existing 25-item window,
+and the progress indicator describes committed local steps rather than a
+guarantee that every cached image still exists. Display data is escaped
+and all new interface strings are available in the six core languages.
+
+The controller requires the live administrative session, canonical HTTPS
+origin and the domain's current owner check. It sends a private no-store
+response. It contains no forms, queue mutations, subprocess launch or
+provider call. Submission and control remain available through the
+previously implemented operator CLI. The isolated renderer fixture
+passes 35 checks; native HTTP/browser and installed database qualification
+remain outstanding.
+
+Next design decision: browser submission should reserve a bounded internal
+inspection job pinned to the current source identity and requested selection.
+A worker, not a web request, must determine the actual PDF page count,
+normalize the requested ranges, and reserve the existing raster preparation
+operation only after successful validation under the current lease and
+owner authority. Do not trust a browser-supplied page count or relax the
+existing CLI-only execution boundary. Review and test authenticated
+POST/CSRF controls, cancellation and idempotency before enabling browser
+submission or control. This stage does not implement that inspection
+operation or any multi-page AI requests.
+
 ## Remaining common requirements
 
 - Files: extend reviewed reference/duplicate workflows, reversible trash and
