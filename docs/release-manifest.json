@@ -3,8 +3,8 @@
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
   "base_code_commit": "a8eaab0734603c3f2e78d7212897413f10d2620c",
-  "local_candidate": "Unpackaged correction 20261210008: explicit ellipsoid wheel/pinch zoom in global overview and strict expected managed browser staging transcript. Targeted pure camera/input assertions PASS; exact browser, native and full development gates required before unsigned test candidate publication. Installed and published 20261210006 unchanged; no schema or signed-channel changes.",
-  "inventory_sha256": "05ba6ebf17aba89b0af9319ba12975bdd0bbf82e0136a37fc563ea8029d0c565",
+  "local_candidate": "Qualified unsigned folder candidate 20261210008; source 3bd50af8c89c13b7fe62ea1f151c74732290c421; schema 69, reproducible exact reviewed baseline and independent intake verification. Signed channel unchanged.",
+  "inventory_sha256": "3d105092238ba5dd80caf26f9b71f9f9b28c11b34297e0ab8e0b97b8fe224f1d",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -768,8 +768,8 @@
     },
     {
       "path": "downloads/README.md",
-      "bytes": 3354,
-      "git_blob_sha1": "5d4132ea06683ecda8f60005998c6b11a4021d5d"
+      "bytes": 3010,
+      "git_blob_sha1": "d9bd96f2027e34adda7764c78603462154ab2326"
     },
     {
       "path": "downloads/SHA256SUMS",
@@ -787,9 +787,19 @@
       "git_blob_sha1": "204f0961454697bda04f17e2f2f55b5a524ce727"
     },
     {
+      "path": "downloads/SkyBridge-CMS-0.2a.3-dev.20261210008-folder.zip",
+      "bytes": 3056412,
+      "git_blob_sha1": "1cbbd0ca7d3e3f1eedd4c0a791183d83f0ecabfa"
+    },
+    {
       "path": "downloads/SkyBridge-CMS-20261210006-folder.sha256",
       "bytes": 114,
       "git_blob_sha1": "7318a15a7c1f2077f2fe8b95e0b12d5793c22cbe"
+    },
+    {
+      "path": "downloads/SkyBridge-CMS-20261210008-folder.sha256",
+      "bytes": 114,
+      "git_blob_sha1": "05ecba2abecd560f543ef052ec53d189e627922e"
     },
     {
       "path": "downloads/agent-upgrade.2026120310.json",
@@ -817,9 +827,14 @@
       "git_blob_sha1": "e062e70ced4114be3023f05535d124dd0e1a1567"
     },
     {
+      "path": "downloads/candidate.20261210008.json",
+      "bytes": 465,
+      "git_blob_sha1": "130f2b61d7bd66ec7213d9769e398d41ab8c48ef"
+    },
+    {
       "path": "downloads/candidate.json",
-      "bytes": 467,
-      "git_blob_sha1": "e062e70ced4114be3023f05535d124dd0e1a1567"
+      "bytes": 465,
+      "git_blob_sha1": "130f2b61d7bd66ec7213d9769e398d41ab8c48ef"
     },
     {
       "path": "downloads/channel.json",
