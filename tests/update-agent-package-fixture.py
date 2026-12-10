@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""Shared signed package test archive construction. No test run or live I/O."""
+from copy import deepcopy
+import hashlib
+import io
+from pathlib import Path
+import runpy
+import warnings
+import zipfile
+
+ROOT=Path(__file__).resolve().parents[1]
+S=runpy.run_path(str(ROOT/'system/cli/update-agent-package-stage.py'))
+M=S['M'];P=S['P'];C=P['C']
+
+def sha(b): return hashlib.sha256(b).hexdigest()
+
+
+def rows(files):
+    return [{'path':p,'bytes':len(v),'sha256':sha(v)} for p,v in sorted(files.items())]
+
+
+def receipt(version,build,files,schema=None,api=1):
+    return {'version':version,'build':build,'api':api,'schema':schema,
+            'inventory_sha256':sha(M['canonical'](rows(files)))}
+
+
+def pack(family,ident,target_files,sources,version,build,schema=None,effect='files-only',backend='any',
+         native_plan=None,migrations=None,mutate=None,extra=None,remove=None,alter=None):
+    target=receipt(version,build,target_files,schema)
+    offer={'format':P['OFFER_FORMAT'],'family':family,'id':ident,'target':target,
+           'sources':[s for s,_ in sources],
+           'compatible_core':{'api_min':1,'api_max':1,'build_min':20261209001,'build_max':20261210099,
+                              'schema_min':69,'schema_max':70},'requires':[],
+           'database':{'effect':effect,'backend':backend,'plan_sha256':None},
+           'artifact':{'file':'','bytes':1,'sha256':'0'*64,'manifest_sha256':'0'*64,'revision':'a'*40}}
+    db_files=dict(migrations or {})
+    plan=None
+    if effect!='files-only':
+        plan_raw=M['canonical']({'format':M['PLAN_FORMAT'],'family':family,'id':ident,'backend':backend,
+                    'effect':effect,'target':target,'sources':offer['sources'],
+                    'inputs':rows(db_files),'native_plan':native_plan or {'review':'fixture-only'}})
+        plan={'path':'database/plan.json','bytes':len(plan_raw),'sha256':sha(plan_raw)}
+        offer['database']['plan_sha256']=plan['sha256']
+    manifest={'format':M['FORMAT'],'family':family,'id':ident,'target':target,
+              'files':rows(target_files),'sources':[{'receipt':s,'files':rows(old),
+                  'delete':sorted(old.keys()-target_files.keys())} for s,old in sources],
+              'database':{'effect':effect,'backend':backend,'plan':plan,'inputs':rows(db_files)}}
+    # Keep the signed offer independent of deliberate manifest corruption.
+    manifest=deepcopy(manifest)
+    if mutate: mutate(manifest)
+    wire=M['canonical'](manifest)
+    payload=target_files
+    if family=='core-cumulative':
+        old=sources[0][1]
+        payload={p:v for p,v in target_files.items() if old.get(p)!=v}
+    contents={'manifest.json':wire,**{'payload/'+p:v for p,v in payload.items()},**db_files}
+    if plan: contents[plan['path']]=plan_raw
+    if remove: del contents[remove]
+    if alter: contents.update(alter)
+    result=io.BytesIO()
+    with zipfile.ZipFile(result,'w',compression=zipfile.ZIP_DEFLATED) as z:
+        for path,data in contents.items(): z.writestr(path,data)
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore',UserWarning)
+            for path,data in extra or []: z.writestr(path,data)
+    archive=result.getvalue()
+    offer['artifact'].update(bytes=len(archive),sha256=sha(archive),manifest_sha256=sha(wire))
+    offer['artifact']['file']=P['artifact_path'](offer)
+    return M['canonical'](offer),archive
+
+
+OLD_FILES={'.htaccess':b'fixture','VERSION':b'0.2a.3-dev\n20261209023\n',
+           'index.php':b'old','system/core/db.php':b'<?php const CMS_DB_SCHEMA=69;',
+           'system/core/keep.php':b'keep','system/core/old.php':b'old'}
+OLD=receipt('0.2a.3-dev',20261209023,OLD_FILES,69)
+NEW_FILES=dict(OLD_FILES,**{'VERSION':b'0.2a.3-dev\n20261210001\n','index.php':b'new','system/core/new.php':b'added'})
+del NEW_FILES['system/core/old.php']
+
+
+def patch(**kwargs):
+    return pack('core-cumulative','core',NEW_FILES,[(OLD,OLD_FILES)],'0.2a.3-dev',20261210001,69,**kwargs)
+
+
+def template_files(**extras):
+    return {'templates/base-minimal/template.json':M['canonical']({'schema':'sps.theme','version':'1.1.0',
+            'setup':{'format':2,'modules':{'sitemap':{'activate':True}},'vendor_requirements':{'fixture':{}}}}),
+            'templates/base-minimal/style.css':b'body{}',**extras}
+
+
+def theme(**kwargs):
+    return pack('template','base-minimal',template_files(),[(None,{})],'1.1.0',20261210001,**kwargs)
+
+

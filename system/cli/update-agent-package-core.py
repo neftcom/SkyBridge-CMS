@@ -65,7 +65,7 @@ def opened(root,relative,role,private=False):
                  'Package file replaced while reading')
 
 
-def transfer(root,relative,role,expected,*,private=False,dest=None,limit=None):
+def transfer(root,relative,role,expected,*,private=False,dest=None,dest_root=None,limit=None):
     """Read or copy a single protected, exact receipt. Never follow links."""
     with opened(root,relative,role,private) as (f,start):
         need(start.st_size==expected['bytes'],'Package file size differs')
@@ -75,7 +75,8 @@ def transfer(root,relative,role,expected,*,private=False,dest=None,limit=None):
         out=None
         try:
             if dest is not None:
-                dest.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
+                need(dest_root is not None,'Missing private destination root')
+                S['private_parents'](dest_root,dest.parent)
                 out=dest.open('xb');os.fchmod(out.fileno(),0o600)
             while True:
                 b=f.read(S['CHUNK'])
@@ -110,7 +111,7 @@ def list_names(fd):
         return sorted(e.name for e in entries)
 
 
-def walk(root,parts,role,private,skip):
+def walk(root,parts,role,private,skip,dirs=None):
     """Descriptor-based path enumeration; excluded subtrees are never opened."""
     with directory(root,parts,role,private) as fd:
         before=stamp(os.fstat(fd));names=list_names(fd)
@@ -120,7 +121,8 @@ def walk(root,parts,role,private,skip):
             if skip(path):
                 continue
             if entry_type(fd,name)=='directory':
-                yield from walk(root,[*parts,name],role,private,skip)
+                if dirs is not None: dirs.add(path)
+                yield from walk(root,[*parts,name],role,private,skip,dirs)
             else:
                 # The subsequent byte pass checks file type, mode and digest.
                 yield path
@@ -128,8 +130,11 @@ def walk(root,parts,role,private,skip):
 
 
 def verify_tree(root,role,expected,private=False):
-    actual=set(walk(root,[],role,private,lambda _:False))
-    need(actual==set(expected),'Staged tree contains missing or unexpected files')
+    dirs=set()
+    actual=set(walk(root,[],role,private,lambda _:False,dirs))
+    expected_dirs={p.as_posix() for name in expected for p in Path(name).parents if str(p)!='.'}
+    need(actual==set(expected) and dirs==expected_dirs,
+         'Staged tree contains missing or unexpected members')
     for path,row in expected.items():
         transfer(root,path,role,row,private=private)
 
@@ -218,7 +223,7 @@ def reopen_stage(root,stage_id,site,der,openssl,limits):
         plan=transfer(stage/'tree','database/plan.json',role,review['database_plan'],
                       private=True,limit=limits['manifest_bytes'])
         M['parse_database_plan'](plan,offer,review)
-    return stage,role,offer,review,expected
+    return stage,role,offer,review,expected,(raw,sig,manifest)
 
 
 def protected_site(site,role):
@@ -245,7 +250,7 @@ def prepare_core(root,stage_id,site,role,installed,backend,der,openssl,limits=No
     """
     limits=S['budget'](S['DEFAULT_BUDGET'] if limits is None else limits)
     site=protected_site(site,role);root=S['private_root'](root,site)
-    stage,stage_role,offer,review,stage_receipt=reopen_stage(root,stage_id,site,der,openssl,limits)
+    stage,stage_role,offer,review,stage_receipt,evidence=reopen_stage(root,stage_id,site,der,openssl,limits)
     P['receipt'](offer['family'],installed)
     need(backend in P['BACKENDS'] and offer['database']['backend'] in ('any',backend) and
          P['core_matches'](offer['compatible_core'],installed),'Core source incompatible')
@@ -265,13 +270,13 @@ def prepare_core(root,stage_id,site,role,installed,backend,der,openssl,limits=No
         for path,row in after.items():
             remote='payload/'+path
             if remote in review['members']:
-                transfer(stage/'tree',remote,stage_role,row,private=True,dest=target/path)
+                transfer(stage/'tree',remote,stage_role,row,private=True,dest=target/path,dest_root=target)
             else:
                 need(offer['family']=='core-cumulative' and before.get(path)==row,
                      'Unshipped target file differs from source')
-                transfer(site,path,role,row,dest=target/path)
+                transfer(site,path,role,row,dest=target/path,dest_root=target)
         for path,row in extra.items():
-            transfer(stage/'tree',path,stage_role,row,private=True,dest=work/path)
+            transfer(stage/'tree',path,stage_role,row,private=True,dest=work/path,dest_root=work)
         work_role={'uid':os.geteuid(),'gid':work.stat().st_gid}
         verify_tree(target,work_role,after,True)
         version=transfer(target,'VERSION',work_role,after['VERSION'],private=True,limit=256)
@@ -293,9 +298,8 @@ def prepare_core(root,stage_id,site,role,installed,backend,der,openssl,limits=No
               'target_bytes':total,'scope':'core-owned-files-only',
               'live_database_verified':False,'native_rehearsal_required':True,
               'catalogue_revalidation_required':True,'apply_authorized':False}
-        S['write_private'](work/'offer.json',metadata(stage,'offer.json',stage_role,P['OFFER_LIMIT']))
-        S['write_private'](work/'offer.sig',metadata(stage,'offer.sig',stage_role,64))
-        S['write_private'](work/'manifest.json',metadata(stage,'manifest.json',stage_role,limits['manifest_bytes']))
+        for filename,raw in zip(('offer.json','offer.sig','manifest.json'),evidence):
+            S['write_private'](work/filename,raw)
         for directory_name,_,_ in os.walk(work,topdown=False):
             S['fsync_dir'](Path(directory_name))
         S['write_private'](work/'review.json',M['canonical'](plan)+b'\n')

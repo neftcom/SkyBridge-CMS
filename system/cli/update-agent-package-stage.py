@@ -129,9 +129,22 @@ def read_member(z,info,limit):
     return data
 
 
-def staged_file(z,info,path,expected):
+def private_parents(root,parent):
+    # pathlib's parents=True only applies mode to the final directory.
+    # Explicitly create every intermediate member directory as private.
+    current=root
+    for part in parent.relative_to(root).parts:
+        current=current/part
+        try: current.mkdir(mode=0o700)
+        except FileExistsError: pass
+        s=current.lstat()
+        need(stat.S_ISDIR(s.st_mode) and s.st_uid==os.geteuid() and
+             stat.S_IMODE(s.st_mode)==0o700,'Invalid private member directory')
+
+
+def staged_file(z,info,path,expected,root):
     need(info.file_size==expected['bytes'],'Archive member length differs')
-    path.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
+    private_parents(root,path.parent)
     count=0;h=hashlib.sha256()
     with z.open(info) as inp,path.open('xb') as out:
         os.fchmod(out.fileno(),0o600)
@@ -175,7 +188,7 @@ def stage_verified(archive,offer,stage,limits):
             M['validate_payload_metadata'](offer,review,lambda p,limit:read_member(z,files[p],limit))
             tree=stage/'tree';tree.mkdir(mode=0o700)
             for path,row in sorted(expected.items()):
-                staged_file(z,files[path],tree/path,row)
+                staged_file(z,files[path],tree/path,row,tree)
             # Retain exact manifest bytes and the complete original archive.
             write_private(stage/'manifest.json',manifest)
             for directory,_,_ in os.walk(tree,topdown=False):
