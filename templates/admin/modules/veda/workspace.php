@@ -11,6 +11,7 @@ $vw=static function(string $key)use($visualizerWorkspaceLabels):string {
 require_once dirname(__DIR__,2).'/components/icons.php';
 $hasAstrology=isset($visualizerWorkspaceLabels['astrology_layer']);
 $unifiedScene=($visualizerInitialView??null)==='unified';
+$hasLocalHud=$unifiedScene&&isset($visualizerWorkspaceLabels['local_hud'],$visualizerWorkspaceLabels['local_hud_help'],$visualizerWorkspaceLabels['cardinal_labels']);
 $terrainMarkup=is_string($visualizerTerrainMarkup??null)?$visualizerTerrainMarkup:'';
 $sectionMarkup=is_string($visualizerSectionMarkup??null)?$visualizerSectionMarkup:'';
 $sectionBearing=$visualizerSectionBearing??null;$sectionDigest=$visualizerSectionDigest??null;
@@ -69,6 +70,14 @@ $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$pla
             <?php if($unifiedScene): ?><div class="veda-camera-field"><?php endif; ?>
             <div class="pane" id="globe" data-renderer="cesium"></div>
             <?php if($unifiedScene): ?>
+                <?php if($hasLocalHud): ?>
+                <div class="veda-local-hud" data-local-hud hidden
+                    data-cardinals="<?=$vw('cardinal_labels')?>" data-azimuth="<?=$vw('azimuth')?>" data-altitude="<?=$vw('altitude')?>"
+                    data-tropical="<?=$vw('zodiac_tropical')?>" data-lahiri="<?=$vw('zodiac_lahiri')?>">
+                    <svg viewBox="-20 -20 640 640" role="group" aria-label="<?=$vw('local_hud')?>"></svg>
+                    <output data-local-hud-vertical hidden></output>
+                </div>
+                <?php endif; ?>
                 <div class="veda-camera-overlay" data-earth-controls hidden role="group" aria-label="<?=$vw('earth_view_controls')?>">
                     <div class="veda-camera-presets">
                         <button type="button" class="veda-navigation-icon" data-earth-view="overview" aria-label="<?=$vw('camera_overview')?>" title="<?=$vw('camera_overview')?>" disabled><?=cms_admin_icon('web')?></button>
@@ -176,6 +185,7 @@ $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$pla
         <p data-sky-surface hidden data-label="<?=isset($visualizerWorkspaceLabels['surface'])?$vw('surface'):'DEM'?>"
             data-unavailable="<?=$vw('surface_unavailable')?>" data-complete="<?=$vw('surface_complete')?>" data-partial="<?=$vw('surface_partial')?>"></p>
                 <p><?=$vw('earth_view_help')?></p>
+                <?php if($hasLocalHud): ?><p><?=$vw('local_hud_help')?></p><?php endif; ?>
                 <code data-earth-basemap-diagnostic hidden></code>
                 <p><?=$vw('scene_layer_help')?></p>
                 <?php if($hasAstrology): ?><p><?=$vw('astrology_note')?></p><?php endif; ?>

@@ -2525,7 +2525,9 @@
       "time_device",
       "time_observer",
       "time_observer_zone",
-      "time_display_help"
+      "time_display_help",
+      "local_hud",
+      "local_hud_help"
     ],
     "shared": {
       "pause": -1750,

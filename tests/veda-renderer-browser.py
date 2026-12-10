@@ -321,10 +321,12 @@ with tempfile.TemporaryDirectory(prefix='cms-veda-browser-') as name:
         model['observation']['terrain_surface']['source_sha256']+'" hidden>Fit terrain</button>'
         '<output data-region-camera-status hidden>Unavailable</output>').encode()
     markup=fixture_markup(run,ROOT,LABELS+SOLAR_LABELS,model['observation']['section_sha256'])
-    unified=fixture_markup(run,ROOT,LABELS+SOLAR_LABELS,model['observation']['section_sha256'],True)
+    unified=fixture_markup(run,ROOT,LABELS+SOLAR_LABELS+' local_hud local_hud_help cardinal_labels',
+        model['observation']['section_sha256'],True).replace(b'data-cardinals="Fixture"',b'data-cardinals="N|E|S|W"')
     html = (b'<!doctype html><html lang="en"><meta charset="utf-8"><title>Renderer fixture</title>'
             b'<link rel="icon" href="data:,"><link rel="stylesheet" href="/templates/admin/modules/veda/workspace.css">'
             b'<link rel="stylesheet" href="/vendor/spatial-renderers/assets/cesiumjs/Build/Cesium/Widgets/widgets.css">'
+            b'<link rel="stylesheet" href="/templates/admin/modules/veda/local-hud.css">'
             + b'<div data-veda-observer><form id="observer-form" data-region-navigation-form><input type="datetime-local" step="1" name="sky_section_time">' + camera_fields
             + b'<input name="sky_start"><input name="sky_hours"><input name="sky_minutes"></form>'
             + markup + ('<section data-section-solar data-section-epoch="%d"><p data-section-stale hidden>Stale</p></section></div>'

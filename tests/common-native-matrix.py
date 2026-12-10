@@ -52,6 +52,7 @@ VEDA = [
     ('python3', 'veda-renderer-staging.py'),
     ('node', 'vendor-localization.mjs'),
     ('node', 'veda-astrology-layer.mjs'),
+    ('node', 'veda-local-hud.mjs'),
     ('node', 'visualizer-vendor-links.mjs'),
     *[('php', name+'.php') for name in (
         'veda-module-astrology', 'veda-astrology-layer', 'veda-setup-contract', 'veda-avatars', 'veda-native-metrics', 'veda-section-solar-timeline', 'veda-solar-windows', 'veda-solar-cache',

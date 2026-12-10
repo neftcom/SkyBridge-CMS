@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 // Presentation only: one contextual layer strip, no calculation changes.
 const planeViews=['horizontal','meridian','vertical','custom'];
-const sphereLayers=['panels','planet','sky-grid','cities','astrology','bodies','tracks','horizon','equator','ecliptic','terrain','zodiac','aspects','houses','solar-display','solar-surface'];
+const sphereLayers=['panels','planet','sky-grid','local-hud','cities','astrology','bodies','tracks','horizon','equator','ecliptic','terrain','zodiac','aspects','houses','solar-display','solar-surface'];
 const planeLayers=['astrology','bodies','tracks','horizon','equator','ecliptic','aspects','plane-rays'];
-const controls=[['data-spatial-panel-toggle','panels'],['data-earth-globe','planet'],['data-sky-grid','sky-grid'],['data-earth-places','cities'],['data-astrology-toggle','astrology'],
+const controls=[['data-spatial-panel-toggle','panels'],['data-earth-globe','planet'],['data-sky-grid','sky-grid'],['data-local-hud-toggle','local-hud'],['data-earth-places','cities'],['data-astrology-toggle','astrology'],
     ['data-zodiac-toggle','zodiac'],['data-aspect-toggle','aspects'],['data-house-toggle','houses'],
     ['data-solar-display','solar-display'],['data-solar-surface','solar-surface'],['data-plane-rays','plane-rays'],['data-section-ray-toggle','section-rays'],['data-section-shadow-toggle','section-shadow'],['data-terrain-contours','contours'],['data-native-gradient-arrows','gradient-arrows']];
 

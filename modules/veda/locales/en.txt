@@ -166,3 +166,5 @@ Device local time
 Observer local time
 Observer time zone (IANA)
 The selected date and calculation grid remain UTC. The clock uses the chosen time zone, including its historical offset and daylight saving time. Choose the observer's zone explicitly.
+Local overview rings
+The rings appear in the local overhead view. Cardinal directions and body bearings follow the map; dashed markers denote bodies below the geometric horizon. The outer ring uses a separate ecliptic longitude scale, not azimuth. ASC is on the left when house data is available; otherwise zero zodiac longitude is on the left.

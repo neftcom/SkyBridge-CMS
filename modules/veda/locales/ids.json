@@ -170,5 +170,7 @@
   "time_device": 165,
   "time_observer": 166,
   "time_observer_zone": 167,
-  "time_display_help": 168
+  "time_display_help": 168,
+  "local_hud": 169,
+  "local_hud_help": 170
 }

@@ -29,6 +29,8 @@ $visualizerWorkspaceLabels=['title'=>cms_mt('veda','title'),'notice'=>cms_mt('ve
     'surface_complete'=>cms_t('visualizer_sky_terrain_complete'),'surface_partial'=>cms_t('visualizer_sky_terrain_partial'),
     'mode_topocentric'=>cms_t('visualizer_sky_topocentric'),'mode_geocentric'=>cms_t('visualizer_sky_geocentric'),
     'visualization_info'=>cms_mt('veda','visualization_info'),
+    'local_hud'=>cms_mt('veda','local_hud'),'local_hud_help'=>cms_mt('veda','local_hud_help'),
+    'cardinal_labels'=>cms_t('visualizer_sky_cardinals'),
     'earth_view_controls'=>cms_mt('veda','earth_view_controls'),'earth_view_overview'=>cms_mt('veda','earth_view_overview'),
     'earth_view_region'=>cms_mt('veda','earth_view_region'),'earth_view_local'=>cms_mt('veda','earth_view_local'),
     'earth_view_help'=>cms_mt('veda','earth_view_help'),'earth_basemap_missing'=>cms_mt('veda','earth_basemap_missing'),
@@ -102,6 +104,7 @@ $visualizerWorkspaceLabels=['title'=>cms_mt('veda','title'),'notice'=>cms_mt('ve
 if(isset($visualizerAstrologyAllowed)&&!$visualizerAstrologyAllowed)unset($visualizerWorkspaceLabels['astrology_layer']);
 ?>
 <link rel="stylesheet" href="/templates/admin/modules/veda/workspace.css?build=<?=defined('BUILD_ID')?(int)BUILD_ID:0?>">
+<link rel="stylesheet" href="/templates/admin/modules/veda/local-hud.css?build=<?=defined('BUILD_ID')?(int)BUILD_ID:0?>">
 <link rel="stylesheet" href="/vendor/spatial-renderers/assets/cesiumjs/Build/Cesium/Widgets/widgets.css">
 <p data-visualizer-status role="status" data-failure="<?=$t('renderer_unavailable')?>"><?=$t('loading')?></p>
 <?php require __DIR__.'/workspace.php'; ?>

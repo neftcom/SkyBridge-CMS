@@ -16,6 +16,7 @@ require_once dirname(__DIR__,2).'/components/icons.php';
         <label><input type="checkbox" data-earth-globe checked> <?=$vw('scene_planet')?></label>
         <?php if(($visualizerInitialView??null)==='unified'): ?>
         <label><input type="checkbox" data-sky-grid checked> <?=$vw('view_sphere')?></label>
+        <?php if(!empty($hasLocalHud)): ?><label><input type="checkbox" data-local-hud-toggle checked> <?=$vw('local_hud')?></label><?php endif; ?>
         <?php endif; ?>
         <label><input type="checkbox" data-earth-places disabled> <?=$vw('earth_places')?></label>
         <?php if(isset($visualizerWorkspaceLabels['solar_display'])): ?>

@@ -21,6 +21,8 @@ assert.equal(analysisLayerVisible('sphere','planet',true,'local'),false);
 assert.equal(analysisLayerVisible('sphere','panels',true,'unified'),false);
 assert.equal(analysisLayerVisible('sphere','planet',true,'unified'),true);
 assert.equal(analysisLayerVisible('sphere','sky-grid',true,'unified'),true);
+assert.equal(analysisLayerVisible('sphere','local-hud',true,'unified'),true);
+assert.equal(analysisLayerVisible('horizontal','local-hud',true,'unified'),false);
 assert.equal(analysisLayerVisible('horizontal','sky-grid',true,'unified'),false);
 assert.equal(analysisLayerVisible('horizontal','panels',true,'both'),false);
 assert.equal(analysisLayerVisible('gradients','gradient-arrows'),true);

@@ -1,7 +1,7 @@
 {
   "id": "veda",
   "api": 1,
-  "version": "0.1.0-dev.34",
+  "version": "0.1.0-dev.35",
   "schema_version": 1,
   "storage": "none",
   "requires": [],
@@ -77,6 +77,8 @@
     "templates/admin/modules/veda/workspace.php",
     "templates/admin/modules/veda/workspace.css",
     "templates/admin/modules/veda/workspace.js",
+    "templates/admin/modules/veda/local-hud.js",
+    "templates/admin/modules/veda/local-hud.css",
     "templates/admin/modules/veda/astrology-layer.js",
     "templates/admin/modules/veda/zodiac-renderer.js",
     "templates/admin/modules/veda/house-renderer.js",

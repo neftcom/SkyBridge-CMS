@@ -15,6 +15,7 @@ import {attachNativeSolarMap} from './terrain-solar.js';
 import {nativeSolarFaceBinding,attachNativeSolarSurface} from './terrain-solar-surface.js';
 import {attachEarthControls} from './renderer-location.js';
 import {attachObservationTime} from './time-display.js';
+import {mountLocalHud} from './local-hud.js';
 import {attachSpatialControls,initialSpatialPresentation} from './scene-controls.js';
 import {vedaLocale,vedaChartLocale} from './vendor-locale.js';
 import {regionalVisibleViewport,regionalCameraViewport,regionalViewportTransform} from '../../assets/core/terrain-region-selection.js';
@@ -365,6 +366,7 @@ export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/s
         state.resultTabs=attachResultTabs(root,signal,()=>adapters.chart.resize());
         state.analysisViews=attachAnalysisViews(root,models,panels,state.resultTabs,state.presentation,
             id=>select(1,panels[1].scene_sha256,id),signal);
+        if(unified)mountLocalHud(root,models,adapters.cesium,timeline,id=>select(0,panels[0].scene_sha256,id),signal);
         state.sectionOverlay=attachSectionOverlay(root,models,panels[1],
             id=>select(1,panels[1].scene_sha256,id),signal,timeline);
         state.terrainPlan=attachTerrainPlan(root,models,panels[1],

@@ -395,3 +395,40 @@ Reference conventions: Google Maps JavaScript API controls and MapLibre
 GL JS NavigationControl/GeolocateControl. Observer centering does not
 request device location. A working north compass and fullscreen control
 remain separate future navigation functions, not decorative controls.
+
+### Local overview HUD — candidate 20261210015
+
+The unified calculated scene presents a separate screen-space circular
+navigation overlay on the local, downward-looking camera. It preserves
+map gestures in the open centre and can be disabled in the existing
+layer menu. Its inner band projects the admitted observer's WGS84 ENU
+horizontal directions through the actual perspective camera at the
+observer. Cardinal directions and exact body ticks therefore follow
+camera rotation; the circle is a directional diagram, not a physical
+radius. Near-edge-on, upward-looking, invalid or global camera states
+do not display a misleading map-bound compass. The initial local HUD
+supports the topocentric geometric observation mode only.
+
+The exact active UTC frame supplies all altitude and azimuth values.
+Below-geometric-horizon bodies have subdued dashed markers, not an
+assertion about terrain visibility. A body with undefined azimuth is
+listed separately without a fabricated direction. Crowded symbols are
+spaced with leaders to their unchanged angular ticks. Selecting a
+symbol uses the existing authorized object ID and linked selection.
+The outer band is independently governed by the existing astrology and
+zodiac controls and the validated thematic frame. Its scale is ecliptic
+longitude, increasing counterclockwise, not map azimuth. When the
+selected house system is available, ASC is anchored at the left;
+otherwise the independent zero-longitude reference is at the left.
+The selected tropical or Lahiri zodiac, house divisions and ASC/MC
+come from the existing server data. No astrology grant, missing
+payload or invalid thematic frame means no outer horoscope ring.
+
+No new canvas, WebGL context, ephemeris, numerical service, external
+request, database schema or authorization grant. Native SVG presentation
+uses the same scene, time and object identities. The overlay lifecycle
+is tied to the existing workspace abort signal. New checks cover camera
+projection, label collisions, exact frames, separate longitude/house
+scale, contextual controls and a real unified renderer browser fixture.
+The new local UI requires browser and tablet acceptance; the previously
+qualified 014 source and published 012 archive remain separate.

@@ -166,3 +166,5 @@ Ortszeit des Geräts
 Ortszeit des Beobachters
 Zeitzone des Beobachters (IANA)
 Datum und Berechnungsraster bleiben in UTC. Die Uhr berücksichtigt die gewählte Zeitzone und die Sommerzeit. Wählen Sie die Beobachterzeitzone ausdrücklich.
+Ringe der lokalen Übersicht
+Die Ringe erscheinen in der lokalen Aufsicht. Himmelsrichtungen und Peilungen der Körper folgen der Karte; gestrichelte Markierungen kennzeichnen Körper unter dem geometrischen Horizont. Der äußere Ring verwendet eine eigene Skala der ekliptikalen Länge, nicht den Azimut. Mit verfügbaren Häusern liegt ASC links, sonst der Nullpunkt des Tierkreises.

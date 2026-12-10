@@ -37,6 +37,7 @@ jobs:
           node tests/veda-earth-texture.mjs
           node tests/visualizer-vendor-links.mjs
           node tests/veda-observer-location.mjs
+          node tests/veda-local-hud.mjs
           node tests/veda-scene-controls.mjs
           node tests/veda-solar-display.mjs
           node tests/veda-result-tabs.mjs

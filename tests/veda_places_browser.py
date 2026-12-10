@@ -417,6 +417,8 @@ def check_unified_scene(page,origin):
         zoom=page.locator('[data-earth-zoom]');before=int(zoom.input_value())
         zoom.fill(str(min(before+100,1000)));assert int(zoom.input_value())>before
         page.locator('[data-earth-view="local"]').click()
+        page.locator('[data-local-hud]').wait_for()
+        assert page.locator('.veda-hud-sign').count()==12
         assert page.evaluate('() => fixture.adapters.cesium.celestialShellVisible() && fixture.adapters.cesium.zodiacSectorCount()===12')
         assert page.evaluate("""() => {
             const a=fixture.adapters.cesium,m=fixture.models.local;
