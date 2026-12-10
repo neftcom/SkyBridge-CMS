@@ -298,3 +298,12 @@ def sandbox_mounts(code,data,update,readonly,whole):
     if readonly: return mounts+['ReadWritePaths=+/tmp','NoExecPaths=+/tmp']
     return mounts+['BindPaths='+data+':/site/data:norbind',
                    'ReadWritePaths=+/site/data +/tmp','NoExecPaths=+/site/data +/tmp']
+
+
+def editor_command(args,has_update):
+    need(has_update and len(args)==4 and args[0]=='editor-config' and
+         args[1] in ('jodit','suneditor') and
+         (args[2]=='-' or type(args[2]) is str and re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+',args[2])) and
+         type(args[3]) is str and re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+',args[3]),
+         'Invalid editor configuration command')
+    return ['/site/system/cli/vendor-editor-rehearsal.php',*args[1:]]

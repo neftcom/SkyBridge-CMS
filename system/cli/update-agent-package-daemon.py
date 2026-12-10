@@ -82,6 +82,7 @@ class LinuxHost(A['Backend']):
 
     def admit_module(self): return False
     def admit_vendor(self): return False
+    def admit_vendor_configuration(self): return False
     def admit_composition(self,family): return False
 
     def inspect(self):
@@ -134,7 +135,9 @@ class LinuxHost(A['Backend']):
               self.cfg['runtime_rows'],self.cfg['rehearsal_role'],self.p['roles'],self.limits)
         if family in ('core-full','core-cumulative'):
             self.runner=I['IsolatedRunner'](*args)
-        elif family in ('vendor','block','template'):
+        elif family=='vendor':
+            self.runner=TX['VENDOR']['VendorRunner'](*args,family='vendor')
+        elif family in ('block','template'):
             # Candidate adapter; the gateway and transaction still require
             # independent explicit host admission, which remains closed.
             self.runner=I['ReadOnlyRunner'](*args,family=family)
@@ -158,7 +161,13 @@ class LinuxHost(A['Backend']):
                                          steps,self.dbrole,source,target,plan_id,limits)
 
     def install_module_snapshot(self,site,image,sha):
-        """Install the independently verified module image through the DB UID.
+        self.install_component_snapshot(site,image,sha,'module')
+
+    def install_vendor_snapshot(self,site,image,sha):
+        self.install_component_snapshot(site,image,sha,'vendor')
+
+    def install_component_snapshot(self,site,image,sha,family):
+        """Install the independently verified component image through the DB UID.
 
         The shared transaction owns the lock, stopped services and durable
         undo decision. Bind the input to that decision before streaming
@@ -166,11 +175,11 @@ class LinuxHost(A['Backend']):
         uses SQLite's backup API. Never copy a trial file as root into data.
         """
         j=TX['protected_record'](self.state/TX['PENDING'])
-        need(Path(site)==self.site and self.admit_module() is True and
-             j is not None and j['format']==TX['FORMAT_BY_FAMILY']['module'] and
-             j['phase']=='migrating' and j['mutating'] is True and
-             j['effect'] in ('migration','configuration') and
-             j['module_after_sha256']==sha and P['digest'](sha) and
+        need(family in ('module','vendor') and Path(site)==self.site and j is not None and
+             j['format']==TX['FORMAT_BY_FAMILY'][family] and j['phase']=='migrating' and j['mutating'] is True and
+             (j['effect'] in ('migration','configuration') if family=='module' else j['effect']=='configuration') and
+             TX['Transaction'](self.p,self).admit_component(family,j['effect']) and
+             j[family+'_after_sha256']==sha and P['digest'](sha) and
              TX['fence_matches'](self.site/'.cms-update-fence',j['id']),
              'Module database installation lacks durable admission')
         tx=TX['Transaction'](self.p,self)

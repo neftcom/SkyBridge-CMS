@@ -138,6 +138,7 @@ def native_command(args,has_update):
         root='/site' if args[0]=='vendor-previous' else '/update/candidate'
         return [cli,'check-installed',root,args[1]]
     if args[0] in H['MODULE_COMMANDS']: return H['module_command'](args,has_update)
+    if args[0]=='editor-config': return H['editor_command'](args,has_update)
     cli='/site/system/cli/database-update.php'
     if args==('runtime',):
         need(not has_update,'Unexpected runtime migration input')

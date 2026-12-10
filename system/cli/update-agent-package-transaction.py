@@ -153,6 +153,7 @@ class Transaction:
         if family=='module':
             return effect in ('migration','configuration','files-only') and self.backend.admit_module() is True
         if family=='vendor':
+            if effect=='configuration': return getattr(self.backend,'admit_vendor_configuration',lambda:False)() is True
             return effect=='files-only' and self.backend.admit_vendor() is True
         if family in ('block','template'):
             return effect=='files-only' and self.backend.admit_composition(family) is True
@@ -219,6 +220,7 @@ class Transaction:
             if component:
                 need(self.admit_component(family,offer['database']['effect']) and
                      components.get((family,offer['id']))==installed,'Component admission or installed receipt differs')
+            db_vendor=vendor and offer['database']['effect']=='configuration'
             offer_sha=stage_receipt['offer_sha256']
             def admit():
                 need(self.backend.revalidate_package(stage_id,installed,offer_sha) is True,'Catalogue admission differs')
@@ -249,6 +251,7 @@ class Transaction:
                 j.update(component=offer['id'],core=core,effect=offer['database']['effect'],
                          components_after=components_after)
                 if module: j['module_after_sha256']=None
+                if db_vendor: j['vendor_after_sha256']=None
             if preparation_id is not None:
                 j['preparation_evidence_sha256']=evidence_sha256
             try:
@@ -277,7 +280,7 @@ class Transaction:
                     elif vendor:
                         work,receipt=VENDOR['rehearsal'](self.state,stage_id,site,self.role,core,'sqlite',
                             components,component_rows,snapshot,der,openssl,runner,
-                            expected_offer_sha256=offer_sha,limits=limits)
+                            expected_offer_sha256=offer_sha,limits=limits,transaction_job=job)
                     elif composition:
                         work,receipt=COMPOSITION['rehearsal'](self.state,stage_id,site,self.role,core,'sqlite',
                             components,component_rows,snapshot,der,openssl,runner,
@@ -301,11 +304,9 @@ class Transaction:
                     else:
                         self.module_image(job,j)
                 if vendor:
-                    need(receipt['id']==j['component'] and receipt['core']==core and
-                         receipt['effect']=='files-only' and receipt['trial_database_sha256']==j['backup_sha'] and
-                         receipt['compatibility']['state']=='VENDOR_NATIVE_REVIEW_MATCHED' and
-                         receipt['activation_requested'] is False and receipt['apply_authorized'] is False,
-                         'Vendor rehearsal contract differs')
+                    VENDOR['check_transaction_receipt'](receipt,j)
+                    if db_vendor:
+                        j['vendor_after_sha256']=receipt['trial_database_sha256'];self.module_image(job,j)
                 if composition:
                     need(receipt['family']==family and receipt['id']==j['component'] and receipt['core']==core and
                          receipt['effect']=='files-only' and receipt['trial_database_sha256']==j['backup_sha'] and
@@ -351,6 +352,9 @@ class Transaction:
                     self.save(j,'migrating')
                     image=self.module_image(job,j)
                     self.backend.install_module_snapshot(site,image,j['module_after_sha256'])
+                elif db_vendor:
+                    self.save(j,'migrating')
+                    self.backend.install_vendor_snapshot(site,self.module_image(job,j),j['vendor_after_sha256'])
                 elif steps:
                     self.save(j,'migrating')
                     result=self.backend.migrate_core(site,work,steps,installed['schema'],
@@ -366,7 +370,7 @@ class Transaction:
                 self.save(j,'checking');self.check_live(j,True)
                 self.save(j,'starting');self.backend.start_fpm();self.backend.probe(site,j['core'] if component else j['target'])
                 check,same=self.same_database(job,j['backup_sha'])
-                if module and j['effect']!='files-only':
+                if db_vendor or module and j['effect']!='files-only':
                     MODULE['G']['equivalent_snapshot'](self.module_image(job,j),check,core['schema'],
                                                        limits['download_seconds'])
                 elif steps:
@@ -386,10 +390,11 @@ class Transaction:
                 raise
 
     def module_image(self,job,j):
-        path=job/'module-after.sqlite3';D['no_sidecars'](path)
+        family='vendor' if j['format']==FORMATS[2] else 'module'
+        path=job/(family+'-after.sqlite3');D['no_sidecars'](path)
         with K['opened'](job,path.name,{'uid':os.geteuid(),'gid':job.stat().st_gid},True) as (f,s):
-            need(s.st_size>0 and E['hashlib'].file_digest(f,'sha256').hexdigest()==j['module_after_sha256'],
-                 'Verified module database image differs')
+            need(s.st_size>0 and E['hashlib'].file_digest(f,'sha256').hexdigest()==j[family+'_after_sha256'],
+                 'Verified component database image differs')
         return path
 
     def finish(self,j):
@@ -437,8 +442,8 @@ class Transaction:
             need(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and s.st_uid==os.geteuid(),
                  'Invalid private comparison snapshot')
             E['remove'](comparison)
-        image=job/'module-after.sqlite3'
-        if j['format']==FORMATS[1] and E['node'](image) is not None:
+        image=job/('vendor-after.sqlite3' if j['format']==FORMATS[2] else 'module-after.sqlite3')
+        if j['format'] in FORMATS[1:3] and E['node'](image) is not None:
             s=image.lstat()
             need(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and s.st_uid==os.geteuid() and
                  stat.S_IMODE(s.st_mode)==0o600,'Invalid module transaction image')
