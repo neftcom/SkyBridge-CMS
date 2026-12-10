@@ -1,0 +1,85 @@
+name: Clean schema 70 test installation
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  clean-install:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'Prepare clean schema 70 test build 20261210041'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Verify exact source and current schema
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(sed -n '2p' VERSION)" = 20261210041
+          python3 -B system/cli/package-site.py . --tree --check-install
+          python3 -B tests/source-file-size.py --previous "$(git rev-parse HEAD^)"
+          grep -Fx 'const CMS_DB_SCHEMA=70;' system/core/db.php
+          python3 -B tests/locale-dictionaries.py
+          php -l tests/clean-schema70-database.php
+      - name: Provision pinned native SQLite runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get -o Acquire::Retries=3 -o APT::Update::Error-Mode=any update -q
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends build-essential pkg-config bison re2c libxml2-dev zlib1g-dev libcurl4-openssl-dev libzip-dev libicu-dev libpng-dev libjpeg-dev libwebp-dev libsodium-dev poppler-utils
+          work="$(mktemp -d "$RUNNER_TEMP/cms-clean-runtime.XXXXXXXX")"
+          chmod 700 "$work"
+          mkdir "$work/archives"
+          curl --proto '=https' --tlsv1.2 --fail --location --retry 2 --connect-timeout 15 --max-time 180 --silent --show-error https://sqlite.org/2026/sqlite-autoconf-3540100.tar.gz -o "$work/archives/sqlite-autoconf-3540100.tar.gz"
+          curl --proto '=https' --tlsv1.2 --fail --location --retry 2 --connect-timeout 15 --max-time 180 --silent --show-error https://www.php.net/distributions/php-8.4.28.tar.xz -o "$work/archives/php-8.4.28.tar.xz"
+          export CPPFLAGS="-DSQLITE_ENABLE_COLUMN_METADATA -DSQLITE_ENABLE_UNLOCK_NOTIFY -DSQLITE_ENABLE_DBSTAT_VTAB"
+          python3 -B docs/tools/acceptance-runtime.py build --archives "$work/archives" --work "$work/build"
+          echo "$work/build/runtime/bin" >> "$GITHUB_PATH"
+          echo "CMS_TEST_SQLITE_LIB_DIR=$work/build/runtime/lib" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=$work/build/runtime/lib" >> "$GITHUB_ENV"
+      - name: Build exact clean install including pinned renderer and astronomy assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          php system/cli/runtime-check.php --release
+          pin=system/core/service-blocks/astronomy/provider-pin.json
+          repository="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["repository"])' "$pin")"
+          revision="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["commit"])' "$pin")"
+          provider="$RUNNER_TEMP/cms-clean-provider"
+          mkdir "$provider"
+          git -C "$provider" init -q
+          git -C "$provider" -c protocol.file.allow=never fetch --depth=1 --no-tags "$repository" "$revision"
+          git -C "$provider" -c core.hooksPath=/dev/null checkout --detach FETCH_HEAD
+          test "$(git -C "$provider" rev-parse HEAD)" = "$revision"
+          python3 -B docs/tools/clean-site-candidate.py --sha "$GITHUB_SHA" --output "$RUNNER_TEMP/cms-clean-tree" --renderers --provider-source "$provider"
+          python3 -B docs/tools/clean-schema70-package.py prepare --sha "$GITHUB_SHA" --prepared "$RUNNER_TEMP/cms-clean-tree" --output "$RUNNER_TEMP/cms-clean-package"
+      - name: Native smoke tests on actual clean ZIP (no upgrade)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B docs/tools/clean-schema70-package.py qualify --sha "$GITHUB_SHA" --prepared "$RUNNER_TEMP/cms-clean-tree" --output "$RUNNER_TEMP/cms-clean-package"
+      - name: Retain clean test candidate and SHA-256
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: SkyBridge-CMS-20261210041-clean-schema70
+          path: ${{ runner.temp }}/cms-clean-package/
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Publish independently named clean test package
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          python3 -B docs/tools/clean-schema70-package.py publish --sha "$GITHUB_SHA" --prepared "$RUNNER_TEMP/cms-clean-tree" --output "$RUNNER_TEMP/cms-clean-package"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Publish unsigned fresh-install schema 70 test package 20261210041"
+          git push origin HEAD:refs/heads/main

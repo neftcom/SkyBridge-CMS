@@ -1039,3 +1039,26 @@ binding for different schemas and the enrolled host adapter still require
 separate implementation and qualification. The signed SQLite update
 manifest, published releases, production database admission and live
 site are unchanged.
+
+### Separate clean schema-70 test distribution
+
+Build 20261210041 is requested exclusively for a new test installation
+on SQLite. The persistent schema-69 migration base and experimental
+PostgreSQL forward mechanism remain in source for later qualification.
+The fresh installer creates schema 70 directly; it does not execute
+the forward migration or read any old site database.
+
+The independent clean-schema70-install workflow builds a direct site
+ZIP, not a folder overlay or update offer. It excludes the temporary
+migration tree, existing data, update catalogues, and development
+files. The verified renderer set and pinned astronomy provider are
+staged separately into the exact clean distribution. Two private
+installations (manual and Veda) are created from the actual archive
+and checked in new PHP processes for current schema, owner, integrity,
+empty paid/trial history and no applied migration checkpoint. Only
+after these targeted tests may the independently named unsigned
+clean ZIP and checksum be added to downloads. The full qualification
+workflow, signed channel, previous packages and current update
+candidate remain independent. This is not a production release or a
+PostgreSQL site installation permit. Extract only into a new empty
+document root; never overlay an existing site.
