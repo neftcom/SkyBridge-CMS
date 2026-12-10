@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "77385443369d689fc3251f152a984b3bb9db2c11",
-  "local_candidate": "Unpackaged Veda source increment on build 20261210005; development package 1 of 5 for intermediate server installation. Exact UTC section solar states with source re-admission, original fixed-time anchor, localized layer, incoming projected direction, sampled boundary brackets and separate dynamic table. Fix ambiguous browser solar-mode selector. Preliminary JS assertions passed; full native/browser qualification pending. Core, schema, signed channel and published archive unchanged.",
-  "inventory_sha256": "0fb6c0fcdd968f22484b5dca68025879795e3ab2519b44f84b47ff1cfe981974",
+  "base_code_commit": "667e20c0ad78e357661e41c0fc66df9d38e5283c",
+  "local_candidate": "Unpackaged Veda source increment on build 20261210005; development package 2 of 5 for intermediate server installation. Deterministic aligned native solar window partitions, full source obstruction search, exact mosaic assembly and child receipts, expanded aggregate section budget, localized UI and additional provider/browser qualification fixtures. 220 preliminary JS assertions passed; full native/browser qualification pending. Core, schema, signed channel and published archive unchanged.",
+  "inventory_sha256": "e4ea2c4d7a64e0f10b2d8144363fe831af95c2cde15853a120fcb8a132136929",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -658,8 +658,8 @@
     },
     {
       "path": "docs/veda-observer-workspace.md",
-      "bytes": 42826,
-      "git_blob_sha1": "be5b58e30e247eb74add3ffd3142109635061c68"
+      "bytes": 44811,
+      "git_blob_sha1": "ffe33b6c2b0953d2c78f923bc390ebf1dae1e16a"
     },
     {
       "path": "docs/veda/README.md",
@@ -2288,8 +2288,8 @@
     },
     {
       "path": "modules/veda/README.md",
-      "bytes": 7387,
-      "git_blob_sha1": "209b7e3e11052f6577ddd7b4b4342ca3f0554189"
+      "bytes": 8421,
+      "git_blob_sha1": "423c72ef046ec542a678b0a6e532beb503b20ea0"
     },
     {
       "path": "modules/veda/admin.php",
@@ -2308,23 +2308,23 @@
     },
     {
       "path": "modules/veda/locales/be.txt",
-      "bytes": 14643,
-      "git_blob_sha1": "d24f0d4e521b0b74bc4af09ed30b40882e3bb9ca"
+      "bytes": 14675,
+      "git_blob_sha1": "c1487b7716bba04a00328db4a0a26cfbeb3f9d7c"
     },
     {
       "path": "modules/veda/locales/de.txt",
-      "bytes": 9073,
-      "git_blob_sha1": "262e4558bec583597f1cbb293df2d2698331c70a"
+      "bytes": 9105,
+      "git_blob_sha1": "a7ebe859db6b22e638fdfde7081a3e643219bb5d"
     },
     {
       "path": "modules/veda/locales/en.txt",
-      "bytes": 7962,
-      "git_blob_sha1": "0877c598cb3f0346ed1bcb97a274aa367861c0cc"
+      "bytes": 7996,
+      "git_blob_sha1": "a0d3598519c96e2f5c5526698bab343a8404993a"
     },
     {
       "path": "modules/veda/locales/fr.txt",
-      "bytes": 9542,
-      "git_blob_sha1": "bb64d21720da701cd3cdf378943bf57022a1239a"
+      "bytes": 9588,
+      "git_blob_sha1": "74919058b9a57323bc2f6c28504ce86224aa3cc4"
     },
     {
       "path": "modules/veda/locales/ids.json",
@@ -2333,13 +2333,13 @@
     },
     {
       "path": "modules/veda/locales/it.txt",
-      "bytes": 9086,
-      "git_blob_sha1": "a675236b1825dac2ad903294d1a11ba19ca87369"
+      "bytes": 9126,
+      "git_blob_sha1": "3d34f02ab915dac8020aa38b75b16d7257107640"
     },
     {
       "path": "modules/veda/locales/ru.txt",
-      "bytes": 15101,
-      "git_blob_sha1": "cc4298118361f0ce31e4eba594e770b7829fd868"
+      "bytes": 15139,
+      "git_blob_sha1": "af570a50017527ecbc4bd87c9b42018c4d69bc8b"
     },
     {
       "path": "modules/veda/model.php",
@@ -2348,8 +2348,8 @@
     },
     {
       "path": "modules/veda/module.json",
-      "bytes": 4804,
-      "git_blob_sha1": "fe907f7213e397a053bd4eb22bc0184110821da3"
+      "bytes": 4898,
+      "git_blob_sha1": "2aca7bca5cf4e033fb4ea5be64118850139032bc"
     },
     {
       "path": "modules/veda/renderer.php",
@@ -2358,8 +2358,8 @@
     },
     {
       "path": "modules/veda/section-solar-timeline.php",
-      "bytes": 8914,
-      "git_blob_sha1": "7972047f69efab48ab61d16d2503a83fd132b0d4"
+      "bytes": 8916,
+      "git_blob_sha1": "40cb6c39c11f673154ab486a042decd7f4062519"
     },
     {
       "path": "modules/veda/terrain-metrics.php",
@@ -2367,9 +2367,14 @@
       "git_blob_sha1": "531e030578df4ddf6279a221175ce6d67e163105"
     },
     {
+      "path": "modules/veda/terrain-solar-windows.php",
+      "bytes": 8589,
+      "git_blob_sha1": "5af3bbf4aa5cebcf28014c92ea31657ea0763b11"
+    },
+    {
       "path": "modules/veda/terrain-solar.php",
-      "bytes": 13279,
-      "git_blob_sha1": "7cb38dbb73e6b076dba910b25a99ff28c824f72c"
+      "bytes": 13259,
+      "git_blob_sha1": "9efd637116cf18b62874def159599f68a4a045aa"
     },
     {
       "path": "modules/veda/zodiac-ring.php",
@@ -6713,8 +6718,8 @@
     },
     {
       "path": "templates/admin/modules/veda/section-solar-timeline.js",
-      "bytes": 9588,
-      "git_blob_sha1": "a22560ab6b209361e4f6db01001e1ccef615df60"
+      "bytes": 9590,
+      "git_blob_sha1": "d71836ed3609ae7f80c1e508096fbb3a4d7d4ee6"
     },
     {
       "path": "templates/admin/modules/veda/solar-display.js",
@@ -6723,8 +6728,8 @@
     },
     {
       "path": "templates/admin/modules/veda/spatial-result.php",
-      "bytes": 9100,
-      "git_blob_sha1": "ac7ce7bd432dc373413f7a6950409fab7eb203b6"
+      "bytes": 9160,
+      "git_blob_sha1": "84d5b17c226b77af5d3153721660dcd67ec3bd42"
     },
     {
       "path": "templates/admin/modules/veda/terrain-contours.js",
@@ -6763,8 +6768,8 @@
     },
     {
       "path": "templates/admin/modules/veda/terrain-solar-results.php",
-      "bytes": 1258,
-      "git_blob_sha1": "61fd050f27639c0af8ae6959bb0934b865391e79"
+      "bytes": 1380,
+      "git_blob_sha1": "aec7a07681312c1b9ccae0239b36953596c8d490"
     },
     {
       "path": "templates/admin/modules/veda/terrain-solar-surface.js",
@@ -6777,14 +6782,19 @@
       "git_blob_sha1": "f6e8996ba2b8b7cd7d57329605f3106abf44c73a"
     },
     {
+      "path": "templates/admin/modules/veda/terrain-solar-windows.js",
+      "bytes": 3864,
+      "git_blob_sha1": "24766585c4b6e5105819d2dbfdc90770186f281b"
+    },
+    {
       "path": "templates/admin/modules/veda/terrain-solar.js",
-      "bytes": 12621,
-      "git_blob_sha1": "6f89079af23ba35f768f9e7df85c8ef150e3d8b8"
+      "bytes": 14070,
+      "git_blob_sha1": "269e6c8bfd33754f943ce76cfe013215f320720f"
     },
     {
       "path": "templates/admin/modules/veda/terrain-solar.php",
-      "bytes": 2622,
-      "git_blob_sha1": "8b4293824bb51659445e44929a97651565ea2555"
+      "bytes": 2663,
+      "git_blob_sha1": "e49c6381094a88444be8ee52f7b1d6e29c2b5860"
     },
     {
       "path": "templates/admin/modules/veda/vendor-i18n/LICENSE.txt",
@@ -6833,8 +6843,8 @@
     },
     {
       "path": "templates/admin/modules/veda/workspace.css",
-      "bytes": 22061,
-      "git_blob_sha1": "34c760f6052206e6cc18e9e5524170226401887b"
+      "bytes": 22253,
+      "git_blob_sha1": "88d305126501f9f8b27e8f2e0be84e698561749e"
     },
     {
       "path": "templates/admin/modules/veda/workspace.js",
@@ -8853,8 +8863,8 @@
     },
     {
       "path": "tests/common-native-matrix.py",
-      "bytes": 3563,
-      "git_blob_sha1": "9b30fbaf61966a9c1fc7d5278f14bcb92da69c8b"
+      "bytes": 3585,
+      "git_blob_sha1": "3016711b79b9741d98620a39141248d3136ad0f3"
     },
     {
       "path": "tests/common-spatial-qualification.py",
@@ -10988,8 +10998,8 @@
     },
     {
       "path": "tests/veda-native-gradient-browser.py",
-      "bytes": 5108,
-      "git_blob_sha1": "e91d9d967714fd59c54a30ffbdb88a55749cb809"
+      "bytes": 10779,
+      "git_blob_sha1": "4ca629f848ae608ee3c7182faf7efa61c282a717"
     },
     {
       "path": "tests/veda-native-gradient-map.mjs",
@@ -11003,8 +11013,8 @@
     },
     {
       "path": "tests/veda-native-metrics.php",
-      "bytes": 12146,
-      "git_blob_sha1": "8b2d451ecc479c99fe4079d2802af680a6e0d6ee"
+      "bytes": 12260,
+      "git_blob_sha1": "772cefbe0db4b9796e1e0e541ff105c97a2175a6"
     },
     {
       "path": "tests/veda-observer-location.mjs",
@@ -11053,8 +11063,8 @@
     },
     {
       "path": "tests/veda-section-solar-timeline.php",
-      "bytes": 8389,
-      "git_blob_sha1": "ecafdb1ec0868f81487c5c9e7a88edfb84d2d99c"
+      "bytes": 8532,
+      "git_blob_sha1": "5126904e396ffce193b61eda7db33bb07da7b44a"
     },
     {
       "path": "tests/veda-setup-contract.php",
@@ -11068,8 +11078,18 @@
     },
     {
       "path": "tests/veda-solar-display.mjs",
-      "bytes": 8974,
-      "git_blob_sha1": "76c0d3c2a869654789f838f327428210152ae61d"
+      "bytes": 9017,
+      "git_blob_sha1": "f7cddea116e3d3867f8984e92df009942d22d4d9"
+    },
+    {
+      "path": "tests/veda-solar-windows.mjs",
+      "bytes": 5036,
+      "git_blob_sha1": "ac52a435fd9056ca0cbbc0165a2f9f2eb0f503b0"
+    },
+    {
+      "path": "tests/veda-solar-windows.php",
+      "bytes": 12465,
+      "git_blob_sha1": "e3c767ca3b0a3d0c59948f905b9d9b4a9c86800e"
     },
     {
       "path": "tests/veda-terrain-plan-browser.py",
@@ -11103,8 +11123,8 @@
     },
     {
       "path": "tests/veda_solar_surface_browser.py",
-      "bytes": 10438,
-      "git_blob_sha1": "e969c48d51d956cc17c165b81cede94ba7962e0b"
+      "bytes": 10957,
+      "git_blob_sha1": "6719caca495885d0f2157711349658c654e3aa93"
     },
     {
       "path": "tests/vendor-catalog-intake.php",
