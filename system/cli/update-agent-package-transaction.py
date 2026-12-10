@@ -34,13 +34,18 @@ def protected_record(path):
 def package_guard(state,site,unit,fpm):
     """Additional gate for the existing service guard (integration pending).
 
-    Both legacy and unified gates must pass. Any unknown, damaged or
-    unfinished journal fails closed. Never interpret it as legacy state.
+    The future dispatcher must route a unified journal exclusively here,
+    reject simultaneous legacy/unified journals, and otherwise invoke the
+    existing legacy guard. Any damaged or unfinished journal fails closed.
     """
     try:
         j=protected_record(Path(state)/PENDING)
         if j is None:
-            return True # the legacy guard remains independently mandatory
+            return E['guard'](state,site,unit,fpm)
+        need(protected_record(Path(state)/'pending.json') is None and
+             j['format']=='skybridge.cms.core-transaction/1' and
+             type(j['id']) is str and E['ID'].fullmatch(j['id']) and
+             E['node'](Path(site))==j['site_id'],'Foreign or simultaneous journal')
         if j['phase'] in ('committed','restored'):
             return True
         fence=Path(site)/'.cms-update-fence'
@@ -95,7 +100,7 @@ class Transaction:
         need(j['format']=='skybridge.cms.core-transaction/1' and j['phase'] in PHASES and
              type(j['mutating']) is bool and E['node'](self.site)==j['site_id'] and
              E['node'](self.site.parent)==j['parent_id'],'Transaction deployment differs')
-        self.backend.inspect();self.backend.admit_unified()
+        self.backend.inspect();need(self.backend.admit_unified() is True,'Unified host admission required')
         job,stage=self.paths(j)
         for path,identity in ((job,j['job_id']),(stage,j['stage_id'])):
             s=path.lstat()
@@ -118,6 +123,8 @@ class Transaction:
         inventory=j['after'] if forward else j['before']
         if inventory is not None:
             W['verify_roots'](self.site,self.role,j['roots'],inventory)
+            expected=set(inventory)-set(j['components'])-set(j['privileged'])
+            need(K['core_paths'](self.site,self.role)==expected,'Installed core projection differs')
         R['verify_components'](self.site,self.role,j['components'])
         self.backend.current(self.site,receipt['schema'])
 
@@ -130,20 +137,23 @@ class Transaction:
                                   s.st_uid==os.geteuid(),'Invalid comparison snapshot')
             E['remove'](path)
         self.backend.snapshot(self.site,path);D['no_sidecars'](path)
+        s=path.lstat();need(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and s.st_uid==os.geteuid() and
+                            stat.S_IMODE(s.st_mode)==0o600,'Unprotected comparison snapshot')
         return path,E['digest'](path)==expected
 
     def apply(self,stage_id,installed,der,openssl,component_rows,privileged_rows,runner,limits=None):
         with self.lock():
             need(E['node'](self.pending) is None and E['node'](self.fence) is None,'Recovery required')
-            self.backend.inspect();self.backend.admit_unified()
-            self.backend.revalidate_package(stage_id,installed)
+            self.backend.inspect();need(self.backend.admit_unified() is True,'Unified host admission required')
             limits=S['budget'](S['DEFAULT_BUDGET'] if limits is None else limits)
             site=K['protected_site'](self.site,self.role)
             independent=M['inventory'](component_rows,R['component_path'])
             R['verify_components'](site,self.role,independent)
             # Verify the retained signed offer before touching service state.
-            _,_,offer,review,_,_=K['reopen_stage'](self.state,stage_id,site,der,openssl,limits)
-            roots,before,after,_,_=W['projection'](offer,review,installed,component_rows,privileged_rows)
+            _,_,offer,review,stage_receipt,_=K['reopen_stage'](self.state,stage_id,site,der,openssl,limits)
+            offer_sha=stage_receipt['offer_sha256']
+            need(self.backend.revalidate_package(stage_id,installed,offer_sha) is True,'Catalogue admission differs')
+            roots,before,after,_,privileged=W['projection'](offer,review,installed,component_rows,privileged_rows)
             W['verify_roots'](site,self.role,roots,before)
             ident=uuid.uuid4().hex;job,stage=self.paths({'id':ident})
             job.mkdir(mode=0o700)
@@ -154,15 +164,16 @@ class Transaction:
             j={'format':'skybridge.cms.core-transaction/1','id':ident,'site_id':E['node'](site),
                'parent_id':E['node'](site.parent),'job_id':E['node'](job),'stage_id':E['node'](stage),
                'source':installed,'target':offer['target'],'roots':roots,'before':before,'after':after,
-               'components':independent,'entries':[],'services':None,'backup_sha':None,
-               'mutating':False,'package_operation':stage_id,'plan_id':None,'rehearsal':None}
+               'components':independent,'privileged':privileged,'entries':[],'services':None,'backup_sha':None,
+               'mutating':False,'package_operation':stage_id,'offer_sha256':offer_sha,
+               'manifest_sha256':offer['artifact']['manifest_sha256'],'plan_id':None,'rehearsal':None}
             try:
                 j['services']=self.backend.active_units()
                 # Persist the undo intent before a fence or service change.
                 E['fsync_dir'](self.state);E['fsync_dir'](site.parent)
                 self.save(j,'quiescing');self.fence_site(j)
                 self.backend.stop_units(j['services']);self.backend.idle(site)
-                self.backend.revalidate_package(stage_id,installed)
+                need(self.backend.revalidate_package(stage_id,installed,offer_sha) is True,'Catalogue admission differs')
                 self.check_live(j,False)
                 snap=self.state/('snapshot-'+ident+'.sqlite3')
                 self.backend.snapshot(site,snap);D['no_sidecars'](snap)
@@ -178,7 +189,10 @@ class Transaction:
                                             der,openssl,component_rows,snapshot,runner,limits)
                 j['rehearsal']=work.name;j['plan_id']=receipt['plan_id']
                 need(receipt['state']=='ISOLATED_NATIVE_REHEARSAL_PASSED' and
-                     receipt['snapshot_sha256']==j['backup_sha'] and receipt['target']==j['target'],
+                     receipt['snapshot_sha256']==j['backup_sha'] and receipt['target']==j['target'] and
+                     receipt['source']==j['source'] and receipt['offer_sha256']==offer_sha and
+                     receipt['manifest_sha256']==j['manifest_sha256'] and
+                     receipt['component_inventory_sha256']==M['inventory_digest'](independent),
                      'Isolated rehearsal identity differs')
                 total=sum(r['bytes'] for r in after.values())
                 need(total<=limits['expanded_bytes'] and shutil.disk_usage(stage).free>=total+limits['reserve_bytes'],
@@ -187,7 +201,7 @@ class Transaction:
                                                      component_rows,privileged_rows)
                 need(old==before and new==after,'Switch projection changed')
                 j['entries']=entries;self.save(j,'prepared')
-                self.backend.revalidate_package(stage_id,installed);self.check_live(j,False)
+                need(self.backend.revalidate_package(stage_id,installed,offer_sha) is True,'Catalogue admission differs');self.check_live(j,False)
                 _,same=self.same_database(job,j['backup_sha'])
                 need(same,'Database changed after isolated rehearsal')
                 # A crash at any individual exchange can be reversed using
@@ -214,6 +228,7 @@ class Transaction:
                                       steps,checkpoint,j['plan_id'],limits['download_seconds'])
                 else:
                     need(same,'Files-only transition changed the database')
+                self.check_live(j,True)
                 self.save(j,'committed');self.finish(j)
                 return {'status':'ACCEPTED','operation':ident,'target':j['target']}
             except Exception:
@@ -257,10 +272,12 @@ class Transaction:
         self.fence_site(j);self.save(j,'reverting')
         self.backend.stop_units(j['services'])
         if j['mutating']:
-            E['switch'](self.site,stage,j['entries'],False)
             backup=job/'before.sqlite3'
             D['no_sidecars'](backup)
-            need(E['digest'](backup)==j['backup_sha'],'Recovery snapshot differs')
+            s=backup.lstat();need(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and s.st_uid==os.geteuid() and
+                                  stat.S_IMODE(s.st_mode)==0o600 and E['digest'](backup)==j['backup_sha'],
+                                  'Recovery snapshot differs')
+            E['switch'](self.site,stage,j['entries'],False)
             _,same=self.same_database(job,j['backup_sha'])
             if not same:
                 self.backend.restore(self.site,backup,j['backup_sha'])
