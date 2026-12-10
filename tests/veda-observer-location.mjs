@@ -67,7 +67,7 @@ assert.equal(alt.required,false);assert.equal(alt.disabled,true);
 console.log('VEDA_DEVICE_LOCATION=PASS');
 
 const cameraSource=readFileSync(new URL('../templates/admin/modules/veda/renderer-location.js',import.meta.url),'utf8');
-const {earthResolutionScale,earthViewHeight,earthOverviewFitDistance,earthOverviewZoomHeight,earthOverviewPinchDelta,attachEarthOverviewZoom}=await import('data:text/javascript;base64,'+Buffer.from(cameraSource).toString('base64'));
+const {earthResolutionScale,earthViewHeight,earthOverviewFitDistance,earthOverviewZoomHeight,earthOverviewPinchDelta,attachEarthOverviewZoom,earthEnuTransform,localCameraOrbit}=await import('data:text/javascript;base64,'+Buffer.from(cameraSource).toString('base64'));
 assert.equal(earthResolutionScale(1500,900,2),1);
 assert.equal(earthResolutionScale(1000,700,2.5),1);
 for(const [w,h,dpr] of [[3000,2400,3],[5000,1000,4],[720,900,3]]){
@@ -115,3 +115,20 @@ assert.equal(earthOverviewPinchDelta({startPosition:{y:0},endPosition:{y:100}}),
     remove();remove();assert.ok(destroyed);assert.equal(listeners.size,0);
 }
 console.log('VEDA_OVERVIEW_ZOOM_INPUT=PASS');
+
+// Coordinate conversion remains exact even at the poles and antimeridian.
+const eqVector=(a,b)=>assert.ok(a.every((v,i)=>Math.abs(v-b[i])<1e-7),a+' != '+b);
+const localFrame=earthEnuTransform([earthRadius,0,0],[0,0,0],0,0);
+eqVector(localFrame.worldPoint([100,200,300]),[earthRadius+300,100,200]);
+eqVector(localFrame.localPoint([earthRadius+300,100,200]),[100,200,300]);
+for(const [lat,lon] of [[52,5],[-90,120],[90,-170],[-35,179.9]]){
+    const frame=earthEnuTransform([1e6,2e6,3e6],[10,20,30],lat,lon);
+    eqVector(frame.localPoint(frame.worldPoint([50,-80,150])),[50,-80,150]);
+    eqVector(frame.localVector(frame.worldVector([1,0,0])),[1,0,0]);
+}
+const eye=localFrame.worldPoint([0,0,500]),down=localFrame.worldVector([0,0,-1]);
+const localOrbit=localCameraOrbit(eye,down,localFrame,0);
+eqVector(localOrbit.position,[0,0,500]);eqVector(localOrbit.target,[0,0,0]);
+assert.equal(localCameraOrbit(eye,localFrame.worldVector([0,0,1]),localFrame,0),null);
+assert.throws(()=>earthEnuTransform([earthRadius,0,0],[0,0,0],91,0));
+console.log('VEDA_UNIFIED_CAMERA_FRAME=PASS');

@@ -42,6 +42,12 @@ eq(scene.light.direction.v,[-1,0,0]);assert.equal(display.state().epoch,456);ass
 scene.globe.show=false;display.refresh();assert.equal(display.state().active,false);assert.equal(scene.light,original);
 scene.globe.show=true;display.refresh();assert.equal(display.state().active,true);
 display.set(null);assert.equal(display.state().epoch,null);assert.equal(collections[0].show,false);assert.equal(scene.globe.enableLighting,false);
+const unified=createCesiumSolarDisplay(C,scene,earth,'geocentric',100,{independent:true});
+unified.set(sample);scene.globe.show=false;unified.refresh();
+assert.equal(unified.state().active,true);assert.equal(scene.globe.enableLighting,false);
+assert.equal(collections.at(-1).show,true);
+scene.globe.show=true;unified.refresh();assert.equal(scene.globe.enableLighting,true);
+unified.set(null);assert.equal(unified.state().active,false);
 console.log('VEDA_SOLAR_DISPLAY=PASS');
 
 import {nativeSolarPacket,solarFrameAt,solarCellColor} from '../templates/admin/modules/veda/terrain-solar.js';

@@ -6,16 +6,16 @@ const read=name=>readFileSync(new URL(name,base),'utf8');
 const dataUrl=source=>'data:text/javascript;base64,'+Buffer.from(source).toString('base64');
 const core=dataUrl(read('../../assets/core/visualizer.js'));
 const shared=dataUrl(read('renderer-shared.js').replace("'/templates/admin/assets/core/visualizer.js'",JSON.stringify(core)));
-const {spatialLayerKeys,defaultSpatialLayers}=await import(shared);
+const {spatialLayerKeys,defaultSpatialLayers,localAnalysisAdapter}=await import(shared);
 const {spatialPresentation,attachSpatialControls,initialSpatialPresentation}=await import(dataUrl(read('scene-controls.js').replace("'./renderer-shared.js'",JSON.stringify(shared))));
 class Element extends EventTarget {
     constructor(dataset={}){super();this.dataset=dataset;this.hidden=true;this.checked=false;this.attrs={};this.host={clientWidth:320};}
     setAttribute(k,v){this.attrs[k]=v;}
     querySelector(){return this.host;}
 }
-const setup=()=>{
-    const root=new Element(),controls=new Element(),layout=new Element(),earth=new Element(),local=new Element();
-    const toggles=['earth','local'].map(spatialPanelToggle=>new Element({spatialPanelToggle}));
+const setup=(unified=false)=>{
+    const root=new Element(unified?{initialView:'unified'}:{}),controls=new Element(),layout=new Element(),earth=new Element(),local=unified?null:new Element();
+    const toggles=unified?[]:['earth','local'].map(spatialPanelToggle=>new Element({spatialPanelToggle}));
     const checks=spatialLayerKeys.map(spatialLayer=>new Element({spatialLayer}));
     controls.querySelectorAll=selector=>selector.includes('data-spatial-panel-toggle')?toggles:checks;
     root.querySelector=selector=>({'[data-spatial-controls]':controls,'[data-spatial-layout]':layout,
@@ -55,20 +55,42 @@ toggle(next.toggles[1],true);toggle(next.toggles[0],false);
 assert.equal(next.earth.hidden,true);assert.equal(next.local.hidden,false);
 assert.equal(next.adapters[1].mask.terrain,false);
 nextAbort.abort();
-const initial=setup(),initialAbort=new AbortController();
-assert.equal(initialSpatialPresentation(initial.root),null);
-initial.root.dataset.initialView='earth';
+const initial=setup(true),initialAbort=new AbortController();
+assert.equal(initialSpatialPresentation(setup().root),null);
 const defaultView=attachSpatialControls(initial.root,...initial.adapters,initialAbort.signal,initialSpatialPresentation(initial.root));
-assert.equal(defaultView.snapshot().mode,'earth');assert.equal(defaultView.snapshot().layers.tracks,false);
-assert.equal(initial.local.hidden,true);assert.equal(initial.earth.hidden,false);
-toggle(initial.toggles[1],true);assert.equal(initial.local.hidden,false);assert.equal(initial.earth.hidden,true);
-assert.equal(defaultView.snapshot().mode,'local');
-assert.equal(defaultView.set({mode:'both',layers:defaultSpatialLayers()}),false);
-assert.equal(initial.local.hidden,false);assert.equal(initial.earth.hidden,true);
-toggle(initial.toggles[0],true);assert.equal(initial.earth.hidden,false);assert.equal(initial.local.hidden,true);
+assert.equal(defaultView.snapshot().mode,'unified');assert.equal(defaultView.snapshot().layers.tracks,false);
+assert.equal(initial.local,null);assert.equal(initial.toggles.length,0);assert.equal(initial.earth.hidden,false);
+for(const mode of ['both','earth','local'])assert.equal(defaultView.set({mode,layers:defaultSpatialLayers()}),false);
+for(const key of spatialLayerKeys){
+    const c=initial.checks.find(v=>v.dataset.spatialLayer===key),before=defaultView.snapshot();
+    toggle(c,!before.layers[key]);
+    assert.deepEqual(defaultView.snapshot(),{mode:'unified',layers:{...before.layers,[key]:!before.layers[key]}});
+    assert.equal(initial.earth.hidden,false);assert.deepEqual(initial.adapters[0].mask,initial.adapters[1].mask);
+}
 initialAbort.abort();
-const legacy=setup(),legacyAbort=new AbortController();legacy.root.dataset.initialView='earth';
-const migrated=attachSpatialControls(legacy.root,...legacy.adapters,legacyAbort.signal,{mode:'both',layers:defaultSpatialLayers()});
-assert.equal(migrated.snapshot().mode,'earth');assert.equal(legacy.local.hidden,true);
+const legacy=setup(true),legacyAbort=new AbortController();
+const migrated=attachSpatialControls(legacy.root,...legacy.adapters,legacyAbort.signal,{mode:'local',layers:defaultSpatialLayers()});
+assert.equal(migrated.snapshot().mode,'unified');assert.equal(legacy.earth.hidden,false);
 legacyAbort.abort();
+
+// A coordinate frame is not a renderer. Validate the original ENU model,
+// preserve its exact selection/timeline contract and delegate only camera hints.
+const digest='a'.repeat(64),model={format:1,frame:'local-ENU-m',model_sha256:digest,dataset_sha256:'b'.repeat(64),
+    points:[{id:'observer',position:['0','0','0']},{id:'sky-point-0-0',position:['1','0','2']},{id:'sky-point-1-0',position:['0','1','2']}],
+    paths:[],camera:{position:['0','0','10'],target:['0','0','0'],up:['0','1','0']}};
+const orbit={position:[0,0,10],target:[0,0,0]},pose={position:[1,2,3]};
+const linked=localAnalysisAdapter(model,{visibleSurfaceFaces:()=>['face-0'],cameraOrbit:()=>orbit,cameraPose:()=>pose,
+    restoreOrbit:raw=>raw===orbit,onCameraChange:()=>()=>{}});
+assert.equal(linked.analysisOnly,true);assert.equal(linked.scene_sha256,digest);
+assert.equal(linked.setTimeObjects({scene_sha256:digest,objects:['sky-point-0-0','sky-point-1-0']}),true);
+assert.equal(linked.setSelection({scene_sha256:digest,selected:'sky-point-0-0'}),true);
+assert.equal(linked.selected(),'sky-point-0-0');assert.equal(linked.setSelection({scene_sha256:'c'.repeat(64),selected:null}),false);
+assert.equal(linked.setAspectLinks([{a:'sky-point-0-0',b:'sky-point-1-0'}]),true);
+assert.equal(linked.setAspectLinks([{a:'sky-point-0-0',b:'observer'}]),false);
+assert.deepEqual(linked.activeAspectLinks(),[{a:'sky-point-0-0',b:'sky-point-1-0'}]);
+assert.equal(linked.setSpatialLayers({...defaultSpatialLayers(),bodies:false}),true);
+assert.equal(linked.isSpatialObjectVisible('sky-point-0-0'),false);assert.equal(linked.isSpatialObjectVisible('observer'),true);
+assert.deepEqual(linked.cameraOrbit(),orbit);assert.deepEqual(linked.cameraPose(),pose);assert.ok(linked.restoreOrbit(orbit));
+linked.dispose();assert.equal(linked.setSelection({scene_sha256:digest,selected:null}),false);
+console.log('VEDA_ONE_SPATIAL_RENDERER_CONTRACT=PASS');
 console.log('VEDA_SHARED_SCENE_PRESENTATION=PASS');

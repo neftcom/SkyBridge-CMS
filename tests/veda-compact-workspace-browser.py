@@ -9,7 +9,7 @@ from veda_places_browser import LABELS
 ROOT=Path(__file__).resolve().parents[1]
 UI=ROOT/'templates/admin/modules/veda'
 markup=subprocess.check_output(['php','-r',
-    '$visualizerWorkspaceLabels=array_fill_keys(explode(" ",$argv[1]),"Fixture");$visualizerInitialView="earth";require $argv[2];',
+    '$visualizerWorkspaceLabels=array_fill_keys(explode(" ",$argv[1]),"Fixture");$visualizerInitialView="unified";require $argv[2];',
     LABELS,str(UI/'workspace.php')]).decode()
 css=(ROOT/'templates/veda/style.css').read_text()+(UI/'workspace.css').read_text()
 html='''<!doctype html><html lang="en"><meta charset="utf-8"><style>'''+css+'''</style>
@@ -27,9 +27,8 @@ with sync_playwright() as pw:
             # Match the ready controller's initial presentation without WebGL.
             page.evaluate("""() => {
                 const root=document.querySelector('[data-visualizer-workspace]');
-                root.dataset.activeView='sphere';root.dataset.sphereMode='earth';
-                root.querySelector('[data-spatial-layout]').dataset.spatialLayout='earth';
-                root.querySelector('[data-spatial-panel="local"]').hidden=true;
+                root.dataset.activeView='sphere';root.dataset.sphereMode='unified';
+                root.querySelector('[data-spatial-layout]').dataset.spatialLayout='unified';
                 for(const e of root.querySelectorAll('[data-view-tabs],[data-spatial-controls]'))e.hidden=false;
                 for(const e of root.querySelectorAll('[data-result-panel]'))e.hidden=e.dataset.resultPanel!=='info';
             }""")
@@ -55,9 +54,10 @@ with sync_playwright() as pw:
             assert page.evaluate('() => document.documentElement.scrollWidth <= innerWidth+1')
             page.locator('[data-display-menu] > summary').click()
             assert page.locator('[data-earth-globe]').is_visible()
-            assert page.locator('[data-spatial-panel-toggle="earth"]').is_visible()
-            assert page.locator('[data-spatial-panel-toggle="earth"]').get_attribute('type')=='radio'
-            assert page.locator('[data-spatial-panel-toggle="local"]').get_attribute('type')=='radio'
+            assert page.locator('[data-spatial-panel-toggle]').count()==0
+            assert page.locator('[data-spatial-panel="local"],[data-renderer="three"]').count()==0
+            assert page.locator('[data-sky-grid]').get_attribute('type')=='checkbox'
+            assert page.locator('[data-sky-grid]').is_checked()
             page.locator('[data-display-menu] > summary').click()
             assert not page.locator('[data-earth-globe]').is_visible()
             page.locator('[data-veda-observer-settings] > summary').click()
