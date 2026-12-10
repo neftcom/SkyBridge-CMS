@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "95e8543b9386021facd3ffd341e2e4eb1b21ed67",
-  "local_candidate": "Integrated main development build 20261210044, logical schema 70. Protected component host admission bound to reviewed SQLite host, signed slot and isolated runtime. Read-only operator plan, default closed, actual native integration fixture without admission subclass. Full native qualification pending; no Veda/thematic changes, new signed release, production enrollment or live deployment.",
-  "inventory_sha256": "3610d9e0969529f9cac485fd6ea38c530d2da4ea04d91f5cc2efb753638c5bfa",
+  "base_code_commit": "48159e2ca9ce49cedaff3ea389c39afa53ea6336",
+  "local_candidate": "Integrated main development build 20261210045, logical schema 70. Bind reviewed native PostgreSQL forward 69-to-70 migration and signed before/after state, recovery archive, logical/physical pins, cluster and OIDs to common durable generation switch. Add actual migrated-generation forward/reverse qualification and fast independent Ed25519 contract. Enrolled PostgreSQL application, production admission and publication remain closed; Veda/thematic modules and live site unchanged.",
+  "inventory_sha256": "47827b127dddd764b6eb7a6e5f81c07c400efc64f8519929e691e9f063defdd1",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -54,7 +54,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "b5686982832d473c6baa66f95b2487a5e4f7513a"
+      "git_blob_sha1": "733f94af6a89e262d7c746b7f4d71db296308cab"
     },
     {
       "path": "account.php",
@@ -163,8 +163,8 @@
     },
     {
       "path": "docs/admin-updates.md",
-      "bytes": 78277,
-      "git_blob_sha1": "4307bff2b2ba5aa1f037543691033c7c1e7afbd1"
+      "bytes": 80614,
+      "git_blob_sha1": "7ce785f80a798be378df98445d1a671e784fce9a"
     },
     {
       "path": "docs/ai-core-api.md",
@@ -2963,8 +2963,8 @@
     },
     {
       "path": "system/cli/update-agent-package-data.py",
-      "bytes": 22571,
-      "git_blob_sha1": "a95560327bbaffb8ed47859df419aa540e6a0e1b"
+      "bytes": 27332,
+      "git_blob_sha1": "c65868780efed8df47cd205e4db93b3d22add6e7"
     },
     {
       "path": "system/cli/update-agent-package-deployment.py",
@@ -11198,13 +11198,13 @@
     },
     {
       "path": "tests/postgresql-forward70.php",
-      "bytes": 10652,
-      "git_blob_sha1": "4b3dea644d906a277c1cfbbb5941ea918ce41fff"
+      "bytes": 12776,
+      "git_blob_sha1": "e41f52eae42d2cd73e83279e2ee15f19971ecf8d"
     },
     {
       "path": "tests/postgresql-generation-switch.py",
-      "bytes": 6209,
-      "git_blob_sha1": "3e836965dedbea13525cf39141dd6b502bd3a647"
+      "bytes": 8610,
+      "git_blob_sha1": "ff0d276a1c76b1fc57061c0fdbea4e14fcbb8dca"
     },
     {
       "path": "tests/postgresql-lifecycle-candidate.php",
@@ -11233,8 +11233,8 @@
     },
     {
       "path": "tests/postgresql-update-matrix.py",
-      "bytes": 8536,
-      "git_blob_sha1": "6bc9dfee85b4303a1183d6a26f0ca503c3542ca4"
+      "bytes": 11992,
+      "git_blob_sha1": "6a233e23c9bf65e609345d35066f77e023346d6d"
     },
     {
       "path": "tests/postgresql-update-state.php",
@@ -11698,8 +11698,8 @@
     },
     {
       "path": "tests/update-agent-package-checkpoint.py",
-      "bytes": 9800,
-      "git_blob_sha1": "ef973d47553e1a0603c3fbf2614639a947f71b89"
+      "bytes": 15811,
+      "git_blob_sha1": "7dc3b20028909e137852452cbe1d73253021ef4a"
     },
     {
       "path": "tests/update-agent-package-composition-transaction.py",
