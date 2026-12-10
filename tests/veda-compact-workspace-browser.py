@@ -46,10 +46,18 @@ with sync_playwright() as pw:
             after=stage.bounding_box()['width']
             assert after>=before-1
             if width>850:assert after>before+150,(before,after)
+            rail=page.locator('[data-veda-observer-settings]').bounding_box()
+            stage_box=stage.bounding_box()
+            assert rail['x']+rail['width']<=stage_box['x']+1
+            assert abs(rail['y']-stage_box['y'])<2
+            pane=page.locator('[data-renderer="cesium"]')
+            assert abs(pane.bounding_box()['width']-pane.locator('..').bounding_box()['width'])<3
             assert page.evaluate('() => document.documentElement.scrollWidth <= innerWidth+1')
             page.locator('[data-display-menu] > summary').click()
             assert page.locator('[data-earth-globe]').is_visible()
             assert page.locator('[data-spatial-panel-toggle="earth"]').is_visible()
+            assert page.locator('[data-spatial-panel-toggle="earth"]').get_attribute('type')=='radio'
+            assert page.locator('[data-spatial-panel-toggle="local"]').get_attribute('type')=='radio'
             page.locator('[data-display-menu] > summary').click()
             assert not page.locator('[data-earth-globe]').is_visible()
             page.locator('[data-veda-observer-settings] > summary').click()
@@ -63,7 +71,7 @@ with sync_playwright() as pw:
         page.route('**/*',lambda route:route.abort())
         errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
         page.set_content('<div data-visualizer-workspace></div><template data-visualizer-model>{}</template>'
-                         '<details data-visualizer-fallback><summary>Fallback</summary><p>Numeric result</p></details>'
+                         '<details data-visualizer-fallback hidden><summary>Fallback</summary><p>Numeric result</p></details>'
                          '<p data-visualizer-status data-failure="Unavailable">Loading</p>')
         page.evaluate("""async source=>{
             const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));

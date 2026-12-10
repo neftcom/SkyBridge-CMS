@@ -329,8 +329,8 @@ export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/s
         attachEarthControls(root,adapters.cesium,signal);
         const point=root.querySelector('[data-earth-observer-coordinates]'),obs=models.observation?.observer;
         if(point&&obs){
-            point.textContent=(root.dataset.observerLabel||'Observer')+' · '+obs.latitude+'°, '+obs.longitude+'°';
-            point.hidden=false;
+            point.textContent=obs.latitude+'°, '+obs.longitude+'°';
+            point.hidden=root.dataset.initialView==='earth';
         }
         for(const b of root.querySelectorAll('[data-camera-reset]')){
             const a=adapters[b.dataset.cameraReset];if(!a?.resetCamera)throw new Error('Invalid camera control');

@@ -13,7 +13,7 @@ function fail(reason='renderer-startup'){
             holder.hidden=false;
         }
     }
-    if(fallback)fallback.open=true;
+    if(fallback){fallback.hidden=false;fallback.open=true;}
     if(status){status.hidden=false;status.dataset.rendererError=reason;status.textContent=status.dataset.failure;}
 }
 window.addEventListener('pagehide',event=>{
@@ -61,7 +61,7 @@ if(root&&template&&status&&fallback){
             const model=JSON.parse(template.content.textContent);template.remove();
             state=await mountVisualizerWorkspace(root,model,{onViewport:updateViewport});
             if(leaving){state.dispose();fail();}
-            else {status.hidden=true;fallback.open=false;}
+            else {status.hidden=true;fallback.open=false;fallback.hidden=true;}
         }catch{fail();}
     }
 }else fail('markup-missing');

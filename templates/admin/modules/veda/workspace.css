@@ -234,8 +234,16 @@
 .veda-observer-settings>summary{padding:.6rem .8rem;cursor:pointer;font-size:.92rem;font-weight:650}
 .veda-observer-settings>.veda-observer-help{padding:0 .8rem;margin:.25rem 0;font-size:.8rem;color:var(--muted,inherit)}
 .veda-observer-layout .veda-observer-settings>.veda-workspace-form{border:0;border-radius:0;padding:.6rem .8rem}
-.veda-observer-layout:has(>[data-veda-observer-settings]:not([open])){grid-template-columns:minmax(0,1fr);grid-template-areas:"controls" "scene"}
-@media(max-width:850px){.veda-observer-layout:has(>[data-veda-observer-settings]){grid-template-areas:"controls" "scene"}}
+.veda-observer-layout:has(>[data-veda-observer-settings]){position:relative;grid-template-columns:minmax(0,19rem) minmax(0,1fr);grid-template-areas:"controls scene";gap:.5rem}
+.veda-observer-layout:has(>[data-veda-observer-settings]:not([open])){grid-template-columns:2.6rem minmax(0,1fr)}
+.veda-observer-settings:not([open])>summary{writing-mode:vertical-rl;list-style:none;padding:.75rem .45rem;min-height:8rem}
+.veda-observer-settings:not([open])>summary::-webkit-details-marker{display:none}
+.veda-observer-settings:not([open])>summary:before{content:'›';font-size:1.2rem;margin-block-end:.4rem}
+@media(max-width:850px){
+    .veda-observer-layout:has(>[data-veda-observer-settings]){grid-template-columns:2.6rem minmax(0,1fr);grid-template-areas:"controls scene"}
+    .veda-observer-layout>[data-veda-observer-settings][open]{position:absolute;inset-block-start:0;inset-inline-start:0;z-index:5;width:min(19rem,100%);max-height:85dvh;overflow:auto;background:var(--surface,#fff);box-shadow:0 6px 24px #0002}
+    .veda-observer-layout .veda-observer-settings>.veda-workspace-form{grid-template-columns:minmax(0,1fr)}
+}
 .veda-scene-controls{display:flex;flex-wrap:wrap;gap:.45rem .7rem;align-items:flex-start}
 .veda-view-options{min-width:0;max-width:100%;margin:0;padding:0;border:0}
 .veda-view-options>summary{display:list-item;padding:.4rem .7rem;border:1px solid var(--line,#d5dce5);border-radius:.4rem;font-size:.9rem;font-weight:650;cursor:pointer}
@@ -286,3 +294,11 @@
 .veda-terrain-evidence label,.veda-evidence-preview label{display:block;margin:.35rem 0}
 .veda-terrain-evidence input,.veda-terrain-evidence select,.veda-evidence-preview textarea{max-width:100%;box-sizing:border-box}
 .veda-evidence-preview textarea{width:100%;font-family:monospace}
+
+/* A calculated site observation has one full-width work field. The
+   alternative ENU canvas can initialize at the same size without a flash
+   of two visible globes; the comparison fixture remains independent. */
+.cms-observation-workspace[data-initial-view="earth"] .veda-sphere-layout{position:relative;grid-template-columns:minmax(0,1fr)}
+.cms-observation-workspace[data-initial-view="earth"] [data-spatial-layout="both"]>[data-spatial-panel="local"]{position:absolute;inset-inline:0;inset-block-start:0;visibility:hidden;pointer-events:none}
+.cms-observation-workspace[data-initial-view="earth"] .pane:is([data-renderer="cesium"],[data-renderer="three"]){width:100%;height:clamp(20rem,80dvh,64rem);aspect-ratio:auto;margin:0}
+.veda-observer-stage>[data-visualizer-fallback][hidden]{display:none!important}

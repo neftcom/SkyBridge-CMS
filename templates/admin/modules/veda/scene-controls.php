@@ -8,8 +8,14 @@ if(!is_callable($vw??null))throw new InvalidArgumentException('visualizer_scene_
     <summary><?=$vw('scene_layers')?></summary>
     <fieldset class="veda-scene-layers" data-layer-toolbar>
         <legend class="veda-visually-hidden"><?=$vw('scene_layers')?></legend>
+        <?php $singleScene=($visualizerInitialView??null)==='earth'; ?>
+        <?php if($singleScene): ?>
+        <label><input type="radio" name="veda_spatial_mode" data-spatial-panel-toggle="earth" checked> <?=$vw('scene_global')?></label>
+        <label><input type="radio" name="veda_spatial_mode" data-spatial-panel-toggle="local"> <?=$vw('sky')?></label>
+        <?php else: ?>
         <label><input type="checkbox" data-spatial-panel-toggle="earth" checked> <?=$vw('scene_global')?></label>
         <label><input type="checkbox" data-spatial-panel-toggle="local" checked> <?=$vw('sky')?></label>
+        <?php endif; ?>
         <label><input type="checkbox" data-earth-globe checked> <?=$vw('scene_planet')?></label>
         <label><input type="checkbox" data-earth-places disabled> <?=$vw('earth_places')?></label>
         <?php if(isset($visualizerWorkspaceLabels['solar_display'])): ?>

@@ -16,7 +16,7 @@ export function attachSpatialControls(root,earth,local,signal,initial=null){
     const controls=root.querySelector('[data-spatial-controls]'),layout=root.querySelector('[data-spatial-layout]');
     const sections={earth:root.querySelector('[data-spatial-panel="earth"]'),local:root.querySelector('[data-spatial-panel="local"]')};
     if(!controls||!layout||!sections.earth||!sections.local)throw Error('Missing spatial controls');
-    const adapters={earth,local};
+    const adapters={earth,local},single=root.dataset.initialView==='earth';
     const toggles=[...controls.querySelectorAll('input[data-spatial-panel-toggle]')],checks=[...controls.querySelectorAll('input[data-spatial-layer]')];
     if(toggles.length!==2||!['earth','local'].every(k=>toggles.filter(b=>b.dataset.spatialPanelToggle===k).length===1)||
         checks.length!==spatialLayerKeys.length||!spatialLayerKeys.every(k=>checks.filter(b=>b.dataset.spatialLayer===k).length===1))
@@ -33,7 +33,7 @@ export function attachSpatialControls(root,earth,local,signal,initial=null){
     };
     const set=value=>{
         if(signal.aborted)return false;
-        const next=spatialPresentation(value);if(!next){sync();return false;}
+        const next=spatialPresentation(value);if(!next||(single&&next.mode==='both')){sync();return false;}
         const previous=snapshot(),layerChanged=spatialLayerKeys.some(k=>next.layers[k]!==previous.layers[k]);
         if(layerChanged){
             try{
@@ -50,13 +50,17 @@ export function attachSpatialControls(root,earth,local,signal,initial=null){
         return true;
     };
     for(const toggle of toggles)toggle.addEventListener('change',()=>{
+        if(single){if(toggle.checked)set({...snapshot(),mode:toggle.dataset.spatialPanelToggle});else sync();return;}
         const visible=toggles.filter(t=>t.checked).map(t=>t.dataset.spatialPanelToggle);
         if(!visible.length){sync();return;}
         set({...snapshot(),mode:visible.length===2?'both':visible[0]});
     },{signal});
     for(const check of checks)check.addEventListener('change',()=>set({...snapshot(),layers:{...state.layers,[check.dataset.spatialLayer]:check.checked}}),{signal});
     signal.addEventListener('abort',()=>{controls.hidden=true;},{once:true});
-    sync();if(initial!==null&&!set(initial))throw Error('Invalid restored presentation');
+    // Older saved two-pane presentation is mapped to the combined globe
+    // on the site; diagnostic workspaces may retain the comparison mode.
+    const start=single?(initial?.mode==='both'?{...initial,mode:'earth'}:initial??initialSpatialPresentation(root)):initial;
+    sync();if(start!==null&&!set(start))throw Error('Invalid restored presentation');
     controls.hidden=false;
     return {snapshot,set};
 }
