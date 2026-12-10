@@ -644,3 +644,29 @@ approved stable supervisor integration and trial are still required.
 The fixture covers real Ed25519 signatures, path/mode rejection, actual
 Linux UID/GID access and a transient systemd sandbox with a trusted static
 probe. That probe is not a native PHP or production hosting qualification.
+
+### UPDATE-WEB-04 — native module preparation
+
+The new module candidate reopens the retained signed archive using the
+shared verified staging reader, checks the exact installed module and all
+its owned template fragments, independently matches the core identity,
+and checks the installed component requirements. It constructs a private
+native root-relative ZIP using only verified target bytes and the selected
+forward SQL files. Temporary SQL inputs are never part of the target
+module's persistent inventory. Installation and activation are separate;
+the signed native module plan explicitly binds storage, SQL chain and
+activate=false. Native attach changes registration, operation receipts and
+module state even for non-SQL modules; pure file patches therefore cannot
+use attach as if it were a no-database-change operation. Fresh SQL/records
+installation is a migration; fresh stateless registration and same-schema
+attach are configuration effects. This conservative initial policy rejects
+unregistered/detached schema mismatches at native review rather than
+silently reconciling them.
+
+The read-only system/cli/module-package-review.php entry reuses the actual
+CMS module ZIP reviewer with the existing DB checks and a read snapshot.
+Native review must match exact archive hash, files, roots, module identity,
+installed schema, selected migration hashes and thematic dependency pins.
+A matching review is not an installation authorization. Actual isolated
+attach rehearsal, data invariants for the allowed registration changes,
+privileged host integration and activation policy remain later gates.

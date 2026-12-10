@@ -184,7 +184,7 @@ def verify_core(root,role,offer,expected,receipt):
     need(len(schemas)==1 and int(schemas[0])==receipt['schema'],'Core schema declaration differs')
 
 
-def reopen_stage(root,stage_id,site,der,openssl,limits):
+def reopen_stage(root,stage_id,site,der,openssl,limits,*,families=('core-full','core-cumulative')):
     root=S['private_root'](root,site)
     need(type(stage_id) is str and STAGE_ID.fullmatch(stage_id),'Invalid package operation identity')
     stage=root/stage_id
@@ -196,7 +196,7 @@ def reopen_stage(root,stage_id,site,der,openssl,limits):
     raw=metadata(stage,'offer.json',role,P['OFFER_LIMIT'])
     sig=metadata(stage,'offer.sig',role,64)
     offer=P['verify_offer'](raw,sig,der,openssl)
-    need(offer['family'] in ('core-full','core-cumulative'),'Not a core update package')
+    need(offer['family'] in families,'Unexpected retained package family')
     a=offer['artifact']
     need(a['bytes']<=limits['archive_bytes'],'Archive exceeds preparation budget')
     transfer(stage,'package.zip',role,a,private=True)
