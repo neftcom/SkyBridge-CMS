@@ -11,6 +11,7 @@ from pathlib import Path
 import runpy
 import shutil
 import subprocess
+import sys
 import tempfile
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -18,6 +19,18 @@ R=runpy.run_path(str(ROOT/'system/cli/update-agent-package-rehearsal.py'))
 N,K,S,M,P,C=[R[k] for k in ('N','K','S','M','P','C')]
 F=runpy.run_path(str(ROOT/'tests/update-agent-package-fixture.py'))
 DB=R['DB']; n=0
+SANDBOX=len(sys.argv)==4 and sys.argv[1]=='--sandbox'
+if not SANDBOX and len(sys.argv)!=1: raise SystemExit('Unexpected fixture arguments')
+if SANDBOX and os.geteuid()!=0: raise SystemExit('Sandbox fixture requires root in an isolated CI VM')
+if not SANDBOX and os.geteuid()==0: raise SystemExit('Native fixture requires a non-root account')
+if SANDBOX:
+    import pwd
+    I=runpy.run_path(str(ROOT/'system/cli/update-agent-package-isolation.py'))
+    B=runpy.run_path(str(ROOT/'tests/update-agent-package-runtime-fixture.py'))
+    prefix=Path(sys.argv[2]).resolve(strict=True);prepared=Path(sys.argv[3]).resolve(strict=True)
+    builder={'uid':prefix.stat().st_uid,'gid':prefix.stat().st_gid}
+    if builder['uid']==0 or builder['gid']==0: raise SystemExit('Non-root runtime builder required')
+    account=pwd.getpwnam('nobody');sandbox_role={'uid':account.pw_uid,'gid':account.pw_gid}
 
 
 def ck(ok):
@@ -31,9 +44,18 @@ def put(root,name,raw):
 
 
 def php(args,site):
-    # This runner is deliberately fixture-only, not a production sandbox.
-    if os.geteuid()==0 or ROOT==site or ROOT in site.parents:
-        raise RuntimeError('Unprivileged disposable fixture required')
+    # Only fixture seeding may use the host PHP executable, always with
+    # non-root credentials. All rehearsal operations in sandbox mode use
+    # the fixed IsolatedRunner interface.
+    if ROOT==site or ROOT in site.parents:
+        raise RuntimeError('Disposable fixture required')
+    if SANDBOX:
+        env={'PATH':str(prefix/'bin')+':/usr/bin:/bin','LANG':'C.UTF-8',
+             'LD_LIBRARY_PATH':str(prefix/'lib'),'PHP_INI_SCAN_DIR':''}
+        return subprocess.check_output([str(prefix/'bin/php'),'-c',str(prefix/'etc/php.ini'),
+               '-d','opcache.enable_cli=0','-d','display_errors=stderr',*map(str,args)],
+               cwd=site,env=env,user=builder['uid'],group=builder['gid'],extra_groups=[],
+               umask=0o077,timeout=180)
     env=dict(os.environ)
     env.pop('SKYBRIDGE_MAINTENANCE_DIR',None)
     env.pop('SKYBRIDGE_UPDATE_AGENT_OFFLINE',None)
@@ -42,6 +64,7 @@ def php(args,site):
 
 
 def fixture_runner(site,args,update):
+    if SANDBOX: raise RuntimeError('Unisolated rehearsal forbidden')
     if args==('runtime',):
         return json.loads(php([site/'system/cli/runtime-check.php','--release'],site))
     extra=[] if update is None else ['--update-root',str(update)]
@@ -50,15 +73,25 @@ def fixture_runner(site,args,update):
 
 openssl=shutil.which('openssl')
 if not openssl: raise SystemExit('BLOCKED: openssl is required')
-with tempfile.TemporaryDirectory(prefix='cms-native-rehearsal-') as name:
-    top=Path(name);root=top/'private';root.mkdir(mode=0o700);site=top/'site';site.mkdir()
-    source_role={'uid':os.geteuid(),'gid':ROOT.stat().st_gid}
+with tempfile.TemporaryDirectory(prefix='cms-native-rehearsal-',dir='/opt' if SANDBOX else None) as name:
+    top=Path(name);root=top/'private';root.mkdir(mode=0o700);site=top/'site';site.mkdir(mode=0o755)
+    if SANDBOX:
+        top.chmod(0o755);site.chmod(0o755)
+        handoff=top/'handoff';handoff.mkdir(mode=0o711);handoff.chmod(0o711)
+        runtime=top/'runtime'
+        limits=S['DEFAULT_BUDGET']
+        runtime_rows=B['import_image'](prepared,runtime,builder,limits)
+    source_role={'uid':ROOT.stat().st_uid,'gid':ROOT.stat().st_gid}
     role={'uid':os.geteuid(),'gid':site.stat().st_gid}
     source={p:(ROOT/p).read_bytes() for p in K['core_paths'](ROOT,source_role)}
     source['VERSION']=b'0.2a.3-dev\n20261209023\n'
     components={p:(ROOT/p).read_bytes() for p in R['independent_paths'](ROOT,source_role)}
     for path,raw in {**source,**components}.items(): put(site,path,raw)
     put(site,'data/layout.json',b'{"schema":"sps.storage","version":2}\n')
+    if SANDBOX:
+        for path in (site/'data',site/'data/layout.json'):
+            os.chown(path,builder['uid'],builder['gid'])
+            path.chmod(0o700 if path.is_dir() else 0o600)
     seed=r"""
 define('DR',$argv[1]);
 require DR.'/system/install-site.php';
@@ -97,8 +130,17 @@ echo json_encode(cms_core_objects($db),JSON_THROW_ON_ERROR);
         return S['prepare'](raw,sig.read_bytes(),der,openssl,root,site,
                             open_stream=lambda url:io.BytesIO(archive))[0]
     def rehearse(p):
-        return R['rehearsal'](root,p.name,site,role,old,'sqlite',der,openssl,
-                              F['rows'](components),snapshot_row,fixture_runner)
+        if not SANDBOX:
+            return R['rehearsal'](root,p.name,site,role,old,'sqlite',der,openssl,
+                                  F['rows'](components),snapshot_row,fixture_runner)
+        live_roles={'code':role,'database':builder,'data':builder,'web':builder}
+        try:
+            with I['IsolatedRunner'](root,site,handoff,runtime,runtime_rows,sandbox_role,live_roles,limits) as runner:
+                return R['rehearsal'](root,p.name,site,role,old,'sqlite',der,openssl,
+                                      F['rows'](components),snapshot_row,runner,limits)
+        finally:
+            ck(not list(handoff.iterdir()))
+            ck(I['verify_runtime'](runtime,runtime_rows,limits)==runtime)
     patch=stage(F['pack']('core-cumulative','core',target,[(old,source)],'0.2a.3-dev',20261210001,69))
     work,receipt=rehearse(patch)
     ck(receipt['checks']['existing_data_preserved'] and not receipt['native_checkpoint_verified'])
@@ -135,7 +177,8 @@ echo json_encode(cms_core_objects($db),JSON_THROW_ON_ERROR);
     p=stage(prospective(ddl+b'CREATE TABLE core_accounts(id INTEGER);'))
     previous=set(root.iterdir())
     try: rehearse(p)
-    except subprocess.CalledProcessError: ck(True)
+    except subprocess.CalledProcessError: ck(not SANDBOX)
+    except ValueError as e: ck(SANDBOX and str(e).startswith('Isolated native command failed: exit='))
     else: raise AssertionError('Failed native migration accepted')
     ck(set(root.iterdir())==previous and (site/DB).read_bytes()==source_db and snapshot.read_bytes()==source_db)
-print(f'PASS: {n} real native core patch, forward migration, checkpoint, data preservation and failure rehearsal assertions.')
+print(f'PASS: {n} real native core patch, forward migration, checkpoint, data preservation and failure rehearsal assertions.' if not SANDBOX else f'PROTECTED_NATIVE_PHP_SANDBOX=PASS checks={n}')

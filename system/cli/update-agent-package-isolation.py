@@ -187,7 +187,8 @@ def launch_args(unit,runtime,code,data,update,role,args,limits):
             '--unit='+unit,*['--property='+p for p in props],'--',
             '/usr/bin/env','-i','PATH=/usr/bin:/bin','LANG=C.UTF-8','HOME=/tmp',
             'TMPDIR=/tmp','SKYBRIDGE_MAINTENANCE_DIR=','SKYBRIDGE_UPDATE_AGENT_OFFLINE=1',
-            'PHP_INI_SCAN_DIR=','/usr/bin/php','-c','/etc/php.ini',
+            'PHP_INI_SCAN_DIR=','LD_LIBRARY_PATH=/usr/lib/skybridge-runtime',
+            '/usr/bin/php','-c','/etc/php.ini',
             '-d','opcache.enable_cli=0','-d','display_errors=stderr',*command]
 
 

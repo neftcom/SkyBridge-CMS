@@ -197,3 +197,15 @@ read-only site code copy, then discard the disposable root. If termination
 is uncertain, retain the entire workspace for journal-based recovery.
 The static host fixture checks that the enrolled reference is never used
 as RootDirectory and stays unchanged through all four commands.
+
+The standalone qualification now additionally collects a minimal pinned
+PHP 8.4.28 / SQLite 3.54.1 runtime under the non-root build account. It
+copies only PHP, env, pdftotext, SQLite extensions and their ELF dependency
+closure, using a fixed fixture ini and isolated library directory. The
+root CI fixture imports exact measured files into a disposable runtime
+image, seeds a synthetic database as the non-root builder, and exercises
+the existing signed native migration fixture through IsolatedRunner.
+This tests actual native planning, application, checkpoint verification,
+existing data preservation, destructive migration rejection and failure
+cleanup inside systemd. The CI image collector is deliberately not a
+production enrollment tool; no installed slot or live site is changed.
