@@ -1856,7 +1856,7 @@ Pause
 Resume
 Cancel job
 Retry unfinished pages
-Apply
+
 Job updated.
 Could not change the job. Check its state, permissions and source version; refresh the list.
 Page ranges

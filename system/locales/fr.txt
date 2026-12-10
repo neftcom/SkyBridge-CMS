@@ -1856,7 +1856,7 @@ Mettre en pause
 Reprendre
 Annuler la tâche
 Relancer les pages inachevées
-Appliquer
+
 Tâche mise à jour.
 Impossible de modifier la tâche. Vérifiez son état, les droits et la version de la source ; actualisez la liste.
 Plages de pages

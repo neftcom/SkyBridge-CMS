@@ -85,6 +85,7 @@ dp_check($r1['width']===900&&$r1['height']===1800&&$r2['width']===1800&&$r2['hei
 dp_check(fixture_media_read($db,$address)===$bytes&&!glob(DR.'/data/temp/media-projection/*'),'original unchanged and projections released');
 $listed=cms_document_prepare_list($db,1);dp_check(count($listed['items'])===1&&!$listed['more']&&$listed['items'][0]['progress']['ready']===3,'owner job list');
 dp_check((int)cms_query($db,"SELECT count(*) FROM core_operation_events WHERE subject=? AND kind='scheduler.yielded'",[$id])->fetchColumn()===2,'shared journal yields');
+require __DIR__.'/document-vision-batch-plan-fixture.php';
 // A lease lost during I/O cannot write progress, even if a derivative exists.
 $single=array_replace($plan,['ranges'=>[[1,1]]]);$job=$enqueue($single,str_repeat('c',32));$id=$job['job_id'];$c=$claim($id);
 $cancelDuring=static function($site,$address,$page,$resolve,$current)use($db,$c,$id){
@@ -124,6 +125,7 @@ $last=$claim($id,$base+2,60);dp_check(cms_document_prepare_run_claim($db,$id,$la
 // A source replacement and permission change invalidate pending work.
 $job=$enqueue($single,str_repeat('1',32));$id=$job['job_id'];$c=$claim($id);
 fixture_media_replace($db,$address,$bytes);dp_check($run($c)==='denied'&&$progress($id)['issue']==='changed','source replacement denies old plan');
+dp_reject(fn()=>$visionCheck($visionPlan,$visionAccess)); // source revision has changed since preview
 dp_reject(fn()=>$enqueue($single,str_repeat('2',32)));
 $row=$read($id);dp_reject(fn()=>cms_document_prepare_retry($db,1,$id,(int)$row['revision'],str_repeat('9',32),time()-2));
 $plan2=cms_document_prepare_plan($db,1,DR,$address,'1');$job=$enqueue($plan2,str_repeat('3',32));$id=$job['job_id'];$c=$claim($id);

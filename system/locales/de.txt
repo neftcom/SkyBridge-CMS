@@ -1856,7 +1856,7 @@ Pausieren
 Fortsetzen
 Aufgabe abbrechen
 Nicht abgeschlossene Seiten wiederholen
-Anwenden
+
 Aufgabe aktualisiert.
 Die Aufgabe konnte nicht geändert werden. Prüfen Sie Status, Berechtigungen und Quellversion; aktualisieren Sie die Liste.
 Seitenbereiche

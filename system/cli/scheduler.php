@@ -12,9 +12,9 @@ try {
         if ($n===false) throw new InvalidArgumentException('Invalid numeric argument.');
         return $n;
     };
-    if (!match($action) {'run'=>$argc===2||$argc===3,'system-list'=>$argc===2,'system-set'=>$argc===5,'system-pause'=>$argc===4,'title-repair-queue'=>($argc===4||$argc===5)&&$argv[$argc-1]==='--approve','pending'=>$argc===2||$argc===3,'document-prepare'=>$argc===4||$argc===5,'document-list'=>$argc===2||$argc===3,
+    if (!match($action) {'run'=>$argc===2||$argc===3,'system-list'=>$argc===2,'system-set'=>$argc===5,'system-pause'=>$argc===4,'title-repair-queue'=>($argc===4||$argc===5)&&$argv[$argc-1]==='--approve','pending'=>$argc===2||$argc===3,'document-prepare'=>$argc===4||$argc===5,'document-list'=>$argc===2||$argc===3,'document-vision-preview'=>$argc===8,
         'document-pause','document-resume','document-cancel'=>$argc===4,'document-retry'=>$argc===4||$argc===5,default=>false})
-        throw new InvalidArgumentException('Usage: scheduler.php run [seconds] | system-list | system-set OP PERIOD REVISION | system-pause OP REVISION | title-repair-queue REVISION [AFTER] --approve | pending [age] | document-prepare MEDIA-ID.pdf PAGES [REQUEST-KEY] | document-list [offset] | document-pause|document-resume|document-cancel JOB REVISION | document-retry JOB REVISION [REQUEST-KEY]');
+        throw new InvalidArgumentException('Usage: scheduler.php run [seconds] | system-list | system-set OP PERIOD REVISION | system-pause OP REVISION | title-repair-queue REVISION [AFTER] --approve | pending [age] | document-prepare MEDIA-ID.pdf PAGES [REQUEST-KEY] | document-list [offset] | document-vision-preview JOB REVISION CURRENCY ESTIMATE-PER-PAGE-MICROS MAX-ESTIMATE-MICROS MAX-REQUESTS | document-pause|document-resume|document-cancel JOB REVISION | document-retry JOB REVISION [REQUEST-KEY]');
     sps_maintenance_gate();sps_storage_assert_layout();
     if (!cms_db_exists()) throw new RuntimeException('Database not initialized.');
     $schema=sps_storage_lock(dirname(cms_db_path()).'/schema.lock',$action==='title-repair-queue',false,true);
@@ -29,6 +29,12 @@ try {
                 if ($action==='document-prepare') {
                     $plan=cms_document_prepare_plan($db,$actor,DR,$argv[2],$argv[3]);
                     $result=cms_document_prepare_enqueue($db,$actor,$argv[4]??bin2hex(random_bytes(16)),$plan,time());
+                } elseif ($action==='document-vision-preview') {
+                    require_once DR.'/system/core/site-editor/document-vision-batch-plan.php';
+                    $budget=['currency'=>$argv[4],'estimate_per_page_micros'=>$integer($argv[5],1),
+                        'max_estimated_micros'=>$integer($argv[6],1),'max_requests'=>$integer($argv[7],1)];
+                    $plan=cms_document_vision_batch_preview($db,$actor,$argv[2],$integer($argv[3],1),cms_document_vision_current_access(),$budget);
+                    $result=cms_document_vision_batch_summary($plan);
                 } elseif ($action==='document-list') $result=cms_document_prepare_list($db,$actor,$integer($argv[2]??0,0));
                 elseif ($action==='document-retry') $result=cms_document_prepare_retry($db,$actor,$argv[2],$integer($argv[3],1),$argv[4]??bin2hex(random_bytes(16)),time());
                 else $result=cms_document_prepare_control($db,$actor,$argv[2],$integer($argv[3],1),$now,substr($action,9));

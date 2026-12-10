@@ -589,6 +589,45 @@ execution or installed browser qualification. The internal completion
 boundary is a prerequisite for batch archive/progress and usage controls;
 no scheduled paid recognition is enabled here.
 
+## Multi-page Vision planning and explicit estimate allowance
+
+The common owner service can now build a read-only recognition plan from
+an actual completed PDF preparation receipt, including its exact source
+identity, canonical page ranges, receipt revision and current common Vision
+provider/model grant. A plan includes a derived grant fingerprint rather
+than the credential or raw grant stamp. A subsequent internal authorization
+check revalidates the completed receipt, current owner, original source and
+current grant. It cannot authorize transport by itself.
+
+An operator enters a currency label, a positive estimated amount per page,
+a maximum estimated total (both integer millionths of that currency unit),
+and a positive maximum number of planned attempts. The selected page count
+must fit both allowances; overflow-safe integer arithmetic rejects an
+excessive plan. This is only an operator-supplied estimate, not the
+provider's tariff, measured usage, invoice or guaranteed monetary cap.
+There is no automatic conversion or price discovery. Real usage and budget
+enforcement must be implemented before enabling scheduled paid work.
+
+CLI preview (existing installation, configured scheduler and approved
+Vision connection):
+
+    php system/cli/scheduler.php document-vision-preview JOB REVISION USD 12500 37500 3
+
+For example, the supplied estimate is 0.012500 USD per page and an
+estimated allowance of 0.037500 USD over at most three requests. No provider
+request, job submission, raster generation or archive mutation occurs.
+The result explicitly marks dispatch unauthorized and provider cost
+unverified. Preview does not guarantee that derivatives remain cached;
+a future worker must revalidate each actual page. Plans are not yet saved
+or exposed as public API. Persistent consent, usage reconciliation,
+atomic archive/progress and queue controls remain separate next work.
+
+The real Poppler preparation fixture now exercises successful planning,
+non-owner, stale revision, revoked grant, source replacement, tampered
+selection, estimate boundaries, overflow and no-write behavior. The
+localization ledger also reuses the existing Apply label while retaining
+its retired slot number. Test execution is required before qualification.
+
 ## Remaining common requirements
 
 - Files: extend reviewed reference/duplicate workflows, reversible trash and

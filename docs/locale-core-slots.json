@@ -1858,7 +1858,7 @@
     "document_prepare_action_resume",
     "document_prepare_action_cancel",
     "document_prepare_action_retry",
-    "document_prepare_apply",
+    "reserved_1859",
     "document_prepare_updated",
     "document_prepare_action_error",
     "document_prepare_selection",
@@ -1893,6 +1893,7 @@
     "ui_surface_position": "position",
     "ui_context_site": "site",
     "native_confirm": "project_confirm",
-    "thematic_blocks": "setup_blocks"
+    "thematic_blocks": "setup_blocks",
+    "document_prepare_apply": "material_filter_apply"
   }
 }

@@ -1856,7 +1856,7 @@ Metti in pausa
 Riprendi
 Annulla attività
 Riprova le pagine non completate
-Applica
+
 Attività aggiornata.
 Impossibile modificare l’attività. Controlla stato, autorizzazioni e versione della sorgente; aggiorna l’elenco.
 Intervalli di pagine

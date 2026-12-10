@@ -1881,7 +1881,7 @@
   "document_prepare_action_resume": 1856,
   "document_prepare_action_cancel": 1857,
   "document_prepare_action_retry": 1858,
-  "document_prepare_apply": 1859,
+  "reserved_1859": 1859,
   "document_prepare_updated": 1860,
   "document_prepare_action_error": 1861,
   "document_prepare_selection": 1862,
@@ -1890,5 +1890,6 @@
   "document_prepare_inspection": 1865,
   "document_prepare_child": 1866,
   "document_prepare_invalid_selection": 1867,
-  "document_vision_attempt_uncertain": 1868
+  "document_vision_attempt_uncertain": 1868,
+  "document_prepare_apply": 306
 }
