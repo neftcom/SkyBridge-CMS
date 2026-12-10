@@ -2477,7 +2477,8 @@
       "gradient_arrows",
       "scene_global",
       "scene_planet",
-      "scene_places_unavailable"
+      "scene_places_unavailable",
+      "solar_display"
     ],
     "shared": {
       "pause": -1750,

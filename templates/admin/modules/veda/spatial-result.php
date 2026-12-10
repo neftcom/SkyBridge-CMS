@@ -56,6 +56,7 @@ $visualizerWorkspaceLabels=['title'=>cms_mt('veda','title'),'notice'=>cms_mt('ve
     'scene_view'=>cms_mt('veda','scene_view'),'scene_both'=>cms_mt('veda','scene_both'),'scene_layers'=>cms_mt('veda','scene_layers'),
     'scene_bodies'=>cms_mt('veda','scene_bodies'),'scene_tracks'=>cms_mt('veda','scene_tracks'),'scene_horizon'=>cms_mt('veda','scene_horizon'),
     'scene_terrain'=>cms_mt('veda','scene_terrain'),'scene_layer_help'=>cms_mt('veda','scene_layer_help'),
+    'solar_display'=>cms_mt('veda','solar_display'),
     'reset'=>cms_t('visualizer_reset'),'previous'=>cms_t('previous'),'next'=>cms_t('next'),
     'altitude_chart'=>cms_t('visualizer_sky_altitude'),'altitude'=>cms_t('visualizer_sky_altitude')];
 ?>

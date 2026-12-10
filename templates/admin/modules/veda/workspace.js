@@ -127,6 +127,20 @@ function attachTimeline(root,models,panels,select,signal){
         play.textContent=play.dataset.playLabel;play.setAttribute('aria-pressed','false');
     }
     const astrology=mountAstrologyLayer(root,models,panels,names,locale,signal);
+    const solarToggle=root.querySelector('input[data-solar-display]');
+    let currentSun=null;
+    const syncSolar=()=>{
+        const enabled=solarToggle?.checked===true;
+        panels[0].setSolarSample?.(enabled?currentSun:null);
+        panels[1].setSolarSample?.(currentSun,o.mode,enabled);
+    };
+    if(solarToggle){
+        solarToggle.disabled=!models.samples.some(s=>s.body==='sun');
+        solarToggle.checked=!solarToggle.disabled&&solarToggle.dataset.solarVisible==='on';
+        solarToggle.addEventListener('change',()=>{
+            solarToggle.dataset.solarVisible=solarToggle.checked?'on':'off';syncSolar();
+        },{signal});
+    }
     const timeline=visualizerVendorTimeline(models.timeline,panels,v=>{
         slider.value=String(v.index);clock.textContent=new Date(v.epoch*1000).toISOString();
         if(sectionTime&&!gridChanged)sectionTime.value=clock.textContent.slice(0,19);
@@ -136,7 +150,7 @@ function attachTimeline(root,models,panels,select,signal){
         if(v.index===count-1)stop();
         tbody.replaceChildren();
         const samples=byEpoch.get(v.epoch)??[];
-        panels[1].setSolarSample?.(samples.find(s=>s.body==='sun')??null);
+        currentSun=samples.find(s=>s.body==='sun')??null;syncSolar();
         astrology(v.index);
         for(const s of samples){
             const tr=document.createElement('tr'),cell=document.createElement('td'),button=document.createElement('button');

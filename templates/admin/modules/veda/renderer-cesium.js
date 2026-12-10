@@ -6,6 +6,7 @@ import {houseGeometry} from './house-renderer.js';
 import {spatialStrokeWidth,aspectStrokeWidth} from './renderer-strokes.js';
 import {loadEarthBasemap} from './earth-basemap.js';
 import {loadEarthPlaces,createEarthPlaceLayer} from './earth-places.js';
+import {createCesiumSolarDisplay} from './solar-display.js';
 export async function visualizerCesium(C,host,model,{locationPreview=false,creditContainer,observationMode=null,observerLabel='Observer'}={}){
     const {points,ids,camera,surface,appearance}=spatial(model,'WGS84-ECEF-m');
     if(locationPreview&&(points.size||model.paths.length||surface!==null)) throw new Error('Location-only scene must be empty');
@@ -32,6 +33,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
         // renderer retain the original physical model without modification.
         const earthRadius=s.globe.ellipsoid.maximumRadius;
         const globalSky=!locationPreview&&observationMode!==null&&points.has('observer')&&points.has('grid-horizon-0');
+        const solarDisplay=globalSky?createCesiumSolarDisplay(C,s,points,observationMode,earthRadius):null;
         const shells=earthDisplayShells(earthRadius);
         const displayPoints=globalSky?earthSkyProjection(points,earthRadius,observationMode):points;
         const cart=a=>new C.Cartesian3(...a), positions=new Map([...displayPoints].map(([id,a])=>[id,cart(a)]));
@@ -196,7 +198,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
         const setEarthPlacesVisible=value=>{placesRequested=value===true;return placeLayer?.setVisible(s.globe.show&&placesRequested)??false;};
         const setEarthGlobeVisible=value=>{
             if(typeof value!=='boolean')return false;
-            s.globe.show=value;s.globe.depthTestAgainstTerrain=value;
+            s.globe.show=value;s.globe.depthTestAgainstTerrain=value;solarDisplay?.refresh();
             placeLayer?.setVisible(value&&placesRequested);syncObserver();s.requestRender();return true;
         };
         const releaseOverview=s.preUpdate.addEventListener(()=>{
@@ -254,6 +256,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
             earthPlacesReady:placeLayer!==null,earthPlaceCount:()=>placeLayer?.count()??0,
             earthPlaceVisibleCount:()=>placeLayer?.visibleCount()??0,
             setEarthPlacesVisible,setEarthGlobeVisible,earthGlobeVisible:()=>s.globe.show,
+            setSolarSample:sample=>solarDisplay?.set(sample),solarState:()=>solarDisplay?.state()??null,
             celestialShellVisible:()=>!!skyShell?.show,observerVisible:()=>!!(previewMarker??markById.get('observer'))?.show,
             observerIcon:()=>!!(previewMarker??markById.get('observer'))?.image,
             overviewFit:()=>globalSky&&!closeup,
@@ -269,7 +272,9 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,credi
             houseMarkerCount:()=>houses?.count()??0,...(locationPreview?{setPreviewLocation}:{}),cameraState(){return {model_sha256:model.model_sha256,frame:model.frame,
                 position:xyz(v.camera.positionWC),direction:xyz(v.camera.directionWC),up:xyz(v.camera.upWC)};},
             resetCamera,project(id){const p=id==='observer'&&observerSurface?observerSurface:positions.get(id);if(!p||!isSpatialObjectVisible(id))return null;const q=C.SceneTransforms.worldToWindowCoordinates(s,p);return q?[q.x,q.y]:null;},
-            pick(x,y){const p=s.pick(new C.Cartesian2(x,y));return p&&isSpatialObjectVisible(p.id)?{model_sha256:model.model_sha256,object_id:p.id}:null;},
+            pick(x,y){const pixel=new C.Cartesian2(x,y);let p=s.pick(pixel);
+                if(p?.id==='veda-solar-display')p=s.drillPick(pixel).find(hit=>hit.id!=='veda-solar-display');
+                return p&&isSpatialObjectVisible(p.id)?{model_sha256:model.model_sha256,object_id:p.id}:null;},
             resize,dispose(){selection.endSelection();if(!v.isDestroyed()){releaseReset?.();releaseRender();releaseOverview();v.destroy();}if(creditContainer)creditContainer.hidden=true;delete host.dataset.basemap;delete host.dataset.basemapStatus;}};
     }catch(e){v.destroy();if(creditContainer)creditContainer.hidden=true;delete host.dataset.basemap;delete host.dataset.basemapStatus;throw e;}
 }

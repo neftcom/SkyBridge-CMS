@@ -12,6 +12,9 @@ if(!is_callable($vw??null))throw new InvalidArgumentException('visualizer_scene_
         <label><input type="checkbox" data-spatial-panel-toggle="local" checked> <?=$vw('sky')?></label>
         <label><input type="checkbox" data-earth-globe checked> <?=$vw('scene_planet')?></label>
         <label><input type="checkbox" data-earth-places disabled> <?=$vw('earth_places')?></label>
+        <?php if(isset($visualizerWorkspaceLabels['solar_display'])): ?>
+        <label><input type="checkbox" data-solar-display> <?=$vw('solar_display')?></label>
+        <?php endif; ?>
         <?php if(!empty($hasAstrology)): ?>
         <label><input type="checkbox" data-astrology-toggle checked> <?=$vw('astrology_layer')?></label>
         <?php endif; ?>

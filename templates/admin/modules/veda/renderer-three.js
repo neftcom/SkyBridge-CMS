@@ -5,6 +5,7 @@ import {createThreeZodiac} from './zodiac-renderer.js';
 import {houseGeometry} from './house-renderer.js';
 import {observerIconCanvas,observerIconHit,earthLabelLayout,spatialFontFamily,spatialLabelInk,referenceSphereLines,sphereGridStyle} from './renderer-location.js';
 import {createThreeStrokes,polylineSegments,spatialStrokeWidth,aspectStrokeWidth} from './renderer-strokes.js';
+import {solarDirection,localSolarGeometry} from './solar-display.js';
 export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observer'){
     const {points,ids,camera,surface,appearance}=spatial(model,'local-ENU-m');
     if(T?.REVISION!=='187'||typeof OrbitControls!=='function') throw new Error('Unexpected Three/OrbitControls runtime');
@@ -79,7 +80,10 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
     const aspectLines=strokes.create([],'#c084fc',aspectStrokeWidth);
     aspectLines.mesh.visible=false;scene.add(aspectLines.mesh);
     let terrain=null,terrainMaterial=null,faceIds=[],faceIndex=new Map(),faceColors=[];
-    let solarLight=null,lightCenter=null,lightExtent=0;
+    let solarLight=null,ambientLight=null,lightCenter=null,lightExtent=0;
+    const solarRay=radius>0?strokes.create([],'#efaa43',2.5):null;
+    if(solarRay){solarRay.mesh.visible=false;scene.add(solarRay.mesh);}
+    let solarState={active:false,epoch:null,direction:null,rays:0,shadows:false};
     if(surface?.faces.length){
         const xyz=[],rgb=[];
         surface.faces.forEach((f,i)=>{
@@ -100,7 +104,7 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
         lightExtent=Math.max(1,geometry.boundingSphere.radius);
         renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
         terrain.castShadow=true;terrain.receiveShadow=true;
-        scene.add(new T.AmbientLight(0xffffff,.48));
+        ambientLight=new T.AmbientLight(0xffffff,1);scene.add(ambientLight);
         solarLight=new T.DirectionalLight(0xffedc9,0);
         solarLight.castShadow=true;solarLight.shadow.mapSize.set(1024,1024);
         const sc=solarLight.shadow.camera;
@@ -211,17 +215,25 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
         activeAspectLinks:()=>activeLinks.map(({a,b})=>({a,b})),
         setZodiacRing:b=>zodiac?.set(b)??(b===null),zodiacSectorCount:()=>zodiac?.count()??0,setHouseRing:b=>houses?.set(b)??(b===null),
         houseMarkerCount:()=>houses?.count()??0,
-        setSolarSample(sample){
-            if(!solarLight)return;
-            const p=sample?.body==='sun'?positions.get(sample.object_id):null;
-            const above=p&&Number.isFinite(Number(sample.altitude_degrees))&&Number(sample.altitude_degrees)>0;
-            solarLight.intensity=above?1.8:0;
-            if(above){
-                solarLight.position.copy(lightCenter).addScaledVector(p.clone().normalize(),lightExtent*3);
-                solarLight.target.updateMatrixWorld();
+        setSolarSample(sample,mode,enabled){
+            const unit=enabled===true?solarDirection(sample,points,mode,'local-ENU-m'):null;
+            const above=!!unit&&unit[2]>1e-10;
+            const segments=unit?localSolarGeometry(unit,sphereOrigin,radius):[];
+            if(solarRay){
+                solarRay.replace(segments.map(line=>line.map(enu)));
+                solarRay.mesh.visible=segments.length>0;
             }
+            if(solarLight){
+                ambientLight.intensity=unit ? .48 : 1;
+                solarLight.intensity=above?1.8:0;
+                if(above){
+                    solarLight.position.copy(lightCenter).addScaledVector(enu(unit),lightExtent*3);
+                    solarLight.target.updateMatrixWorld();
+                }
+            }
+            solarState={active:!!unit,epoch:unit?sample.epoch:null,direction:unit,rays:segments.length?1:0,shadows:!!solarLight&&above};
             render();
-        },
+        },solarState:()=>({...solarState,direction:solarState.direction?.slice()??null}),
         cameraOrbit(){return {position:inverse(cam.position),target:inverse(controls.target)};},
         restoreOrbit(raw){
             const orbit=regionalCameraOrbit(raw,inverse(target),distance);if(!orbit)return false;
@@ -256,5 +268,5 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
                 const d=line.hit(x,y,ray.ray);if(d<best){picked=id;best=d;}
             }
             return picked===null?null:{model_sha256:model.model_sha256,object_id:picked};},
-        resize,dispose(){selection.endSelection();zodiac?.dispose();houses?.dispose();controls.removeEventListener('change',render);controls.dispose();for(const line of pathById.values())line.dispose();aspectLines.dispose();shell?.dispose();for(const o of scene.children)if((o.isMesh||o.isLine)&&o.geometry!==g)o.geometry.dispose();g.dispose();for(const m of materials.values())m.dispose();for(const v of labelMaterials.values()){v.material.map.dispose();v.material.dispose();}observerTexture?.dispose();observerMaterial?.dispose();terrainMaterial?.dispose();solarLight?.shadow.dispose();renderer.dispose();renderer.domElement.remove();}};
+        resize,dispose(){selection.endSelection();zodiac?.dispose();houses?.dispose();controls.removeEventListener('change',render);controls.dispose();for(const line of pathById.values())line.dispose();aspectLines.dispose();solarRay?.dispose();shell?.dispose();for(const o of scene.children)if((o.isMesh||o.isLine)&&o.geometry!==g)o.geometry.dispose();g.dispose();for(const m of materials.values())m.dispose();for(const v of labelMaterials.values()){v.material.map.dispose();v.material.dispose();}observerTexture?.dispose();observerMaterial?.dispose();terrainMaterial?.dispose();solarLight?.shadow.dispose();renderer.dispose();renderer.domElement.remove();}};
 }

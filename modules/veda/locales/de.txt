@@ -128,3 +128,4 @@ Gefällerichtungen
 Globale Sphäre
 Planet (Erde)
 Städteebene nicht verfügbar: Der lokale Katalog konnte nicht geprüft werden.
+Sonnenbeleuchtung und Strahlen (schematisch)

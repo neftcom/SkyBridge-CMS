@@ -132,5 +132,6 @@
   "gradient_arrows": 127,
   "scene_global": 128,
   "scene_planet": 129,
-  "scene_places_unavailable": 130
+  "scene_places_unavailable": 130,
+  "solar_display": 131
 }

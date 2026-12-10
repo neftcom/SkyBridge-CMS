@@ -3,7 +3,7 @@ LABELS = ('title notice earth sky play pause sample body azimuth distance '
           'reference_equator reference_ecliptic reference_longitude surface surface_unavailable '
           'surface_complete surface_partial mode_topocentric mode_geocentric reset previous next altitude_chart altitude '
           'visualization_info earth_view_controls earth_view_overview earth_view_region earth_view_local earth_view_help earth_basemap_missing earth_places '
-          'scene_view scene_both scene_global scene_planet scene_places_unavailable scene_layers scene_bodies scene_tracks scene_horizon scene_terrain scene_layer_help '
+          'scene_view scene_both scene_global scene_planet scene_places_unavailable scene_layers solar_display scene_bodies scene_tracks scene_horizon scene_terrain scene_layer_help '
           'view_sphere view_horizontal view_meridian view_vertical plane_components plane_notice view_custom_plane plane_azimuth custom_plane_notice plane_rays section_title section_overlay section_overlay_notice section_overlay_unavailable section_profile section_directions observer_marker result_tabs result_positions result_chart result_samples observation_parameters astrology_layer astrology_note astrology_unavailable zodiac_tropical zodiac_lahiri aspects zodiac_ring_unavailable equal_houses houses_unavailable house_layer whole_sign_houses zodiac_ring view_ground ground_notice ground_face ground_contours ground_zoom ground_pan')
 def city_markup(run,root):
     return run('php','-r',
@@ -58,6 +58,19 @@ def check_display(page):
         const c=document.querySelector('[data-renderer="cesium"] canvas');
         return c.width>c.clientWidth&&c.height>c.clientHeight&&c.width<=2048&&c.height<=2048;
     }""")
+    # Solar display uses the selected exact frame, independent of body visibility.
+    solar=page.locator('[data-solar-display]')
+    assert solar.is_enabled() and not solar.is_checked()
+    saved=page.evaluate('() => fixture.timeline.index()')
+    solar.check()
+    page.evaluate('() => fixture.timeline.setFrame(1)')
+    assert page.evaluate('() => fixture.adapters.cesium.solarState().active && fixture.adapters.three.solarState().rays===1 && fixture.adapters.three.solarState().shadows')
+    assert page.evaluate('() => fixture.adapters.cesium.solarState().epoch===fixture.models.timeline.frames[1].epoch && fixture.adapters.three.solarState().epoch===fixture.models.timeline.frames[1].epoch')
+    page.evaluate('() => fixture.timeline.setFrame(3)')
+    assert page.evaluate('() => fixture.adapters.cesium.solarState().active && fixture.adapters.three.solarState().rays===0 && !fixture.adapters.three.solarState().shadows')
+    solar.uncheck()
+    assert page.evaluate('() => !fixture.adapters.cesium.solarState().active && !fixture.adapters.three.solarState().active')
+    page.evaluate('(index)=>fixture.timeline.setFrame(index)',saved)
     # Close-up intentionally removes only the outer sky display.
     identity=page.evaluate('() => fixture.adapters.cesium.scene_sha256')
     page.locator('[data-earth-view="region"]').click()

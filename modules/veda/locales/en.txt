@@ -128,3 +128,4 @@ Downhill directions
 Global sphere
 Planet (Earth)
 City layer unavailable: the local catalogue could not be verified.
+Solar illumination and rays (schematic)
