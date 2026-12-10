@@ -138,6 +138,8 @@ class LinuxHost(A['Backend']):
             # Candidate adapter; the gateway and transaction still require
             # independent explicit host admission, which remains closed.
             self.runner=I['ReadOnlyRunner'](*args,family=family)
+        elif family=='module':
+            self.runner=TX['MODULE']['Q']['ModuleRunner'](*args)
         else:
             raise ValueError('Unqualified host runner')
         return self.runner
