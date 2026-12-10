@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "e860d9326924bf211afc3a64900ac4e3c77086ac",
-  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-03 protected unified core switch projection and durable rollback coordinator; shared agent lock, exact signed catalogue, sealed SQLite recovery and isolated rehearsal, native migration verification, actual filesystem exchange and crash replay fixtures. Host adapter, enrolled service guard and supervisor integration, signed publication and deployment pending. No thematic sources or live database changed.",
-  "inventory_sha256": "8b4e1c5ad6063fcde1e2d6db9218285049629f2ab9dee43a78c1f58ae2e259c8",
+  "base_code_commit": "9ff31814bd89ad5609af758bde4387affe578c89",
+  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-03 protected unified core switch projection and durable rollback coordinator; shared agent lock, exact signed catalogue, sealed SQLite recovery and isolated rehearsal, native migration verification, actual filesystem exchange and crash replay fixtures. Corrected native payment seed. Host adapter, enrolled service guard and supervisor integration, signed publication and deployment pending. No thematic sources or live database changed.",
+  "inventory_sha256": "6ab045bb98db67f85a458684540a04991520369ed30390030d9aced6d85218b0",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -653,8 +653,8 @@
     },
     {
       "path": "docs/update-agent.md",
-      "bytes": 18445,
-      "git_blob_sha1": "cd7d2b2965619ead6cb7b8f892b134c34854e2a9"
+      "bytes": 18881,
+      "git_blob_sha1": "8cc40a28e3b6ce51c7048afc72e551183c3aeee3"
     },
     {
       "path": "docs/veda-integration.md",
@@ -11128,8 +11128,8 @@
     },
     {
       "path": "tests/update-agent-package-rehearsal-native.py",
-      "bytes": 7687,
-      "git_blob_sha1": "a19c0d07001a1f884683bf4b4ab529201694faaf"
+      "bytes": 7793,
+      "git_blob_sha1": "cb7e0546d305a4bea149f92444b0d163b465cd72"
     },
     {
       "path": "tests/update-agent-package-rehearsal.py",
