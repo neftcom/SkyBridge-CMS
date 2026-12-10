@@ -127,7 +127,7 @@ try {
     cms_rollback_snapshot($db,static fn(PDO $db)=>$state->assertInside($db,$plan,$baseline,$roles,$context,
         $operation,$offer,$budget,$rowBudget,1));
     ck_archive($db->query('SELECT token_hash FROM cms_site.core_user_sessions')->fetchColumn()===$session&&
-        $db->query("SELECT encode(bytes,'hex') FROM cms_site.core_file_payload_chunks")->fetchColumn()===bin2hex($binary),
+        $db->query("SELECT encode(data,'hex') FROM cms_site.core_file_payload_chunks")->fetchColumn()===bin2hex($binary),
         'native local session and binary contents restored');
     $next=cms_transaction($db,static fn(PDO $db)=>cms_insert_id($db,
         'INSERT INTO cms_site.core_accounts(login,email,password_hash,created_at) VALUES(?,?,?,?)',

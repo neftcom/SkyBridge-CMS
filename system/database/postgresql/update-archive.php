@@ -105,6 +105,12 @@ final class CmsPostgresqlUpdateArchive {
             !is_string($receipt['sha256'])||!preg_match('/^[a-f0-9]{64}$/D',$receipt['sha256']))
             throw new DomainException('Independent native checkpoint receipt required.');
         $expected=['bytes'=>$receipt['bytes'],'sha256'=>$receipt['sha256']];
+        // Bound the ZIP scan as well as each decompressed row. The explicit
+        // runner budget is not a permanent site-size limit. Allow newline,
+        // ZIP headers and the independently bounded signed receipt overhead.
+        $overhead=2*CmsPostgresqlUpdateState::MAX_BYTES+1024*count($state->payload['state']['tables']);
+        if($bytesBudget>intdiv(PHP_INT_MAX-$overhead,3)||$expected['bytes']>3*$bytesBudget+$overhead)
+            throw new LengthException('Native recovery ZIP exceeds runner budget.');
         $stat=cms_file_regular_stat($path);
         if(!$stat||($stat['mode']&0077)!==0||$stat['size']!==$expected['bytes'])
             throw new DomainException('Unsafe native recovery ZIP.');
@@ -117,7 +123,7 @@ final class CmsPostgresqlUpdateArchive {
         $confirm();
         $want=['state.json'=>strlen($state->bytes)];$remaining=$bytesBudget;
         foreach($state->payload['state']['tables'] as $table=>$entry) {
-            if($entry['bytes']>$remaining||$entry['rows']>intdiv(PHP_INT_MAX-$entry['bytes'],1))
+            if($entry['bytes']>$remaining||$entry['rows']>PHP_INT_MAX-$entry['bytes'])
                 throw new LengthException('Native recovery row budget exceeded.');
             $remaining-=$entry['bytes'];
             $want[self::member($table)]=$entry['bytes']+$entry['rows'];
