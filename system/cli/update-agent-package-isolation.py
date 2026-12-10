@@ -144,18 +144,21 @@ def launch_args(unit,runtime,code,data,update,role,args,limits):
 
 def stop_unit(unit):
     need(type(unit) is str and H['UNIT'].fullmatch(unit),'Invalid isolated unit identity')
+    C['trusted_root'](Path(SYSTEMCTL))
+    need(Path('/sys/fs/cgroup/cgroup.controllers').is_file(),'Unified cgroup hierarchy required')
     # systemd-run --collect may already have removed the unit. Do not remove
     # a writable handoff until the whole transient service is inactive.
     subprocess.run([SYSTEMCTL,'stop',unit],env=HOST_ENV,stdout=subprocess.DEVNULL,
                    stderr=subprocess.DEVNULL,timeout=30,check=False)
     report=subprocess.run([SYSTEMCTL,'show',unit,'--property=LoadState',
-                           '--property=ActiveState','--property=MainPID','--property=ControlGroup'],
+                           '--property=ActiveState','--property=MainPID','--property=ControlGroup','--property=Job'],
                           env=HOST_ENV,timeout=15,text=True,stdout=subprocess.PIPE,
                           stderr=subprocess.DEVNULL,check=False)
     state=dict(line.split('=',1) for line in report.stdout.splitlines() if '=' in line)
     need(state.get('LoadState')=='not-found' or
          (state.get('ActiveState') in ('inactive','failed') and state.get('MainPID')=='0'),
          'Cannot prove isolated unit has stopped')
+    need(state.get('Job','') in ('','0'),'Isolated unit still has a pending job')
     group=state.get('ControlGroup','')
     expected='/system.slice/'+unit
     need(not group or group==expected,'Unexpected isolated control group')
@@ -201,9 +204,24 @@ def recover_workspaces(root,state,site):
     """
     need(os.geteuid()==0,'Host-owned workspace recovery required')
     root,state,site=H['deployment_paths'](root,state,site)
-    items=[];units=set()
-    for folder in sorted(root.iterdir()):
-        record=H['inspect_workspace'](root,state,site,folder)
+    original=set(root.iterdir());items={};units=set()
+    # Read external cleanup decisions first. They survive interrupted
+    # recursive deletion and identify even a partially deleted workspace.
+    for path in sorted(original):
+        match=H['CLEANUP'].fullmatch(path.name)
+        if not match:
+            continue
+        record=H['protected_json'](path)
+        folder=H['validate_cleanup'](root,state,site,record,match[1])
+        items[folder]=(record,True)
+    for folder in sorted(original):
+        if H['CLEANUP'].fullmatch(folder.name):
+            continue
+        if folder in items:
+            record,_=items[folder]
+        else:
+            record=H['inspect_workspace'](root,state,site,folder)
+            items[folder]=(record,False)
         active=folder/H['ACTIVE']
         if active.exists() or active.is_symlink():
             need(record['kind']=='rehearsal','Unexpected active migration marker')
@@ -215,19 +233,20 @@ def recover_workspaces(root,state,site):
                  'Foreign or duplicate isolated unit receipt')
             units.add(unit)
         need(not H['mountpoints_below'](folder),'Unexpected mounted workspace')
-        items.append((folder,record))
     for unit in sorted(units):
         stop_unit(unit)
-    # No workspace is removed if any recorded unit cannot be confirmed
-    # stopped or if an unrecognized entry appears.
-    need(set(root.iterdir())=={folder for folder,_ in items},'Workspace set changed during recovery')
-    for folder,record in items:
-        need(H['inspect_workspace'](root,state,site,folder)==record and
-             not H['mountpoints_below'](folder),'Workspace changed during recovery')
-    for folder,record in items:
+    need(set(root.iterdir())==original,'Workspace set changed during recovery')
+    for folder,(record,cleaning) in items.items():
+        if cleaning:
+            need(H['protected_json'](H['cleanup_path'](root,folder.name))==record,
+                 'Cleanup receipt changed during recovery')
+            H['validate_cleanup'](root,state,site,record,folder.name)
+        else:
+            need(H['inspect_workspace'](root,state,site,folder)==record and
+                 not H['mountpoints_below'](folder),'Workspace changed during recovery')
+    for folder,(record,_) in items.items():
         H['remove_workspace'](root,state,site,folder,record)
     return len(items)
-
 
 def measure(root,name,role,limit,private=True):
     with K['opened'](root,name,role,private) as (f,st):

@@ -285,6 +285,19 @@ for fn in (lambda:(update/'core/000070.sql').write_bytes(b'changed'),
             ck(I['recover_workspaces'](root,state,site)==2)
             ck(stopped==[unit,unit] and not list(root.iterdir()))
             ck(I['recover_workspaces'](root,state,site)==0)
+            # Simulate interruption after deleting the in-tree receipt,
+            # and after removing the directory but before retiring its
+            # external cleanup decision.
+            partial=root/'rehearsal-ijkl5678';partial.mkdir(mode=0o700)
+            r=H['mark_workspace'](root,state,site,partial,'rehearsal')
+            journal=H['cleanup_path'](root,partial.name)
+            put(root,journal.name,M['canonical'](r))
+            (partial/H['LEASE']).unlink()
+            (partial/'remaining').write_bytes(b'disposable')
+            ck(I['recover_workspaces'](root,state,site)==1 and not list(root.iterdir()))
+            partial.mkdir(mode=0o700);r=H['mark_workspace'](root,state,site,partial,'rehearsal')
+            put(root,journal.name,M['canonical'](r));shutil.rmtree(partial)
+            ck(I['recover_workspaces'](root,state,site)==1 and not list(root.iterdir()))
         finally:
             I['recover_workspaces'].__globals__['stop_unit']=original_stop
         print('HOST_WORKSPACE_RECOVERY=PASS',flush=True)

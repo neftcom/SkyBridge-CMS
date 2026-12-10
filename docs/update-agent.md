@@ -171,3 +171,10 @@ termination of all recorded transient units (including their cgroups),
 then removes the exact disposable trees, never the sealed recovery snapshot.
 Unknown, linked, foreign or mounted workspaces block cleanup. The actual
 supervisor enrollment and runtime image qualification remain pending.
+
+Cleanup decisions are persisted outside the disposable directory before
+recursive deletion; restart can finish partially removed trees or retire
+a completed deletion receipt. The candidate transaction now requires
+host recovery confirmation before beginning, after rehearsal, before
+rollback, and before restarting services. A failed or unconfirmed cleanup
+cannot be treated as a successful update. No live v2 slot is enabled.

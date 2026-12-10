@@ -132,6 +132,12 @@ class Host:
 
     def admit_unified(self): return self.mode!='no-admission'
 
+    def recover_host_workspaces(self):
+        return True
+
+    def close_rehearsal(self,runner):
+        ck(callable(runner))
+
     def revalidate_package(self,stage_id,installed,offer_sha):
         self.admissions+=1
         ck(installed==old and P['digest'](offer_sha))

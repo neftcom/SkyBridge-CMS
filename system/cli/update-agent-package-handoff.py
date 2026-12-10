@@ -45,6 +45,7 @@ WORKSPACE=re.compile(r'(migration|rehearsal)-[a-z0-9_]{8}\Z')
 UNIT=re.compile(r'cms-rehearsal-[a-f0-9]{32}\.service\Z')
 LEASE='workspace.json'
 ACTIVE='active-unit.json'
+CLEANUP=re.compile(r'cleanup-((?:migration|rehearsal)-[a-z0-9_]{8})\.json\Z')
 
 
 class TerminationUncertain(RuntimeError):
@@ -74,7 +75,7 @@ def workspace_record(root,state,site,folder,kind):
          folder.resolve(strict=True)==folder and stat.S_ISDIR(s.st_mode) and
          s.st_uid==0 and stat.S_IMODE(s.st_mode) in (0o700,0o710,0o711),
          'Invalid protected workspace directory')
-    return {'format':'skybridge.cms.host-workspace/1','kind':kind,
+    return {'format':'skybridge.cms.host-workspace/1','kind':kind,'name':folder.name,
             'workspace_id':identity(folder),'root_id':identity(root),
             'state_id':identity(state),'site_id':identity(site)}
 
@@ -124,11 +125,46 @@ def mountpoints_below(folder):
     return False
 
 
+def cleanup_path(root,name):
+    need(WORKSPACE.fullmatch(name),'Invalid cleanup identity')
+    return root/('cleanup-'+name+'.json')
+
+
+def validate_cleanup(root,state,site,record,name):
+    match=WORKSPACE.fullmatch(name)
+    P['shape'](record,('format','kind','name','workspace_id','root_id','state_id','site_id'),
+               'Invalid cleanup receipt')
+    need(match and record['format']=='skybridge.cms.host-workspace/1' and
+         record['name']==name and record['kind']==match[1] and
+         record['root_id']==identity(root) and record['state_id']==identity(state) and
+         record['site_id']==identity(site) and type(record['workspace_id']) is list and
+         len(record['workspace_id'])==2 and all(type(v) is int and v>=0 for v in record['workspace_id']),
+         'Foreign cleanup receipt')
+    folder=root/name
+    if folder.exists() or folder.is_symlink():
+        need(workspace_record(root,state,site,folder,record['kind'])==record and
+             not mountpoints_below(folder),'Cleanup directory identity differs')
+    return folder
+
+
 def remove_workspace(root,state,site,folder,record):
-    need(inspect_workspace(root,state,site,folder)==record and
-         shutil.rmtree.avoids_symlink_attacks and not mountpoints_below(folder),
-         'Unsafe host workspace cleanup')
-    shutil.rmtree(folder);S['fsync_dir'](root)
+    root,state,site=deployment_paths(root,state,site)
+    folder=Path(folder)
+    need(folder.parent==root and shutil.rmtree.avoids_symlink_attacks,'Unsafe host workspace cleanup')
+    journal=cleanup_path(root,folder.name)
+    if journal.exists() or journal.is_symlink():
+        need(protected_json(journal)==record,'Cleanup receipt differs')
+    else:
+        need(inspect_workspace(root,state,site,folder)==record and not mountpoints_below(folder),
+             'Unsafe host workspace cleanup')
+        # A durable external receipt survives rmtree deleting workspace.json.
+        # Only write after the caller has confirmed service termination.
+        S['write_private'](journal,M['canonical'](record)+b'\n')
+        os.chown(journal,0,0);S['fsync_dir'](root)
+    validate_cleanup(root,state,site,record,folder.name)
+    if folder.exists():
+        shutil.rmtree(folder);S['fsync_dir'](root)
+    journal.unlink();S['fsync_dir'](root)
 
 
 def selected_files(source,steps,limits=None):

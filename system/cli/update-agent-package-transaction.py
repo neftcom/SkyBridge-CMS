@@ -152,6 +152,7 @@ class Transaction:
         with self.lock():
             need(E['node'](self.pending) is None and E['node'](self.fence) is None,'Recovery required')
             self.backend.inspect();need(self.backend.admit_unified() is True,'Unified host admission required')
+            need(self.backend.recover_host_workspaces() is True,'Host workspace recovery not confirmed')
             limits=S['budget'](S['DEFAULT_BUDGET'] if limits is None else limits)
             site=K['protected_site'](self.site,self.role)
             independent=M['inventory'](component_rows,R['component_path'])
@@ -192,8 +193,12 @@ class Transaction:
                 K['transfer'](self.state,snap.name,private,snapshot,private=True,
                               dest=job/'before.sqlite3',dest_root=job)
                 E['fsync_dir'](job);j['backup_sha']=snapshot['sha256'];self.save(j,'backup')
-                work,receipt=R['rehearsal'](self.state,stage_id,site,self.role,installed,'sqlite',
-                                            der,openssl,component_rows,snapshot,runner,limits)
+                try:
+                    work,receipt=R['rehearsal'](self.state,stage_id,site,self.role,installed,'sqlite',
+                                                der,openssl,component_rows,snapshot,runner,limits)
+                finally:
+                    self.backend.close_rehearsal(runner)
+                need(self.backend.recover_host_workspaces() is True,'Isolated host cleanup not confirmed')
                 j['rehearsal']=work.name;j['plan_id']=receipt['plan_id']
                 need(receipt['state']=='ISOLATED_NATIVE_REHEARSAL_PASSED' and
                      receipt['snapshot_sha256']==j['backup_sha'] and receipt['target']==j['target'] and
@@ -249,6 +254,7 @@ class Transaction:
 
     def finish(self,j):
         job,stage=self.validate(j)
+        need(self.backend.recover_host_workspaces() is True,'Host workspace recovery not confirmed')
         forward=j['phase']=='committed'
         need(forward or j['phase']=='restored','Not a terminal transaction')
         # Publication adapter must be idempotent and preserve independent
@@ -285,6 +291,7 @@ class Transaction:
             self.finish(j);return
         self.fence_site(j);self.save(j,'reverting')
         self.backend.stop_units(j['services'])
+        need(self.backend.recover_host_workspaces() is True,'Host workspace recovery not confirmed')
         if j['mutating']:
             backup=job/'before.sqlite3'
             D['no_sidecars'](backup)
