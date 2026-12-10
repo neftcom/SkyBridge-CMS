@@ -1811,3 +1811,12 @@ Adapter available
 PDF page text; not OCR or recognized tables
 Page %d
 No text was extracted on pages: %s. They may contain scans, images, or be blank.
+Page recognition
+Choose one page image (PNG or JPEG up to 3 MiB and 4096 pixels per side). Review the original and the AI model first. Preview does not send the file to the provider.
+HTTPS and approval for document-page-vision on a verified Vision connection are required.
+Recognition failed or its result was rejected. Check the connection, permissions and source image; prepare a new request.
+I reviewed the selected image version and authorize sending the entire file, including metadata, to the specified AI provider. Charges may apply; data already sent cannot be recalled.
+Recognize with AI
+Recognition result — review manually. Not saved or published.
+The model returned no readable blocks. This does not prove that the page is blank.
+Uncertain recognition — compare with the original.

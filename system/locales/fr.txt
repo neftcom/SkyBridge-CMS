@@ -1811,3 +1811,12 @@ Adaptateur disponible
 Texte PDF par page ; ni ROC ni tableaux reconnus
 Page %d
 Aucun texte extrait aux pages : %s. Elles peuvent contenir des scans ou des images, ou être vides.
+Reconnaissance de page
+Choisissez une image d’une page (PNG ou JPEG jusqu’à 3 Mio et 4096 pixels par côté). Vérifiez d’abord l’original et le modèle d’IA. L’aperçu n’envoie pas le fichier au fournisseur.
+HTTPS et l’autorisation de document-page-vision pour une connexion Vision vérifiée sont requis.
+La reconnaissance a échoué ou son résultat a été rejeté. Vérifiez la connexion, les droits et l’image source ; préparez une nouvelle demande.
+J’ai vérifié la version sélectionnée de l’image et j’autorise l’envoi du fichier entier, métadonnées comprises, au fournisseur d’IA indiqué. Des frais sont possibles ; les données déjà envoyées ne peuvent pas être rappelées.
+Reconnaître avec l’IA
+Résultat de reconnaissance — vérifiez manuellement. Non enregistré ni publié.
+Le modèle n’a renvoyé aucun bloc lisible. Cela ne prouve pas que la page est vide.
+Reconnaissance incertaine — comparez avec l’original.

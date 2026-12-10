@@ -1811,3 +1811,12 @@ Adapter verfügbar
 PDF-Seitentext; keine OCR oder erkannten Tabellen
 Seite %d
 Auf diesen Seiten wurde kein Text extrahiert: %s. Sie können Scans oder Bilder enthalten oder leer sein.
+Seitenerkennung
+Wählen Sie das Bild einer Seite (PNG oder JPEG bis 3 MiB und 4096 Pixel pro Seite). Prüfen Sie zuerst das Original und das KI-Modell. Die Vorschau sendet die Datei nicht an den Anbieter.
+HTTPS und die Freigabe von document-page-vision für eine geprüfte Vision-Verbindung sind erforderlich.
+Erkennung fehlgeschlagen oder Ergebnis abgelehnt. Prüfen Sie Verbindung, Berechtigungen und Quellbild; bereiten Sie eine neue Anfrage vor.
+Ich habe die gewählte Bildversion geprüft und erlaube die Übermittlung der gesamten Datei einschließlich Metadaten an den angegebenen KI-Anbieter. Kosten können entstehen; bereits übermittelte Daten lassen sich nicht zurückrufen.
+Mit KI erkennen
+Erkennungsergebnis — manuell prüfen. Nicht gespeichert oder veröffentlicht.
+Das Modell hat keine lesbaren Blöcke zurückgegeben. Dies beweist nicht, dass die Seite leer ist.
+Unsichere Erkennung — mit dem Original vergleichen.

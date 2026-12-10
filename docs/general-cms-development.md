@@ -170,6 +170,42 @@ reviewed adapters and execution contracts exist. No document/module task is
 automatically granted or switched to Vision. Real provider tests and a
 reviewed document-page extraction task with explicit consent are next.
 
+## Consent-bound document page recognition
+
+The Publications workspace now includes `document_vision` (linked from
+document import). The existing site-editor package declares the
+`document-page-vision` task with the common `vision-json` capability.
+The owner must explicitly approve a verified compatible connection; no
+new provider, key store, task transport or fallback is introduced.
+
+Select one managed PNG/JPEG image (one scanned page). The prepare action
+reads only the exact verified original from the existing media store and
+checks the MIME, byte count and image dimensions (3 MiB, 4096 pixels per
+axis). It performs no provider request. The owner can inspect the pinned
+original through the existing authenticated media-preview endpoint and
+sees the selected provider/model. A one-shot session ticket expires after
+15 minutes and binds the live source revision, version, SHA-256, owner,
+canonical HTTPS origin and AI grant stamp. It does not retain image
+bytes, provider credentials or the recognized content.
+
+The second, CSRF-protected POST requires explicit consent to send the
+entire selected image, including possible embedded metadata, to that
+provider. It consumes the ticket even when recognition fails. The
+existing common Vision adapter is called outside DB transactions; source
+and authorization are checked before and after the call. A changed file,
+permission, model or administrative session invalidates the result.
+Previously transmitted bytes cannot be recalled. Output is validated
+through document-structure v1, displayed as escaped text and scrollable
+tables, and available as JSON for manual inspection. An empty result
+does not establish an empty page. No content write, indexing, durable
+result storage or publication is performed. Real provider and native
+HTTP/browser qualification remain required.
+
+PDF-page raster preparation belongs to a bounded CLI/job adapter rather
+than an interactive web process. Durable reviewed recognition receipts,
+native OCR adapters, multi-page jobs, extraction of separate images and
+editor import of explicitly accepted structured results remain next work.
+
 ## Remaining common requirements
 
 - Files: extend reviewed reference/duplicate workflows, reversible trash and

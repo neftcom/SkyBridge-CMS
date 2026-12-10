@@ -1835,5 +1835,14 @@
   "ai_adapter_available": 1810,
   "document_import_pdf_layout": 1811,
   "document_import_page": 1812,
-  "document_import_empty_pages": 1813
+  "document_import_empty_pages": 1813,
+  "document_vision": 1814,
+  "document_vision_help": 1815,
+  "document_vision_unavailable": 1816,
+  "document_vision_error": 1817,
+  "document_vision_consent": 1818,
+  "document_vision_run": 1819,
+  "document_vision_review": 1820,
+  "document_vision_empty": 1821,
+  "document_vision_uncertain": 1822
 }

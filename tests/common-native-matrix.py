@@ -13,6 +13,7 @@ CORE = [
     ('php', 'document-import-format.php'),
     ('php', 'document-import.php'),
     ('php', 'document-structure.php'),
+    ('php', 'document-vision.php'),
     ('php', 'webmcp-public-search.php'),
     ('node', 'webmcp-public-search.mjs'),
     ('php', 'visualizer-chart-capacity.php'),

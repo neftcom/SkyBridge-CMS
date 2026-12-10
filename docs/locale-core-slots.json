@@ -1812,7 +1812,16 @@
     "ai_adapter_available",
     "document_import_pdf_layout",
     "document_import_page",
-    "document_import_empty_pages"
+    "document_import_empty_pages",
+    "document_vision",
+    "document_vision_help",
+    "document_vision_unavailable",
+    "document_vision_error",
+    "document_vision_consent",
+    "document_vision_run",
+    "document_vision_review",
+    "document_vision_empty",
+    "document_vision_uncertain"
   ],
   "aliases": {
     "content_files": "files",

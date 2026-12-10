@@ -43,6 +43,7 @@ try {
 ?>
 <section class="content">
 <p><?=$h($tr('document_import_help'))?></p>
+<p><a href="core.php?view=document_vision"><?=$h($tr('document_vision'))?></a></p>
 <?php if($notice!==''): ?><p role="status"><?=$h($notice)?></p><?php endif; ?>
 <?php if($result): ?><p><a href="<?=$h('core.php?'.http_build_query(['view'=>'content_records','ctype'=>$result['type_key'],'entry_id'=>$result['entry_id']],'','&',PHP_QUERY_RFC3986))?>"><?=$h($tr('edit'))?></a></p><?php endif; ?>
 <?php if($types): ?>

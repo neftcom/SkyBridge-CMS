@@ -1811,3 +1811,12 @@ Adattatore disponibile
 Testo PDF per pagina; non OCR né tabelle riconosciute
 Pagina %d
 Nessun testo estratto nelle pagine: %s. Possono contenere scansioni, immagini o essere vuote.
+Riconoscimento della pagina
+Scegli un’immagine di una pagina (PNG o JPEG fino a 3 MiB e 4096 pixel per lato). Controlla prima l’originale e il modello IA. L’anteprima non invia il file al fornitore.
+Sono richiesti HTTPS e l’autorizzazione di document-page-vision per una connessione Vision verificata.
+Riconoscimento non riuscito o risultato rifiutato. Controlla connessione, autorizzazioni e immagine sorgente; prepara una nuova richiesta.
+Ho controllato la versione selezionata dell’immagine e autorizzo l’invio dell’intero file, inclusi i metadati, al fornitore IA indicato. Possono essere applicati costi; i dati già inviati non possono essere richiamati.
+Riconosci con l’IA
+Risultato del riconoscimento — verifica manualmente. Non salvato né pubblicato.
+Il modello non ha restituito blocchi leggibili. Ciò non dimostra che la pagina sia vuota.
+Riconoscimento incerto — confronta con l’originale.
