@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "a00d1ac212c6798ac02570ff0f10b281748bf9b0",
-  "local_candidate": "Independent common CMS development snapshot: completed PDF recognition planning with operator-supplied estimate and request allowance, shared locale repair. No automatic provider dispatch, signed release or deployment. Thematic packages unchanged; qualification pending.",
-  "inventory_sha256": "46df6d89b0a8abe8b4559e377a7ccc1a79fcdae924033ead20c888453a95c066",
+  "base_code_commit": "fa50c143a90b700eab73273f1e92ce607cf52db0",
+  "local_candidate": "Independent common CMS development snapshot: provider-reported numeric Vision usage observations tied to external claims, private read-only CLI inspection, contextual PDF status localizations. No live paid batch dispatch, signed release or deployment. Thematic packages unchanged; qualification pending.",
+  "inventory_sha256": "965674e4c634ce96c133aedfc219cfb30c5db643f635f4d1dba583c40797bd11",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -313,8 +313,8 @@
     },
     {
       "path": "docs/general-cms-development.md",
-      "bytes": 40372,
-      "git_blob_sha1": "07a6a9e5547694e5450a6aa7ed026577fa42fb61"
+      "bytes": 42976,
+      "git_blob_sha1": "f1b6af4eccf7b86d68679fbd0d7894c04b02853f"
     },
     {
       "path": "docs/it/README.md",
@@ -2458,8 +2458,8 @@
     },
     {
       "path": "system/ai/client.php",
-      "bytes": 9358,
-      "git_blob_sha1": "2c01dba20d21bb04c9cafceb911db802441b2453"
+      "bytes": 8745,
+      "git_blob_sha1": "cdc31a88fc4aa9258133f891189d3e3f162e201c"
     },
     {
       "path": "system/ai/connection.php",
@@ -2517,9 +2517,14 @@
       "git_blob_sha1": "9bd93eb3501eb8cac9cbb397afee178e7a44e2e1"
     },
     {
+      "path": "system/ai/usage.php",
+      "bytes": 3931,
+      "git_blob_sha1": "a4636b7d61559e05597fee08cb6872b015bb778e"
+    },
+    {
       "path": "system/ai/vision.php",
-      "bytes": 2673,
-      "git_blob_sha1": "39df8ccc4f67607de30ccac1639a079be3fbc02c"
+      "bytes": 2864,
+      "git_blob_sha1": "cacf59409d44393bd0a99483cde85c1875eecddc"
     },
     {
       "path": "system/ai/web-format.php",
@@ -2673,8 +2678,8 @@
     },
     {
       "path": "system/cli/scheduler.php",
-      "bytes": 5199,
-      "git_blob_sha1": "df1779cd40f728c74c7359f4ae7892fe031c8ebd"
+      "bytes": 5585,
+      "git_blob_sha1": "9ae2b3a609a91590dedd2085b1c9555119fe9f3d"
     },
     {
       "path": "system/cli/search-pdf.php",
@@ -2840,6 +2845,11 @@
       "path": "system/core/admin.php",
       "bytes": 6391,
       "git_blob_sha1": "d2ac0ac39fcefc87efd5e4e1431befae6032cc30"
+    },
+    {
+      "path": "system/core/ai-usage-receipts.php",
+      "bytes": 4354,
+      "git_blob_sha1": "0073a5217e70b04237884e9c898ebf1905e46717"
     },
     {
       "path": "system/core/api-execution.php",
@@ -4788,8 +4798,8 @@
     },
     {
       "path": "system/core/site-editor/document-vision.php",
-      "bytes": 9237,
-      "git_blob_sha1": "0dd6e0070e4eba5805d14028c8a2f5318e006ed4"
+      "bytes": 9520,
+      "git_blob_sha1": "44b68841e0aa469cd912395ceea8693e87ca0ce4"
     },
     {
       "path": "system/core/site-editor/formatting.php",
@@ -5603,23 +5613,23 @@
     },
     {
       "path": "system/locales/be.txt",
-      "bytes": 109769,
-      "git_blob_sha1": "66d8a54c720516225ffd44f6fddad1b63e04b1ad"
+      "bytes": 109937,
+      "git_blob_sha1": "d1dc4fb0a449ee8f3fdcfaa998be7f1a717fc36c"
     },
     {
       "path": "system/locales/de.txt",
-      "bytes": 66889,
-      "git_blob_sha1": "2dcd54168cd6beff2c6d960cdbf9532ab6519279"
+      "bytes": 66997,
+      "git_blob_sha1": "83e7673017c3b14173ff8e7272c3615ddf76d6ae"
     },
     {
       "path": "system/locales/en.txt",
-      "bytes": 57738,
-      "git_blob_sha1": "c74c4d7a24c88ce00c2ca26fee0d7025548dc3ff"
+      "bytes": 57840,
+      "git_blob_sha1": "9618be9b4e47a1382d67c6c22b10957b32040292"
     },
     {
       "path": "system/locales/fr.txt",
-      "bytes": 70835,
-      "git_blob_sha1": "669d9a0364d0b5ef19c820eb06168e926cedd719"
+      "bytes": 70970,
+      "git_blob_sha1": "595fc9ea8ad0c26d943eb142fba632e9e9e91593"
     },
     {
       "path": "system/locales/ids.json",
@@ -5628,13 +5638,13 @@
     },
     {
       "path": "system/locales/it.txt",
-      "bytes": 66605,
-      "git_blob_sha1": "9c9279f924f676a28be6f3b7d46ca7a50a10d981"
+      "bytes": 66713,
+      "git_blob_sha1": "d3bd018034e412f472e0694963585968a4da4aaa"
     },
     {
       "path": "system/locales/ru.txt",
-      "bytes": 115024,
-      "git_blob_sha1": "323dc4a2142e08e856b2229743028db20c0dc6f2"
+      "bytes": 115174,
+      "git_blob_sha1": "6559c6dbcc34a2bc66a80cda645ff42fd5221546"
     },
     {
       "path": "system/login-limit.php",
@@ -8453,8 +8463,8 @@
     },
     {
       "path": "tests/ai-capabilities.php",
-      "bytes": 7289,
-      "git_blob_sha1": "22c1af6421d560f284980c0314ba46bb1cc12242"
+      "bytes": 9897,
+      "git_blob_sha1": "f55c21704d83ab69cd0a8aacbc98cb525d9edd7f"
     },
     {
       "path": "tests/ai-core-dialogue.php",
@@ -8490,6 +8500,11 @@
       "path": "tests/ai-prompts.php",
       "bytes": 8862,
       "git_blob_sha1": "1bbdd4d9e0d8c1ef90dd2ef12f84efd14398629c"
+    },
+    {
+      "path": "tests/ai-usage-receipt-fixture.php",
+      "bytes": 3562,
+      "git_blob_sha1": "3c74210e5dbc769a323698445961808dc1390464"
     },
     {
       "path": "tests/ai-web.php",
@@ -9703,8 +9718,8 @@
     },
     {
       "path": "tests/document-vision-attempt.php",
-      "bytes": 13510,
-      "git_blob_sha1": "22fa69594cc0bc34462741ff07d5bc318a828c18"
+      "bytes": 13566,
+      "git_blob_sha1": "52718c6c277a560d1ad62b3aa3d39ba010a3f394"
     },
     {
       "path": "tests/document-vision-batch-plan-fixture.php",
