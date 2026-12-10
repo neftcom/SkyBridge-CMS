@@ -80,7 +80,7 @@ class CoreApplication:
         # under the transaction lock before any writer is fenced or stopped.
         with self.tx.lock():
             j=self.record(operation)
-        component=j['family'] in ('module','vendor')
+        component=j['family'] in T['FORMAT_BY_FAMILY']
         source=components.get((j['family'],j['component'])) if component else core
         need(j['source']==source,'Enrolled component differs from prepared source')
 
@@ -95,11 +95,11 @@ class CoreApplication:
             self.preparation.catalogue(catalogue)
             E['atomic'](self.state/A['CATALOG'],catalogue)
             selected=P['select_offer'](entries,j['family'],j['component'],source,core,backend,components)
-            need(selected is not None,'No compatible core offer in current catalogue')
+            need(selected is not None,'No compatible offer in current catalogue')
             offer,message,_=selected
             need(M['sha'](message)==offer_sha and offer['target']==j['target'] and
                  offer['artifact']['manifest_sha256']==j['manifest_sha256'] and
-                 offer['database']['effect']==j['database_effect'],'Prepared core offer is no longer selected')
+                 offer['database']['effect']==j['database_effect'],'Prepared offer is no longer selected')
             work=self.state/j['work']
             native=self.preparation.read(work,self.native_receipt)
             if component: need(native['core']==core,'Prepared component core differs')
@@ -132,3 +132,11 @@ class VendorApplication(CoreApplication):
     families=('vendor',)
     work_prefix='vendor-review-'
     native_receipt='vendor-review.json'
+
+
+
+class CompositionApplication(CoreApplication):
+    """Registered template/block code-only application, never apply setup."""
+    families=('block','template')
+    work_prefix='composition-review-'
+    native_receipt='composition-review.json'

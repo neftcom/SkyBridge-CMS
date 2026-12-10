@@ -19,9 +19,13 @@ R,E,K,S,M,P,C,need=[W[n] for n in ('R','E','K','S','M','P','C','need')]
 D=R['D'];N=R['N']
 MODULE=runpy.run_path(str(Path(__file__).with_name('update-agent-package-module-switch.py')))
 VENDOR=runpy.run_path(str(Path(__file__).with_name('update-agent-package-vendor-rehearsal.py')))
+COMPOSITION=runpy.run_path(str(Path(__file__).with_name('update-agent-package-composition-rehearsal.py')))
 FORMATS=('skybridge.cms.core-transaction/1','skybridge.cms.module-transaction/1',
-         'skybridge.cms.vendor-transaction/1')
-COMPONENTS={FORMATS[1]:'module',FORMATS[2]:'vendor'}
+         'skybridge.cms.vendor-transaction/1','skybridge.cms.block-transaction/1',
+         'skybridge.cms.template-transaction/1')
+COMPONENTS=dict(zip(FORMATS[1:],('module','vendor','block','template')))
+FORMAT_BY_FAMILY={family:fmt for fmt,family in COMPONENTS.items()}
+STRATEGIES={'module':MODULE,'vendor':VENDOR,'block':COMPOSITION,'template':COMPOSITION}
 PENDING='package-pending.json'
 PREPARATION_PENDING='package-preparation-active.json'
 PHASES={'quiescing','backup','prepared','switching','migrating','checking','starting',
@@ -143,6 +147,8 @@ class Transaction:
             return effect in ('migration','configuration','files-only') and self.backend.admit_module() is True
         if family=='vendor':
             return effect=='files-only' and self.backend.admit_vendor() is True
+        if family in ('block','template'):
+            return effect=='files-only' and self.backend.admit_composition(family) is True
         return False
 
     def check_live(self,j,forward):
@@ -196,11 +202,11 @@ class Transaction:
             if component:
                 P['shape'](component_context,('family','core','components'),'Invalid component host context')
                 family=component_context['family']
-                need(preparation_id is not None and family in ('module','vendor'),'Protected component context required')
+                need(preparation_id is not None and family in STRATEGIES,'Protected component context required')
                 core=component_context['core'];components=component_context['components']
                 P['receipt']('core-full',core)
                 need(type(components) is dict,'Invalid enrolled component context')
-            module=family=='module';vendor=family=='vendor'
+            module=family=='module';vendor=family=='vendor';composition=family in ('block','template')
             _,_,offer,review,stage_receipt,_=K['reopen_stage'](self.state,stage_id,site,der,openssl,limits,
                 families=(family,) if component else ('core-full','core-cumulative'))
             if component:
@@ -213,7 +219,7 @@ class Transaction:
                     need(admission(stage_id,installed,offer_sha) is True,'Prepared operation admission differs')
             admit()
             if component:
-                strategy=MODULE if module else VENDOR
+                strategy=STRATEGIES[family]
                 roots,before,after,_,privileged,components_after=strategy['projection'](
                     site,self.role,offer,review,installed,core,component_rows,privileged_rows,limits)
             else:
@@ -226,7 +232,7 @@ class Transaction:
                 stage.mkdir(mode=0o700)
             except Exception:
                 job.rmdir();raise
-            j={'format':FORMATS[1] if module else FORMATS[2] if vendor else FORMATS[0],'id':ident,'site_id':E['node'](site),
+            j={'format':FORMAT_BY_FAMILY[family] if component else FORMATS[0],'id':ident,'site_id':E['node'](site),
                'parent_id':E['node'](site.parent),'job_id':E['node'](job),'stage_id':E['node'](stage),
                'source':installed,'target':offer['target'],'roots':roots,'before':before,'after':after,
                'components':independent,'privileged':privileged,'entries':[],'services':None,'backup_sha':None,
@@ -265,6 +271,10 @@ class Transaction:
                         work,receipt=VENDOR['rehearsal'](self.state,stage_id,site,self.role,core,'sqlite',
                             components,component_rows,snapshot,der,openssl,runner,
                             expected_offer_sha256=offer_sha,limits=limits)
+                    elif composition:
+                        work,receipt=COMPOSITION['rehearsal'](self.state,stage_id,site,self.role,core,'sqlite',
+                            components,component_rows,snapshot,der,openssl,runner,
+                            expected_offer_sha256=offer_sha,limits=limits)
                     else:
                         work,receipt=R['rehearsal'](self.state,stage_id,site,self.role,installed,'sqlite',
                                                     der,openssl,component_rows,snapshot,runner,limits)
@@ -289,13 +299,22 @@ class Transaction:
                          receipt['compatibility']['state']=='VENDOR_NATIVE_REVIEW_MATCHED' and
                          receipt['activation_requested'] is False and receipt['apply_authorized'] is False,
                          'Vendor rehearsal contract differs')
+                if composition:
+                    need(receipt['family']==family and receipt['id']==j['component'] and receipt['core']==core and
+                         receipt['effect']=='files-only' and receipt['trial_database_sha256']==j['backup_sha'] and
+                         receipt['compatibility']['state']=='COMPOSITION_NATIVE_REVIEW_MATCHED' and
+                         receipt['module_fragments_preserved'] is True and receipt['setup_applied'] is False and
+                         receipt['activation_requested'] is False and receipt['apply_authorized'] is False,
+                         'Composition rehearsal contract differs')
                 if component:
                     expected_core=K['verify_enrolled_core'](site,self.role,core,limits)
                     expected={**expected_core,**j['components_after']}
                     need(receipt['candidate_inventory_sha256']==M['inventory_digest'](dict(sorted(expected.items()))),
                          'Component rehearsal target composition differs')
                 expected_state=('ISOLATED_MODULE_REHEARSAL_PASSED' if module else
-                                'ISOLATED_VENDOR_REHEARSAL_PASSED' if vendor else 'ISOLATED_NATIVE_REHEARSAL_PASSED')
+                                'ISOLATED_VENDOR_REHEARSAL_PASSED' if vendor else
+                                'ISOLATED_COMPOSITION_REHEARSAL_PASSED' if composition else
+                                'ISOLATED_NATIVE_REHEARSAL_PASSED')
                 need(receipt['state']==expected_state and
                      receipt['snapshot_sha256']==j['backup_sha'] and receipt['target']==j['target'] and
                      receipt['source']==j['source'] and receipt['offer_sha256']==offer_sha and
@@ -306,7 +325,8 @@ class Transaction:
                 need(total<=limits['expanded_bytes'] and shutil.disk_usage(stage).free>=total+limits['reserve_bytes'],
                      'Switch staging storage budget exceeded')
                 if component:
-                    entries,old,new=W['materialize'](site,stage,self.role,work,review['target'],roots,before,after,independent)
+                    entries,old,new=W['materialize'](site,stage,self.role,work,review['target'],roots,before,after,independent,
+                                                     preserve_retained_modes=True)
                 else:
                     entries,old,new=W['prepare_switch'](site,stage,self.role,work,offer,review,installed,
                                                          component_rows,privileged_rows)
@@ -388,6 +408,8 @@ class Transaction:
             self.backend.publish_module(j['target'] if forward else j['source'],j)
         elif j['format']==FORMATS[2]:
             self.backend.publish_vendor(j['target'] if forward else j['source'],j)
+        elif j['format'] in COMPONENTS:
+            self.backend.publish_composition(COMPONENTS[j['format']],j['target'] if forward else j['source'],j)
         else:
             self.backend.publish_core(j['target'] if forward else j['source'],j)
         self.backend.start_fpm()

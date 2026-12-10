@@ -926,3 +926,28 @@ browser bundles still require their specialized native adapters; vendor
 database/configuration effects and PostgreSQL live application remain
 blocked. Separate host admission, real isolated review and production
 enrollment are still required. No web route or live service is changed.
+
+### UPDATE-WEB-07 — registered thematic block and theme transaction candidate
+
+The common protected transaction now has block and template strategies.
+Both are strictly files-only and require the current core-owned catalogue.
+The native code-only candidate is reviewed using component-package-review.php;
+validate exact files, pinned API/version, dependencies, locale inventory and
+setup recipe shape without applying the setup or activating components.
+The isolated runner never receives a live path or database. Preserve the
+complete independent inventory, including module-owned theme fragments.
+The live snapshot must remain byte-identical after the probe; the common
+undo decision reverses root exchange and restores the original snapshot
+if a forbidden DB change is detected.
+
+Use existing atomic whole-root exchange: templates for a theme and system
+for a thematic block. In the latter case the independently enrolled core
+and privileged source copies are explicitly retained in the projection;
+the active protected agent slot is outside the site. No privileged
+sources are provided to the native review. Preserve existing permissions
+on retained files and directories for all component exchanges; new owned
+files use the standard deployment mode. Exact inventory admission rejects
+unknown siblings. Publication changes only the corresponding component
+receipt, never a core receipt or active setup. Core catalogue/API changes,
+specialized host admission, the production runner and PostgreSQL live
+application remain separate qualification gates.
