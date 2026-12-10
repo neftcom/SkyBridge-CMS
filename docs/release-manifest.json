@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "4954c062abe7c86789de30509e78706d028f540d",
-  "local_candidate": "Build 20261210002: compact Veda public theme, canonical astrology observer workspace, legacy route aliases, collapsible observation sidebar, contextual disclosure menus, independent globe/city toggles, common sparse grid and transparent coloured labels. Includes native gradient view from 001 and fixes the module reference version. Exact source inventory verified. Full qualification and live browser confirmation pending. No schema, core runtime, signed channel or published 043 ZIP change.",
-  "inventory_sha256": "7de115bba6dc0c4d0a524270d3ad6e8058f880c4cae7b0afc4318c4e20caf661",
+  "base_code_commit": "3e459d13ee38f31b4738711dda2dea7ff674a067",
+  "local_candidate": "Build 20261210003: compact Veda public theme and shared spatial controls from 002, with a distinct localized diagnostic for an unavailable city catalogue. Full browser and deployment qualification pending; no schema or published archive change.",
+  "inventory_sha256": "3703bf09f5460e96e1f887add8748f24258c97f3ad0de3add47092fdf94de7b4",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -49,7 +49,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "2773b360a60c22fa7fcd60e693fdc764ba314cad"
+      "git_blob_sha1": "a3e5b3e50502f566f6900e823859356a8dca8924"
     },
     {
       "path": "account.php",
@@ -2308,23 +2308,23 @@
     },
     {
       "path": "modules/veda/locales/be.txt",
-      "bytes": 12643,
-      "git_blob_sha1": "e870a108257cd40eb3a19d422033bd490b4555fb"
+      "bytes": 12709,
+      "git_blob_sha1": "0ab785d175bd02258387ae8f7e65b81bb009e6aa"
     },
     {
       "path": "modules/veda/locales/de.txt",
-      "bytes": 7796,
-      "git_blob_sha1": "42440ebd31d03b2fa7c07c6074a819aa089d3445"
+      "bytes": 7843,
+      "git_blob_sha1": "a7501274f36df44ed40037f599ea779dac3e123e"
     },
     {
       "path": "modules/veda/locales/en.txt",
-      "bytes": 6933,
-      "git_blob_sha1": "d1fae241a46c3f84c504a36eca7a05497c55e8ce"
+      "bytes": 6972,
+      "git_blob_sha1": "2d7d9e83709dbe043a91296d4194068929eff78c"
     },
     {
       "path": "modules/veda/locales/fr.txt",
-      "bytes": 8327,
-      "git_blob_sha1": "a5845fab19d78d1b77c8b08ba9cdc9c8ec2f86ab"
+      "bytes": 8374,
+      "git_blob_sha1": "fb3a97faf2391aa2537653e6ea1e7d8319d1f67a"
     },
     {
       "path": "modules/veda/locales/ids.json",
@@ -2333,13 +2333,13 @@
     },
     {
       "path": "modules/veda/locales/it.txt",
-      "bytes": 7934,
-      "git_blob_sha1": "73fdfda0f29b53bb3f49af5e48718c713b307833"
+      "bytes": 7976,
+      "git_blob_sha1": "f45e8af51eb3c21a6c1d70bd36287e53f8d37404"
     },
     {
       "path": "modules/veda/locales/ru.txt",
-      "bytes": 13041,
-      "git_blob_sha1": "aa75b6882ea8b69a8bd2ead3f557bdd2991b07dd"
+      "bytes": 13109,
+      "git_blob_sha1": "00441acac60c2fe6975b176a28fbc69e0b0502f2"
     },
     {
       "path": "modules/veda/model.php",
