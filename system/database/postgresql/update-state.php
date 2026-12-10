@@ -61,7 +61,7 @@ final class CmsPostgresqlUpdateState {
         }
     }
 
-    private static function tableInside(PDO $db,string $name,int &$remaining,int $rowBudget,int $pageRows): array {
+    private static function tableInside(PDO $db,string $name,int &$remaining,int $rowBudget,int $pageRows,$out=null): array {
         // The signed schema determines SQL types and column order. Native
         // row JSON is hashed as bytes, not decoded into floating-point values.
         // C-collation order of the complete row preserves duplicates. Bound
@@ -87,6 +87,7 @@ final class CmsPostgresqlUpdateState {
                             throw new LengthException('Update-state scan exceeds qualification budget.');
                         $remaining-=$length;$bytes+=$length;++$count;++$read;
                         hash_update($hash,$length.':');hash_update($hash,$wire);
+                        if($out!==null) cms_file_stream_write($out,$wire."\n");
                     }
                 } finally {$page->closeCursor();}
                 if($read<$pageRows) break;
@@ -104,7 +105,7 @@ final class CmsPostgresqlUpdateState {
     // It is intentionally not the cross-backend portable export policy.
     public static function captureInside(PDO $db,CmsPostgresqlSchemaPlan $plan,
         CmsPostgresqlSignedReceipt $baseline,CmsPostgresqlRoles $roles,array $baselineContext,
-        int $bytesBudget,int $rowBudget,int $pageRows=16): array {
+        int $bytesBudget,int $rowBudget,int $pageRows=16,?callable $open=null): array {
         if($bytesBudget<1||$rowBudget<1||$rowBudget>$bytesBudget||$pageRows<1||$pageRows>4096||
             $rowBudget>intdiv(64*1024*1024,$pageRows))
             throw new InvalidArgumentException('Invalid state scan resource budget.');
@@ -114,8 +115,15 @@ final class CmsPostgresqlUpdateState {
             SET LOCAL DateStyle TO 'ISO, YMD'; SET LOCAL extra_float_digits TO 3;
             SET LOCAL row_security TO off");
         $remaining=$bytesBudget;$tables=[];
-        foreach(self::tableNames($plan) as $name)
-            $tables[$name]=self::tableInside($db,$name,$remaining,$rowBudget,$pageRows);
+        foreach(self::tableNames($plan) as $name) {
+            $out=$open===null?null:$open($name);
+            if($open!==null&&!is_resource($out)) throw new RuntimeException('Private update member stream required.');
+            try {
+                $tables[$name]=self::tableInside($db,$name,$remaining,$rowBudget,$pageRows,$out);
+                if($out!==null&&(!fflush($out)||!fsync($out)))
+                    throw new RuntimeException('Update member sync failed.');
+            } finally {if(is_resource($out)) fclose($out);}
+        }
         $sequences=[];
         foreach(cms_pg_schema_sequences($db) as $sequence) {
             if(!isset($plan->tables[$sequence['relation']])||$sequence['deptype']!=='i')
@@ -162,9 +170,9 @@ final class CmsPostgresqlUpdateState {
     public static function sealInside(PDO $db,CmsPostgresqlSchemaPlan $plan,
         CmsPostgresqlSignedReceipt $baseline,CmsPostgresqlRoles $roles,array $baselineContext,
         string $operation,string $offerSha,string $publicKey,callable $signer,
-        int $bytesBudget,int $rowBudget,int $pageRows=16): self {
+        int $bytesBudget,int $rowBudget,int $pageRows=16,?callable $open=null): self {
         $context=self::context($plan,$baseline,$roles,$baselineContext,$operation,$offerSha);
-        $state=self::captureInside($db,$plan,$baseline,$roles,$baselineContext,$bytesBudget,$rowBudget,$pageRows);
+        $state=self::captureInside($db,$plan,$baseline,$roles,$baselineContext,$bytesBudget,$rowBudget,$pageRows,$open);
         $wire=CmsSignedEvidence::seal($context+['state'=>$state],self::DOMAIN,$publicKey,$signer,self::MAX_BYTES);
         $verified=self::verify($wire,$publicKey,$plan,$baseline,$roles,$baselineContext,$operation,$offerSha);
         // Keep the exclusive transaction across the external signing step.

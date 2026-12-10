@@ -183,14 +183,14 @@ def prepare_transactions(core,independent,release):
     patch=MF['module_files']('1.1.2',2)
     add('module-patch',*key,MF['make_offer'](patch,[(receipt,updated)],'1.1.2',2,
                effect='files-only',build=20261210008),patch)
-    key=('vendor','jodit');old=VF['editor_package']('4.21.0')
+    key=('vendor','jodit');old=VF['editor_package']('jodit','4.21.0')
     def editor_pair(target,source,previous,version,build):
         return F['pack'](*key,target,[(source,previous)],version,build,None,'configuration','sqlite',
                          native_plan=VF['V']['EDITOR_PLAN'])
     receipt=add('editor-install',*key,editor_pair(old,None,{},'4.21.0',20261210009),old)
-    rejected=VF['editor_package']('4.21.1')
+    rejected=VF['editor_package']('jodit','4.21.1')
     add('editor-rejected',*key,editor_pair(rejected,receipt,old,'4.21.1',20261210010),rejected,'rolled_back')
-    updated=VF['editor_package']('4.21.2')
+    updated=VF['editor_package']('jodit','4.21.2')
     add('editor-update',*key,editor_pair(updated,receipt,old,'4.21.2',20261210011),updated)
     return specs
 
