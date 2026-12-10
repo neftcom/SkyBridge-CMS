@@ -208,9 +208,34 @@ final class CmsPostgresqlUpdateArchive {
     public static function restore(PDO $db,CmsPostgresqlSchemaPlan $plan,CmsPostgresqlSignedReceipt $baseline,
         CmsPostgresqlRoles $roles,array $context,string $operation,string $offerSha,string $publicKey,
         string $path,string $statePath,array $receipt,int $bytesBudget,int $rowBudget,int $pageRows=16): array {
+        $state=CmsPostgresqlUpdateState::load($statePath,$publicKey,$plan,$baseline,$roles,$context,$operation,$offerSha);
+        return self::restoreInto($db,$plan,$baseline,$roles,$context,$operation,$offerSha,$state,
+            $path,$receipt,$bytesBudget,$rowBudget,$pageRows);
+    }
+
+    // Stage a second generation without touching the source. Its physical
+    // reference is independently derived on that database and separately
+    // signed for the candidate name; the archive stays source-bound.
+    public static function restoreCandidate(PDO $db,CmsPostgresqlSchemaPlan $plan,
+        CmsPostgresqlSignedReceipt $sourceBaseline,array $sourceContext,
+        CmsPostgresqlSignedReceipt $candidateBaseline,array $candidateContext,
+        CmsPostgresqlRoles $roles,string $operation,string $offerSha,string $publicKey,
+        string $path,string $statePath,array $receipt,int $bytesBudget,int $rowBudget,int $pageRows=16): array {
+        if($sourceContext['database']!=='cms_adapter_fixture'||
+            $candidateContext!==array_replace($sourceContext,['database'=>'cms_adapter_fixture_candidate'])||
+            $db->query('SELECT current_database()')->fetchColumn()!==$candidateContext['database']||
+            $sourceBaseline->reference!==$candidateBaseline->reference)
+            throw new DomainException('Independent candidate database and matching native baseline required.');
+        $state=CmsPostgresqlUpdateState::load($statePath,$publicKey,$plan,$sourceBaseline,$roles,$sourceContext,$operation,$offerSha);
+        return self::restoreInto($db,$plan,$candidateBaseline,$roles,$candidateContext,$operation,$offerSha,$state,
+            $path,$receipt,$bytesBudget,$rowBudget,$pageRows);
+    }
+
+    private static function restoreInto(PDO $db,CmsPostgresqlSchemaPlan $plan,CmsPostgresqlSignedReceipt $baseline,
+        CmsPostgresqlRoles $roles,array $context,string $operation,string $offerSha,CmsPostgresqlUpdateState $state,
+        string $path,array $receipt,int $bytesBudget,int $rowBudget,int $pageRows): array {
         self::budget($bytesBudget,$rowBudget,$pageRows);
         if($db->inTransaction()) throw new LogicException('Idle native recovery target required.');
-        $state=CmsPostgresqlUpdateState::load($statePath,$publicKey,$plan,$baseline,$roles,$context,$operation,$offerSha);
         return self::withArchive($path,$receipt,$state,$bytesBudget,$rowBudget,
             static fn(ZipArchive $zip,callable $confirm)=>cms_transaction($db,
                 static function(PDO $db) use($zip,$confirm,$plan,$baseline,$roles,$context,$operation,$offerSha,$state,
@@ -224,7 +249,9 @@ final class CmsPostgresqlUpdateArchive {
                     cms_pg_fixture_restore_rows_inside($db,$plan,$baseline->reference,
                         static fn()=>self::insertRows($db,$zip,$plan,$state,$rowBudget));
                     self::sequences($db,$plan,$state);
-                    $state->assertInside($db,$plan,$baseline,$roles,$context,$operation,$offerSha,$bytesBudget,$rowBudget,$pageRows);
+                    if(CmsPostgresqlUpdateState::captureInside($db,$plan,$baseline,$roles,$context,
+                        $bytesBudget,$rowBudget,$pageRows)!==$state->payload['state'])
+                        throw new DomainException('Restored generation differs from signed source state.');
                     $confirm();
                     return ['status'=>'RESTORED_FIXTURE_NOT_ADMITTED','state_sha256'=>hash('sha256',$state->bytes)];
                 }));

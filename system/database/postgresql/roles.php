@@ -11,7 +11,7 @@ function cms_pg_identifier(string $name): string {
 }
 function cms_pg_fixture_owner_inside(PDO $db): void {
     cms_pg_schema_transaction($db);
-    if(PHP_SAPI!=='cli'||$db->query("SELECT current_database()='cms_adapter_fixture'
+    if(PHP_SAPI!=='cli'||$db->query("SELECT current_database() IN ('cms_adapter_fixture','cms_adapter_fixture_candidate')
         AND inet_server_addr() IS NULL AND session_user=current_user
         AND NOT pg_is_in_recovery() AND EXISTS(SELECT 1 FROM pg_database WHERE datname=current_database()
         AND pg_get_userbyid(datdba)=current_user)")->fetchColumn()!==true)
