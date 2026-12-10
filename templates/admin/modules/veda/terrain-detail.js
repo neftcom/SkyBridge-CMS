@@ -133,7 +133,7 @@ export function attachTerrainDetail(root,models,adapter,plan,signal){
         let visible=null,pivot=null;
         if(root.dataset.activeView==='ground'&&(plan?.view()?.zoom??0)>0)
             visible=regionalVisibleViewport(faces,plan.visibleFaces(),p.region.columns,p.region.rows);
-        else if(root.dataset.activeView==='sphere'&&!root.querySelector('[data-spatial-panel="local"]')?.hidden&&adapter.spatialLayers?.().terrain)
+        else if(root.dataset.activeView==='sphere'&&!root.querySelector('[data-spatial-panel="'+(root.dataset.initialView==='unified'?'earth':'local')+'"]')?.hidden&&adapter.spatialLayers?.().terrain)
             visible=regionalVisibleViewport(faces,adapter.visibleSurfaceFaces(),p.region.columns,p.region.rows);
         const id=adapter.selected();
         if(/^face-(0|[1-9][0-9]{0,2})$/.test(id??'')){

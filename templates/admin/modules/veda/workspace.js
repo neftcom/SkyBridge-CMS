@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import {visualizerCesium,visualizerThree,visualizerECharts,visualizerVendorController,visualizerVendorTimeline} from './renderer-adapters.js';
 import {mountAstrologyLayer} from './astrology-layer.js';
+import {localAnalysisAdapter} from './renderer-shared.js';
 import {attachResultTabs} from './result-tabs.js';
 import {attachAnalysisViews} from './analysis-views.js';
 import {attachSectionOverlay} from './section-overlay.js';
@@ -204,7 +205,8 @@ function attachCameraViewport(root,models,adapter,signal,onViewport){
     try {
         const faces=JSON.parse(button.dataset.regionCameraFit),region=JSON.parse(spec.value).region;
         if(!Array.isArray(faces)||faces.length!==models.observation.terrain_surface.faces||!faces.length)return;
-        const toolbar=root.querySelector('.local-observation .panel-head');
+        const cameraPanel=root.dataset.initialView==='unified'?'earth':'local';
+        const toolbar=root.querySelector('[data-spatial-panel="'+cameraPanel+'"] .panel-head');
         if(!toolbar||!form.id)return;
         const context=button.dataset.cameraContext;
         const automatic=!!(auto&&saved&&/^[a-f0-9]{64}$/.test(context??'')&&adapter.cameraOrbit&&adapter.restoreOrbit&&adapter.onCameraChange);
@@ -216,11 +218,12 @@ function attachCameraViewport(root,models,adapter,signal,onViewport){
         }
         const snapshot=()=>JSON.stringify([...new FormData(form)].filter(([k])=>!k.startsWith('veda_evidence_')&&!['region_viewport','region_stride','region_camera_state','region_camera_auto'].includes(k)));
         const initial=snapshot();let readyAt=performance.now()+12000;
-        const baseline=automatic?adapter.cameraOrbit():null,detail=terrainDetailPacket(models);
+        let baseline=automatic?adapter.cameraOrbit():null;
+        const detail=terrainDetailPacket(models),cameraKey=()=>JSON.stringify(adapter.cameraPose?.()??adapter.cameraOrbit());
         let timer=null,busy=false,gesturing=false,changed=false,schedule=()=>{};
         const stop=()=>{if(timer!==null)clearTimeout(timer);timer=null;};
         const canCameraRegion=()=> (!root.dataset.activeView||root.dataset.activeView==='sphere')&&
-            !root.querySelector('[data-spatial-panel="local"]')?.hidden&&adapter.spatialLayers().terrain;
+            !root.querySelector('[data-spatial-panel="'+cameraPanel+'"]')?.hidden&&adapter.spatialLayers().terrain;
         const syncCamera=()=>{
             const enabled=canCameraRegion();button.disabled=!enabled;
             if(auto)auto.closest('label').hidden=!enabled||!automatic;
@@ -238,13 +241,14 @@ function attachCameraViewport(root,models,adapter,signal,onViewport){
                 if(isAuto){
                     let current;try{current=JSON.parse(field.value);}catch{return;}
                     const orbit=adapter.cameraOrbit();
+                    if(!baseline||!orbit)return;
                     view=terrainDetailCameraCandidate(detail,regionalCameraViewport(current,visible,region.columns,region.rows,baseline,orbit),baseline,orbit);
                 }
             }
             status.hidden=view!==null;if(!view)return;
             const next=JSON.stringify(view);
             if(field.value===next&&stride.value==='0'||!form.reportValidity())return;
-            const orbit=automatic?adapter.cameraOrbit():null;
+            const orbit=automatic?adapter.cameraOrbit():null,poseKey=automatic?cameraKey():null;
             if(eligible()){
                 busy=true;readyAt=performance.now()+12000;button.setAttribute('aria-busy','true');
                 const controller=new AbortController();const cancel=()=>controller.abort();
@@ -252,7 +256,7 @@ function attachCameraViewport(root,models,adapter,signal,onViewport){
                 form.addEventListener('submit',cancel,{once:true});
                 window.addEventListener('pagehide',cancel,{once:true});
                 const stillCurrent=()=>!controller.signal.aborted&&!document.hidden&&(!!ground||canCameraRegion())&&snapshot()===initial&&
-                    (!isAuto||auto.checked)&&JSON.stringify(adapter.cameraOrbit())===JSON.stringify(orbit);
+                    (!isAuto||auto.checked)&&cameraKey()===poseKey;
                 try {await onViewport({form,view,region,button,orbit,context,signal:controller.signal,stillCurrent});}
                 catch {if(stillCurrent())status.hidden=false;}
                 finally {signal.removeEventListener('abort',cancel);form.removeEventListener('submit',cancel);
@@ -260,7 +264,7 @@ function attachCameraViewport(root,models,adapter,signal,onViewport){
                     if(automatic&&!signal.aborted)schedule();}
                 return;
             }
-            if(automatic)saved.value=JSON.stringify({context,orbit});
+            if(automatic&&orbit)saved.value=JSON.stringify({context,orbit});
             field.value=next;stride.value='0';form.requestSubmit();
         };
         button.addEventListener('click',()=>submit(false),{signal});
@@ -278,7 +282,12 @@ function attachCameraViewport(root,models,adapter,signal,onViewport){
                 stop();if(!changed||gesturing||!auto.checked||busy||document.hidden||!canCameraRegion())return;
                 timer=setTimeout(()=>{changed=false;submit(true);},Math.max(750,readyAt-performance.now()));
             };
-            const unsubscribe=adapter.onCameraChange(()=>{changed=true;schedule();},active=>{
+            const unsubscribe=adapter.onCameraChange(()=>{
+                const orbit=adapter.cameraOrbit();
+                if(!orbit){baseline=null;changed=false;stop();return;}
+                if(!baseline){baseline=orbit;return;}
+                changed=true;schedule();
+            },active=>{
                 gesturing=active;if(active)stop();else schedule();
             });
             auto.addEventListener('change',()=>{changed=false;stop();},{signal});
@@ -288,14 +297,15 @@ function attachCameraViewport(root,models,adapter,signal,onViewport){
     } catch {return;}
 }
 export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/spatial-renderers/assets/',state={},onViewport=null,presentation=null}={}){
+    const unified=root.dataset.initialView==='unified';
     const hosts=['cesium','three','chart'].map(k=>root.querySelector('[data-renderer="'+k+'"]'));
-    if(hosts.some(v=>!v)||!models?.binding)throw new Error('Invalid renderer workspace');
-    // A previous viewport refresh may have left one panel hidden. Both
-    // renderers must be initialized with nonzero host dimensions.
+    if(!hosts[0]||!hosts[2]||(unified?!!hosts[1]:!hosts[1])||!models?.binding)throw new Error('Invalid renderer workspace');
+    // Reopen the spatial field before initialization. The unified site's
+    // ENU analysis adapter has no canvas or graphics context at all.
     const layout=root.querySelector('[data-spatial-layout]');
     const sphere=root.querySelector('[data-view-panel="sphere"]');
     if(sphere)sphere.hidden=false;
-    if(layout)layout.dataset.spatialLayout='both';
+    if(layout)layout.dataset.spatialLayout=unified?'unified':'both';
     for(const section of root.querySelectorAll('[data-spatial-panel],[data-result-panel]'))section.hidden=false;
     const adapters=state.adapters={},engines=state.engines={};
     Object.assign(state,{models,selection:null,changes:0,violations:[]});
@@ -314,36 +324,41 @@ export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/s
     };
     try{
         const r=loadRuntime(assetBase);
-        await attempt('cesium',async()=>visualizerCesium(await r.cesium,hosts[0],models.earth,{observationMode:models.observation?.mode??null,observerLabel:root.dataset.observerLabel||'Observer',creditContainer:root.querySelector('[data-earth-credit]')??undefined}));
-        await attempt('three',async()=>{const [T,O]=await r.three;return visualizerThree(T,hosts[1],models.local,O.OrbitControls,root.dataset.observerLabel||'Observer');});
+        await attempt('cesium',async()=>visualizerCesium(await r.cesium,hosts[0],models.earth,{observationMode:models.observation?.mode??null,observerLabel:root.dataset.observerLabel||'Observer',
+            creditContainer:root.querySelector('[data-earth-credit]')??undefined,
+            ...(unified?{localModel:models.local,observerCoordinates:models.observation.observer}:{})}));
+        if(unified){
+            if(engines.cesium!=='ready')throw Error('Unified renderer startup: '+engines.cesium);
+            adapters.enu=localAnalysisAdapter(models.local,adapters.cesium);
+        }else await attempt('three',async()=>{const [T,O]=await r.three;return visualizerThree(T,hosts[1],models.local,O.OrbitControls,root.dataset.observerLabel||'Observer');});
         await attempt('chart',async()=>{const E=await r.chart,lang=vedaLocale(root.lang||document.documentElement.lang);return visualizerECharts(E,hosts[2],models.chart,v=>select(2,v.scene_sha256,v.object_id),vedaChartLocale(E,lang),lang);});
         if(Object.values(engines).some(v=>v!=='ready'))throw new Error('Renderer startup: '+JSON.stringify(engines));
-        const panels=[adapters.cesium,adapters.three,adapters.chart];
+        const panels=state.panels=[adapters.cesium,unified?adapters.enu:adapters.three,adapters.chart];
         controller=state.controller=visualizerVendorController(models.binding,panels,v=>{
             state.selection=v;++state.changes;
             if(timeline&&v.key!==null)timeline.selectObject(0,{scene_sha256:panels[0].scene_sha256,selected:v.key});
             root.dispatchEvent(new Event('veda:selection'));
         });
-        for(let i=0;i<2;i++)attachPicking(hosts[i],panels[i],i,select,signal);
-        state.presentation=attachSpatialControls(root,adapters.cesium,adapters.three,signal,presentation??initialSpatialPresentation(root));
+        for(let i=0;i<2;i++)if(hosts[i])attachPicking(hosts[i],panels[i],i,select,signal);
+        state.presentation=attachSpatialControls(root,panels[0],panels[1],signal,presentation??initialSpatialPresentation(root));
         attachEarthControls(root,adapters.cesium,signal);
         const point=root.querySelector('[data-earth-observer-coordinates]'),obs=models.observation?.observer;
         if(point&&obs){
             point.textContent=obs.latitude+'°, '+obs.longitude+'°';
-            point.hidden=root.dataset.initialView==='earth';
+            point.hidden=unified;
         }
         for(const b of root.querySelectorAll('[data-camera-reset]')){
             const a=adapters[b.dataset.cameraReset];if(!a?.resetCamera)throw new Error('Invalid camera control');
             b.addEventListener('click',()=>a.resetCamera(),{signal});
         }
         if(models.timeline)timeline=state.timeline=attachTimeline(root,models,panels,select,signal);
-        attachCameraViewport(root,models,adapters.three,signal,onViewport);
+        attachCameraViewport(root,models,panels[1],signal,onViewport);
         observer=new ResizeObserver(entries=>{
             if(disposed)return;
             for(const entry of entries){const i=hosts.indexOf(entry.target);
                 if(i>=0&&entry.contentRect.width>0&&entry.contentRect.height>0)panels[i].resize();}
         });
-        for(const host of hosts)observer.observe(host);
+        for(const host of hosts)if(host)observer.observe(host);
         state.resultTabs=attachResultTabs(root,signal,()=>adapters.chart.resize());
         state.analysisViews=attachAnalysisViews(root,models,panels,state.resultTabs,state.presentation,
             id=>select(1,panels[1].scene_sha256,id),signal);
