@@ -282,6 +282,21 @@ for fn in (lambda:(update/'core/000070.sql').write_bytes(b'changed'),
                                                   'apply_authorized':False,'core_steps':steps}))
         live_roles={'code':{'uid':0,'gid':0},'database':{'uid':1001,'gid':1001},
                     'data':{'uid':1001,'gid':1001},'web':{'uid':1001,'gid':1001}}
+        # Only this synthetic fixture may print service output. Production
+        # invocation never includes release stderr or database data in logs.
+        original_run=subprocess.run
+        def diagnostic_run(argv,*args,**kwargs):
+            result=original_run(argv,*args,**kwargs)
+            if argv[0]==I['SYSTEMD_RUN'] and result.returncode:
+                stream=kwargs.get('stderr')
+                if hasattr(stream,'seek'):
+                    stream.seek(0)
+                    print('STATIC_PROBE_STDERR='+stream.read(8192).decode(errors='replace'),flush=True)
+                unit=next(x.split('=',1)[1] for x in argv if x.startswith('--unit='))
+                original_run(['/usr/bin/journalctl','--no-pager','-o','short','-n','40','-u',unit],
+                             timeout=20,check=False)
+            return result
+        subprocess.run=diagnostic_run
         with I['IsolatedRunner'](state,site,root,runtime,runtime_rows,role,live_roles,limits) as runner:
             ck(runner(dest,('runtime',),None)=={'sandbox_probe':True})
             ck(runner(dest,('plan',),update)=={'sandbox_probe':True})
