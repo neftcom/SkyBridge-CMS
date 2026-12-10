@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "7b64f7177b10a229063c396dc534a62133071528",
-  "local_candidate": "Independent common CMS development snapshot: revision-bound atomic media trash group restoration, paginated admin confirmation, unavailable inventory fails closed, six locale catalogues and native fixture. No permanent purge, schema change, thematic package update or deployment; qualification pending.",
-  "inventory_sha256": "8e5127206e16944857c3100807b61bb09137b13e946ef70a5b664bc3da59e3c8",
+  "base_code_commit": "a1414c46b7464c7bff948e1e139374026d64199d",
+  "local_candidate": "Independent common CMS development snapshot: explicit local SQLite media trash purge review, full-version and shared-payload accounting, conservative dependency checks, verified recovery checkpoint and atomic removal; native fixture included. No live cleanup, web purge control, schema change, thematic package update or deployment; qualification pending.",
+  "inventory_sha256": "8753137c2cb44db47ced18175ed0396e04d0f111f668cef9458cc2a7fa374456",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -313,8 +313,8 @@
     },
     {
       "path": "docs/general-cms-development.md",
-      "bytes": 45036,
-      "git_blob_sha1": "4aeaa20c7763413cdc1d99a689bdb2007455a531"
+      "bytes": 47776,
+      "git_blob_sha1": "092fac1f5aec6557e2c7a4c90c797ed700a15820"
     },
     {
       "path": "docs/it/README.md",
@@ -2650,6 +2650,11 @@
       "path": "system/cli/init-site.php",
       "bytes": 1421,
       "git_blob_sha1": "09c5b18fbefdecfe22277aa4d82e9eb37a592879"
+    },
+    {
+      "path": "system/cli/media-trash.php",
+      "bytes": 2877,
+      "git_blob_sha1": "bebad5e16d1b7473706f0e33ff495088a6a98b3c"
     },
     {
       "path": "system/cli/module-package.php",
@@ -5892,6 +5897,11 @@
       "git_blob_sha1": "b20e3506363d2303026ec6fb4d8882577e4d942d"
     },
     {
+      "path": "system/storage/media-trash-purge.php",
+      "bytes": 11688,
+      "git_blob_sha1": "9f18544fc65fa369a0564b6b58368025196f92e2"
+    },
+    {
       "path": "system/storage/media-trash.php",
       "bytes": 5302,
       "git_blob_sha1": "8d39405538bb39c2b37bd455c206d5bb85ef0abc"
@@ -8918,8 +8928,8 @@
     },
     {
       "path": "tests/common-native-matrix.py",
-      "bytes": 4122,
-      "git_blob_sha1": "b348335f7d4b966950c65832bca8d2aad2c343ca"
+      "bytes": 4160,
+      "git_blob_sha1": "1cc7043a47fedff1c04611e9c43321919fcce02b"
     },
     {
       "path": "tests/common-spatial-qualification.py",
@@ -10200,6 +10210,11 @@
       "path": "tests/media-record-unification.php",
       "bytes": 8612,
       "git_blob_sha1": "e121a7d1cd28ecc007f6105d8601669a398f44f8"
+    },
+    {
+      "path": "tests/media-trash-purge.php",
+      "bytes": 7835,
+      "git_blob_sha1": "1078bd3a8ba3e2dc67676b9893deed02108810bc"
     },
     {
       "path": "tests/media-trash-restore.php",
