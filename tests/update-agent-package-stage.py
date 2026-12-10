@@ -66,6 +66,8 @@ def pack(family,ident,target_files,sources,version,build,schema=None,effect='fil
               'files':rows(target_files),'sources':[{'receipt':s,'files':rows(old),
                   'delete':sorted(old.keys()-target_files.keys())} for s,old in sources],
               'database':{'effect':effect,'backend':backend,'plan':plan,'inputs':rows(db_files)}}
+    # Keep the signed offer independent of deliberate manifest corruption.
+    manifest=deepcopy(manifest)
     if mutate: mutate(manifest)
     wire=M['canonical'](manifest)
     payload=target_files
