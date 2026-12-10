@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "b9ed58a394203370b4d9e77c3b37f9303070371d",
-  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-01 isolated signed package offer/catalogue candidate, six families, exact compatibility, template files-only invariant and real signature tests. No active executor, deployed trust, signed publication, database or thematic source change.",
-  "inventory_sha256": "8aa68768141b7f7ad23408ec3fd012f2aabbd67c2f9ca03a5d45b6d4b1f3ed28",
+  "base_code_commit": "30bae85d27097bd0dbf2e1119bac2f0049076080",
+  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-02 isolated signed archive manifest, exact inventories and ownership, immutable HTTPS download, private ZIP staging, no live writes; six-family real signature/archive fixture. Native admission, publication and deployment pending; no active executor, deployed trust, signed publication, database or thematic source change.",
+  "inventory_sha256": "05743d661bff413cc4bb56cab9a5fe5918a9ce3f4af995fcce84d620f0ad3a01",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -18,8 +18,8 @@
     },
     {
       "path": ".github/workflows/update-centre-contracts.yml",
-      "bytes": 1871,
-      "git_blob_sha1": "8172147495c436bce118abd97a92eeed8fa138fc"
+      "bytes": 1928,
+      "git_blob_sha1": "7ec3cd462595f0afb88143379ab0ccf93a54cd26"
     },
     {
       "path": ".gitignore",
@@ -158,8 +158,8 @@
     },
     {
       "path": "docs/admin-updates.md",
-      "bytes": 30642,
-      "git_blob_sha1": "bf9a084d1bf7b76101316840a921368f934b0283"
+      "bytes": 35087,
+      "git_blob_sha1": "4b9b0618ad3e4bb95cfd22876be382e60a91c917"
     },
     {
       "path": "docs/ai-core-api.md",
@@ -313,8 +313,8 @@
     },
     {
       "path": "docs/general-cms-development.md",
-      "bytes": 53099,
-      "git_blob_sha1": "51dece0506ed54b63e390081f21257210807145a"
+      "bytes": 53330,
+      "git_blob_sha1": "05b4184de560fa36c5ace4c21c633b20ab16f311"
     },
     {
       "path": "docs/it/README.md",
@@ -653,8 +653,8 @@
     },
     {
       "path": "docs/update-agent.md",
-      "bytes": 15909,
-      "git_blob_sha1": "e6af116e4455bb72dd9acd19937012b7db66443e"
+      "bytes": 16466,
+      "git_blob_sha1": "599624726e83cde0ae5bbf8a0ba6a22da0a9e91f"
     },
     {
       "path": "docs/veda-integration.md",
@@ -2720,6 +2720,16 @@
       "path": "system/cli/update-agent-package-contract.py",
       "bytes": 14116,
       "git_blob_sha1": "90d12cf8b9fa9dd9a0f3efb754e8e00114916da2"
+    },
+    {
+      "path": "system/cli/update-agent-package-manifest.py",
+      "bytes": 13784,
+      "git_blob_sha1": "0effe9fdb2ba9022b1cbb85eeac7e939c0e5864d"
+    },
+    {
+      "path": "system/cli/update-agent-package-stage.py",
+      "bytes": 10180,
+      "git_blob_sha1": "10872908e297724bae94810b8c49918801d55ef3"
     },
     {
       "path": "system/cli/update-agent-supervisor.py",
@@ -8938,8 +8948,8 @@
     },
     {
       "path": "tests/common-native-matrix.py",
-      "bytes": 4213,
-      "git_blob_sha1": "5305b95f45acc109e680da26eb7d9346cec1217d"
+      "bytes": 4263,
+      "git_blob_sha1": "931cee4573df0e8749624784591c9a6711422541"
     },
     {
       "path": "tests/common-spatial-qualification.py",
@@ -11070,6 +11080,11 @@
       "path": "tests/update-agent-package-contract.py",
       "bytes": 9411,
       "git_blob_sha1": "254111fc62e5f5e210ca885c266e3b537b4417ce"
+    },
+    {
+      "path": "tests/update-agent-package-stage.py",
+      "bytes": 13579,
+      "git_blob_sha1": "2c268efe74be53b18da18a6a9e5323eae06e0868"
     },
     {
       "path": "tests/update-agent-signing.py",
