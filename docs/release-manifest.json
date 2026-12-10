@@ -4,7 +4,7 @@
   "release": "0.2a.3-dev-cms-veda-integration",
   "base_code_commit": "16314a00b602a142a29318075ab6dd4258ce14e3",
   "local_candidate": "Qualified unsigned folder candidate 20261210009; source a9bf339350bb004264ec5f195fd476d1708daccc; schema 69, reproducible exact reviewed baseline and independent intake verification. Signed channel unchanged.",
-  "inventory_sha256": "fedf8b82a55fabff8e08dbe81031e96996c5dd2176e8e9625e252de02e270091",
+  "inventory_sha256": "87031918cbc4a2efd2c3429af0116b9aab44de50a5c28b6130e49e80f2a5fc01",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -263,8 +263,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 4552,
-      "git_blob_sha1": "0a149d79a7dc933a0f6beff658f0fb96ab4297dc"
+      "bytes": 9372,
+      "git_blob_sha1": "392c36e47bae040955a4ac8c146f623435f35c4a"
     },
     {
       "path": "docs/en/README.md",

@@ -52,14 +52,76 @@ The constructor owns structures and selection; the editor owns content and
 template authoring; the visualizer owns neutral graphical representation.
 Use versioned typed datasets, source revisions, explicit coordinate frames,
 bounded rendering and shared selection/time state. No renderer creates new
-data rights. Veda's adapters and traditional calculations remain within its
-optional modules. Providers and datasets require verified origin, integrity,
-compatible licensing and explicit admission.
+data rights. Veda currently owns the subject-specific composition and
+renderer integration. The planned extraction below moves reusable presentation
+capabilities into the common visualizer and thematic providers, leaving Veda
+as a consuming module. Providers and datasets require verified origin,
+integrity, compatible licensing and explicit admission.
 
 AI Chat and other AI consumers use the [common AI API](ai-core-api.md) with
 reviewed operations, live rights, data scopes, explicit selected evidence,
 provider configuration and quotas. No unrestricted code execution, SQL,
 shell or credential grants follow from a conversation.
+
+### Planned stage: reusable spatial scene and vendor integration (VIS-UNIFY)
+
+Status: planned, after deployed tablet acceptance of the qualified unified
+scene in build 20261210009. Keep the existing working Veda scene as the
+behavioral reference. Execute the following as a separate coherent
+development package, not as changes to the already published candidate.
+
+Ownership and dependency boundaries:
+
+| Owner | Reusable capabilities |
+| --- | --- |
+| CMS vendor registry and lifecycle | Central vendor registration, capabilities, compatible versions, integrity, licensing, activation, locale, installation/update/rollback and diagnostics. Original vendor distributions stay in the central vendor directory; no copies within blocks or modules. |
+| Common visualizer | Neutral scene/layer contracts, camera, scale, time cursor, object identities, selection, picking, render lifecycle, performance, analytical views and links to the common AI evidence API. Reusable CesiumJS, Three.js and ECharts adapters implement declared rendering capabilities; no thematic calculations or vendor-specific UI requirements in the core. |
+| Geometry | Shared geometric constructions, reference geometry and intersections. |
+| Position | Earth, coordinate transformations and observer frames, reviewed map/DEM sources, geographic/terrain layers and regional detail. |
+| Astronomy | Ephemerides, celestial objects and reference sphere, astronomical directions, horizon/visibility results, illumination and shadows; registered adapters to astronomical calculation vendors and typed scene-layer contributions. |
+| Astrology | Dated zodiac, houses, aspects and other astrological results and their typed scene-layer contributions, without duplicate astronomy or geometry. |
+| Modules (including Veda) | User workflows, method-specific calculations/orchestration, layer configuration, templates, tables and interpretation. Compose admitted contributions through shared APIs; no direct peer-module imports or independent vendor setup. |
+
+Implementation sequence:
+
+1. Inventory reusable Veda rendering code, its data contracts and vendor
+   dependencies. Separate presentation from physical/thematic calculation.
+   Define a versioned neutral scene contribution contract and capability
+   registry for optional renderers, data providers and thematic layers.
+2. Extract the single spatial scene, camera/gestures, independent layer
+   visibility, time, selection and analytical presentation interfaces into
+   the common visualizer. Integrate graphical vendors through shared
+   adapters; load only those required for the selected representation.
+3. Expose Position geographic/terrain contributions, Astronomy celestial
+   and illumination contributions, Astrology thematic contributions, and
+   shared Geometry constructions through the existing typed block API.
+   Place domain-specific vendor adaptation with its owning block. Preserve
+   WGS84/ENU and other numerical frames, exact source receipts, time and
+   object identity; no duplicate calculations or extra local-sky renderer.
+4. Refactor Veda to consume these common services without altering its
+   intended interface, layer controls, observer, timeline, regional
+   detail, projections, section views or analytical evidence. Retain
+   independent module activation and optional dependency handling.
+5. Demonstrate reuse by an independent test consumer with Veda disabled:
+   compose Earth/observer, astronomy and optional astrological layers
+   in one scene; also exercise a neutral non-astronomical spatial model.
+   Each real method-specific workflow belongs in its own optional module
+   when justified, rather than a single oversized thematic application.
+6. Qualify exact package composition, missing/disabled vendor and block
+   behavior, version compatibility, six-language localization, CSP and
+   Trusted Types, data rights, source receipts, time/selection consistency,
+   one spatial canvas, independent layers, tablet gestures, regional
+   detail, analytical views, AI selected evidence, installation and
+   rollback. Require browser and deployed tablet acceptance before
+   publishing the next candidate. Preserve the standalone CMS without
+   requiring Astronomy, Astrology or Veda.
+
+Acceptance: reusable APIs and documentation, no Veda-specific dependency
+in the common visualizer, no duplicated vendor distributions or physical
+formulas, one spatial scene for a composed observation, and independent
+installation/activation of blocks and modules. Keep existing tested
+security and database contracts. No schema change is assumed for this
+extraction; any necessary persistence change must be reviewed separately.
 
 ## Localization and source quality
 
