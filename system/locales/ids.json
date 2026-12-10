@@ -1883,5 +1883,11 @@
   "document_prepare_action_retry": 1858,
   "document_prepare_apply": 1859,
   "document_prepare_updated": 1860,
-  "document_prepare_action_error": 1861
+  "document_prepare_action_error": 1861,
+  "document_prepare_selection": 1862,
+  "document_prepare_selection_help": 1863,
+  "document_prepare_submit": 1864,
+  "document_prepare_inspection": 1865,
+  "document_prepare_child": 1866,
+  "document_prepare_invalid_selection": 1867
 }

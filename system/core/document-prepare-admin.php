@@ -27,7 +27,7 @@ try {
     if ($method==='GET'&&!empty($_SESSION['document_prepare_updated'])) {
         unset($_SESSION['document_prepare_updated']);$notice=cms_t('document_prepare_updated');
     }
-    cms_document_prepare_view_render($list,$offset,$notice,$error);
+    cms_document_prepare_view_render($list,$offset,$notice,$error,bin2hex(random_bytes(16)));
 } catch(Throwable $e) {
     http_response_code($e instanceof DomainException?403:503);
     echo '<section class="content"><p role="alert">'.cms_h(cms_t('document_prepare_unavailable')).'</p></section>';

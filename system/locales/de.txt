@@ -1838,7 +1838,7 @@ Wählen Sie Materialtyp und Sprache. Prüfen Sie Text, Tabellen und unsichere St
 Import nicht möglich. Prüfen Sie das gespeicherte Ergebnis, die aktuelle Quelldateiversion, Berechtigungen und Materialtyp; öffnen Sie erneut die Vorschau.
 Ich habe das Ergebnis einschließlich unsicherer Stellen mit dem Original verglichen und bestätige die Erstellung eines Entwurfs.
 PDF-Vorbereitung
-Verfolgen Sie die lokale PDF-Vorbereitung über den gemeinsamen Planer. Pausieren, Fortsetzen, Abbrechen und Wiederholen unvollständiger Seiten sind verfügbar. Neue Aufgaben werden derzeit über die CLI erstellt. Vorbereitete Bilder können bei der Cache-Bereinigung entfernt werden. Es werden keine KI-Anfragen gesendet.
+Die lokale PDF-Vorbereitung nutzt den gemeinsamen Planer. Wählen Sie Datei und Seiten; der Worker prüft das PDF und erstellt eine Rastervorbereitungsaufgabe. Pausieren, Fortsetzen, Abbrechen und Wiederholen unvollständiger Seiten sind verfügbar. Vorbereitete Bilder können bei der Cache-Bereinigung entfernt werden. Es werden keine KI-Anfragen gesendet.
 Die Liste der PDF-Vorbereitungsaufgaben ist nicht verfügbar.
 Fortschritt
 Nächste Seite: %d
@@ -1859,3 +1859,9 @@ Nicht abgeschlossene Seiten wiederholen
 Anwenden
 Aufgabe aktualisiert.
 Die Aufgabe konnte nicht geändert werden. Prüfen Sie Status, Berechtigungen und Quellversion; aktualisieren Sie die Liste.
+Seitenbereiche
+Geben Sie all für die gesamte PDF-Datei oder Bereiche wie 1-8,12 ein. Der Worker prüft die tatsächliche Seitenzahl. Es wird keine KI-Anfrage gesendet.
+Vorbereitung einreihen
+PDF-Prüfung
+Rastervorbereitungsaufgabe
+Die ausgewählten Seiten liegen außerhalb des Dokuments. Erstellen Sie eine neue Aufgabe mit gültigen Bereichen.

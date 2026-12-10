@@ -1838,7 +1838,7 @@ Choisissez le type de contenu et la langue. Vérifiez le texte, les tableaux et 
 Import indisponible. Vérifiez le résultat conservé, la version actuelle de la source, les droits et le type de contenu ; affichez de nouveau l’aperçu.
 J’ai comparé le résultat à l’original, y compris les passages incertains, et je confirme la création d’un brouillon.
 Préparation PDF
-Suivez la préparation PDF locale dans le planificateur commun. La pause, la reprise, l’annulation et la relance des pages inachevées sont disponibles. La soumission initiale passe actuellement par la CLI. Les images préparées peuvent être supprimées lors du nettoyage du cache. Aucune requête IA n’est envoyée.
+La préparation PDF locale utilise le planificateur commun. Choisissez le fichier et les pages ; le processus vérifie le PDF et crée une tâche de préparation des images. La pause, la reprise, l’annulation et la relance des pages inachevées sont disponibles. Les images préparées peuvent être supprimées lors du nettoyage du cache. Aucune requête IA n’est envoyée.
 La liste des tâches de préparation PDF est indisponible.
 Progression
 Page suivante : %d
@@ -1859,3 +1859,9 @@ Relancer les pages inachevées
 Appliquer
 Tâche mise à jour.
 Impossible de modifier la tâche. Vérifiez son état, les droits et la version de la source ; actualisez la liste.
+Plages de pages
+Saisissez all pour tout le PDF ou des plages telles que 1-8,12. Le processus vérifie le nombre réel de pages. Aucune requête IA n’est envoyée.
+Mettre en file
+Vérification du PDF
+Tâche de préparation des images
+Les pages sélectionnées sont hors du document. Soumettez une nouvelle tâche avec des plages valides.

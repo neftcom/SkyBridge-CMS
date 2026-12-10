@@ -83,27 +83,31 @@ function cms_document_prepare_enqueue(PDO $db,int $actor,string $key,array $plan
 // Internal writer for CLI plans and validated retries only. Never accept a
 // browser-supplied plan or page count. Recheck owner and source in the write.
 function cms_document_prepare_enqueue_authorized(PDO $db,int $actor,string $key,array $plan,int $now): array {
+    return cms_transaction($db,static fn(PDO $db)=>cms_document_prepare_enqueue_inside($db,$actor,$key,$plan,$now));
+}
+// Caller owns the transaction, including inspection-to-preparation handoff.
+function cms_document_prepare_enqueue_inside(PDO $db,int $actor,string $key,array $plan,int $now): array {
+    cms_scheduler_transaction($db);
     if ($now<1||$now>=PHP_INT_MAX) throw new InvalidArgumentException('Invalid scheduling time.');
     $plan=cms_document_prepare_plan_validate($plan);
-    return cms_transaction($db,static function(PDO $db)use($actor,$key,$plan,$now): array {
-        cms_scheduler_key($key);cms_database_reserve_writer($db,'scheduler');
-        cms_document_prepare_authorize_inside($db,$actor,$plan);
-        $json=json_encode($plan,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES);
-        $old=cms_query($db,'SELECT execute_at FROM core_scheduled_operations WHERE actor_id=? AND request_key=?',[$actor,$key])->fetchColumn();
-        $at=$old===false?$now+1:(int)$old;
-        $r=cms_scheduler_reserve_inside($db,$actor,$key,CMS_DOCUMENT_PREPARE_OPERATION,$json,$at,$now,0,
-            static fn()=>cms_document_prepare_authorize_inside($db,$actor,$plan));
-        return cms_scheduler_model($r['row'])+['created'=>$r['created'],'plan'=>$plan,'progress'=>cms_document_prepare_row_progress($r['row'],$plan)];
-    });
+    cms_scheduler_key($key);cms_database_reserve_writer($db,'scheduler');
+    cms_document_prepare_authorize_inside($db,$actor,$plan);
+    $json=json_encode($plan,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES);
+    $old=cms_query($db,'SELECT execute_at FROM core_scheduled_operations WHERE actor_id=? AND request_key=?',[$actor,$key])->fetchColumn();
+    $at=$old===false?$now+1:(int)$old;
+    $r=cms_scheduler_reserve_inside($db,$actor,$key,CMS_DOCUMENT_PREPARE_OPERATION,$json,$at,$now,0,
+        static fn()=>cms_document_prepare_authorize_inside($db,$actor,$plan));
+    return cms_scheduler_model($r['row'])+['created'=>$r['created'],'plan'=>$plan,'progress'=>cms_document_prepare_row_progress($r['row'],$plan)];
 }
 function cms_document_prepare_list(PDO $db,int $actor,int $offset=0): array {
     if ($offset<0||$offset>PHP_INT_MAX-25) throw new InvalidArgumentException('Invalid job list offset.');
     return cms_transaction($db,static function(PDO $db)use($actor,$offset): array {
         cms_document_prepare_owner($db,$actor);
-        $rows=cms_query($db,'SELECT * FROM core_scheduled_operations WHERE actor_id=? AND operation=? ORDER BY created_at DESC,job_id DESC LIMIT 26 OFFSET ?',
-            [$actor,CMS_DOCUMENT_PREPARE_OPERATION,$offset])->fetchAll();
+        $rows=cms_query($db,'SELECT * FROM core_scheduled_operations WHERE actor_id=? AND operation IN (?,?) ORDER BY created_at DESC,job_id DESC LIMIT 26 OFFSET ?',
+            [$actor,CMS_DOCUMENT_PREPARE_OPERATION,'document.pdf.inspect',$offset])->fetchAll();
         $more=count($rows)>25;if ($more) array_pop($rows);$items=[];
         foreach($rows as $row) {
+            if ($row['operation']==='document.pdf.inspect') {require_once __DIR__.'/document-inspect-job.php';$items[]=cms_document_inspect_model($row);continue;}
             $plan=cms_document_prepare_row_plan($row);
             $items[]=cms_scheduler_model($row)+['plan'=>$plan,'progress'=>cms_document_prepare_row_progress($row,$plan)];
         }
@@ -136,7 +140,7 @@ function cms_document_prepare_control(PDO $db,int $actor,string $job,int $revisi
 function cms_document_prepare_control_authorized(PDO $db,int $actor,string $job,int $revision,int $now,string $action): array {
     return cms_transaction($db,static function(PDO $db)use($actor,$job,$revision,$now,$action): array {
         cms_document_prepare_owner($db,$actor);cms_scheduler_key($job);
-        if (cms_query($db,'SELECT 1 FROM core_scheduled_operations WHERE job_id=? AND actor_id=? AND operation=?',[$job,$actor,CMS_DOCUMENT_PREPARE_OPERATION])->fetchColumn()===false)
+        if (cms_query($db,'SELECT 1 FROM core_scheduled_operations WHERE job_id=? AND actor_id=? AND operation IN (?,?)',[$job,$actor,CMS_DOCUMENT_PREPARE_OPERATION,'document.pdf.inspect'])->fetchColumn()===false)
             throw new DomainException('Document preparation job unavailable.');
         return cms_scheduler_control($db,$actor,$job,$revision,$now,$action,true);
     });

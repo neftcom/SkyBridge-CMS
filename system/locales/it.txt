@@ -1838,7 +1838,7 @@ Scegli il tipo di materiale e la lingua. Verifica testo, tabelle e frammenti inc
 Importazione non disponibile. Controlla il risultato conservato, la versione corrente della sorgente, le autorizzazioni e il tipo; ripeti l’anteprima.
 Ho confrontato il risultato con l’originale, inclusi i frammenti incerti, e confermo la creazione di una bozza.
 Preparazione PDF
-Monitora la preparazione locale dei PDF tramite il pianificatore comune. Sono disponibili pausa, ripresa, annullamento e nuovo tentativo delle pagine non completate. L’invio iniziale avviene attualmente tramite CLI. Le immagini preparate possono essere eliminate durante la pulizia della cache. Non vengono inviate richieste IA.
+La preparazione locale dei PDF usa il pianificatore comune. Scegli il file e le pagine; il processo verifica il PDF e crea un’attività di preparazione raster. Sono disponibili pausa, ripresa, annullamento e nuovo tentativo delle pagine non completate. Le immagini preparate possono essere eliminate durante la pulizia della cache. Non vengono inviate richieste IA.
 L’elenco delle attività di preparazione PDF non è disponibile.
 Avanzamento
 Pagina successiva: %d
@@ -1859,3 +1859,9 @@ Riprova le pagine non completate
 Applica
 Attività aggiornata.
 Impossibile modificare l’attività. Controlla stato, autorizzazioni e versione della sorgente; aggiorna l’elenco.
+Intervalli di pagine
+Inserisci all per l’intero PDF o intervalli come 1-8,12. Il processo verifica il numero effettivo di pagine. Non viene inviata alcuna richiesta IA.
+Metti in coda
+Verifica del PDF
+Attività di preparazione raster
+Le pagine selezionate sono fuori dal documento. Invia una nuova attività con intervalli validi.

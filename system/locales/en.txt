@@ -1838,7 +1838,7 @@ Choose the material type and language. Review the text, tables and uncertain fra
 Import unavailable. Check the retained result, current source version, permissions and material type; preview again.
 I compared the result with the original, including uncertain fragments, and confirm creation of a draft.
 PDF preparation
-Monitor local PDF preparation through the common scheduler. Pause, resume, cancellation and retry of unfinished pages are available. Initial submission currently uses the CLI. Prepared images may be removed by cache cleanup. No AI requests are made.
+Local PDF preparation uses the common scheduler. Select a file and pages; the worker checks the PDF and creates a raster preparation job. Pause, resume, cancellation and retry of unfinished pages are available. Prepared images may be removed by cache cleanup. No AI requests are made.
 The PDF preparation job list is unavailable.
 Progress
 Next page: %d
@@ -1859,3 +1859,9 @@ Retry unfinished pages
 Apply
 Job updated.
 Could not change the job. Check its state, permissions and source version; refresh the list.
+Page ranges
+Enter all for the entire PDF, or ranges such as 1-8,12. The worker verifies the actual page count. No AI request is sent.
+Queue preparation
+PDF inspection
+Raster preparation job
+Selected pages are outside the document. Submit a new job with valid ranges.

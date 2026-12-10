@@ -479,15 +479,43 @@ pdfinfo, the existing media store and SQLite bridge; 49 isolated renderer
 checks; 69 existing scheduler transition checks. These are not native PDO,
 PostgreSQL or installed HTTP/browser qualification.
 
-Initial browser submission remains a separate step. It should reserve a
-bounded internal inspection job pinned to the current source identity and
-requested selection. A worker, not a web request, must determine the actual
-PDF page count, normalize the requested ranges and reserve the existing
-raster preparation operation only after successful validation under the
-current lease and owner authority. Do not trust a browser-supplied page
-count or relax the CLI-only execution boundary. No initial browser
-submission, inspection operation or multi-page AI requests are enabled by
-this package.
+## Browser submission and CLI inspection handoff
+
+The Publications PDF preparation form accepts a canonical managed file
+URL, a page selection (all or compact ranges) and an idempotency key.
+The existing POST/CSRF, canonical HTTPS and live owner guards apply.
+The owner adapter registers only a DB request to inspect the exact current
+source version, revision, digest and byte count. Browser-supplied page
+counts, paths, plans, credentials and executable parameters are rejected.
+
+The new internal one-shot operation document.pdf.inspect runs in the same
+common scheduler. It materializes the verified source, executes the
+bounded existing Poppler pdfinfo adapter outside the DB transaction,
+releases the projection, validates the requested ranges against the
+actual count and atomically reserves the existing document.pdf.prepare
+operation together with its own completion receipt. Invalid page ranges
+or changed sources fail closed. Deterministic namespaced request keys,
+current lease checks and the shared journal prevent duplicate handoffs.
+A failed transaction rolls back both the child and completion. Pausing or
+cancelling an active inspection prevents a handoff; after handoff use the
+separate raster preparation job's controls. The owner list distinguishes
+the two stages and shows the child job identity. A failed inspection can
+be submitted again with a new selection. The public account/AI scheduler
+lists, direct task selectors and ordinary controls exclude both internal
+operations. Existing CLI submission remains supported. Local processing
+still depends on the configured scheduler worker; the web controller
+never starts a subprocess.
+
+Qualification: 60 inspection/submission and atomic handoff tests using
+actual pdfinfo and SQLite 3.46.1 through the existing test-only bridge;
+58 isolated UI/owner controls and submission rendering checks; 55 existing
+owner action checks; 69 scheduler regression checks. Tests include source
+replacement, expired lease, cancellation, duplicate submission, out-of-range
+selection and forced transactional rollback. No actual browser submission,
+native PDO database qualification or provider call is claimed. No migration
+or new database table is introduced. Multi-page inference, cost control,
+combined import, separate image extraction and the other common development
+tracks remain open.
 
 ## Remaining common requirements
 
