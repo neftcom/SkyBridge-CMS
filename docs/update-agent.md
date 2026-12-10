@@ -226,3 +226,15 @@ probe checks PHP, PDO SQLite and SQLite3 versions; the isolated runtime
 report must additionally confirm PHP 8.4.28 and SQLite 3.54.1. No generic
 system SQLite fallback is accepted. This fixes a fixture preparation
 failure, not evidence that the full PHP sandbox qualification has passed.
+
+The independent module data gate shares the sealed SQLite reader and
+logical transition contract. Only selected-module registry rows, exact
+forward receipts, the disabled-state record and one native commit event
+may change; all other existing data and foreign physical objects must
+match. The test uses typed SQLite values, real file copies, a stateless
+registration and an SQL migration; the existing native attach fixture
+also calls this gate. A PostgreSQL observation must use its own qualified
+adapter and cannot be accepted by the SQLite file reader. PostgreSQL
+remains a fixture candidate in system/database/adapter.php, not an
+installable production backend. These restrictions are qualification
+boundaries, not a second updater or a decision to abandon PostgreSQL.

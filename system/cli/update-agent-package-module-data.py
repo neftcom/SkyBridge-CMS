@@ -8,7 +8,6 @@ adapter; never infer a backend from a filename or retry using SQLite.
 This gate does not execute migrations or grant installation authority.
 """
 import hashlib
-import json
 from pathlib import Path
 import re
 import runpy
@@ -89,6 +88,7 @@ def check_state(before,after,ident,default_state):
     """Only the selected module may become explicitly disabled."""
     need(len(before)<=1 and len(after)==1,'Module state record cardinality differs')
     previous=state_map(before[0][1] if before else default_state)
+    need(previous.get(ident) is not True,'Active module cannot be implicitly disabled')
     expected=dict(previous,**{ident:False})
     fmt,payload,revision,updated=after[0]
     need(fmt=='json' and state_map(payload)==expected and

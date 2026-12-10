@@ -243,6 +243,7 @@ def php(site,args,env=None):
 
 def native():
     R=runpy.run_path(str(ROOT/'system/cli/update-agent-package-rehearsal.py'))
+    G=runpy.run_path(str(ROOT/'system/cli/update-agent-package-module-data.py'))
     with tempfile.TemporaryDirectory(prefix='cms-native-module-review-') as name:
         top=Path(name);root=top/'private';root.mkdir(mode=0o700);site=top/'site'
         role={'uid':os.geteuid(),'gid':ROOT.stat().st_gid}
@@ -278,8 +279,18 @@ require DR.'/system/classes/Module.dat';
 $db=cms_db();$review=cms_module_zip_review($db,$argv[2],Module::registry());
 echo json_encode(cms_module_zip_attach($db,$argv[2],cms_module_zip_offer($review),true),JSON_THROW_ON_ERROR);
 """
+            dbpath=site/'data/private/core/site.sqlite3'
+            before=work/'fixture-before.sqlite3';after=work/'fixture-after.sqlite3'
+            R['D']['no_sidecars'](dbpath)
+            shutil.copyfile(dbpath,before);before.chmod(0o600)
             result=json.loads(php(site,['-r',script,site,work/'native-module.zip'],env))
+            R['D']['no_sidecars'](dbpath)
+            shutil.copyfile(dbpath,after);after.chmod(0o600)
+            defaults=json.loads(core_files['system/core/module-defaults.json'])['@core/module-state.dat']
+            facts=G['compare_module_data']('sqlite',before,after,e,result,e['base_sql_sha256'],defaults,60)
+            ck(facts['existing_data_preserved'] and facts['unrelated_schema_preserved'])
             ck(result['id']==IDENT and result['schema']==e['native_target'])
+            before.unlink();after.unlink()
         def observe():
             script=r"""
 define('DR',$argv[1]);require DR.'/system/core/db.php';require DR.'/system/classes/Module.dat';
