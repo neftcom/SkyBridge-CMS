@@ -5,6 +5,9 @@ on:
     paths:
       - 'system/cli/update-agent*.py'
       - 'system/admin-release*.php'
+      - 'system/admin-update*.php'
+      - 'templates/admin/components/update-centre.php'
+      - 'tests/admin-update-centre.php'
       - 'system/update-agent.php'
       - 'vid/update.php'
       - 'templates/admin/update.php'
@@ -48,6 +51,7 @@ jobs:
           python3 -B tests/update-agent-package-rehearsal.py
           python3 -B tests/update-agent-package-transaction.py
           python3 -B tests/update-agent-package-operation.py
+          python3 -B tests/update-agent-package-view.py
           python3 -B tests/update-agent-package-host.py
           python3 -B tests/update-agent-package-module.py
           python3 -B tests/update-agent-package-module-data.py
@@ -64,6 +68,9 @@ jobs:
           php -l templates/admin/update.php
           php tests/admin-update-intake.php
           php tests/admin-release-panel.php
+          php -l system/admin-update-centre.php
+          php -l templates/admin/components/update-centre.php
+          php tests/admin-update-centre.php
           php tests/candidate-host.php
       - name: Real Linux UID and isolated transient service
         shell: bash

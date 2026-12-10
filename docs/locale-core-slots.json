@@ -1872,7 +1872,20 @@
     "webmcp_query_description",
     "webmcp_page_description",
     "webmcp_addresses_title",
-    "webmcp_addresses_description"
+    "webmcp_addresses_description",
+    "up_centre",
+    "up_centre_full",
+    "up_centre_patch",
+    "up_centre_configuration",
+    "up_centre_ready",
+    "up_centre_busy",
+    "up_centre_unavailable",
+    "up_centre_prepared",
+    "up_centre_interrupted",
+    "up_centre_help",
+    "up_centre_no_catalogue",
+    "up_centre_generation",
+    "up_centre_history"
   ],
   "aliases": {
     "content_files": "files",

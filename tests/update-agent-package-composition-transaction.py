@@ -17,6 +17,7 @@ F,M,P,C=[FIX[x] for x in ('F','M','P','C')]
 THEME,BLOCK=FIX['THEME'],FIX['BLOCK']
 Fixture,put,files,observations=[FIX[x] for x in ('Fixture','put','files','observations')]
 A=runpy.run_path(str(ROOT/'system/cli/update-agent-package-application.py'))
+V=runpy.run_path(str(ROOT/'system/cli/update-agent-package-view.py'))
 T,E=A['T'],A['E']
 DB='data/private/core/site.sqlite3'
 n=0
@@ -172,7 +173,8 @@ def scenario(family,mode,fresh=False):
             return message,sign(message)
         cat=catalogue(1,raw)
         host=Host(f,mode,family,ident,source)
-        app=A['CompositionApplication']({'site':str(f.site),'state':str(f.root),'roles':{'code':f.role}},host)
+        profile={'site':str(f.site),'state':str(f.root),'roles':{'code':f.role}}
+        app=A['CompositionApplication'](profile,host)
         prepared,_=app.preparation.prepare(*cat,f.der,f.openssl,f.core,'sqlite',selected,rows,family,ident,
                               M['sha'](raw),open_stream=lambda url:io.BytesIO(bundle))
         op=prepared['id']
@@ -218,6 +220,9 @@ def scenario(family,mode,fresh=False):
             reject(apply)
         accepted=mode in ('ok','commit-crash')
         ck(app.status(op)['state']==('accepted' if accepted else 'rolled_back'))
+        overview=V['overview'](profile,f.core,'sqlite',{});
+        ck(overview['history']['rows'][0]['operation']==op and
+           overview['history']['rows'][0]['state']==('accepted' if accepted else 'rolled_back'))
         ck(host.running and not app.tx.pending.exists() and not app.tx.fence.exists())
         job=f.root/('package-job-'+op)
         ck(not (job/'comparison.sqlite3').exists() and not (job/'module-after.sqlite3').exists())

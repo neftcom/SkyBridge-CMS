@@ -20,6 +20,7 @@ import tempfile
 ROOT=Path(__file__).resolve().parents[1]
 T=runpy.run_path(str(ROOT/'system/cli/update-agent-package-transaction.py'))
 A=runpy.run_path(str(ROOT/'system/cli/update-agent-package-application.py'))
+V=runpy.run_path(str(ROOT/'system/cli/update-agent-package-view.py'))
 R,E,K,S,M,P,C,N=[T[n] for n in ('R','E','K','S','M','P','C','N')]
 F=runpy.run_path(str(ROOT/'tests/update-agent-package-fixture.py'))
 DB=R['DB']; CHECKPOINT='20261210-100000-'+'a'*16
@@ -339,6 +340,9 @@ def scenario(mode,migration=False,coordinated=False):
         if coordinated:
             outcome=app.status(operation)
             ck(outcome['state']==('accepted' if accepted else 'rolled_back'))
+            overview=V['overview'](profile,host.baseline,'sqlite',{})
+            ck(overview['state']=='ready' and overview['history']['rows'][0]['operation']==operation and
+               overview['history']['rows'][0]['state']==outcome['state'] and not overview['apply_authorized'])
             receipt=json.loads((root/('package-job-'+operation)/'receipt.json').read_bytes())
             ck(receipt['preparation_evidence_sha256']==prepared['evidence_sha256'] and receipt['offer_sha256']==M['sha'](raw))
             after=files(site);reject(apply);ck(files(site)==after and app.status(operation)==outcome)

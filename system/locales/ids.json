@@ -1896,5 +1896,18 @@
   "webmcp_page_description": 1871,
   "webmcp_addresses_title": 1872,
   "webmcp_addresses_description": 1873,
-  "document_prepare_apply": 306
+  "document_prepare_apply": 306,
+  "up_centre": 1874,
+  "up_centre_full": 1875,
+  "up_centre_patch": 1876,
+  "up_centre_configuration": 1877,
+  "up_centre_ready": 1878,
+  "up_centre_busy": 1879,
+  "up_centre_unavailable": 1880,
+  "up_centre_prepared": 1881,
+  "up_centre_interrupted": 1882,
+  "up_centre_help": 1883,
+  "up_centre_no_catalogue": 1884,
+  "up_centre_generation": 1885,
+  "up_centre_history": 1886
 }
