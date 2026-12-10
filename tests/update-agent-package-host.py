@@ -146,6 +146,18 @@ def contracts():
                          (('vendor-compatible','../etc'),True),
                          (('vendor-stage','phpmailer'),True)):
             reject(lambda:I['native_command'](args,has))
+        ck(I['native_command'](('module-review',),True)==
+           ['/site/system/cli/module-package-review.php','/update/native-module.zip'])
+        ck(I['native_command'](('module-pending',),True)==
+           ['/site/system/cli/module-package.php','pending'])
+        ck(I['native_command'](('module-apply','update-fixture','e'*64),True)[1:]==
+           ['apply','/update/native-module.zip','e'*64,'--offline'])
+        for args,has in ((('module-review',),False),(('module-pending','/tmp'),True),
+                         (('module-apply','../etc','e'*64),True),
+                         (('module-apply','update-fixture','not-a-digest'),True),
+                         (('module-apply','update-fixture','e'*64),False),
+                         (('module-recover','update-fixture'),True)):
+            reject(lambda:I['native_command'](args,has))
         paths=[top/n for n in ('runtime','code','data')]
         for p in paths: p.mkdir()
         unit='cms-rehearsal-'+'a'*32+'.service';role={'uid':65534,'gid':65534}
@@ -169,6 +181,16 @@ def contracts():
         ck(ro[-3:]==['/site/system/cli/vendor-package.php','review','/update/native-vendor.zip'])
         reject(lambda:I['launch_args'](unit,*paths,None,role,('component-review','block','geometry'),limits))
         reject(lambda:I['launch_args'](unit,paths[0],paths[1],None,None,role,('check',),limits))
+        mod=I['launch_args'](unit,paths[0],paths[1],None,update,role,
+                             ('module-apply','update-fixture','e'*64),limits)
+        ck('--property=BindPaths='+str(paths[1])+':/site:norbind' in mod)
+        ck('--property=BindReadOnlyPaths='+str(update)+':/update:norbind' in mod)
+        ck('--property=ReadWritePaths=+/site +/tmp' in mod and '--property=NoExecPaths=+/site +/tmp' in mod)
+        ck(not any('/site/data:norbind' in arg for arg in mod))
+        ck('SKYBRIDGE_MODULE_PINS='+M['canonical']({'update-fixture':'e'*64}).decode() in mod)
+        ck(mod[-4:]==['apply','/update/native-module.zip','e'*64,'--offline'])
+        reject(lambda:I['launch_args'](unit,*paths,update,role,('module-review',),limits))
+
         reject(lambda:I['launch_args']('malicious.service',*paths,update,role,('plan',),limits))
         reject(lambda:I['launch_args'](unit,*paths,update,{'uid':0,'gid':0},('plan',),limits))
         reject(lambda:I['launch_args'](unit,paths[0],paths[0],paths[2],None,role,('check',),limits))
