@@ -127,4 +127,4 @@ Cella del rilievo
 Direzioni di discesa
 Sfera globale
 Pianeta (Terra)
-Catalogo delle città non disponibile.
+Livello delle città non disponibile: impossibile verificare il catalogo locale.

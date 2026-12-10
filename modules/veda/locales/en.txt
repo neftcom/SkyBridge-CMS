@@ -127,4 +127,4 @@ Terrain cell
 Downhill directions
 Global sphere
 Planet (Earth)
-City catalogue unavailable.
+City layer unavailable: the local catalogue could not be verified.

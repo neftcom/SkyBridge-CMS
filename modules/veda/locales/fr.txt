@@ -127,4 +127,4 @@ Cellule du relief
 Directions descendantes
 Sphère globale
 Planète (Terre)
-Catalogue des villes indisponible.
+Couche des villes indisponible : le catalogue local n’a pas pu être vérifié.

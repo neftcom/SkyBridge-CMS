@@ -127,4 +127,4 @@ Geländezelle
 Gefällerichtungen
 Globale Sphäre
 Planet (Erde)
-Städtekatalog nicht verfügbar.
+Städteebene nicht verfügbar: Der lokale Katalog konnte nicht geprüft werden.
