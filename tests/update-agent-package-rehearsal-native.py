@@ -73,7 +73,7 @@ def fixture_runner(site,args,update):
 
 openssl=shutil.which('openssl')
 if not openssl: raise SystemExit('BLOCKED: openssl is required')
-with tempfile.TemporaryDirectory(prefix='cms-native-rehearsal-',dir='/opt' if SANDBOX else None) as name:
+with tempfile.TemporaryDirectory(prefix='cms-native-rehearsal-',dir='/run' if SANDBOX else None) as name:
     top=Path(name);root=top/'private';root.mkdir(mode=0o700);site=top/'site';site.mkdir(mode=0o755)
     if SANDBOX:
         top.chmod(0o755);site.chmod(0o755)
