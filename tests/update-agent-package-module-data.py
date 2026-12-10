@@ -240,10 +240,12 @@ with tempfile.TemporaryDirectory(prefix='cms-module-rehearsal-') as name:
                 return {'pending':[IDENT] if mode=='pending' else []}
             if action=='review':
                 if mode=='review-write': (trial/panel).write_bytes(b'changed')
-                return {'id':IDENT,'version':ev['target']['version'],'current':source['version'],
-                    'api':1,'schema':2,'installed':1,'requires':[],'core_blocks':[],
+                current=C['decode']((trial/prefix/'module.json').read_bytes())['version']
+                return {'id':IDENT,'version':ev['target']['version'],'current':current,
+                    'api':1,'schema':ev['native_target'],'installed':ev['native_from'],'requires':[],'core_blocks':[],
                     'files':ev['archive']['files'],'roots':ev['roots'],
-                    'migrations':{'2':{'member':prefix+'migrations/000002.sql','sha256':STEP}},
+                    'migrations':{v:{'member':prefix+'migrations/'+f'{int(v):06d}.sql','sha256':h}
+                                  for v,h in ev['native_steps'].items()},
                     'sha256':sha if mode!='review-digest' else '0'*64}
             ck(action=='apply')
             for path,b in new.items():
@@ -257,8 +259,14 @@ with tempfile.TemporaryDirectory(prefix='cms-module-rehearsal-') as name:
             return receipt(ev)
         return execute,calls
     def rehearse(execute,**kw):
-        return Q['rehearsal'](root,stage.name,site,role,core,kw.get('backend','sqlite'),selected,
+        return Q['rehearsal'](root,kw.get('stage',stage).name,site,role,core,kw.get('backend','sqlite'),selected,
                 kw.get('rows',rows),snap,der,openssl,execute,expected_offer_sha256=kw.get('digest',M['sha'](raw)))
+    def patch_stage(target,build):
+        message,bundle=F['pack']('module',IDENT,target,[(source,old)],'1.0.1',build,1)
+        msg.write_bytes(message)
+        subprocess.run([openssl,'pkeyutl','-sign','-inkey',str(key),'-rawin','-in',str(msg),'-out',str(sig)],check=True)
+        p,_=S['prepare'](message,sig.read_bytes(),der,openssl,root,site,open_stream=lambda url:io.BytesIO(bundle))
+        return p,M['sha'](message)
     # Native receipt fixture uses a fixed hash; match the admitted archive in
     # the fixture response, not in the database-derived transition rules.
     original_receipt=receipt
@@ -280,5 +288,17 @@ with tempfile.TemporaryDirectory(prefix='cms-module-rehearsal-') as name:
     reject(lambda:rehearse(execute,digest='0'*64))
     reject(lambda:rehearse(execute,rows=F['rows'](old)))
     ck(not calls and snapshot.read_bytes() and M['sha'](snapshot.read_bytes())==snap['sha256'])
+    patch=payload('1.0.1',1)
+    ps,pin=patch_stage(patch,20261210003)
+    execute,calls=runner('ok');work,e=rehearse(execute,stage=ps,digest=pin)
+    ck(calls==['pending','review','review','pending'] and e['effect']=='files-only')
+    ck(e['checks']['database_unchanged'] and e['checks']['activation_preserved'] and
+       e['trial_database_sha256']==snap['sha256'] and not (work/'module-trial').exists())
+    for i,invalid in enumerate((dict(patch,**{prefix+'schema.sql':DDL.encode()+b'-- changed'}),
+                  dict(patch,**{prefix+'module.json':M['canonical'](
+                      dict(C['decode'](patch[prefix+'module.json']),uses=['database']))})),4):
+        ps,pin=patch_stage(invalid,20261210000+i)
+        execute,calls=runner('ok');prior=set(root.iterdir())
+        reject(lambda:rehearse(execute,stage=ps,digest=pin));ck(not calls and set(root.iterdir())==prior)
     ck({p.relative_to(site).as_posix():p.read_bytes() for p in site.rglob('*') if p.is_file()}==initial)
 print(f'PASS: {n-previous} signed isolated module rehearsal, exact composition, preservation and failure cleanup assertions (simulated native runner).')

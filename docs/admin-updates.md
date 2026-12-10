@@ -846,3 +846,30 @@ enabled here. Synthetic failure tests and the real unprivileged PHP
 fixture exercise preparation, attach, data preservation and cleanup.
 Next: qualify the writable sandbox and connect the existing native
 module transaction/recovery to the shared protected executor.
+
+### UPDATE-WEB-07 — complete storage-family rehearsal and files-only path
+
+The isolated module trial now initializes the empty canonical data/config
+namespace for the existing native module-state lock. Never copy a live
+lock, configuration directory or credentials to the disposable trial.
+
+Records storage uses the exact enrolled core module-store.sql and an
+independent deterministic namespace/hash derivation; the candidate DB's
+registration cannot supply its own expected baseline. SQL, records and
+stateless modules now use the same native attach/preservation rehearsal.
+
+A files-only module update is deliberately distinct from native attach:
+attach writes registration, disabled state and a lifecycle event even
+at unchanged schema. Require an existing registration, identical
+database material and lifecycle declarations (only version, display
+metadata and owned file lists may differ). Recheck the signed native
+archive and registration receipts, replace only the module's roots in
+the disposable tree and verify native review on both sides. Require
+byte-identical database state and preserve the enabled/disabled state.
+Record the baseline and verified trial database hashes, without retaining
+the writable trial or granting apply authority.
+
+The host writable sandbox, actual protected transaction/recovery and
+PostgreSQL support remain separate admission gates. The fixture
+exercises all three storage families, actual native review/attach,
+files-only review and rejection of changed schema/behavior declarations.

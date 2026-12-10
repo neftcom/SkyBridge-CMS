@@ -23,8 +23,34 @@ EVENT='core_operation_events'
 SEQUENCE='sqlite_sequence'
 
 
-def transition(evidence,receipt,base_digest):
-    """Common logical contract for a single admitted native attach.
+def records_base_digest(ident,raw):
+    """Independently derive the core's pinned SQLite record-table receipt.
+
+    This mirrors only the deterministic namespace expansion in
+    cms_module_record_schema_sql, not migration execution or SQL parsing.
+    The input is the exact enrolled core module-store.sql, never DB metadata.
+    """
+    P['component_id']('module',ident)
+    need(type(raw) is bytes and b'COLLATE "C"' not in raw,'SQLite record schema required')
+    prefix=('mod_'+ident.replace('.','_').replace('-','_')+'__').encode('ascii')
+    expanded=raw.replace(b'core_record_rows',prefix+b'record_rows').replace(b'core_records',prefix+b'records')
+    expanded,count=re.subn(rb'space TEXT NOT NULL,',lambda m:m[0][:-1]+
+                          b" CHECK(space='module:"+ident.encode('ascii')+b"'),",expanded)
+    need(count==1,'Invalid shared record schema')
+    return hashlib.sha256(expanded).hexdigest()
+
+
+def base_digest(evidence,records_sql=None):
+    if evidence['storage']=='sql':
+        return evidence['base_sql_sha256']
+    if evidence['storage']=='records':
+        return records_base_digest(evidence['id'],records_sql)
+    need(evidence['storage']=='none','Unsupported module storage')
+    return hashlib.sha256(b'').hexdigest()
+
+
+def schema_transition(evidence,base_digest):
+    """Common logical contract for an admitted module schema.
 
     base_digest comes independently from the verified target schema bytes
     (SQL), or the existing core-generated schema contract (records/none).
@@ -52,6 +78,14 @@ def transition(evidence,receipt,base_digest):
     need((evidence['source'] is None)==(start==0),'Module source registration differs')
     need(evidence['native_steps']==({str(v):expected[v] for v in range(start+1,target+1)}
                                   if start else {}),'Selected migration chain differs')
+    return {'id':ident,'prefix':'mod_'+ident.replace('.','_').replace('-','_')+'__',
+            'storage':storage,'from':start,'target':target,'base':base,
+            'receipts':expected,'core_schema':evidence['core']['schema']}
+
+
+def transition(evidence,receipt,base_digest):
+    t=schema_transition(evidence,base_digest)
+    ident,storage,start,target=(t[k] for k in ('id','storage','from','target'))
     if start==0:
         effect='migration' if storage in ('sql','records') else 'configuration'
     else:
@@ -70,9 +104,7 @@ def transition(evidence,receipt,base_digest):
     old=set(evidence['old_roots']);new=set(evidence['roots'])
     need(receipt.get('roots')=={r:{'old':r in old,'new':r in new} for r in old|new},
          'Native module root receipt differs')
-    return {'id':ident,'prefix':'mod_'+ident.replace('.','_').replace('-','_')+'__',
-            'storage':storage,'from':start,'target':target,'base':base,
-            'receipts':expected,'transaction':tx,'core_schema':evidence['core']['schema']}
+    return {**t,'transaction':tx}
 
 
 def state_map(raw):
@@ -220,3 +252,30 @@ def compare_module_data(backend,before,after,evidence,receipt,base_digest,defaul
     if backend=='sqlite':
         return compare_sqlite(before,after,t,default_state,seconds)
     raise ValueError('PostgreSQL native module snapshot and update preservation not qualified')
+
+
+def verify_files_only(backend,snapshot,evidence,base_digest,seconds):
+    """Prove an existing registration against unchanged signed schema inputs.
+
+    The caller separately verifies byte-for-byte equality of the database
+    before and after the code-only rehearsal. Do not call native attach:
+    it writes registration/state/event records even at the same schema.
+    """
+    need(backend==evidence['backend']=='sqlite' and type(seconds) is int and seconds>0,
+         'Qualified SQLite module snapshot required')
+    t=schema_transition(evidence,base_digest)
+    need(evidence['effect']=='files-only' and t['from']==t['target'] and
+         t['from']>0 and not evidence['native_steps'],'Registered files-only module required')
+    deadline=time.monotonic()+seconds
+    with D['readonly'](snapshot,deadline) as db:
+        need(db.execute('PRAGMA user_version').fetchone()==(t['core_schema'],) and
+             db.execute('PRAGMA integrity_check').fetchall()==[('ok',)] and
+             db.execute('PRAGMA foreign_key_check').fetchone() is None,
+             'Files-only module snapshot integrity or core schema differs')
+        _,owned=schema_rows(db,t['prefix'])
+        check_registry(db,db,t,owned,owned)
+        need(time.monotonic()<deadline,'Database comparison deadline exceeded')
+    return {'format':FORMAT,'backend':'sqlite','existing_data_preserved':True,
+            'unrelated_schema_preserved':True,'module_registration_verified':True,
+            'activation_requested':False,'activation_preserved':True,
+            'integrity':True,'foreign_keys':True,'apply_authorized':False}

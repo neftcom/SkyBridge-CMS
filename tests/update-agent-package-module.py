@@ -52,25 +52,28 @@ def files(root):
     return {p.relative_to(root).as_posix():p.read_bytes() for p in root.rglob('*') if p.is_file()}
 
 
-def module_files(version='1.0.0',schema=1,storage='sql',**overrides):
-    data={'id':IDENT,'version':version,'api':1,'schema_version':schema,'storage':storage,
+def module_files(version='1.0.0',schema=1,storage='sql',ident=IDENT,**overrides):
+    prefix='modules/'+ident+'/'
+    panel='templates/admin/modules/'+ident+'/panel.php'
+    data={'id':ident,'version':version,'api':1,'schema_version':schema,'storage':storage,
           'requires':[],'uses':['database','modules'],'title':'Signed update fixture',
           'description':'Disposable package fixture','group':'services','purpose':'library',
-          'package_files':['model.php'],'template_files':[PANEL]}
-    payload={PREFIX+'model.php':b'<?php throw new LogicException("Module must not execute during maintenance");',
-             PANEL:b'<?php throw new LogicException("Template must not execute during maintenance");'}
+          'package_files':['model.php'],'template_files':[panel]}
+    payload={prefix+'model.php':b'<?php throw new LogicException("Module must not execute during maintenance");',
+             panel:b'<?php throw new LogicException("Template must not execute during maintenance");'}
     if storage=='sql':
-        data['package_files'].append('schema.sql');payload[PREFIX+'schema.sql']=DDL
+        assert ident==IDENT
+        data['package_files'].append('schema.sql');payload[prefix+'schema.sql']=DDL
         if schema==2:
             data['schema_steps']=STEPS
-            data['package_files'].append('schema-current.sql');payload[PREFIX+'schema-current.sql']=DDL+STEP
+            data['package_files'].append('schema-current.sql');payload[prefix+'schema-current.sql']=DDL+STEP
     data.update(overrides)
-    payload[PREFIX+'module.json']=M['canonical'](data)
+    payload[prefix+'module.json']=M['canonical'](data)
     return payload
 
 
 def make_offer(target,sources,version,schema,effect='migration',storage='sql',steps=None,requires=None,
-               build=20261210001,**kw):
+               build=20261210001,ident=IDENT,**kw):
     if effect=='files-only':
         native=None;inputs=None;backend='any'
     else:
@@ -79,7 +82,7 @@ def make_offer(target,sources,version,schema,effect='migration',storage='sql',st
         inputs={f'database/migrations/{int(v):06d}.sql':STEP for v in (steps or {})}
         backend='sqlite'
     inputs=kw.pop('inputs',inputs)
-    raw,archive=F['pack']('module',IDENT,target,sources,version,build,schema if storage=='sql' else None,
+    raw,archive=F['pack']('module',ident,target,sources,version,build,schema if storage=='sql' else None,
                           effect,backend,native_plan=native,migrations=inputs,**kw)
     if requires is not None:
         offer=P['parse_offer'](raw);offer['requires']=requires;raw=M['canonical'](offer)
@@ -281,7 +284,7 @@ cms_transaction($db,static fn(PDO $db)=>sps_install_components_inside($db,$plan,
 """
         php(site,['-r',seed,site])
         signed=Signed(top,root,site)
-        def isolated(stage,source):
+        def isolated(stage,source,ident=IDENT):
             # Real native CLI, non-root synthetic fixture, not a production
             # isolation adapter. Only the complete disposable candidate is writable.
             snap=root/('snapshot-'+('1' if source is None else '2')*32+'.sqlite3')
@@ -292,11 +295,11 @@ cms_transaction($db,static fn(PDO $db)=>sps_install_components_inside($db,$plan,
             for path in sorted(R['independent_paths'](site,role)):
                 raw=(site/path).read_bytes()
                 component_rows.append({'path':path,'bytes':len(raw),'sha256':M['sha'](raw)})
-            components={} if source is None else {('module',IDENT):source}
+            components={} if source is None else {('module',ident):source}
             original=files(site)
             def execute(trial,action,archive,sha):
                 ck(trial.name=='module-trial' and trial.parent.parent==root and trial!=site)
-                env=dict(os.environ,SKYBRIDGE_MODULE_PINS=json.dumps({IDENT:sha}))
+                env=dict(os.environ,SKYBRIDGE_MODULE_PINS=json.dumps({ident:sha}))
                 if action=='review':
                     args=[trial/'system/cli/module-package-review.php',archive]
                 elif action=='pending':
@@ -311,6 +314,7 @@ cms_transaction($db,static fn(PDO $db)=>sps_install_components_inside($db,$plan,
             ck(not e['activation_requested'] and not e['apply_authorized'] and not (work/'module-trial').exists())
             ck(files(site)==original and M['sha'](snap.read_bytes())==snapshot['sha256'])
             snap.unlink()
+            return e
         def review(work,e):
             before=files(site)
             result=json.loads(php(site,[site/'system/cli/module-package-review.php',work/'native-module.zip']))
@@ -320,7 +324,7 @@ cms_transaction($db,static fn(PDO $db)=>sps_install_components_inside($db,$plan,
         def attach(work,e):
             # Real existing native installer, only on the synthetic copy.
             # The independently derived archive hash is supplied as its pin.
-            env=dict(os.environ,SKYBRIDGE_MODULE_PINS=json.dumps({IDENT:e['archive']['sha256']}))
+            env=dict(os.environ,SKYBRIDGE_MODULE_PINS=json.dumps({e['id']:e['archive']['sha256']}))
             script=r"""
 define('DR',$argv[1]);require DR.'/system/core/module-attach.php';
 require DR.'/system/classes/Module.dat';
@@ -335,9 +339,10 @@ echo json_encode(cms_module_zip_attach($db,$argv[2],cms_module_zip_offer($review
             R['D']['no_sidecars'](dbpath)
             shutil.copyfile(dbpath,after);after.chmod(0o600)
             defaults=json.loads(core_files['system/core/module-defaults.json'])['@core/module-state.dat']
-            facts=G['compare_module_data']('sqlite',before,after,e,result,e['base_sql_sha256'],defaults,60)
+            base=G['base_digest'](e,core_files['system/core/module-store.sql'])
+            facts=G['compare_module_data']('sqlite',before,after,e,result,base,defaults,60)
             ck(facts['existing_data_preserved'] and facts['unrelated_schema_preserved'])
-            ck(result['id']==IDENT and result['schema']==e['native_target'])
+            ck(result['id']==e['id'] and result['schema']==e['native_target'])
             before.unlink();after.unlink()
         def observe():
             script=r"""
@@ -369,7 +374,51 @@ echo json_encode(['schema'=>(int)$row['version'],'requested'=>Module::requested(
         # Native read-only review must also reject a stale manifest/DB after
         # the update; the prior signed source can no longer be prepared.
         reject(lambda:signed.prepare(p,source,core))
-    print(f'PASS: {n} real native module ZIP review, installation, forward migration, disabled state and data preservation assertions.')
+        # A true code patch must retain even an explicitly enabled module.
+        current=e['target']
+        enable=r"""
+define('DR',$argv[1]);require DR.'/system/core/db.php';require DR.'/system/core/module-store.php';
+$db=cms_db();cms_transaction($db,static function(PDO $db) use($argv) {
+    $address=cms_store_address(sps_data_path('config/module-state.dat'));
+    $state=json_decode(cms_store_read($address),true,32,JSON_THROW_ON_ERROR);
+    $state[$argv[2]]=true;cms_store_write_inside($db,$address,json_encode($state,JSON_THROW_ON_ERROR));
+});
+"""
+        php(site,['-r',enable,site,IDENT])
+        patch=module_files('1.1.1',2)
+        ps=signed.stage(make_offer(patch,[(current,new)],'1.1.1',2,effect='files-only',build=20261210003))
+        result=isolated(ps,current)
+        ck(result['checks']['database_unchanged'] and result['checks']['activation_preserved'])
+        ck(observe()['requested'] is True and observe()['rows']==[{'id':1,'label':'preserved'}])
+        # Fresh records and stateless registration and later same-schema
+        # updates must use the same signed rehearsal and preservation gate.
+        for storage,ident in (('records','update-records-fixture'),('none','update-none-fixture')):
+            first=module_files(storage=storage,ident=ident)
+            effect='migration' if storage=='records' else 'configuration'
+            first_stage=signed.stage(make_offer(first,[(None,{})],'1.0.0',None,effect=effect,
+                                          storage=storage,ident=ident,build=20261210004))
+            proof=isolated(first_stage,None,ident)
+            w,ev=signed.prepare(first_stage,None,core);review(w,ev);attach(w,ev)
+            ck(proof['base_schema_sha256']==G['base_digest'](ev,core_files['system/core/module-store.sql']))
+            if storage=='records':
+                insert=r"""
+define('DR',$argv[1]);require DR.'/system/core/db.php';
+$db=cms_db();$db->exec("INSERT INTO mod_update_records_fixture__records(space,record_key,format,payload,updated_at)
+ VALUES('module:update-records-fixture','fixture','json','{\"value\":1}',1)");
+"""
+                php(site,['-r',insert,site])
+            second=module_files('1.1.0',storage=storage,ident=ident)
+            prior=ev['target']
+            second_stage=signed.stage(make_offer(second,[(prior,first)],'1.1.0',None,effect='configuration',
+                                           storage=storage,ident=ident,build=20261210005))
+            proof=isolated(second_stage,prior,ident)
+            w,ev=signed.prepare(second_stage,prior,core);review(w,ev);attach(w,ev)
+            ck(proof['checks']['existing_data_preserved'])
+            if storage=='records':
+                observed=php(site,['-r',"""define('DR',$argv[1]);require DR.'/system/core/db.php';
+                    echo cms_db()->query("SELECT payload FROM mod_update_records_fixture__records WHERE record_key='fixture'")->fetchColumn();""",site])
+                ck(json.loads(observed)=={'value':1})
+    print(f'PASS: {n} real native module ZIP review, SQL/records/stateless installation, migration, files-only rehearsal and data preservation assertions.')
 
 
 if sys.argv[1:]==[]: contracts()

@@ -6,6 +6,7 @@ coherent sealed snapshot and a runner isolated from the installed site.
 The existing read-only core sandbox cannot run this writable code fixture.
 No live attach, registration, activation or service admission is granted.
 """
+import hashlib
 import os
 from pathlib import Path
 import runpy
@@ -48,6 +49,35 @@ def projection(offer,review,source,core,independent):
     return before,after,baseline,candidate
 
 
+def files_only_contract(site,role,work,private,ident,before,after,limits):
+    """Conservative code patch: all DB material and behavioral declarations
+    remain identical. Only version, display text and owned file lists vary.
+    New capabilities or schema contracts use a separate reviewed lifecycle.
+    """
+    need(before and {n:r for n,r in before.items() if M['db_material'](n)}==
+         {n:r for n,r in after.items() if M['db_material'](n)},
+         'Files-only module changes database material')
+    path='modules/'+ident+'/module.json'
+    a=C['decode'](K['transfer'](site,path,role,before[path],limit=limits['manifest_bytes']))
+    b=C['decode'](K['transfer'](work/'target',path,private,after[path],private=True,
+                                limit=limits['manifest_bytes']))
+    metadata={'version','title','description','package_files','template_files'}
+    need({k:v for k,v in a.items() if k not in metadata}==
+         {k:v for k,v in b.items() if k not in metadata},
+         'Files-only module changes lifecycle declarations')
+
+
+def replace_trial_module(trial,work,private,e,after):
+    """Switch only verified owned roots on the disposable code copy."""
+    for name in e['old_roots']:
+        path=trial/name
+        shutil.rmtree(path)
+        if name.startswith('templates/') and not list(path.parent.iterdir()):
+            path.parent.rmdir()
+    for name,row in after.items():
+        K['transfer'](work/'target',name,private,row,private=True,dest=trial/name,dest_root=trial)
+
+
 def rehearsal(root,stage_id,site,role,core,backend,components,component_rows,
               snapshot,der,openssl,runner,*,expected_offer_sha256,limits=None):
     """Run the actual native review/attach through a trusted disposable runner.
@@ -60,8 +90,8 @@ def rehearsal(root,stage_id,site,role,core,backend,components,component_rows,
     unable to prove termination must retain its independent sandbox for
     recovery, never expose these protected inputs to a still-running task.
 
-    Initial admission covers SQL/stateless modules with native DB effects.
-    Records storage and pure code patches need their own qualified path.
+    SQL, records and stateless attach use the existing native lifecycle.
+    A strictly files-only package never invokes native attach.
     """
     need(backend=='sqlite' and callable(runner),'Qualified SQLite module runner required')
     limits=S['budget'](S['DEFAULT_BUDGET'] if limits is None else limits)
@@ -84,9 +114,16 @@ def rehearsal(root,stage_id,site,role,core,backend,components,component_rows,
     private={'uid':os.geteuid(),'gid':work.stat().st_gid}
     e=common['native'];ident=e['id']
     try:
-        need(e['effect'] in ('migration','configuration') and e['storage'] in ('sql','none'),
-             'Module native attach effect or storage not yet qualified')
-        base_digest=e['base_sql_sha256'] if e['storage']=='sql' else M['sha'](b'')
+        need(e['effect'] in ('migration','configuration','files-only') and e['storage'] in ('sql','records','none'),
+             'Module effect or storage not qualified')
+        records_sql=None
+        if e['storage']=='records':
+            path='system/core/module-store.sql'
+            records_sql=K['transfer'](site,path,role,core_rows[path],limit=limits['manifest_bytes'])
+        base_digest=G['base_digest'](e,records_sql)
+        files_only=e['effect']=='files-only'
+        if files_only:
+            files_only_contract(site,role,work,private,ident,before,after,limits)
         path='system/core/module-defaults.json'
         defaults=C['decode'](K['transfer'](site,path,role,core_rows[path],limit=limits['manifest_bytes']))
         default_state=defaults['@core/module-state.dat'];G['state_map'](default_state)
@@ -102,6 +139,9 @@ def rehearsal(root,stage_id,site,role,core,backend,components,component_rows,
         for name in ('modules','templates'): (trial/name).mkdir(mode=0o700,exist_ok=True)
         S['private_parents'](trial,(trial/DB).parent)
         S['write_private'](trial/'data/layout.json',b'{"schema":"sps.storage","version":2}\n')
+        # Native attach requires the canonical module-state lock parent.
+        # Create it empty; never copy live config, credentials or lock files.
+        (trial/'data/config').mkdir(mode=0o700)
         K['transfer'](root,snapshot['path'],owner,snapshot,private=True,dest=trial/DB,dest_root=trial)
         def run(action):
             K['transfer'](work,archive['path'],private,archive,private=True)
@@ -118,14 +158,23 @@ def rehearsal(root,stage_id,site,role,core,backend,components,component_rows,
         unchanged()
         observation=run('review')
         A['check_native_review'](e,observation);unchanged()
-        attached=run('apply')
-        verify_code(trial,private,candidate)
+        if files_only:
+            facts=G['verify_files_only'](backend,root/snapshot['path'],e,base_digest,limits['download_seconds'])
+            replace_trial_module(trial,work,private,e,after)
+            verify_code(trial,private,candidate)
+            # Review the new installed manifest/registry without attaching.
+            installed=dict(e,source=e['target'])
+            A['check_native_review'](installed,run('review'))
+            K['transfer'](trial,DB,private,snapshot,private=True)
+            facts['database_unchanged']=True
+        else:
+            attached=run('apply')
+            verify_code(trial,private,candidate)
+            facts=G['compare_module_data'](backend,root/snapshot['path'],trial/DB,e,attached,
+                                          base_digest,default_state,limits['download_seconds'])
         A['verify_source'](trial,private,ident,after)
-        facts=G['compare_module_data'](backend,root/snapshot['path'],trial/DB,e,attached,
-                                      base_digest,default_state,limits['download_seconds'])
         # The final pending check must not change the already verified DB.
         with K['opened'](trial,DB,private,True) as (f,st):
-            import hashlib
             need(0<st.st_size<=limits['expanded_bytes'],'Module trial database exceeds budget')
             sealed={'path':DB,'bytes':st.st_size,'sha256':hashlib.file_digest(f,'sha256').hexdigest()}
         need(run('pending')=={'pending':[]},'Native module transaction not finalized')
@@ -141,6 +190,7 @@ def rehearsal(root,stage_id,site,role,core,backend,components,component_rows,
                  'source':source,'target':offer['target'],'core':core,'backend':backend,'effect':e['effect'],
                  'offer_sha256':expected_offer_sha256,'manifest_sha256':e['manifest_sha256'],
                  'native_archive_sha256':archive['sha256'],'snapshot_sha256':snapshot['sha256'],
+                 'trial_database_sha256':sealed['sha256'],'base_schema_sha256':base_digest,
                  'component_inventory_sha256':M['inventory_digest'](independent),
                  'candidate_inventory_sha256':M['inventory_digest'](dict(sorted(candidate.items()))),
                  'checks':facts,'activation_requested':False,'host_qualification_required':True,
