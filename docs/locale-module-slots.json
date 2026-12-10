@@ -1052,7 +1052,11 @@
       "backup_technical_report",
       "backup_dependencies_present",
       "backup_missing_attachments",
-      "backup_staged_inserted"
+      "backup_staged_inserted",
+      "trash_restore_selected",
+      "trash_restore_confirm",
+      "trash_restored_count",
+      "trash_selection_changed"
     ],
     "shared": {
       "technical.storage": -426,

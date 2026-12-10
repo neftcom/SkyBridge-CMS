@@ -111,7 +111,7 @@ function sps_usage_report(string $site): array {
     [$inventory,$scan]=cms_media_snapshot($site,static function(PDO $db)use($site): array {
         $inventory=cms_media_record_inventory($db);
         return [$inventory,sps_usage_references_snapshot($site,array_keys($inventory),true,$db,$inventory)];
-    })??[[],sps_usage_references_snapshot($site,[],true,null,[])];
+    })??throw new DomainException('Media audit requires an available database.');
     $bySize=[];$bytes=0;$candidates=[];$used=0;
     foreach ($inventory as $relative=>$entry) {
         $bytes+=$entry['bytes'];$bySize[$entry['bytes']][]=$relative;

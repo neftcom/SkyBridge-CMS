@@ -672,6 +672,41 @@ replay refusal. The PDF preparation status labels were also made specific
 to their context in all six languages to resolve global catalogue conflicts.
 The full native, browser and live-provider qualifications remain required.
 
+## Reviewed group restoration from the file manager trash
+
+The common media trash now supports selecting multiple independently
+restorable files or directories on a paginated, responsive table. The
+confirmation is an ordinary same-origin POST protected by the existing
+admin CSRF gate, with no inline event handler. Every submitted selection
+carries its opaque node ID and a fingerprint of the reviewed revision,
+deletion time, kind and current original path. This is optimistic
+concurrency metadata, not an access grant. The owner and current account
+status are checked again inside the database writer transaction.
+
+The entire selection is validated before mutation, including a still
+deleted node, available ancestors, unchanged review identity, unused
+live destination and distinct target names within the batch. A stale
+selection, occupied destination, missing parent or failed write prevents
+the batch from restoring anything. Existing revision CAS, unique names,
+file version history, stable public identities and access claims are
+preserved. Independently trashed descendants remain deleted when the
+parent is restored, and become separately reviewable only afterwards.
+No new payload or version is created. Notifications follow commit and
+cannot change the transaction result. The request size is bounded to a
+submitted page rather than imposing a total trash or history limit.
+
+Trash and file audit now report unavailable if the authoritative media
+database is absent, rather than treating an unavailable inventory as an
+empty healthy result. There is still no automatic purge, duplicate
+consolidation or deletion based on diagnostic/AI suggestions.
+
+The native acceptance catalogue includes media-trash-restore.php: it
+covers missing database, selection validation, live owner authorization,
+stale revision/path, occupied names, duplicate destinations, nested
+deletions, forced rollback, stable bytes, payload deduplication and
+foreign keys. Tests are prepared, not yet qualified in this snapshot.
+No schema change or signed release is introduced.
+
 ## Remaining common requirements
 
 - Files: extend reviewed reference/duplicate workflows, reversible trash and

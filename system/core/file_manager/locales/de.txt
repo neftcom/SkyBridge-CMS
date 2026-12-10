@@ -287,3 +287,7 @@ Technischer Bericht (JSON)
 Bestätigte externe Abhängigkeiten
 Fehlende Anhänge
 In die vorbereitete Kopie eingefügte Datensätze
+Ausgewählte Elemente aus dem Papierkorb wiederherstellen
+Ich bestätige die Wiederherstellung der ausgewählten Elemente ohne Überschreiben vorhandener Dateien.
+Aus dem Papierkorb wiederhergestellte Elemente: %d.
+Die Papierkorbauswahl oder der ursprüngliche Pfad hat sich geändert, oder ein Name ist bereits belegt. Aktualisieren und prüfen Sie die Auswahl. Es wurde nichts wiederhergestellt.

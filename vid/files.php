@@ -22,11 +22,16 @@ $back=static function(string $href,string $message): never {
 $args=$writing?$_POST:$_GET;
 try {
     if ($act==='trash_restore') {
-        if (!is_string($args['trash_id']??null)||isset($args['trash_kind']))
+        $number=filter_var($args['trash_page']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1;
+        $_GET['page']=(string)$number;
+        if (($args['confirm']??null)!=='1'||!is_array($args['trash_selection']??null)||isset($args['trash_id'])||isset($args['trash_kind']))
             throw new InvalidArgumentException(cms_mt('file_manager','select_trash'));
-        $restored=sps_trash_restore($args['trash_id']);
-        System::notification(sprintf(cms_mt('file_manager','event_restore'),$restored));
-        $back('files.php?act=trash',cms_mt('file_manager','restored'));
+        $restored=sps_trash_restore($args['trash_selection']);
+        // Notifications are informational and follow the committed restore;
+        // a logging failure must never report the batch itself as rolled back.
+        foreach($restored as $path) try {System::notification(sprintf(cms_mt('file_manager','event_restore'),$path));}
+        catch(Throwable) {error_log('CMS files: restoration notification unavailable');}
+        $back('files.php?act=trash&page='.$number,sprintf(cms_mt('file_manager','trash_restored_count'),count($restored)));
     }
     $dir=sps_media_folder($args,$writing);
     if (in_array($act,['editor','save_file','renamefile'],true)) {
