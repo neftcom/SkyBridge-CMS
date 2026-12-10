@@ -218,7 +218,8 @@ class Transaction:
                 checkpoint=None;steps=receipt['core_steps']
                 if steps:
                     self.save(j,'migrating')
-                    result=self.backend.cli(site,'apply',j['plan_id'],'--offline',update_root=work/'update')
+                    result=self.backend.migrate_core(site,work,steps,installed['schema'],
+                                                     j['target']['schema'],j['plan_id'],limits)
                     checkpoint=result.get('checkpoint')
                     need(result.get('status')=='UPDATED' and result.get('schema')==j['target']['schema']
                          and type(checkpoint) is str and D['CHECKPOINT'].fullmatch(checkpoint),

@@ -20,7 +20,13 @@ CORE_ROOT_FILES = {'.htaccess','LICENSE-MIT.txt','NOTICE.md','VERSION','account.
                    'block-action.php','error.php','index.php','workspace-file.php'}
 CORE_TEMPLATE_FILES = {'ban.php','ipban.php','refer.php','template_not_found.php','themes.json'}
 PRIVILEGED = {'update-agent.py','update-agent-contract.py','update-agent-executor.py',
-              'update-agent-db.php','update-agent-trust.py','update-agent-supervisor.py'}
+              'update-agent-db.php','update-agent-trust.py','update-agent-supervisor.py',
+              'update-agent-package-contract.py','update-agent-package-manifest.py',
+              'update-agent-package-stage.py','update-agent-package-core.py',
+              'update-agent-package-native.py','update-agent-package-data.py',
+              'update-agent-package-rehearsal.py','update-agent-package-switch.py',
+              'update-agent-package-transaction.py','update-agent-package-handoff.py',
+              'update-agent-package-privileged.py','update-agent-package-isolation.py'}
 DB_NAMES = re.compile(r'\.(?:sql|sqlite|sqlite3|db|db3)(?:\.(?:gz|zip))?$', re.I)
 
 

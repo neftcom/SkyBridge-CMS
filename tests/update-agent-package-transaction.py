@@ -162,6 +162,10 @@ class Host:
         if self.mode=='snapshot-crash':
             self.mode='ok';raise Interrupted()
 
+    def migrate_core(self,site,work,selected,source,target,plan_id,limits):
+        ck(selected==steps and source==69 and target==70 and plan_id=='e'*64)
+        return self.cli(site,'apply',plan_id,'--offline',update_root=work/'update')
+
     def cli(self,site,*args,update_root=None):
         ck(site==self.site and not self.running)
         if args[0]=='apply':
