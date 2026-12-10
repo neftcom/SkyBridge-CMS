@@ -139,5 +139,52 @@ def native_archive(job,schema):
     print(f'POSTGRESQL_COMMON_CHECKPOINT=PASS checks={n}',flush=True)
 
 
+def generation_contract():
+    """Synthetic evidence is only a journal shape test, never a native grant."""
+    with tempfile.TemporaryDirectory(prefix='cms-generation-contract-') as name:
+        root=Path(name);job=root/('package-job-'+OP);job.mkdir(mode=0o700)
+        def signed_shape(payload):
+            raw=json.dumps(payload,sort_keys=True,separators=(',',':')).encode()
+            return json.dumps({'payload':base64.b64encode(raw).decode('ascii'),'signature':'0'*128},
+                              separators=(',',':')).encode()
+        state={'backend':'postgresql','database':D['PG_ACTIVE'],'operation_id':OP,'offer_sha256':PIN,
+               'logical_schema':69,'site_id':'a'*32,'roles':{'owner':D['PG_OWNER'],'runtime':'cms_fixture_runtime'},
+               'plan_sha256':'1'*64,'schema_sha256':'2'*64,'state':{'tables':{},'sequences':{}}}
+        source=signed_shape(state)
+        candidate=signed_shape(dict(state,database=D['PG_CANDIDATE']))
+        put(job,'before.json',source);put(job,'before.zip',b'not a native archive; contract only')
+        put(job,'candidate.json',candidate)
+        def bind(a,b):
+            return signed_shape({'format':'skybridge.cms.native-generation-binding/1','operation_id':OP,
+                'offer_sha256':PIN,'source_oid':11,'candidate_oid':12,
+                'before_state_sha256':D['hashlib'].sha256(a).hexdigest(),
+                'candidate_state_sha256':D['hashlib'].sha256(b).hexdigest()})
+        put(job,'generation.json',bind(source,candidate))
+        cp=D['checkpoint_record'](job,'postgresql',OP,PIN,69,2**20,OPEN)
+        j=journal('postgresql',cp);j['phase']='switching'
+        plan=D['generation_plan'](job,j,'100',11,12,OPEN)
+        j['database_generation']=plan
+        calls=[]
+        execute=lambda sql:calls.append(sql)
+        reject(lambda:D['switch_generation'](job,j,True,execute,OPEN))
+        put(root,'package-pending.json',json.dumps(j).encode())
+        D['switch_generation'](job,j,True,execute,OPEN)
+        ck(len(calls)==1 and 'BEGIN;' in calls[0] and 'COMMIT;' in calls[0] and
+           'ALTER DATABASE '+D['PG_ACTIVE']+' RENAME TO '+D['PG_PREVIOUS'] in calls[0])
+        reject(lambda:D['switch_generation'](job,j,False,execute,OPEN))
+        reject(lambda:D['generation_plan'](job,j,'100',12,11,OPEN))
+        reject(lambda:D['generation_plan'](job,j,'100',11,11,OPEN))
+        bad=signed_shape(dict(state,database=D['PG_CANDIDATE'],state={'tables':{'unexpected':1},'sequences':{}}))
+        put(job,'candidate.json',bad);put(job,'generation.json',bind(source,bad))
+        reject(lambda:D['generation_plan'](job,j,'100',11,12,OPEN))
+        ck(len(calls)==1)
+        put(job,'candidate.json',candidate);put(job,'generation.json',bind(source,candidate))
+        j['phase']='reverting';put(root,'package-pending.json',json.dumps(j).encode())
+        D['switch_generation'](job,j,False,execute,OPEN)
+        ck(len(calls)==2 and 'ALTER DATABASE '+D['PG_PREVIOUS']+' RENAME TO '+D['PG_ACTIVE'] in calls[1])
+    print(f'DATABASE_GENERATION_CONTRACT=PASS checks={n}',flush=True)
+
+
 if __name__=='__main__':
     contract()
+    generation_contract()
