@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Common protected checkpoint receipt, legacy journal and native pair binding."""
 from copy import deepcopy
+import base64
 import json
 import os
 from pathlib import Path
@@ -114,6 +115,12 @@ def native_archive(job,schema):
     job=Path(job)
     native=json.loads((job/'native-receipt.json').read_bytes())
     ck(native['format']=='skybridge.cms.postgresql-update-archive/1')
+    envelope=json.loads((job/'before.json').read_bytes())
+    # PHP authenticated the signature independently. Check the exact native
+    # context rather than attaching arbitrary new operation IDs to its bytes.
+    payload=json.loads(base64.b64decode(envelope['payload'],validate=True))
+    ck(payload['backend']=='postgresql' and payload['operation_id']==OP and
+       payload['offer_sha256']==PIN and payload['logical_schema']==schema)
     budget=native['bytes']+(job/'before.json').stat().st_size
     record=D['checkpoint_record'](job,'postgresql',OP,PIN,schema,budget,OPEN)
     members={r['path']:r for r in record['members']}

@@ -333,6 +333,7 @@ class Transaction:
                 need(old==before and new==after,'Switch projection changed')
                 j['entries']=entries;self.save(j,'prepared')
                 admit();self.check_live(j,False)
+                D['verify_checkpoint'](job,j,engine,K['opened'])
                 _,same=self.same_database(job,j['backup_sha'])
                 need(same,'Database changed after isolated rehearsal')
                 # A crash at any individual exchange can be reversed using
