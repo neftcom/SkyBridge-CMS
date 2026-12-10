@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "35d94da7d4e795c6f0a8d3265734e74947532dd7",
-  "local_candidate": "Integrated main development build 20261210042, logical schema 70. Observer HUD selected by actual camera proximity instead of preset, single unified camera pinch/wheel owner, pointer-transparent HUD with tap hit-testing and compact in-map attribution. Regression fixtures prepared; actual browser qualification pending. Published clean test build 20261210041 remains unchanged; no deployment or signed release change.",
-  "inventory_sha256": "89514cbbd416ab85f19a4fedec77914dd9f64e6572e3cfc70571d41c659cde80",
+  "base_code_commit": "d4bff9cee46bf1645ceaee4fc03285a5ed06afc1",
+  "local_candidate": "Integrated main development build 20261210043, logical schema 70. Repair confirmed PHP paid-selector syntax and shared media fixture baseline receipts; indexed account/group trial lookup with joined allowances and exact DDL reference reuse. Shared protected FPM admission staging, clean installer retirement, generalized explicit clean build selection, complete syntax and integrated site/browser/query qualification. Native and integrated results pending. Published clean test build 20261210041 and live site unchanged.",
+  "inventory_sha256": "d7b773a7b67a97d7bf566982bd65afc211eeca75fc9bbbb4973b1672c66d444f",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -13,13 +13,13 @@
     },
     {
       "path": ".github/workflows/clean-schema70-install.yml",
-      "bytes": 5094,
-      "git_blob_sha1": "fd7c073bcadb0a314f07ec45053c45e7f7f74269"
+      "bytes": 5682,
+      "git_blob_sha1": "7c0c748a453cc59f45bd6cdea6a2a8d4ee73b4ab"
     },
     {
       "path": ".github/workflows/standalone-qualification.yml",
-      "bytes": 13127,
-      "git_blob_sha1": "ac33152a22a58ca25c0f2530188aad7c13cf22d7"
+      "bytes": 14330,
+      "git_blob_sha1": "480b6dac5bb19c22dd97e2551d33c60b67dd99ba"
     },
     {
       "path": ".github/workflows/update-centre-contracts.yml",
@@ -54,7 +54,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "cd87bd3258c57ce835feb65e482c8f48ec164857"
+      "git_blob_sha1": "76c121cb3cfcebe81213bcdd76e80a3eb6e49eca"
     },
     {
       "path": "account.php",
@@ -163,8 +163,8 @@
     },
     {
       "path": "docs/admin-updates.md",
-      "bytes": 73634,
-      "git_blob_sha1": "08a6906a402109657cde191d7221e5a096797e37"
+      "bytes": 75983,
+      "git_blob_sha1": "ef5f275bcff10c4a77b24812b35137d86e2b1912"
     },
     {
       "path": "docs/ai-core-api.md",
@@ -588,8 +588,8 @@
     },
     {
       "path": "docs/tools/managed-test-visualizer-update.sh",
-      "bytes": 10796,
-      "git_blob_sha1": "0bf8a668aa2b0c3686313685896f4f15aeb1dccc"
+      "bytes": 9988,
+      "git_blob_sha1": "784e5f95dcdb3c300ecb6d895906ece65b515e27"
     },
     {
       "path": "docs/tools/managed-update-inventory.py",
@@ -610,6 +610,11 @@
       "path": "docs/tools/prepare-astro-provider.py",
       "bytes": 2463,
       "git_blob_sha1": "e5bb895e6009e0ce45c2853b2e95ca45d0cceef4"
+    },
+    {
+      "path": "docs/tools/prepare-fpm-admission.py",
+      "bytes": 1862,
+      "git_blob_sha1": "5cfab571033057c7c0b73643e6f48aed39566487"
     },
     {
       "path": "docs/tools/prepare-observer-dem.py",
@@ -668,8 +673,8 @@
     },
     {
       "path": "docs/tools/replace-clean-site.sh",
-      "bytes": 10126,
-      "git_blob_sha1": "2c6ffcff7ae8d88189999c44151a1c9a85426bcb"
+      "bytes": 12854,
+      "git_blob_sha1": "984c854904559299f9c0b4974070e49e4b583316"
     },
     {
       "path": "docs/tools/run-native-gate.py",
@@ -3698,8 +3703,8 @@
     },
     {
       "path": "system/core/db-migrations.php",
-      "bytes": 9546,
-      "git_blob_sha1": "a57b496448bca7102eb8e6377ed182719373ece6"
+      "bytes": 10026,
+      "git_blob_sha1": "fd11033b9502bb42d4112c0f3313ff7f3568c360"
     },
     {
       "path": "system/core/db-rehearsal.php",
@@ -4499,7 +4504,7 @@
     {
       "path": "system/core/paid-entitlements.php",
       "bytes": 7961,
-      "git_blob_sha1": "736c033fce1179e75da0b38538a6d78b6ac318b5"
+      "git_blob_sha1": "1966c89335030e1098c409955ded48444d2d851e"
     },
     {
       "path": "system/core/paid-entitlements.sql",
@@ -5078,8 +5083,8 @@
     },
     {
       "path": "system/core/service-trial-store.php",
-      "bytes": 9915,
-      "git_blob_sha1": "13e526f6e463d00712d6787240ec40013479a32c"
+      "bytes": 11606,
+      "git_blob_sha1": "33810cbba6ee2329726aa7d8242a535d2af17379"
     },
     {
       "path": "system/core/service-trial.php",
@@ -9498,8 +9503,8 @@
     },
     {
       "path": "tests/common-native-matrix.py",
-      "bytes": 5714,
-      "git_blob_sha1": "2544c78bd6e027c5401eb2aa9d027389808c2db6"
+      "bytes": 5801,
+      "git_blob_sha1": "5fa6c72b86ed99d7a619ba993bbee21940d8dc84"
     },
     {
       "path": "tests/common-spatial-qualification.py",
@@ -9850,6 +9855,11 @@
       "path": "tests/core-public-api.php",
       "bytes": 12665,
       "git_blob_sha1": "4bfacd8acb86302360fd22d9922a5a9869b4d72b"
+    },
+    {
+      "path": "tests/core-schema-reference-cache.php",
+      "bytes": 1100,
+      "git_blob_sha1": "ff792aaf2dab7182a73dab04582e9fb411060701"
     },
     {
       "path": "tests/core-security.php",
@@ -10778,8 +10788,8 @@
     },
     {
       "path": "tests/media-record-fixture.php",
-      "bytes": 2752,
-      "git_blob_sha1": "092a1218f2713fb5509e612568dcbf973b4ad77f"
+      "bytes": 2765,
+      "git_blob_sha1": "d4b0f8eae3edfe905d071e20a33f574ca31b312d"
     },
     {
       "path": "tests/media-record-unification.php",
@@ -11042,6 +11052,11 @@
       "git_blob_sha1": "e227568add8496c3079053bdcd8d012c87f4410a"
     },
     {
+      "path": "tests/paid-query-plan.py",
+      "bytes": 5594,
+      "git_blob_sha1": "db49769e6e3e0672e93acd5d95aaafacc9cd4a5c"
+    },
+    {
       "path": "tests/password-policy.php",
       "bytes": 1521,
       "git_blob_sha1": "3a80611febf5856bfc1f360ac9eae2f57c9ff66e"
@@ -11055,6 +11070,11 @@
       "path": "tests/pdf-fixture.php",
       "bytes": 720,
       "git_blob_sha1": "a9b13994f881b34d38ea7dd06708a9ae290e7068"
+    },
+    {
+      "path": "tests/php-source-lint.py",
+      "bytes": 1463,
+      "git_blob_sha1": "3c5f63713b501afed5bad027ca3aabd4c5ade0b5"
     },
     {
       "path": "tests/placement-acl.py",
@@ -11193,8 +11213,8 @@
     },
     {
       "path": "tests/postgresql-paid-entitlements.php",
-      "bytes": 4761,
-      "git_blob_sha1": "912abffa328d08bfd3baf20ad9b9e269407ebdee"
+      "bytes": 5469,
+      "git_blob_sha1": "f716e3fb75a0d46719d2e29c3c680526ee130808"
     },
     {
       "path": "tests/postgresql-runtime-admission.php",
@@ -11498,8 +11518,8 @@
     },
     {
       "path": "tests/test-visualizer-update.py",
-      "bytes": 5341,
-      "git_blob_sha1": "0fb3158c13352addae46ee07f8697f5099655a09"
+      "bytes": 6137,
+      "git_blob_sha1": "5cc081ed7402fbe63df33c21d6b7c2191f902c66"
     },
     {
       "path": "tests/text-library-ai-evidence.php",
