@@ -82,3 +82,13 @@ qualification. A proposed package type or database effect is not admitted
 by documenting it. Component activation, migrations and recovery must be
 integrated into the existing protected-agent and ownership boundaries;
 the web application does not acquire general privileged execution rights.
+
+Template package installation/update must be files-only. Preserve the
+template-owned declarative setup manifest as a recipe for a separately
+reviewed core-managed site configuration. The agent must reject template
+migration inputs and any database-writing template offer; applying or
+reapplying the recipe is not a side effect of the package switch.
+Component installation and configuration requested by the recipe use
+their own authorized lifecycle, compatibility, checkpoint and recovery
+contracts. Extend the existing recipe validator for vendor dependencies
+and typed settings through the central registry before admitting them.

@@ -62,7 +62,7 @@ web installer or weaken the current signed and offline paths.
 | Module install/update | One declared module and its explicitly owned template/resource paths | Optional reviewed module state changes and owned schema/data migrations |
 | Vendor install/update | One centrally registered vendor family and its reviewed adapter/resources | Optional CMS-owned registry/state changes or explicitly reviewed adapter migration; never arbitrary upstream SQL |
 | Technical block install/update | One declared thematic block, without changes to unrelated blocks or core | Optional reviewed owned state and storage transition |
-| Template install/update | One declared template and its resources/manifest | Optional reviewed template configuration/placement transition; no unrelated data changes |
+| Template install/update | One declared presentation template, owned resources, locale files and declarative setup manifest | Always files only; no SQL, migrations or authoritative site database writes |
 
 Package family, install versus update, transfer format and database effect
 are independent attributes. The release manifest must distinguish
@@ -70,6 +70,9 @@ files-only, explicit configuration/registration changes and schema/data
 migration; a configuration write is a database effect even without DDL.
 The owner sees this distinction before confirmation. The agent must never
 silently upgrade a files-only offer into a database-writing transition.
+Template packages are an invariant exception to the general choice of
+database effect: only files-only is admissible for this family. Any
+non-files-only declaration or migration member is rejected.
 
 A full core package is not a full-site archive or a blanket replacement of
 installed extensions. Retain the selected components, user content,
@@ -92,6 +95,66 @@ migration and module storage inventories, and read-only rehearsal against
 a copy of the actual database. Distinguish the existing signed file-patch
 transition (currently transported as a full folder archive) from this
 future true cumulative delta archive.
+
+### Templates and their declarative setup manifest
+
+The template is a presentation package, not a database-owning component.
+All authoritative content, placement state, settings, permissions and
+application storage belong to the core or the corresponding component;
+presentation files and the declarative setup recipe remain in the
+template directory. Installing or updating the template replaces only
+its reviewed owned files, including its template.json and setup
+manifest. It cannot run SQL, change the schema, create pages, switch the
+active template, enable components, install vendors or overwrite stored
+settings as a package installation side effect.
+
+Keep the template-owned setup manifest as the description of the desired
+site composition and initial configuration: compatible core/API, core
+settings, thematic blocks, modules, vendor requirements and configuration
+parameters, presentation variants, language, and initial sections and
+placements where declared. This is data for the existing installer and
+site-configuration services, not executable migration code. The recipe
+may be changed as part of a files-only template update, but its new
+instructions are never automatically applied to the installed site.
+
+Maintain two separately reviewed operations:
+
+- Install/update template: signed package, exact ownership/inventory,
+  isolated staging, files-only switch and installed package receipt in
+  the protected agent's private operational state. Existing site
+  database is unchanged.
+- Apply/reapply setup manifest: separately requested site configuration
+  plan, generated and executed by the existing core and component
+  lifecycle services. During initial installation this is part of the
+  installer, and on an installed site it is an explicit reviewed
+  reconfiguration. Show current versus proposed values, missing
+  components, version/API conflicts and dependencies; request approval
+  of any component installation, activation or setting change.
+  If these independently authorized actions need database changes,
+  use their own checkpoint, migration/transaction, verification and
+  recovery contracts. The template neither owns nor directly edits
+  the database. Do not reset existing content or settings when updating
+  the manifest; preserve the existing additive reconfiguration contract.
+
+The current setup format 2 validator (system/core/theme-setup.php) and
+component settings catalogue (system/core/component-settings.php)
+already describe core settings, thematic blocks, modules, sections,
+placements and typed component settings; existing review/apply lives
+in system/core/theme-reconfigure.php. Extend these common contracts
+with explicit version/API-pinned vendor requirements and typed
+vendor configuration through the central vendor registry and admitted
+adapters. The current validator does not yet admit a separate vendor
+requirement map or vendor settings target. Version this extension and
+preserve existing recipes; do not silently accept new unchecked fields
+or create a second vendor registry. The template manifest can request
+a vendor but cannot grant download trust, activate arbitrary code,
+or bypass the signed vendor package lifecycle.
+
+On the Templates tab show package version, compatible composition,
+and available recipe separately. A files-only template update and
+a pending manifest reconfiguration must have separate review status,
+authorization and recovery semantics. Do not conflate package delivery
+with site setup.
 
 ### Publication and trust
 
@@ -163,8 +226,10 @@ One durable operation identity follows the package through these stages:
    remains fenced as RECOVERY_REQUIRED; never retry an ambiguous apply
    or roll back over subsequent live writes automatically.
 
-For a files-only core patch, use the existing checkpoint and no-live-DB
-mutation guarantees. For database-writing packages, retain a coherent
+For files-only core patches and template packages, use the existing
+checkpoint and no-live-DB mutation guarantees. A manifest-driven site
+reconfiguration is a distinct operation, not a template package effect.
+For database-writing packages, retain a coherent
 pre-change database snapshot and required prior files, including all
 migration steps and recovery metadata. A vendor cannot install code
 outside its registered tree or create arbitrary core tables; reviewed
@@ -203,8 +268,11 @@ a newer version.
   module transaction/recovery service.
 - UPDATE-WEB-05: integrate registered vendor switches and any reviewed
   CMS-owned integration migrations into the same protected web flow.
-- UPDATE-WEB-06: independent technical-block and template lifecycle,
-  dependency plans, compatibility and bounded ownership.
+- UPDATE-WEB-06: independent technical-block and strictly files-only
+  template lifecycle, compatibility and bounded ownership; extend the
+  existing declarative setup/reconfiguration contract for explicit
+  vendor dependencies and typed settings without applying the recipe
+  as a package-installation side effect.
 - UPDATE-WEB-07: unified admin controls, progress/history, explicit
   recovery and cache retention; six-language responsive UI.
 - UPDATE-WEB-08: qualification: wrong signatures, corrupt ZIPs, stale

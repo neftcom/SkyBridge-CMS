@@ -850,6 +850,11 @@ new tests have not yet been executed in this snapshot.
   isolated extraction, protected-agent execution, shared operation status,
   checkpoints and recovery. Implement and qualify UPDATE-WEB-01–08 in
   [admin-updates.md](admin-updates.md#planned-unified-signed-package-lifecycle--design-proposal).
+  Template packages are strictly files-only and retain their declarative
+  setup manifest; applying the recipe is a separate core-owned, reviewed
+  site-configuration operation. Extend the existing manifest and component
+  settings contract for vendor requirements/settings via the central
+  registry, not a template-owned database or migration mechanism.
   This is a proposed development plan, not an enabled installer.
 - Qualification: focused contract tests and browser/runtime checks on a real
   installation; SQLite and PostgreSQL qualification separately, with the
