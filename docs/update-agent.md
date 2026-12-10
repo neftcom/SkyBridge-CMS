@@ -247,3 +247,10 @@ consumer compatibility and installed-tree observations. Its initial
 files-only profile is backend-neutral, with no activation. Existing
 browser/editor admission stays separate; vendor DB/configuration plans
 need qualified native handlers before being admitted.
+
+The template/block candidate composes an exact disposable code tree against
+an enrolled core and independent component inventory. Module fragments are
+retained unchanged. The native CLI review reads registered contracts,
+locale bundles and setup declarations; no database or provider execution
+is part of review. Independent catalogue transitions and protected
+switch integration remain pending; preparation is not activation.

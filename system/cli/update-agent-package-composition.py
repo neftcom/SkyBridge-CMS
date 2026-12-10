@@ -127,6 +127,12 @@ def prepare_composition(root,stage_id,site,role,installed,core,backend,component
             need(not any(n.startswith(owned+'/') for n in independent),
                  'Unregistered or fragment-only theme root requires explicit adoption')
     spec=catalogue_contract(offer,catalog,after,components)
+    setup_declared=False
+    if family=='template':
+        member=owned+'/template.json'
+        meta=C['decode'](K['transfer'](stage/'tree','payload/'+member,owner,after[member],
+                                      private=True,limit=1048576))
+        setup_declared='setup' in meta
     retained={n:r for n,r in independent.items() if n not in before}
     need(not set(after)&(set(retained)|set(core_rows)),'Overlapping component ownership')
     candidate={**core_rows,**retained,**after}
@@ -155,7 +161,7 @@ def prepare_composition(root,stage_id,site,role,installed,core,backend,component
                  'catalogue_sha256':core_rows[path]['sha256'],'contract':spec,
                  'candidate_inventory_sha256':M['inventory_digest'](dict(sorted(candidate.items()))),
                  'target_files':{n:r['sha256'] for n,r in after.items()},
-                 'module_fragments_preserved':True,'setup_applied':False,
+                 'module_fragments_preserved':True,'setup_declared':setup_declared,'setup_applied':False,
                  'activation_requested':False,'apply_authorized':False}
         for name,data in zip(('offer.json','offer.sig','manifest.json'),evidence): S['write_private'](work/name,data)
         S['write_private'](work/'composition-review.json',M['canonical'](receipt)+b'\n')
@@ -174,8 +180,7 @@ def check_native_review(e,report):
     need(report['family']==e['family'] and report['id']==e['id'] and
          report['version']==e['target']['version'] and report['api']==e['target']['api'] and
          report['files']==e['target_files'] and report['state']=='REVIEWED_NOT_ACTIVATED' and
-         type(report['setup_declared']) is bool and
-         (e['family']=='template' or report['setup_declared'] is False),
+         type(report['setup_declared']) is bool and report['setup_declared']==e['setup_declared'],
          'Native composition review differs')
     return {'state':'COMPOSITION_NATIVE_REVIEW_MATCHED','family':e['family'],'id':e['id'],
             'operation':e['operation'],'backend':e['backend'],'setup_applied':False,
