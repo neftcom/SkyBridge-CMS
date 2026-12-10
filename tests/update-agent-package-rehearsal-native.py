@@ -136,8 +136,15 @@ echo json_encode(cms_core_objects($db),JSON_THROW_ON_ERROR);
         live_roles={'code':role,'database':builder,'data':builder,'web':builder}
         try:
             with I['IsolatedRunner'](root,site,handoff,runtime,runtime_rows,sandbox_role,live_roles,limits) as runner:
+                def verified_runner(dest,args,update):
+                    result=runner(dest,args,update)
+                    if args==('runtime',):
+                        versions=[r for r in result['checks'] if r['id']=='sqlite']
+                        ck(result['version']=='8.4.28' and len(versions)==1 and
+                           versions[0]['status']=='ok' and versions[0]['detail'].startswith('3.54.1;'))
+                    return result
                 return R['rehearsal'](root,p.name,site,role,old,'sqlite',der,openssl,
-                                      F['rows'](components),snapshot_row,runner,limits)
+                                      F['rows'](components),snapshot_row,verified_runner,limits)
         finally:
             ck(not list(handoff.iterdir()))
             ck(I['verify_runtime'](runtime,runtime_rows,limits)==runtime)

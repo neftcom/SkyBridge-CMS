@@ -218,3 +218,11 @@ no second module installer is introduced. Test the actual native attach
 in a disposable, unprivileged site with a synthetic SQL module and an
 independently derived archive pin. The protected production executor and
 module-specific data-preservation invariants remain pending.
+
+The native CI runtime collector now retains the exact resolved SQLite
+SONAME and explicitly materializes the pinned compatibility aliases
+instead of requiring ldd to report a particular alias. The source PHP
+probe checks PHP, PDO SQLite and SQLite3 versions; the isolated runtime
+report must additionally confirm PHP 8.4.28 and SQLite 3.54.1. No generic
+system SQLite fallback is accepted. This fixes a fixture preparation
+failure, not evidence that the full PHP sandbox qualification has passed.

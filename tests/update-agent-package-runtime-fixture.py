@@ -36,9 +36,9 @@ def build(prefix,out):
          'LD_LIBRARY_PATH':str(prefix/'lib'),'PHP_INI_SCAN_DIR':''}
     php=prefix/'bin/php'
     actual=subprocess.check_output([str(php),'-c',str(prefix/'etc/php.ini'),'-r',
-        'echo PHP_VERSION," ",(new PDO("sqlite::memory:"))->query("SELECT sqlite_version()")->fetchColumn();'],
+        'echo PHP_VERSION," ",(new PDO("sqlite::memory:"))->query("SELECT sqlite_version()")->fetchColumn()," ",SQLite3::version()["versionString"];'],
         env=env,text=True,timeout=30)
-    need(actual=='8.4.28 3.54.1','Pinned PHP/SQLite fixture required')
+    need(actual=='8.4.28 3.54.1 3.54.1','Pinned PHP/PDO/SQLite3 fixture required')
     ext=subprocess.check_output([str(php),'-c',str(prefix/'etc/php.ini'),'-r',
                                  'echo ini_get("extension_dir");'],env=env,text=True,timeout=30)
     ext=Path(ext).resolve(strict=True)
@@ -62,6 +62,8 @@ def build(prefix,out):
         shutil.copyfile(source,dest);dest.chmod(mode)
         need(measure(dest)==(size,digest),'Runtime copy changed')
         inventory[name]={'path':name,'bytes':size,'sha256':digest}
+    pinned_sqlite=(prefix/'lib/libsqlite3.so.0').resolve(strict=True)
+    need(pinned_sqlite.is_file() and pinned_sqlite.parent==prefix/'lib','Invalid pinned SQLite library')
     for name,path in executables.items():
         add(name,path,name.startswith('usr/bin/'))
         report=subprocess.run(['/usr/bin/ldd',str(path)],env=env,text=True,
@@ -74,8 +76,8 @@ def build(prefix,out):
             linked=re.fullmatch(r'([A-Za-z0-9_.+\-]+)\s+=>\s+(/[^\s]+)\s+\(0x[0-9a-fA-F]+\)',line)
             if linked:
                 soname,source=linked.groups()
-                if soname=='libsqlite3.so.0':
-                    need(Path(source).resolve()==(prefix/'lib/libsqlite3.so.0').resolve(),
+                if re.fullmatch(r'libsqlite3\.so(?:\.\d+)*',soname):
+                    need(Path(source).resolve()==pinned_sqlite,
                          'System SQLite selected instead of pinned SQLite')
                 add(LIB+'/'+soname,Path(source))
                 continue
@@ -83,7 +85,14 @@ def build(prefix,out):
             need(loader is not None and Path(loader[1]).name.startswith(('ld-linux','ld-musl')),
                  'Unsupported or missing ELF dependency')
             add(loader[1].lstrip('/'),Path(loader[1]),True)
-    need(LIB+'/libsqlite3.so.0' in inventory,'Pinned SQLite dependency missing')
+    # SQLite's actual DT_NEEDED name can be the full versioned SONAME,
+    # not the compatibility alias. Extensions may also embed the library
+    # at link time. Preserve every resolved alias above and materialize
+    # the pinned compatibility name independently. The non-root source
+    # probe and the isolated PHP probe verify the actual loaded version.
+    add(LIB+'/libsqlite3.so.0',pinned_sqlite)
+    add(LIB+'/libsqlite3.so',pinned_sqlite)
+    add(LIB+'/'+pinned_sqlite.name,pinned_sqlite)
     config=out/'fixture.ini'
     config.write_text('expose_php=Off\ndisplay_errors=Off\nlog_errors=On\n'
                       'session.save_handler=files\nsession.use_cookies=1\nsession.use_only_cookies=1\n'
