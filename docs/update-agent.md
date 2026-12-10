@@ -293,3 +293,35 @@ implemented; this is a protected gateway library, not a deployed daemon.
 The common login policy trims only outer Unicode whitespace from submitted
 owner identity and public usernames. It does not relax stored login/email
 validation, alter passwords, change owner-route policy or bypass factors.
+
+## Protocol 2 Linux host candidate (core SQLite)
+
+The new deployment and daemon libraries use the existing protected socket
+name, agent lock, service/DB helper, signed slot verifier, isolated PHP
+runner and native SQL handoff. The daemon accepts the exact protocol 2
+gateway, runs one worker, and does not replay a surviving command on
+startup. Root-only recovery remains explicit. The service and writer
+drop-ins must be replaced as one reviewed operator transition; the old
+v1 supervisor cannot run concurrently. No automatic service installation
+or production migration is part of this source change.
+
+The root-owned host configuration pins a separately reviewed slot bundle
+receipt, Ed25519 agent manifest/signature, isolated runtime inventory,
+dedicated UID and handoff directory. An independent installation receipt
+is checked against the existing enrolled baseline and exact installed
+code; a scan alone never enrolls a source. Core publication changes only
+the protocol 2 receipt. The legacy baseline is not rewritten or reusable
+after a successful protocol 2 transition. A trusted bootstrap must verify
+all signed slot files before loading the candidate. A fixed
+downloads/package-catalog.json and package-catalog.json.sig channel is
+verified and cached atomically; the worker refreshes before execution,
+and the core host repeats signed selection before switching. No fallback
+to legacy or unsigned catalogue.
+
+The initial real Linux profile intentionally admits only core SQLite
+updates. Module, vendor, block and template host runner admissions return
+false until their corresponding writable/read-only sandbox paths and
+publication adapters have been qualified. The catalogue still shows
+their metadata. PostgreSQL, actual service/FPM transaction qualification
+and operator activation remain pending. A candidate source or passing
+fixture is not a production enrollment grant.

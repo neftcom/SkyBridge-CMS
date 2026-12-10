@@ -33,7 +33,8 @@ PRIVILEGED = {'update-agent.py','update-agent-contract.py','update-agent-executo
               'update-agent-package-application.py','update-agent-package-module-rehearsal.py',
               'update-agent-package-module-switch.py','update-agent-package-vendor-rehearsal.py',
               'update-agent-package-composition-rehearsal.py','update-agent-package-view.py',
-              'update-agent-package-service.py'}
+              'update-agent-package-service.py','update-agent-package-deployment.py',
+              'update-agent-package-daemon.py'}
 DB_NAMES = re.compile(r'\.(?:sql|sqlite|sqlite3|db|db3)(?:\.(?:gz|zip))?$', re.I)
 
 

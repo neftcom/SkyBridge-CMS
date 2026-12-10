@@ -68,10 +68,12 @@ def public_command(j,phase=None):
 
 
 class Gateway:
-    def __init__(self,profile,host,context,*,open_stream=None):
+    def __init__(self,profile,host,context,*,open_stream=None,refresh=None):
         C['validate_profile'](profile)
         need(callable(context),'Enrolled context provider required')
         self.profile=profile;self.host=host;self.context=context;self.open_stream=open_stream
+        need(refresh is None or callable(refresh),'Invalid catalogue refresh adapter')
+        self.refresh=refresh
         self.app=A['CoreApplication'](profile,host);self.tx=self.app.tx;self.prep=self.app.preparation
         self.state=self.tx.state;self.active=self.state/ACTIVE;self.history=self.state/HISTORY
         self.mutex=threading.RLock();self.owned=None;self.executing=False
@@ -265,6 +267,7 @@ class Gateway:
         try:
             q=j['request']
             try:
+                if self.refresh is not None: self.refresh(command=ident)
                 c=self.context_now()
                 # Revalidate again from signed current metadata, now under the
                 # reserved command identity; no stale request can start.
@@ -285,8 +288,15 @@ class Gateway:
                     record=self.prep.read(self.prep.history,q['package_operation']+'.json')
                     self.prep.validate(record)
                     app=self.application(record['family'])
-                    app.apply(record['id'],*args,c['privileged_rows'],self.host.runner_for(record['family']),
-                              c['limits'],command=ident)
+                    runner=self.host.runner_for(record['family'])
+                    try:
+                        app.apply(record['id'],*args,c['privileged_rows'],runner,c['limits'],command=ident)
+                    finally:
+                        # If admission failed before the transaction entered
+                        # its rehearsal block, the acquired host runner still
+                        # needs closing. The real adapter's close is idempotent.
+                        if hasattr(self.host,'release_runner'):
+                            self.host.release_runner(runner)
                 default='completed'
             except Exception:
                 default='failed'
