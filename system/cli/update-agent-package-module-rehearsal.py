@@ -250,8 +250,8 @@ class ModuleRunner(I['IsolatedRunner']):
              e['activation_requested'] is False and e['backend']=='sqlite' and
              offer['family']=='module' and e['id']==offer['id'] and e['target']==offer['target'] and
              e['offer_sha256']==M['sha'](raw) and e['manifest_sha256']==M['sha'](manifest) and
-             e['effect']==offer['database']['effect'] and e['archive']['sha256']==sha and
-             e['archive']['path']==archive.name,'Protected module inputs differ')
+             e['effect']==offer['database']['effect'] and e['archive']['sha256']==sha,
+             'Protected module inputs differ')
         ident=e['id'];review=M['parse_manifest'](manifest,offer)
         match=[t for t in review['transitions'] if t['source']==e['source']]
         need(len(match)==1,'Exact protected module transition required')
