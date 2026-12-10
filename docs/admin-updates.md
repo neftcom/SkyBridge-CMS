@@ -1003,3 +1003,39 @@ migration or enroll a production host; the existing experimental
 migration SQL must be reconciled with the actual schema-70 baseline.
 The SQLite signed migration path and published packages are unchanged.
 Native results must be obtained from the exact new source revision.
+
+### Integrated schema 70 — isolated native PostgreSQL forward migration
+
+Preserve the exact schema-69 physical catalogue, changed paid-entitlement
+SQL and its logical source from c1a52d8269eb3610d7c46dbdebdc81767b442faa.
+The separate historical fixture factory verifies those original blob
+identities, all unchanged logical sources, physical core parts and selected
+module manifest/SQL pins. The ordinary current-schema factory still rejects
+historical versions. Compositions whose module manifests changed (including
+the two thematic manifests merged into main) require separate review.
+
+Create a signed full-state undo archive of the closed source, restore it
+into the independently verified schema-69 candidate, and verify all native
+rows and sequence counters against the signed source again before DDL.
+The forward transaction operates only on the separate candidate. Move the
+two old paid tables into a private transaction-local staging schema, build
+the exact reviewed current paid table/index definitions, copy the old typed
+columns and prove bidirectional equality. Install triggers only after
+historical usage is copied: no repeated debits, fabricated payment
+evidence, synthetic trial rights or inferred historical resource scope.
+Drop staging objects with RESTRICT, reapply existing split-role grants
+and require the complete physical fingerprint of an independently created
+schema-70 reference. Preserve every unrelated table and sequence; add
+one logical migration receipt and one operation/offer/physical-plan-bound
+checkpoint record without replacing prior history.
+
+The new native matrix case exercises actual prior debits, refund,
+exhaustion, detached account history, module receipts, private sessions,
+deleted identity high-water marks, wrong input/state, rollback after all
+DDL before commit, successful forward migration and replay refusal.
+The original generation and archive remain unchanged. Current tests
+are fixture-only; migrated runtime admission, common generation journal
+binding for different schemas and the enrolled host adapter still require
+separate implementation and qualification. The signed SQLite update
+manifest, published releases, production database admission and live
+site are unchanged.

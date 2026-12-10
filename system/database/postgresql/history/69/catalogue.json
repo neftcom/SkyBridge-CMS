@@ -1,0 +1,153 @@
+{
+  "format": 1,
+  "logical_core_schema": 69,
+  "site_installable": false,
+  "logical_sources": {
+    "system/core/schema.sql": "0f7223635bbfc7812da98afb01bb6564a320f0d2",
+    "system/core/access-schema.sql": "bd83c9ca64f760b2dfca300a26797b9c4d3ac447",
+    "system/core/module-store.sql": "fa379fdf86a41802cc323991bb99c4a0ceb53c1c",
+    "system/core/project-groups.sql": "9d4b99de519e6b8d2f602b018c93b2611ade6f78",
+    "system/core/content-access.sql": "b0152c06b896f07edaebb26366b32e48150365d1",
+    "system/core/content-schema.sql": "4ffbeb78e8e8fe1ddc714562196234519d4a0375",
+    "system/core/content-language.sql": "8d623fcbce7dfc2d30d585cff5b5f0adf556012b",
+    "system/core/content-pages.sql": "a372b38eaca3adf20261aaa79b9d5b9184da46ad",
+    "system/core/site-sections.sql": "82de0f572d5e27abcde46344a7d1986ba7d08462",
+    "system/core/schema-locale.php": "d59ab31c4571c9995974719a418d39c64e72cab1",
+    "system/core/branding.sql": "cef97c04e898115c6bee89890a518ccf960c73eb",
+    "system/core/content-delivery.sql": "6ca15bc7cedd2e180815f6d032207396e75bdb9b",
+    "system/core/content-import.sql": "26d17067758bff9c7845843cfec2ac6a48bac8aa",
+    "system/core/workspaces.sql": "f6a7eea5e5b00e18e65182fc024237600e04fee9",
+    "system/core/paid-entitlements.sql": "1a346c70879d45ebe5c7aeb931212488fc088a04",
+    "system/database/title-index-sqlite.sql": "3855575fd6d3f54ca558d86d4dee60fa4fb8106a"
+  },
+  "core": [
+    {
+      "path": "system/database/postgresql/foundation.sql",
+      "tables": [
+        "core_accounts",
+        "core_account_challenges",
+        "core_user_sessions",
+        "core_native_device_requests",
+        "core_native_grants",
+        "core_native_refresh_spent",
+        "core_module_schema",
+        "core_module_migrations",
+        "core_module_objects",
+        "core_rate_events",
+        "core_media_claims",
+        "core_media_references",
+        "core_schema_migrations",
+        "core_database_updates",
+        "core_site_owner",
+        "core_write_scopes"
+      ]
+    },
+    {
+      "path": "system/database/postgresql/records.sql",
+      "tables": [
+        "core_records",
+        "core_record_rows"
+      ]
+    },
+    {
+      "path": "system/database/postgresql/scheduler.sql",
+      "tables": [
+        "core_operation_events",
+        "core_scheduled_operations",
+        "core_calculation_items"
+      ]
+    },
+    {
+      "path": "system/database/postgresql/access.sql",
+      "tables": [
+        "core_group_records",
+        "core_group_memberships",
+        "core_project_permissions",
+        "core_named_roles",
+        "core_named_role_permissions",
+        "core_named_role_assignments",
+        "core_project_owner_offers",
+        "core_account_individual",
+        "core_account_individual_permissions"
+      ]
+    },
+    {
+      "path": "system/database/postgresql/json.sql",
+      "tables": []
+    },
+    {
+      "path": "system/database/postgresql/content.sql",
+      "tables": [
+        "core_content_types",
+        "core_content_parameters",
+        "core_content_sets",
+        "core_content_entries",
+        "core_content_fields",
+        "core_content_values",
+        "core_content_links",
+        "core_content_choice_options",
+        "core_content_choice_values",
+        "core_content_members",
+        "core_content_reply_counter",
+        "core_pages",
+        "core_navigation_groups",
+        "core_navigation_links",
+        "core_page_blocks",
+        "core_site_hosts",
+        "core_content_documents",
+        "core_content_pages",
+        "core_history_snapshots",
+        "core_content_translations",
+        "core_content_value_translations",
+        "core_site_sections",
+        "core_site_instances",
+        "core_content_role_templates",
+        "core_content_access",
+        "core_account_individual_scopes",
+        "core_placement_access",
+        "core_scoped_roles",
+        "core_scoped_role_assignments",
+        "core_site_branding",
+        "core_content_publications",
+        "core_content_delivery_receipts",
+        "core_content_import_receipts",
+        "core_content_import_aliases"
+      ]
+    },
+    {
+      "path": "system/database/postgresql/content-triggers.sql",
+      "tables": []
+    },
+    {
+      "path": "system/database/postgresql/content-page-triggers.sql",
+      "tables": []
+    },
+    {
+      "path": "system/database/postgresql/workspaces.sql",
+      "tables": [
+        "core_workspaces",
+        "core_workspace_nodes",
+        "core_file_payloads",
+        "core_file_payload_chunks",
+        "core_workspace_versions",
+        "core_workspace_policies",
+        "core_workspace_grants"
+      ]
+    },
+    {
+      "path": "system/database/postgresql/paid-entitlements.sql",
+      "tables": [
+        "core_paid_entitlements",
+        "core_paid_uses"
+      ]
+    },
+    {
+      "path": "system/database/title-index-postgresql.sql",
+      "tables": [
+        "core_title_index_state",
+        "core_title_index_postings"
+      ]
+    }
+  ],
+  "record_template": "system/database/postgresql/records.sql"
+}

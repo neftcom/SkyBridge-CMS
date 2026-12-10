@@ -53,6 +53,7 @@ def main():
     catalogue = json.loads((ROOT / "system/database/postgresql/catalogue.json").read_text())
     paths = {ROOT / part["path"] for part in catalogue["core"]}
     paths.update(ROOT.glob("modules/*/schema-postgresql.sql"))
+    paths.add(ROOT / "system/database/postgresql/history/69/paid-entitlements.sql")
     if not paths:
         raise ValueError("Missing physical SQL sources")
     count = sum(check(path.read_text(encoding="utf-8"), str(path.relative_to(ROOT)))

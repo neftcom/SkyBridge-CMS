@@ -50,6 +50,10 @@ jobs:
           python3 -B tests/locale-dictionaries.py
           python3 -B tests/postgresql-ddl-source.py
           php -l tests/postgresql-paid-entitlements.php
+          php -l system/database/postgresql/history69.php
+          php -l system/database/postgresql/plan.php
+          php -l system/database/postgresql/forward70.php
+          php -l tests/postgresql-forward70.php
           python3 -B tests/acceptance-runtime-tool.py
           python3 -B -c 'import ast,pathlib; [ast.parse(pathlib.Path(p).read_text(), filename=p) for p in ("tests/update-agent-package-linux-native.py", "tests/update-agent-package-linux-entry.py", "tests/update-agent-package-linux-module.py", "tests/update-agent-package-linux-components.py")]'
           python3 -B tests/update-agent-contract.py

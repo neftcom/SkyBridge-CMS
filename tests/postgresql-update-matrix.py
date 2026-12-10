@@ -74,19 +74,25 @@ def run_matrix(php,bindir):
                     ('database-portable-data.php','--postgresql'),
                     ('postgresql-lifecycle-candidate.php',),
                     ('postgresql-update-archive.php',),
+                    ('postgresql-forward70.php',),
                     ('postgresql-update-generation.php',)]
             failed=[]
             for path,*args in suites:
                 reset()
                 print('POSTGRESQL_NATIVE_CASE='+path,flush=True)
                 case_env=dict(test_env)
-                if path=='postgresql-update-generation.php':
+                if path in ('postgresql-forward70.php','postgresql-update-generation.php'):
+                    sql(f'DROP DATABASE IF EXISTS {DB}_candidate WITH (FORCE)')
                     candidate=DB+'_candidate'
                     sql(f'CREATE DATABASE {candidate} OWNER {OWNER} TEMPLATE template0 ENCODING \'UTF8\'')
                     sql(f'REVOKE ALL ON DATABASE {candidate} FROM PUBLIC; GRANT CONNECT ON DATABASE {candidate} TO {OWNER},{RUNTIME}')
                     sql('REVOKE ALL ON SCHEMA public FROM PUBLIC',candidate)
-                    generation=top/('package-job-'+'b'*32);generation.mkdir(mode=0o700)
-                    case_env['CMS_TEST_PG_GENERATION_DIR']=str(generation)
+                    if path=='postgresql-forward70.php':
+                        migration=top/'forward70';migration.mkdir(mode=0o700)
+                        case_env['CMS_TEST_PG_FORWARD_DIR']=str(migration)
+                    else:
+                        generation=top/('package-job-'+'b'*32);generation.mkdir(mode=0o700)
+                        case_env['CMS_TEST_PG_GENERATION_DIR']=str(generation)
                 if path=='postgresql-update-archive.php':
                     handoff=top/'checkpoint';handoff.mkdir(mode=0o700)
                     case_env['CMS_TEST_PG_CHECKPOINT_DIR']=str(handoff)
