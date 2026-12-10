@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "d052399a0f99a46c2f22809388ea5bbf0c58fe3a",
-  "local_candidate": "Common CMS development snapshot: documentation-only proposal for unified signed full-core, cumulative patch and independent component updates through the site; UPDATE-WEB-01–08. Existing implementation, signed publication, database and thematic sources unchanged.",
-  "inventory_sha256": "dd61db53e630be9cf93e4921ff3c3d81d033df3d77e523bdff5ed34d310ce435",
+  "base_code_commit": "1b0381089c921a34739df1e6fa0cecae590d7d1c",
+  "local_candidate": "Common CMS development snapshot: documentation-only correction to UPDATE-WEB plan: template packages always files-only; separate declarative site setup and planned vendor manifest/settings extensions. Existing implementation, signed publication, database and thematic sources unchanged.",
+  "inventory_sha256": "5328f07e2b4c2e86bda30cad8c6ee565984317add183b164d3bf1b19b99ae7f6",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -158,8 +158,8 @@
     },
     {
       "path": "docs/admin-updates.md",
-      "bytes": 21967,
-      "git_blob_sha1": "198a52ba48b165945e98df23232ea4e57b78b297"
+      "bytes": 25990,
+      "git_blob_sha1": "4747f45d586b4348077758e9ac0c7d00d807308a"
     },
     {
       "path": "docs/ai-core-api.md",
@@ -313,8 +313,8 @@
     },
     {
       "path": "docs/general-cms-development.md",
-      "bytes": 52536,
-      "git_blob_sha1": "f2e373feea0589da8026de2e3fcde9bb63a498f1"
+      "bytes": 52892,
+      "git_blob_sha1": "24bb039898320be95505cb451b30e9ba565e06ff"
     },
     {
       "path": "docs/it/README.md",
@@ -653,8 +653,8 @@
     },
     {
       "path": "docs/update-agent.md",
-      "bytes": 14679,
-      "git_blob_sha1": "2e92ca592d01427d9dfd71eff58e09556c2c34d4"
+      "bytes": 15313,
+      "git_blob_sha1": "708e375cdfba4750afd98b9080f8d4fd9d383adb"
     },
     {
       "path": "docs/veda-integration.md",
