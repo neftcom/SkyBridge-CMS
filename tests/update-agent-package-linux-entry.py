@@ -34,13 +34,32 @@ def main():
     # The generation pointer is changed only by the root fixture controller;
     # every catalogue and archive is still verified by the normal agent.
     releases=top/'releases'
+    names=('patch','rejected','migration')
+    qualification=top/'component-qualification'
+    if qualification.exists() or qualification.is_symlink():
+        if D['root_bytes'](qualification,64)!=b'component-qualification\n':
+            raise ValueError('Invalid component qualification marker')
+        names=('vendor-install','vendor-update','template-update','block-update',
+               'module-install','module-rejected','module-update','module-patch')
+        # This disposable root-only entry is not in the signed production
+        # slot. Only fixture admission changes; the actual LinuxHost
+        # runners, service gateway, journal and publisher are reused.
+        base=J['LinuxHost']
+        if any(method(base) is not False for method in (base.admit_module,base.admit_vendor)) or \
+                base.admit_composition(base,'block') is not False:
+            raise ValueError('Production component admission must remain closed')
+        class QualificationHost(base):
+            def admit_module(self): return True
+            def admit_vendor(self): return True
+            def admit_composition(self,family): return family in ('block','template')
+        J['serve_host'].__globals__['LinuxHost']=QualificationHost
     def read_catalogue():
         name=D['root_bytes'](releases/'selected',32).decode('ascii')
-        if name not in ('patch','rejected','migration'): raise ValueError('Unknown fixture catalogue')
+        if name not in names: raise ValueError('Unknown fixture catalogue')
         folder=releases/name
         return D['root_bytes'](folder/'catalog.json',D['P']['CATALOG_LIMIT']),D['root_bytes'](folder/'catalog.sig',64)
     def stream(url):
-        for folder in (releases/n for n in ('patch','rejected','migration')):
+        for folder in (releases/n for n in names):
             if (folder/'offer.json').is_file():
                 offer=D['P']['parse_offer'](D['root_bytes'](folder/'offer.json',8192))
                 if url==D['P']['artifact_url'](offer):
