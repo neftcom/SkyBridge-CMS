@@ -119,6 +119,7 @@ def overview(profile,core,backend,components,raw=None,signature=None,der=None,op
     try:
         with app.tx.lock(preparation=True,observation=True):
             K['protected_site'](prep.site,prep.role)
+            if E['node'](prep.state/T['COMMAND_PENDING']) is not None: return result('busy')
             active=prep.read(prep.state,O['ACTIVE'])
             pending=T['protected_record'](app.tx.pending)
             history=history_rows(app,active,pending)

@@ -7,8 +7,11 @@ or enrollment decision. This candidate is not the active v1 service.
 The future slot entrypoint must exclusively own the existing agent socket,
 service guard and worker; never run it alongside the legacy agent.
 """
+import fcntl
+import os
 from pathlib import Path
 import runpy
+import stat
 import threading
 import time
 
@@ -73,6 +76,31 @@ class Gateway:
         self.state=self.tx.state;self.active=self.state/ACTIVE;self.history=self.state/HISTORY
         self.mutex=threading.RLock();self.owned=None;self.executing=False
         need(self.host.admit_service() is True,'Exclusive qualified service admission required')
+        path=self.state/'package-service.lock'
+        fd=os.open(path,os.O_RDWR|os.O_CREAT|os.O_NOFOLLOW|os.O_NONBLOCK,0o600)
+        try:
+            st=os.fstat(fd)
+            need(stat.S_ISREG(st.st_mode) and st.st_uid==os.geteuid() and st.st_nlink==1 and
+                 stat.S_IMODE(st.st_mode)==0o600,'Invalid protected service lock')
+            fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            need(E['node'](path)==[st.st_dev,st.st_ino],'Service lock replaced')
+            # Enrollment must additionally disable the legacy agent and guard.
+            with self.tx.lock(preparation=True,observation=True): pass
+            self.fd=fd
+        except BaseException:
+            os.close(fd);raise
+
+    def close(self):
+        with self.mutex:
+            need(not self.executing,'Command worker still running')
+            if self.fd is not None:
+                os.close(self.fd);self.fd=None;self.owned=None
+
+    def __enter__(self): return self
+    def __exit__(self,*exc): self.close()
+
+    def connected(self):
+        need(self.fd is not None,'Protected service closed')
 
     def validate(self,j):
         P['shape'](j,FIELDS,'Invalid protected command journal')
@@ -135,6 +163,7 @@ class Gateway:
                     'catalogue':V['page'](catalogue or [],cp),'history':V['page'](history or [],hp),
                     'apply_authorized':False,'command':command}
         with self.mutex:
+            self.connected()
             active=self.read(self.state,ACTIVE)
             if active is not None:
                 busy=active['id']==self.owned
@@ -152,7 +181,8 @@ class Gateway:
                 return result('busy',None)
 
     def submit(self,q):
-        with self.mutex,self.tx.lock(preparation=True,observation=True):
+        with self.mutex:
+            self.connected()
             ident=q['request_id'];active=self.read(self.state,ACTIVE);prior=self.prior(ident)
             existing=active if active is not None and active['id']==ident else prior
             if existing is not None:
@@ -160,21 +190,27 @@ class Gateway:
                 phase='recovery_required' if existing is active and self.owned!=ident else None
                 return public_command(existing,phase)
             need(active is None,'A command already owns the executor')
-            recovery,_,catalogue,history=self.read_model(self.context_now())
-            need(not recovery,'Recovery required before new command')
-            if q['operation']=='package-prepare':
-                matching=[x for x in catalogue if (x['family'],x['component'],x['offer_sha256'])==
-                          (q['family'],q['component'],q['offer_sha256']) and x['can_prepare']]
-                need(not any(x['operation']==ident for x in history),'Preparation identity already used')
-            else:
-                matching=[x for x in history if x['operation']==q['package_operation'] and
-                          x['offer_sha256']==q['offer_sha256'] and x['can_apply']]
-            need(len(matching)==1,'Selected operation is stale or not admitted')
-            now=time.time_ns()
-            j={'format':FORMAT,'id':ident,'site_id':E['node'](self.tx.site),'state_id':E['node'](self.state),
-               'phase':'queued','request':q,'created_ns':now,'updated_ns':now}
-            E['atomic'](self.active,self.validate(j));self.owned=ident
-            return public_command(j)
+            with self.tx.lock(preparation=True,observation=True):
+                need(self.read(self.state,ACTIVE) is None,'A command already owns the executor')
+                return self.reserve(q)
+
+    def reserve(self,q):
+        ident=q['request_id']
+        recovery,_,catalogue,history=self.read_model(self.context_now())
+        need(not recovery,'Recovery required before new command')
+        if q['operation']=='package-prepare':
+            matching=[x for x in catalogue if (x['family'],x['component'],x['offer_sha256'])==
+                      (q['family'],q['component'],q['offer_sha256']) and x['can_prepare']]
+            need(not any(x['operation']==ident for x in history),'Preparation identity already used')
+        else:
+            matching=[x for x in history if x['operation']==q['package_operation'] and
+                      x['offer_sha256']==q['offer_sha256'] and x['can_apply']]
+        need(len(matching)==1,'Selected operation is stale or not admitted')
+        now=time.time_ns()
+        j={'format':FORMAT,'id':ident,'site_id':E['node'](self.tx.site),'state_id':E['node'](self.state),
+           'phase':'queued','request':q,'created_ns':now,'updated_ns':now}
+        E['atomic'](self.active,self.validate(j));self.owned=ident
+        return public_command(j)
 
     def archive(self,j,phase):
         need(phase in TERMINAL,'Invalid terminal command')
@@ -204,18 +240,21 @@ class Gateway:
         if self.prep.read(self.state,O['ACTIVE']) is not None or T['protected_record'](self.tx.pending) is not None or E['node'](self.tx.fence) is not None:
             return None
         record=self.prep.read(self.prep.history,ident+'.json')
-        if record is None: return default if q['operation']=='package-prepare' else None
+        if record is None:
+            return default if q['operation']=='package-prepare' and default!='completed' else None
         self.prep.validate(record)
         need(record['id']==ident and record['offer_sha256']==q['offer_sha256'],'Command outcome binding differs')
         if q['operation']=='package-prepare':
             need((record['family'],record['component'])==(q['family'],q['component']),'Preparation outcome differs')
             return {'prepared':'completed','failed':'failed','interrupted':'interrupted'}[record['phase']]
         status=self.application(record['family']).status_locked(record,None)['state']
-        return {'accepted':'completed','rolled_back':'rolled_back','not_started':default,'recovery_required':None}[status]
+        return {'accepted':'completed','rolled_back':'rolled_back',
+                'not_started':default if default!='completed' else None,'recovery_required':None}[status]
 
     def work_once(self):
         """One worker invocation. Only a newly reserved command may start."""
         with self.mutex:
+            self.connected()
             if self.executing or self.owned is None: return None
             ident=self.owned
             with self.tx.lock(preparation=True,command=ident):
@@ -254,8 +293,6 @@ class Gateway:
             with self.mutex,self.tx.lock(preparation=True,command=ident):
                 phase=self.outcome(j,default)
                 if phase is None: return public_command(j,'recovery_required')
-                need(phase!='completed' or default=='completed' or self.prior(ident) is not None or
-                     q['operation']=='package-apply','Unexpected completed preparation')
                 return self.archive(j,phase)
         finally:
             with self.mutex:
@@ -264,6 +301,8 @@ class Gateway:
     def recover(self):
         """Explicit operator recovery, never execute a surviving queued command."""
         with self.mutex:
+            self.connected()
+            need(self.host.admit_service() is True,'Exclusive service admission required')
             need(not self.executing and self.owned is None,'Command worker still owns operation')
             j=self.read(self.state,ACTIVE)
             if j is None: return None
@@ -287,13 +326,18 @@ class Gateway:
                 phase=self.outcome(j,'interrupted')
                 if phase is None: return public_command(j,'recovery_required')
                 prior=self.prior(ident)
-                if prior is not None: phase=prior['phase']
+                if prior is not None:
+                    need(prior['request']==j['request'] and (prior['phase']==phase or
+                         {prior['phase'],phase}<={'failed','interrupted'}),'Conflicting command recovery result')
+                    phase=prior['phase']
                 return self.archive(j,phase)
 
     def dispatch(self,raw,uid,gid,in_fpm):
         """Only verified kernel peer identity is supplied by the socket adapter."""
+        self.connected()
         web=self.profile['roles']['web']
-        operator=type(uid) is int and uid==0
+        need(type(uid) is int and type(gid) is int,'Invalid socket identity')
+        operator=uid==0
         need(operator or (uid==web['uid'] and gid==web['gid'] and in_fpm is True),'Unexpected enrolled service peer')
         q=request(raw,operator=operator)
         if q['operation']=='package-overview': return {'ok':True,'overview':self.view(q)}
