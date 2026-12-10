@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "376acd6769073e39b6808d8a1ba7c3012881f121",
-  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-07 PostgreSQL offline update-state candidate with full owned-table native row digests and raw sequence states, independently signed schema and operation/offer binding, immutable evidence publication and exact rollback comparison, real private dual-backend CI. Native recovery archive and live PostgreSQL enrollment/application are not yet qualified. Production component admission remains closed.",
-  "inventory_sha256": "29db1a293f72f5a1c0afeb9661a252177c27665e0c105077b7bf372c062e412f",
+  "base_code_commit": "013550d9aa56b52c9ad0029b532dda426e862536",
+  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-07 full native PostgreSQL undo ZIP with signed full-state source, immutable private publication, independently bound recovery byte receipt, transactional reconstruction into a new offline fixture using common native restore stage, exact sequence and row-state comparison, late FK rollback qualification. Editor transaction fixture argument corrected. PostgreSQL live backend selection, migration and production admission remain closed.",
+  "inventory_sha256": "0435cf23869fe259207e978c1255ebc950c94a6461308031210f55aff0e5a390",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -18,8 +18,8 @@
     },
     {
       "path": ".github/workflows/update-centre-contracts.yml",
-      "bytes": 4652,
-      "git_blob_sha1": "38511d81ebdf63894caad6961e57909cfa529fce"
+      "bytes": 4879,
+      "git_blob_sha1": "6c689b6cb014c1ad70ad69b767d3aa33b8f2b83e"
     },
     {
       "path": ".gitignore",
@@ -658,8 +658,8 @@
     },
     {
       "path": "docs/update-agent.md",
-      "bytes": 43387,
-      "git_blob_sha1": "a8e47596bea2f8aba96b9cd79c15d06a6c926b3f"
+      "bytes": 45441,
+      "git_blob_sha1": "10c1a824b28a7d724b632e4432a88f0cc1b47276"
     },
     {
       "path": "docs/veda-integration.md",
@@ -5588,8 +5588,8 @@
     },
     {
       "path": "system/database/portable-restore.php",
-      "bytes": 13535,
-      "git_blob_sha1": "b2647da1b749d5ee947f150c5436c0387ac97da1"
+      "bytes": 10440,
+      "git_blob_sha1": "b9b8ee8cd5cd425fe5ae56a51bc9f6b8ab2c88b0"
     },
     {
       "path": "system/database/portable-signed-checkpoint.php",
@@ -5668,8 +5668,8 @@
     },
     {
       "path": "system/database/postgresql/recovery.php",
-      "bytes": 3667,
-      "git_blob_sha1": "33c0aad0357f4548457c872c6f2471b0beb0cf97"
+      "bytes": 6247,
+      "git_blob_sha1": "151dfd2313bdc796463ff111bebb0f783b544b1c"
     },
     {
       "path": "system/database/postgresql/roles.php",
@@ -5692,9 +5692,14 @@
       "git_blob_sha1": "7c13fbd939fcedf5933c716c077851b45730dd36"
     },
     {
+      "path": "system/database/postgresql/update-archive.php",
+      "bytes": 15939,
+      "git_blob_sha1": "5abd6255ce87ff8da66060c107931360fd238436"
+    },
+    {
       "path": "system/database/postgresql/update-state.php",
-      "bytes": 11485,
-      "git_blob_sha1": "da72215b119ee9cefe364153d37251964c1f3c74"
+      "bytes": 12031,
+      "git_blob_sha1": "896cda53957b88d454509127a5fc343a9ca294b8"
     },
     {
       "path": "system/database/postgresql/workspaces.sql",
@@ -10797,9 +10802,14 @@
       "git_blob_sha1": "edec576fcbcfbdec3ea03c13fb8b9c0acdfb0566"
     },
     {
+      "path": "tests/postgresql-update-archive.php",
+      "bytes": 10612,
+      "git_blob_sha1": "cf339e63d15dfea7e62b07cd087945d6c8474a5c"
+    },
+    {
       "path": "tests/postgresql-update-matrix.py",
-      "bytes": 5195,
-      "git_blob_sha1": "6a3467ab0ec02223f733499abfa8f8ba7dd5e9d3"
+      "bytes": 5251,
+      "git_blob_sha1": "c44a9c5d3bf7db166850f84e8e082add8000cd47"
     },
     {
       "path": "tests/postgresql-update-state.php",
@@ -11293,8 +11303,8 @@
     },
     {
       "path": "tests/update-agent-package-linux-components.py",
-      "bytes": 16499,
-      "git_blob_sha1": "3fdbea60176bd91adba98a589dca64a29b0fee6f"
+      "bytes": 16523,
+      "git_blob_sha1": "cd447b28e559ec36b65d1982eb3cbf3fcd98e457"
     },
     {
       "path": "tests/update-agent-package-linux-entry.py",
