@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "2ea127c0da31360656639876a0fac2a0a5ab495e",
-  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-07 native module host runner candidate, offline attach using one writable disposable site mount and read-only pinned archive, exact signed code reconstruction and sealed SQLite-only import, isolated SQL/records/stateless and files-only qualification. Component live admission, PostgreSQL and vendor database effects remain closed; full qualification pending.",
-  "inventory_sha256": "8e87c82d479ebaa53873b5a3814ab761a102fafdc2d4bda1211a097cb5f4aebe",
+  "base_code_commit": "3518d51f3c75d1a540fd34772d7a51ab1a03a134",
+  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-07 native component transaction qualification, guarded module database publication via non-root SQLite helper, strict logical rollback comparison, isolated fixture-only admission for full signed component transactions through systemd and PHP-FPM. Production component admission, PostgreSQL and vendor database effects remain closed; full qualification pending.",
+  "inventory_sha256": "d94d70082f8f856837e1952e0e5597cc43a8e98598e2babfd8e026fbbeace73c",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -13,13 +13,13 @@
     },
     {
       "path": ".github/workflows/standalone-qualification.yml",
-      "bytes": 8574,
-      "git_blob_sha1": "3e00200a1929c3650876671630e6105080933970"
+      "bytes": 8701,
+      "git_blob_sha1": "f5783a15ba47b477bc20a13eda5f2ee889edcec3"
     },
     {
       "path": ".github/workflows/update-centre-contracts.yml",
-      "bytes": 4207,
-      "git_blob_sha1": "f2141efd10dc32043c0ec777f8092326abacd28c"
+      "bytes": 4257,
+      "git_blob_sha1": "9e75654467ebc03e355ae6e270f42c1da0974b71"
     },
     {
       "path": ".gitignore",
@@ -658,8 +658,8 @@
     },
     {
       "path": "docs/update-agent.md",
-      "bytes": 36365,
-      "git_blob_sha1": "b68354983601bc2ab713f32e896abb3a68bdd2c0"
+      "bytes": 38219,
+      "git_blob_sha1": "d785bfa00af628085bc1dbb28733960b5de4a458"
     },
     {
       "path": "docs/veda-integration.md",
@@ -2763,8 +2763,8 @@
     },
     {
       "path": "system/cli/update-agent-package-daemon.py",
-      "bytes": 13776,
-      "git_blob_sha1": "adbefe22e236bab617816f7153f0b4e4aeb99f36"
+      "bytes": 15464,
+      "git_blob_sha1": "28a4bf6dd4c92e7e69a3fc8eeeddb5500f5e35bb"
     },
     {
       "path": "system/cli/update-agent-package-data.py",
@@ -2853,8 +2853,8 @@
     },
     {
       "path": "system/cli/update-agent-package-transaction.py",
-      "bytes": 28694,
-      "git_blob_sha1": "92f5ded337aa194beb802924a96d75c8f08dbbf9"
+      "bytes": 29165,
+      "git_blob_sha1": "1426ca8a9715a9a57e741a75b3df2b1c3caae1ac"
     },
     {
       "path": "system/cli/update-agent-package-vendor-rehearsal.py",
@@ -11267,9 +11267,14 @@
       "git_blob_sha1": "e7e9373a51187952122ea8a9ab694bd3c4793ff8"
     },
     {
+      "path": "tests/update-agent-package-linux-components.py",
+      "bytes": 14409,
+      "git_blob_sha1": "d4ffe11cc9dae8c02fc661c32b2af60031b69e21"
+    },
+    {
       "path": "tests/update-agent-package-linux-entry.py",
-      "bytes": 2852,
-      "git_blob_sha1": "0919f4469d5fe1af72be650d22d04b495344b9bd"
+      "bytes": 4038,
+      "git_blob_sha1": "52dcb50b3833b80ee9d51f70c944c75bb60fa027"
     },
     {
       "path": "tests/update-agent-package-linux-module.py",
@@ -11278,8 +11283,8 @@
     },
     {
       "path": "tests/update-agent-package-linux-native.py",
-      "bytes": 29405,
-      "git_blob_sha1": "05cdb8d1472d10dd2a3ce4e87e9f653c454f7600"
+      "bytes": 24990,
+      "git_blob_sha1": "133ae7364d9e38c3a2a676a56b0dc925dd634230"
     },
     {
       "path": "tests/update-agent-package-module-data-fixture.py",
