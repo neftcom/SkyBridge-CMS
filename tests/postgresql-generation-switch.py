@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Real native PostgreSQL generation exchange using the common undo journal.
+
+Invoked only by the isolated matrix after independently signed PHP recovery.
+The matrix owns the maintenance role and the disposable cluster.
+"""
+from copy import deepcopy
+import json
+from pathlib import Path
+import runpy
+import subprocess
+
+ROOT=Path(__file__).resolve().parents[1]
+D=runpy.run_path(str(ROOT/'system/cli/update-agent-package-data.py'))
+K=runpy.run_path(str(ROOT/'system/cli/update-agent-package-core.py'))
+OPEN=K['opened'];OP='b'*32;PIN='c'*64
+ACTIVE=D['PG_ACTIVE'];CANDIDATE=D['PG_CANDIDATE'];PREVIOUS=D['PG_PREVIOUS']
+n=0
+
+
+def ck(ok):
+    global n
+    assert ok
+    n+=1
+
+
+def reject(fn):
+    global n
+    try: fn()
+    except (ValueError,OSError,RuntimeError,subprocess.CalledProcessError,KeyError,TypeError):
+        n+=1
+    else: raise AssertionError('Invalid native generation switch accepted')
+
+
+def exercise(job,execute,query,connection_probe,schema):
+    job=Path(job)
+    native=json.loads((job/'native-receipt.json').read_bytes())
+    before=D['checkpoint_record'](job,'postgresql',OP,PIN,schema,
+                                  native['bytes']+(job/'before.json').stat().st_size,OPEN)
+    ck(before['members'][0]['sha256']==native['state_sha256'] and
+       before['members'][1]['sha256']==native['sha256'])
+    j={'id':OP,'offer_sha256':PIN,'core':{'schema':schema},'database_backend':'postgresql',
+       'database_checkpoint':before,'backup_sha':D['checkpoint_pin'](before),
+       'mutating':True,'phase':'switching'}
+    cluster=query('SELECT system_identifier::text FROM pg_catalog.pg_control_system()')
+    def names():
+        return json.loads(query("SELECT coalesce(json_object_agg(datname,oid::bigint),'{}'::json) "
+            "FROM pg_catalog.pg_database WHERE datname IN ('"+ACTIVE+"','"+CANDIDATE+"','"+PREVIOUS+"')"))
+    initial=names();ck(set(initial)=={ACTIVE,CANDIDATE})
+    source,target=initial[ACTIVE],initial[CANDIDATE]
+    j['database_generation']=D['generation_plan'](job,j,cluster,source,target,OPEN)
+    def switch(forward=True,record=j,runner=execute):
+        return D['switch_generation'](job,record,forward,runner,OPEN)
+    # Connection limit alone is insufficient; enforce ALLOW_CONNECTIONS false.
+    reject(switch);ck(names()==initial)
+    for name in (ACTIVE,CANDIDATE):
+        execute(f'ALTER DATABASE {name} ALLOW_CONNECTIONS false')
+    ck(connection_probe(ACTIVE,False) and connection_probe(CANDIDATE,False))
+    bad=deepcopy(j);bad['phase']='prepared';reject(lambda:switch(record=bad))
+    bad=deepcopy(j);bad['database_generation']['source_oid']=target
+    reject(lambda:switch(record=bad))
+    bad=deepcopy(j);bad['database_generation']['cluster_id']='1' if cluster!='1' else '2'
+    reject(lambda:switch(record=bad));ck(names()==initial)
+    raw=(job/'candidate.json').read_bytes()
+    (job/'candidate.json').write_bytes(raw+b'\n')
+    reject(switch);(job/'candidate.json').write_bytes(raw)
+    # Inject a real SQL exception between the two native renames. The
+    # transaction must undo the first rename, not leave a missing name.
+    def interrupt(sql):
+        needle=f"EXECUTE 'ALTER DATABASE {ACTIVE} RENAME TO {PREVIOUS}';"
+        ck(sql.count(needle)==1)
+        execute(sql.replace(needle,needle+"\nRAISE EXCEPTION 'qualification interruption';",1))
+    reject(lambda:switch(runner=interrupt));ck(names()==initial)
+    switch();ck(names()=={ACTIVE:target,PREVIOUS:source})
+    # Replay after commit but before the host's journal advances.
+    switch();ck(names()=={ACTIVE:target,PREVIOUS:source})
+    ck(connection_probe(ACTIVE,False) and connection_probe(PREVIOUS,False))
+    # Verify the canonical name really selects the new native DB and the
+    # old generation is still closed. Only the test controller opens it.
+    execute(f'ALTER DATABASE {ACTIVE} ALLOW_CONNECTIONS true CONNECTION LIMIT -1')
+    ck(connection_probe(ACTIVE,True,target))
+    execute(f'ALTER DATABASE {ACTIVE} CONNECTION LIMIT 0 ALLOW_CONNECTIONS false')
+    j['phase']='reverting'
+    switch(False);ck(names()==initial)
+    switch(False);ck(names()==initial)
+    execute(f'ALTER DATABASE {ACTIVE} ALLOW_CONNECTIONS true CONNECTION LIMIT -1')
+    ck(connection_probe(ACTIVE,True,source))
+    execute(f'ALTER DATABASE {ACTIVE} CONNECTION LIMIT 0 ALLOW_CONNECTIONS false')
+    ck(connection_probe(ACTIVE,False) and connection_probe(CANDIDATE,False))
+    print(f'POSTGRESQL_GENERATION_SWITCH=PASS checks={n}',flush=True)

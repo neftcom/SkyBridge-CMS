@@ -72,12 +72,20 @@ def run_matrix(php,bindir):
                     ('database-schema-candidate.php','--postgresql'),
                     ('database-portable-data.php','--postgresql'),
                     ('postgresql-lifecycle-candidate.php',),
-                    ('postgresql-update-archive.php',)]
+                    ('postgresql-update-archive.php',),
+                    ('postgresql-update-generation.php',)]
             failed=[]
             for path,*args in suites:
                 reset()
                 print('POSTGRESQL_NATIVE_CASE='+path,flush=True)
                 case_env=dict(test_env)
+                if path=='postgresql-update-generation.php':
+                    candidate=DB+'_candidate'
+                    sql(f'CREATE DATABASE {candidate} OWNER {OWNER} TEMPLATE template0 ENCODING \'UTF8\'')
+                    sql(f'REVOKE ALL ON DATABASE {candidate} FROM PUBLIC; GRANT CONNECT ON DATABASE {candidate} TO {OWNER},{RUNTIME}')
+                    sql('REVOKE ALL ON SCHEMA public FROM PUBLIC',candidate)
+                    generation=top/'generation';generation.mkdir(mode=0o700)
+                    case_env['CMS_TEST_PG_GENERATION_DIR']=str(generation)
                 if path=='postgresql-update-archive.php':
                     handoff=top/'checkpoint';handoff.mkdir(mode=0o700)
                     case_env['CMS_TEST_PG_CHECKPOINT_DIR']=str(handoff)
@@ -89,6 +97,22 @@ def run_matrix(php,bindir):
                     schema=int(subprocess.check_output([str(php),'-r','require $argv[1]; echo CMS_DB_SCHEMA;',
                         str(ROOT/'system/core/db.php')],cwd=ROOT,env=test_env,timeout=30))
                     runpy.run_path(str(ROOT/'tests/update-agent-package-checkpoint.py'))['native_archive'](handoff,schema)
+                elif path=='postgresql-update-generation.php':
+                    def query(command):
+                        return pg('psql','-X','--no-password','-h',socket,'-p',port,'-U',ADMIN,'-d','postgres',
+                                  '-v','ON_ERROR_STOP=1','-Atq','-c',command,capture_output=True,text=True).stdout.strip()
+                    def probe(database,expected,oid=None):
+                        result=subprocess.run(
+                            [str(bindir/'psql'),'-X','--no-password','-h',str(socket),'-p',str(port),'-U',OWNER,'-d',database,
+                             '-v','ON_ERROR_STOP=1','-Atq','-c',
+                             "SELECT (SELECT oid::bigint FROM pg_database WHERE datname=current_database())::text || ':' || "
+                             "(SELECT login FROM cms_site.core_accounts) || ':' || (SELECT count(*) FROM cms_site.core_user_sessions)"],
+                            env=pg_env,capture_output=True,text=True,timeout=30)
+                        return result.returncode!=0 if not expected else (
+                            result.returncode==0 and result.stdout.strip()==f'{oid}:generation-fixture:1')
+                    schema=int(subprocess.check_output([str(php),'-r','require $argv[1]; echo CMS_DB_SCHEMA;',
+                        str(ROOT/'system/core/db.php')],cwd=ROOT,env=test_env,timeout=30))
+                    runpy.run_path(str(ROOT/'tests/postgresql-generation-switch.py'))['exercise'](generation,sql,query,probe,schema)
             if failed:
                 raise RuntimeError('Native PostgreSQL qualification failed: '+', '.join(failed))
             print(f'POSTGRESQL_UPDATE_MATRIX=PASS suites={len(suites)}',flush=True)

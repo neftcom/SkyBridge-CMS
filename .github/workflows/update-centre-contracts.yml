@@ -77,6 +77,8 @@ jobs:
           php -l system/database/postgresql/recovery.php
           php -l system/database/portable-restore.php
           php -l tests/postgresql-update-archive.php
+          php -l tests/postgresql-update-generation.php
+          python3 -B -c 'import ast,pathlib; ast.parse(pathlib.Path("tests/postgresql-generation-switch.py").read_text())'
           php -l tests/postgresql-update-state.php
           python3 -B -c 'import ast,pathlib; ast.parse(pathlib.Path("tests/postgresql-update-matrix.py").read_text())'
           php -l system/cli/vendor-editor-rehearsal.php

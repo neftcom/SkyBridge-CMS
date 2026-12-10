@@ -610,3 +610,35 @@ does not bypass native verification or authorize a PostgreSQL host.
 The production host still admits only SQLite. Next work is the PostgreSQL
 host adapter for closed writer admission, native reconstruction and
 transactional database generation switching, followed by migrations.
+
+## Closed PostgreSQL generation switching candidate
+
+Rather than replacing a running database in place, prepare a second
+independently verified database generation. The source remains intact.
+The native source-bound recovery archive can reconstruct the exact full
+state into the named local candidate fixture, but only with its own
+separately signed physical baseline and matching site, roles, plan and
+schema. The resulting signed candidate state must exactly equal the
+source for the initial files-only generation contract. No forward schema
+migration is implied.
+
+The common protected database helper binds the retained undo checkpoint
+and signed candidate evidence to the operation, offer digest, cluster
+system identifier and two exact database OIDs. A fixed maintenance SQL
+transaction checks the private fixture controller, both databases'
+ownership, closed connection admission, zero sessions and prepared
+transactions, then exchanges the canonical and retained names using
+native database renames. The original remains retained. Repeating the
+same direction is idempotent by database OID; an injected failure between
+renames must roll back both names. The primitive neither opens database
+admission nor removes either generation. The fixture tests both accepted
+and reversed switches and checks the actual canonical database OID and
+retained user/session state.
+
+This is a candidate for the existing common transaction journal, tested
+only on the named private qualification cluster. The production service
+still refuses PostgreSQL. It does not expose a superuser maintenance
+connection to the site, provide production database enrollment, or
+qualify core/module schema migrations. Production controller identity,
+privilege separation and service fencing must be bound before enabling
+the common transaction's PostgreSQL apply and recovery path.
