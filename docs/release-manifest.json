@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "8e4de6f7d2bba8f3b8676043d8295d151c554cfb",
-  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-06 signed registered theme and known block preparation passed 54 contract checks; dynamic isolated env loader bootstrap and synthetic PHP diagnostic fixture. Actual PHP sandbox, catalogue transitions, live switches and complete qualification pending. No thematic or live site changes.",
-  "inventory_sha256": "0c59d4da5393a3bd3e32eaffe5dd03f9254fb5cc80822a0eaf27de7510747422",
+  "base_code_commit": "8d416b39cd66b24fd0080071cf5977d4c8351539",
+  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-06 registered template/block preparation; dynamic env bootstrap fixture resolves trusted host executable. Actual PHP sandbox, catalogue transitions and live switch integration pending. No thematic or live site changes.",
+  "inventory_sha256": "b0b5225156c869d03cc25f26281773359439c0562bcdfd42ea2ee1a8b94c5192",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -11173,8 +11173,8 @@
     },
     {
       "path": "tests/update-agent-package-host.py",
-      "bytes": 22925,
-      "git_blob_sha1": "4e9063c383398e84e8cc079bfd44e292fda94cd4"
+      "bytes": 22946,
+      "git_blob_sha1": "3d0de120f737f472fcf9ae61e9fc269f9d4e267a"
     },
     {
       "path": "tests/update-agent-package-module-data.py",
