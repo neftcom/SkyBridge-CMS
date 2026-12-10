@@ -112,9 +112,9 @@ class Preparation:
         E['remove'](self.active)
         return j
 
-    def recover(self):
+    def recover(self,*,command=None):
         """Close interrupted preparation without reusing/deleting unknown work."""
-        with self.transaction.lock(preparation=True):
+        with self.transaction.lock(preparation=True,command=command):
             self.idle()
             j=self.read(self.state,ACTIVE)
             if j is None:
@@ -126,7 +126,7 @@ class Preparation:
 
     def status(self,operation=None):
         """Protected exact operation lookup; no native details or paths leaked."""
-        with self.transaction.lock(preparation=True):
+        with self.transaction.lock(preparation=True,observation=True):
             if operation is None:
                 j=self.read(self.state,ACTIVE)
             else:
@@ -141,7 +141,7 @@ class Preparation:
             return j
 
     def prepare(self,raw,signature,der,openssl,core,backend,components,component_rows,
-                family,ident,expected_offer_sha256,limits=None,*,open_stream=None):
+                family,ident,expected_offer_sha256,limits=None,*,open_stream=None,command=None):
         """Verify and remember catalogue, pin latest compatible offer, then prepare.
 
         The requested family/id and expected offer digest may eventually come
@@ -149,7 +149,7 @@ class Preparation:
         The monotonic catalogue receipt is durable even when staging fails.
         open_stream is an internal fixture injection only.
         """
-        with self.transaction.lock(preparation=True):
+        with self.transaction.lock(preparation=True,command=command):
             self.idle()
             need(self.read(self.state,ACTIVE) is None,'Preparation recovery required')
             P['component_id'](family,ident)
@@ -168,8 +168,11 @@ class Preparation:
             need(M['sha'](message)==expected_offer_sha256,'Selected offer is stale or differs')
             if family in ('core-full','core-cumulative','module'):
                 need(backend=='sqlite','Native PostgreSQL preparation not qualified')
+            ident_op=uuid.uuid4().hex if command is None else command
+            need(ID.fullmatch(ident_op) and E['node'](self.history/(ident_op+'.json')) is None,
+                 'Preparation identity already used')
             now=time.time_ns()
-            j={'format':FORMAT,'id':uuid.uuid4().hex,'site_id':E['node'](self.site),
+            j={'format':FORMAT,'id':ident_op,'site_id':E['node'](self.site),
                'state_id':E['node'](self.state),'family':family,'component':ident,
                'source':installed,'target':offer['target'],'backend':backend,
                'database_effect':offer['database']['effect'],'catalogue':catalogue,

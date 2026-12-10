@@ -28,6 +28,7 @@ FORMAT_BY_FAMILY={family:fmt for fmt,family in COMPONENTS.items()}
 STRATEGIES={'module':MODULE,'vendor':VENDOR,'block':COMPOSITION,'template':COMPOSITION}
 PENDING='package-pending.json'
 PREPARATION_PENDING='package-preparation-active.json'
+COMMAND_PENDING='package-command-active.json'
 PHASES={'quiescing','backup','prepared','switching','migrating','checking','starting',
         'committed','reverting','restored'}
 
@@ -88,7 +89,7 @@ class Transaction:
         self.tag=E['hashlib'].sha256(os.fsencode(self.site)).hexdigest()[:24]
 
     @contextmanager
-    def lock(self,*,preparation=False):
+    def lock(self,*,preparation=False,command=None,observation=False):
         path=self.state/'agent.lock'
         fd=os.open(path,os.O_RDWR|os.O_CREAT|os.O_NOFOLLOW|os.O_NONBLOCK,0o600)
         try:
@@ -101,6 +102,12 @@ class Transaction:
                 need(E['node'](self.state/n) is None,'Legacy or privileged operation pending')
             if not preparation:
                 need(E['node'](self.state/PREPARATION_PENDING) is None,'Preparation recovery required')
+            queued=protected_record(self.state/COMMAND_PENDING)
+            if queued is not None:
+                need(observation or (type(command) is str and E['ID'].fullmatch(command) and
+                     queued.get('id')==command),'Protected command owns transaction admission')
+            else:
+                need(command is None,'Missing protected command reservation')
             yield
         finally:
             os.close(fd)
@@ -182,13 +189,13 @@ class Transaction:
         return path,E['digest'](path)==expected
 
     def apply(self,stage_id,installed,der,openssl,component_rows,privileged_rows,runner,limits=None,
-              *,preparation_id=None,evidence_sha256=None,admission=None,component_context=None):
+              *,preparation_id=None,evidence_sha256=None,admission=None,component_context=None,command=None):
         # Optional trusted coordinator binding. No request callback or history
         # can replace host admission, the signed stage or native rehearsal.
         need((preparation_id is None and evidence_sha256 is None and admission is None) or
              (type(preparation_id) is str and E['ID'].fullmatch(preparation_id) and
               P['digest'](evidence_sha256) and callable(admission)),'Invalid preparation binding')
-        with self.lock():
+        with self.lock(command=command):
             need(E['node'](self.pending) is None and E['node'](self.fence) is None,'Recovery required')
             self.backend.inspect();need(self.backend.admit_unified() is True,'Unified host admission required')
             need(self.backend.recover_host_workspaces() is True,'Host workspace recovery not confirmed')
@@ -462,6 +469,6 @@ class Transaction:
                 need(same,'Restored database snapshot differs')
         self.check_live(j,False);self.save(j,'restored');self.finish(j)
 
-    def recover(self):
-        with self.lock():
+    def recover(self,*,command=None):
+        with self.lock(command=command):
             self.recover_locked()

@@ -263,3 +263,29 @@ The Linux probe uses a real dynamically linked env with its isolated
 library closure to exercise this bootstrap. Synthetic PHP fixture stderr
 is bounded and visible only in its CI diagnostics, not the live updater.
 The real pinned PHP migration sandbox still requires a passing run.
+
+## Unified protocol 2 candidate command gateway
+
+The protected slot candidate now has an explicit package-overview/2,
+package-prepare and package-apply gateway with durable command reservation.
+Only the enrolled PHP peer (kernel UID/GID and dedicated FPM unit) or root
+may use it; recovery is root-only. The request names only a family,
+component, signed offer digest, operation UUID and idempotent request UUID.
+The current trust, signed catalogue, exact enrolled receipts, backend and
+native runner are supplied by the protected host. A request never supplies
+a filesystem path, remote origin, command, credential or enrollment rule.
+
+The common lock excludes direct competing unified operations while the
+command is reserved. The command is recorded before acknowledgment; the
+same UUID and request return the recorded outcome without re-execution.
+A preparation uses the reservation UUID as its history identity. Applying
+uses a distinct request UUID bound to the exact prepared operation.
+Read-only projections do not grant application authority. A worker only
+starts a reservation created in the current service lifetime. A surviving
+queued/running command requires explicit operator recovery; use the
+existing preparation and transaction journals to close it without
+replaying the request. Terminal command history is published before
+retiring the active reservation. Old v1 requests and guards remain
+unchanged and must not run concurrently with this candidate. The
+exclusive service/slot enrollment and real host adapter are not yet
+implemented; this is a protected gateway library, not a deployed daemon.

@@ -46,7 +46,7 @@ class CoreApplication:
 
     def status(self,operation):
         """Protected status; never describe an unfinished transaction as applied."""
-        with self.tx.lock():
+        with self.tx.lock(observation=True):
             j=self.record(operation)
             return self.status_locked(j,T['protected_record'](self.tx.pending))
 
@@ -76,7 +76,7 @@ class CoreApplication:
                 'state':phase,'apply_authorized':False}
 
     def apply(self,operation,raw,signature,der,openssl,core,backend,components,
-              component_rows,privileged_rows,runner,limits=None):
+              component_rows,privileged_rows,runner,limits=None,*,command=None):
         """One explicit host request, revalidated under the transaction lock.
 
         History only binds the identity, not permission to execute its bytes.
@@ -88,7 +88,7 @@ class CoreApplication:
         P['receipt']('core-full',core)
         # Read the immutable terminal preparation record. Repeat all checks
         # under the transaction lock before any writer is fenced or stopped.
-        with self.tx.lock():
+        with self.tx.lock(command=command):
             j=self.record(operation)
         component=j['family'] in T['FORMAT_BY_FAMILY']
         source=components.get((j['family'],j['component'])) if component else core
@@ -120,12 +120,13 @@ class CoreApplication:
 
         return self.tx.apply(j['stage'],source,der,openssl,component_rows,privileged_rows,runner,limits,
                              preparation_id=operation,evidence_sha256=j['evidence_sha256'],admission=admit,
-                             component_context={'family':j['family'],'core':core,'components':components} if component else None)
+                             component_context={'family':j['family'],'core':core,'components':components} if component else None,
+                             command=command)
 
-    def recover(self):
+    def recover(self,*,command=None):
         # Recovery follows the existing durable commit/undo decision, not a
         # current catalogue selection. Never re-run apply from history.
-        self.tx.recover()
+        self.tx.recover(command=command)
 
 
 

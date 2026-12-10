@@ -35,7 +35,7 @@ def common(family,ident,source,target,backend,effect):
             'target':public_receipt(target),'backend':backend,'database_effect':effect}
 
 
-def catalogue_rows(prep,raw,signature,der,openssl,core,backend,components):
+def catalogue_rows(prep,raw,signature,der,openssl,core,backend,components,*,include_pin=False):
     """Only the maximum exact compatible transition per family/component."""
     P['receipt']('core-full',core)
     need(backend in P['BACKENDS'] and type(components) is dict,'Invalid enrolled context')
@@ -58,11 +58,13 @@ def catalogue_rows(prep,raw,signature,der,openssl,core,backend,components):
         selected=P['select_offer'](offers,family,ident,source,core,backend,components)
         if selected is None: continue
         offer=selected[0]
-        result.append(common(family,ident,source,offer['target'],backend,offer['database']['effect']))
+        row=common(family,ident,source,offer['target'],backend,offer['database']['effect'])
+        if include_pin: row['offer_sha256']=M['sha'](selected[1])
+        result.append(row)
     return catalogue['generation'],result
 
 
-def history_rows(app,active,pending):
+def history_rows(app,active,pending,*,include_pin=False):
     prep=app.preparation;records={}
     if E['node'](prep.history) is not None:
         prep.private(prep.history)
@@ -95,6 +97,7 @@ def history_rows(app,active,pending):
             state='prepared' if applied=='not_started' else applied
         row=common(j['family'],j['component'],j['source'],j['target'],j['backend'],j['database_effect'])
         row.update(operation=j['id'],state=state,created_at=j['created_ns']//1_000_000_000)
+        if include_pin: row['offer_sha256']=j['offer_sha256']
         result.append(row)
     return result
 
@@ -114,7 +117,7 @@ def overview(profile,core,backend,components,raw=None,signature=None,der=None,op
                 'catalogue':page(catalogue or [],catalogue_page),
                 'history':page(history or [],history_page),'apply_authorized':False}
     try:
-        with app.tx.lock(preparation=True):
+        with app.tx.lock(preparation=True,observation=True):
             K['protected_site'](prep.site,prep.role)
             active=prep.read(prep.state,O['ACTIVE'])
             pending=T['protected_record'](app.tx.pending)
