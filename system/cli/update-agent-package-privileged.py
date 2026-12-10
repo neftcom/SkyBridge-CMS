@@ -64,3 +64,11 @@ def verify_slot(slot,manifest):
         finally:
             os.close(fd)
     return True
+
+
+def authorize_slot(raw,signature,trust,openssl,channel,bundle_files,slot):
+    manifest=verify_upgrade(raw,signature,trust,openssl,channel,bundle_files)
+    verify_slot(slot,manifest)
+    return {'format':FORMAT,'protocol':2,'generation':manifest['generation'],
+            'build':manifest['build'],'bundle':manifest['bundle'],'files':manifest['files'],
+            'slot_verified':True,'host_qualification_required':True,'apply_authorized':False}

@@ -23,7 +23,7 @@ H=runpy.run_path(str(Path(__file__).with_name('update-agent-package-handoff.py')
 K,S,M,P,C,need=[H[n] for n in ('K','S','M','P','C','need')]
 D=runpy.run_path(str(Path(__file__).with_name('update-agent-package-data.py')))
 SAFE_PATH=re.compile(r'/[A-Za-z0-9._/-]+\Z')
-MOUNTPOINTS={'site','update','dev','proc','sys','run','tmp'}
+MOUNTPOINTS={'site','update','dev','proc','sys','run','tmp','home','root'}
 DB='private/core/site.sqlite3'
 SYSTEMD_RUN='/usr/bin/systemd-run'
 SYSTEMCTL='/usr/bin/systemctl'
@@ -115,20 +115,24 @@ def launch_args(unit,runtime,code,data,update,role,args,limits):
     command=native_command(args,update is not None)
     props=[
         'RootDirectory='+runtime,'WorkingDirectory=/site','MountAPIVFS=yes',
-        'BindReadOnlyPaths='+code+':/site','BindPaths='+data+':/site/data',
+        'BindReadOnlyPaths='+code+':/site:norbind'+(' '+update+':/update:norbind' if update else ''),
+        'BindPaths='+data+':/site/data:norbind',
         'User='+str(role['uid']),'Group='+str(role['gid']),'SupplementaryGroups=',
-        'ProtectSystem=strict','ReadWritePaths=/site/data','PrivateTmp=yes',
-        'PrivateDevices=yes','PrivateNetwork=yes','ProtectHome=yes',
+        'ProtectSystem=strict','ReadWritePaths=+/site/data +/tmp',
+        'TemporaryFileSystem=/tmp:rw,nosuid,nodev,noexec,mode=1777,size='+str(limits['expanded_bytes']),
+        'PrivateDevices=yes','PrivateNetwork=yes','PrivateIPC=yes','ProtectHome=yes',
+        'RestrictAddressFamilies=none','NotifyAccess=none',
         'NoNewPrivileges=yes','CapabilityBoundingSet=','AmbientCapabilities=',
         'RestrictNamespaces=yes','RestrictSUIDSGID=yes','LockPersonality=yes',
         'ProtectKernelTunables=yes','ProtectKernelModules=yes','ProtectControlGroups=yes',
         'ProtectProc=invisible','ProcSubset=pid','SystemCallArchitectures=native',
         'SystemCallFilter=~@network-io @mount @reboot @swap @privileged',
+        'SystemCallErrorNumber=EPERM','NoExecPaths=+/site/data +/tmp',
         'UMask=0077','KillMode=control-group','ExitType=cgroup','SendSIGKILL=yes',
+        'Slice=system.slice','Delegate=no',
         'RuntimeMaxSec='+str(limits['download_seconds'])+'s','TimeoutStopSec=15s',
         'LimitFSIZE='+str(limits['expanded_bytes']),'PassEnvironment=',
     ]
-    if update is not None: props.append('BindReadOnlyPaths='+update+':/update')
     # env -i is an admitted binary from the runtime image, not the host.
     return [SYSTEMD_RUN,'--quiet','--wait','--pipe','--collect','--service-type=exec',
             '--unit='+unit,*['--property='+p for p in props],'--',
@@ -143,20 +147,30 @@ def stop_unit(unit):
     # a writable handoff until the whole transient service is inactive.
     subprocess.run([SYSTEMCTL,'stop',unit],env=HOST_ENV,stdout=subprocess.DEVNULL,
                    stderr=subprocess.DEVNULL,timeout=30,check=False)
-    info=subprocess.check_output([SYSTEMCTL,'show',unit,'--property=LoadState',
-                                  '--property=ActiveState','--property=MainPID'],
-                                 env=HOST_ENV,timeout=15,text=True)
-    state=dict(line.split('=',1) for line in info.splitlines() if '=' in line)
+    report=subprocess.run([SYSTEMCTL,'show',unit,'--property=LoadState',
+                           '--property=ActiveState','--property=MainPID','--property=ControlGroup'],
+                          env=HOST_ENV,timeout=15,text=True,stdout=subprocess.PIPE,
+                          stderr=subprocess.DEVNULL,check=False)
+    state=dict(line.split('=',1) for line in report.stdout.splitlines() if '=' in line)
     need(state.get('LoadState')=='not-found' or
          (state.get('ActiveState') in ('inactive','failed') and state.get('MainPID')=='0'),
          'Cannot prove isolated unit has stopped')
+    group=state.get('ControlGroup','')
+    if group:
+        need(group=='/system.slice/'+unit,'Unexpected isolated control group')
+        events=Path('/sys/fs/cgroup')/group.lstrip('/')/'cgroup.events'
+        if events.exists():
+            need('populated 0' in events.read_text().splitlines(),'Isolated control group still populated')
 
 
-def invoke(runtime,code,data,update,role,args,limits):
+class StopUncertain(RuntimeError):
+    pass
+
+
+def invoke(unit,runtime,code,data,update,role,args,limits):
     need(os.geteuid()==0,'Systemd isolation requires the enrolled host owner')
     for exe in (SYSTEMD_RUN,SYSTEMCTL):
         s=C['trusted_root'](Path(exe));need(s.st_mode&0o111,'Missing trusted systemd executable')
-    unit='cms-rehearsal-'+uuid.uuid4().hex+'.service'
     argv=launch_args(unit,runtime,code,data,update,role,args,limits)
     with tempfile.TemporaryFile() as out,tempfile.TemporaryFile() as err:
         try:
@@ -171,7 +185,8 @@ def invoke(runtime,code,data,update,role,args,limits):
         finally:
             # Even timeout or an ordinary interruption must stop all
             # descendants before the owner can inspect mutable trial data.
-            stop_unit(unit)
+            try: stop_unit(unit)
+            except BaseException as e: raise StopUncertain('Isolated unit termination unconfirmed') from e
 
 
 def measure(root,name,role,limit,private=True):
@@ -207,8 +222,9 @@ class IsolatedRunner:
     def close(self):
         # A failed systemd stop must never result in deleting an active
         # service's writable tree. Preserve such a tree for host recovery.
+        if not self.active: return
         for item in self.copies.values():
-            if item['uncertain']:
+            if item['uncertain'] or (item['folder']/'active-unit.json').exists():
                 continue
             folder=item['folder']
             need(folder.parent==self.root and folder.resolve(strict=True)==folder and
@@ -280,11 +296,23 @@ class IsolatedRunner:
                                         evidence['core_steps'],self.role,self.limits) as path:
                 yield path
         with migration() as source:
+            unit='cms-rehearsal-'+uuid.uuid4().hex+'.service'
+            active=folder/'active-unit.json'
+            # Persist the exact transient unit before starting it. Recovery
+            # must stop this unit and verify its cgroup before cleanup.
+            S['write_private'](active,M['canonical']({'unit':unit,'folder_id':item['identity']})+b'\n')
+            S['fsync_dir'](folder)
             item['uncertain']=True
-            # invoke() returns only after systemd confirms termination. If it
-            # fails, keep the workspace for host recovery; never import data.
-            value=invoke(self.runtime,code,data,source,self.role,args,self.limits)
-            item['uncertain']=False
+            try:
+                value=invoke(unit,self.runtime,code,data,source,self.role,args,self.limits)
+            except StopUncertain:
+                raise
+            except BaseException:
+                # The invoke finally block confirmed termination.
+                active.unlink();S['fsync_dir'](folder);item['uncertain']=False
+                raise
+            else:
+                active.unlink();S['fsync_dir'](folder);item['uncertain']=False
         D['no_sidecars'](data/DB)
         after=measure(data,DB,self.role,limit)
         if args[0]=='apply':

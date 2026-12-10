@@ -601,3 +601,46 @@ receipts idempotently. The active agent and supervisor remain unchanged;
 no production application or new privileged authorization is enabled.
 The contract fixture exercises actual filesystem exchange and SQLite
 transactions with a simulated host (not a systemd/FPM qualification).
+
+### UPDATE-WEB-03 — unified privileged host boundary
+
+The candidate `update-agent-package-handoff.py` measures the exact selected
+native SQL inventory from protected review state. An operator-provisioned
+root:root 0711 handoff root outside the site and state contains a new
+root:database-group 0710 operation directory, 0750 migration directories
+and 0440 files. The database account receives no access to the agent
+state, raw recovery snapshot or release archive. Revalidate the native
+plan immediately before apply through the existing non-root PHP CLI.
+The transaction calls an explicit `migrate_core` host boundary, not a
+raw path into protected review state. The host must hold the shared lock,
+fence writers and stop the native process before cleanup.
+
+`update-agent-package-isolation.py` implements a candidate rehearsal
+callback using a dedicated non-root UID/GID distinct from all live roles,
+an independently admitted minimal runtime root, and fixed systemd
+transient-service arguments. No host runtime tree, live site or agent
+state is exposed. Mount only verified read-only disposable code and
+selected SQL, and a writable disposable data tree. Clear the executable
+environment; disable network sockets, privilege gain and namespace
+creation; bound execution by the operator's staging policy. Persist the
+transient unit identity before launching. Require confirmed service
+termination before importing only the sealed trial SQLite file; read-only
+commands must leave it unchanged. Keep uncertain work for host recovery.
+The runtime root must be provisioned separately, with the pinned PHP
+runtime, its complete dependency closure, env and configuration, and
+empty mountpoints. Its exact independent inventory must be verified.
+Systemd reference: https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html.
+No automatic host enrollment, privileged service upgrade, or live apply
+is authorized. Hard-interruption cleanup and a real pinned PHP sandbox
+on the deployment host still require qualification.
+
+All candidate agent Python dependencies are excluded from normal core
+package ownership. The separate v2 privileged manifest is signed with
+the current privileged agent key and binds trust generation, build,
+bundle and the exact transitive slot inventory. A release-only signature
+cannot authorize it. The existing v1 supervisor remains unchanged and
+must not import these files from DocumentRoot. A separate operator-
+approved stable supervisor integration and trial are still required.
+The fixture covers real Ed25519 signatures, path/mode rejection, actual
+Linux UID/GID access and a transient systemd sandbox with a trusted static
+probe. That probe is not a native PHP or production hosting qualification.

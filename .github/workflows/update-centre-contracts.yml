@@ -47,6 +47,7 @@ jobs:
           python3 -B tests/update-agent-package-native.py
           python3 -B tests/update-agent-package-rehearsal.py
           python3 -B tests/update-agent-package-transaction.py
+          python3 -B tests/update-agent-package-host.py
           php -l system/admin-release.php
           php -l system/admin-release-intake.php
           php -l vid/update.php
@@ -54,3 +55,8 @@ jobs:
           php tests/admin-update-intake.php
           php tests/admin-release-panel.php
           php tests/candidate-host.php
+      - name: Real Linux UID and isolated transient service
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo python3 -I -B tests/update-agent-package-host.py --host
