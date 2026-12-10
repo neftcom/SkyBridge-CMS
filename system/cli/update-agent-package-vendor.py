@@ -149,7 +149,7 @@ def editor_contract(read,ident,receipt,inventory,spec):
     m=C['decode'](read(member,1048576))
     P['shape'](m,('format','id','version','core_api','profile','files'),'Invalid editor wrapper')
     need(type(m['format']) is int and m['format']==1 and m['id']==ident and
-         m['version']==receipt['version'] and m['core_api']==receipt['api'] and
+         m['version']==receipt['version'] and type(m['core_api']) is int and m['core_api']==receipt['api'] and
          m['profile']=='editor-distribution','Editor wrapper identity differs')
     declared=M['inventory'](m['files'],M['member_path'])
     actual={n[len(prefix):]:dict(row,path=n[len(prefix):]) for n,row in inventory.items() if n!=member}
@@ -182,8 +182,8 @@ def prepare_editor(root,stage,owner,offer,review,saved,evidence,site,role,instal
          'Editor package requires a backend-specific approval revocation plan')
     data=K['transfer'](stage/'tree','database/plan.json',owner,review['database_plan'],
                        private=True,limit=limits['manifest_bytes'])
-    need(M['parse_database_plan'](data,offer,review)['native_plan']==EDITOR_PLAN,
-         'Unadmitted editor lifecycle plan')
+    plan=M['parse_database_plan'](data,offer,review)['native_plan']
+    need(plan==EDITOR_PLAN and plan['activate'] is False,'Unadmitted editor lifecycle plan')
     matches=[t for t in review['transitions'] if t['source']==installed]
     need(len(matches)==1,'Exact signed editor source required')
     before,after=matches[0]['before'],review['target']
