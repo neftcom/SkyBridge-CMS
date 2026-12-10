@@ -186,3 +186,28 @@ export function spatialObjectVisible(id,mask,active){
     const layer=spatialLayer(id);
     return layer===null|| (layer==='bodies'?mask.bodies&&(mask.tracks||active.has(id)):mask[layer]);
 }
+
+// Preserve the exact ENU selection/timeline identities for numerical
+// projections, terrain and linked evidence without another WebGL renderer.
+// Only the Earth-fixed adapter paints spatial geometry in the unified view.
+export function localAnalysisAdapter(model,earth){
+    const {points,ids}=spatial(model,'local-ENU-m');
+    const selection=selectionState(model.model_sha256,ids,()=>{});
+    let mask=defaultSpatialLayers(),links=[];
+    return {...selection,analysisOnly:true,
+        setSpatialLayers(value){const next=spatialLayerMask(value);if(!next)return false;mask=next;return true;},
+        spatialLayers:()=>({...mask}),
+        isSpatialObjectVisible:id=>ids.has(id)&&spatialObjectVisible(id,mask,new Set(selection.timeObjects())),
+        setAspectLinks(value){
+            if(visualizerActiveLinks(value,selection.timeObjects(),points)===null)return false;
+            links=value.map(({a,b})=>({a,b}));return true;
+        },
+        activeAspectLinks:()=>links.map(({a,b})=>({a,b})),
+        visibleSurfaceFaces:()=>earth.visibleSurfaceFaces(),
+        cameraOrbit:()=>earth.cameraOrbit(),
+        restoreOrbit:raw=>earth.restoreOrbit(raw),
+        cameraPose:()=>earth.cameraPose(),
+        onCameraChange:(callback,gesture)=>earth.onCameraChange(callback,gesture),
+        resize(){},dispose(){selection.endSelection();links=[];}
+    };
+}

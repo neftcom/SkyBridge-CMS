@@ -13,8 +13,8 @@ $visualizerSolarAvailable=is_array($workspace['native_terrain_solar']??null);
 $visualizerDetailAvailable=is_array($workspace['terrain_detail']??null);
 $visualizerEvidenceAvailable=is_array($workspace['terrain_evidence']??null);
 $visualizerSectionSolarAvailable=is_array($workspace['section_solar_timeline']??null);
-// The Earth-centred sky is the primary view; local sky is optional.
-$visualizerInitialView='earth';
+// A single native Earth-fixed scene. ENU remains numerical analysis data.
+$visualizerInitialView='unified';
 $visualizerWorkspaceLabels=['title'=>cms_mt('veda','title'),'notice'=>cms_mt('veda','direction_notice'),
     'earth'=>cms_mt('veda','earth'),'sky'=>cms_mt('veda','local'),'play'=>cms_mt('veda','play'),'pause'=>cms_mt('veda','pause'),
     'sample'=>cms_mt('veda','sample'),'body'=>cms_mt('veda','body'),

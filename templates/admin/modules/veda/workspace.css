@@ -295,10 +295,8 @@
 .veda-terrain-evidence input,.veda-terrain-evidence select,.veda-evidence-preview textarea{max-width:100%;box-sizing:border-box}
 .veda-evidence-preview textarea{width:100%;font-family:monospace}
 
-/* A calculated site observation has one full-width work field. The
-   alternative ENU canvas can initialize at the same size without a flash
-   of two visible globes; the comparison fixture remains independent. */
-.cms-observation-workspace[data-initial-view="earth"] .veda-sphere-layout{position:relative;grid-template-columns:minmax(0,1fr)}
-.cms-observation-workspace[data-initial-view="earth"] [data-spatial-layout="both"]>[data-spatial-panel="local"]{position:absolute;inset-inline:0;inset-block-start:0;visibility:hidden;pointer-events:none}
-.cms-observation-workspace[data-initial-view="earth"] .pane:is([data-renderer="cesium"],[data-renderer="three"]){width:100%;height:clamp(20rem,80dvh,64rem);aspect-ratio:auto;margin:0}
+/* One actual WebGL field in the calculated site and admin observation.
+   The ENU frame is analytical data; it has no second canvas. */
+.cms-observation-workspace[data-initial-view="unified"] .veda-sphere-layout{grid-template-columns:minmax(0,1fr)}
+.cms-observation-workspace[data-initial-view="unified"] .pane[data-renderer="cesium"]{width:100%;height:clamp(20rem,80dvh,64rem);aspect-ratio:auto;margin:0}
 .veda-observer-stage>[data-visualizer-fallback][hidden]{display:none!important}

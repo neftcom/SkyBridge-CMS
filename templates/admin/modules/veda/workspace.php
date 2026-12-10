@@ -9,6 +9,7 @@ $vw=static function(string $key)use($visualizerWorkspaceLabels):string {
     return htmlspecialchars($text,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 };
 $hasAstrology=isset($visualizerWorkspaceLabels['astrology_layer']);
+$unifiedScene=($visualizerInitialView??null)==='unified';
 $terrainMarkup=is_string($visualizerTerrainMarkup??null)?$visualizerTerrainMarkup:'';
 $sectionMarkup=is_string($visualizerSectionMarkup??null)?$visualizerSectionMarkup:'';
 $sectionBearing=$visualizerSectionBearing??null;$sectionDigest=$visualizerSectionDigest??null;
@@ -31,7 +32,7 @@ $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$pla
 ?>
 <div class="cms-observation-workspace" data-workspace-build="<?=defined('BUILD_ID')?(int)BUILD_ID:0?>" data-visualizer-workspace <?=$hasAstrology?'data-astrology-layer':''?>
     data-observer-label="<?=$vw('observer_marker')?>"
-    data-initial-view="<?=($visualizerInitialView??null)==='earth'?'earth':'both'?>"
+    data-initial-view="<?=$unifiedScene?'unified':'both'?>"
     data-mode-topocentric="<?=$vw('mode_topocentric')?>" data-mode-geocentric="<?=$vw('mode_geocentric')?>">
     <header><h1><?=$vw('title')?></h1></header>
     <div class="workspace">
@@ -52,17 +53,19 @@ $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$pla
         <?php if(!empty($visualizerEvidenceAvailable))require __DIR__.'/terrain-evidence.php'; ?>
         <?php if($hasSolar)require __DIR__.'/terrain-solar-surface.php'; ?>
         <section class="wide veda-main-view" data-view-panel="sphere" id="veda-view-panel-sphere" role="tabpanel" aria-labelledby="veda-view-sphere">
-        <div class="veda-sphere-layout" data-spatial-layout="both">
+        <div class="veda-sphere-layout" data-spatial-layout="<?=$unifiedScene?'unified':'both'?>">
         <section class="wide" data-spatial-panel="earth">
-            <div class="panel-head"><h2><?=$vw('earth')?></h2><button type="button" data-camera-reset="cesium"><?=$vw('reset')?></button></div>
+            <div class="panel-head"><h2><?=$vw($unifiedScene?'scene_global':'earth')?></h2><button type="button" data-camera-reset="cesium"><?=$vw('reset')?></button></div>
             <output class="veda-observer-point" data-earth-observer-coordinates hidden></output>
             <div class="pane" id="globe" data-renderer="cesium"></div>
             <?php $earthText=$vw;$earthPreview=false;require __DIR__.'/earth-info.php';unset($earthText,$earthPreview); ?>
         </section>
+        <?php if(!$unifiedScene): ?>
         <section class="wide local-observation" data-spatial-panel="local">
             <div class="panel-head"><h2><?=$vw('sky')?></h2><button type="button" data-camera-reset="three"><?=$vw('reset')?></button></div>
             <div class="pane" id="local" data-renderer="three"></div>
         </section>
+        <?php endif; ?>
         </div></section>
         <section class="wide veda-main-view" data-view-panel="plane" id="veda-view-panel-plane" role="tabpanel" aria-labelledby="veda-view-horizontal" hidden>
             <h2 data-plane-title></h2>
