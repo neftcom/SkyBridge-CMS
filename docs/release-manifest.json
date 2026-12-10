@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "4db5f74dcd83c112ccf92ea15a1fd6f0c65f0066",
-  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-07 common signed native preparation dispatcher for all six package families; catalogue digest and backend-specific admission fixtures. Live executor, PostgreSQL migration, web integration and complete qualification pending.",
-  "inventory_sha256": "408b463e9c09d1ed587b2afd97b41b9358e1a15cf319f885aa27dfcf237b2693",
+  "base_code_commit": "1a0afb9f8e15f69cb74d8ed958fa60790a7f77d1",
+  "local_candidate": "Common CMS development snapshot: UPDATE-WEB-07 protected signed catalogue admission, latest compatible selection, common lock and durable preparation history with interruption recovery. No live application authorization, no enrolled service change; UI, native transaction integration and PostgreSQL migration qualification pending.",
+  "inventory_sha256": "f1f45aad6fef874c59dc3d7d97256900b7592e48227963b896aa846e89b36e42",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -18,8 +18,8 @@
     },
     {
       "path": ".github/workflows/update-centre-contracts.yml",
-      "bytes": 2769,
-      "git_blob_sha1": "5ac6a2f16a1721c4b6fac1e355fcda2dd2092288"
+      "bytes": 2830,
+      "git_blob_sha1": "011fe7dfe1f39831a069bac578f1f29024624be0"
     },
     {
       "path": ".gitignore",
@@ -158,8 +158,8 @@
     },
     {
       "path": "docs/admin-updates.md",
-      "bytes": 55559,
-      "git_blob_sha1": "37ed5ac8567ae8abca05c71d86429af412570c3b"
+      "bytes": 57184,
+      "git_blob_sha1": "f9a4ecbc9314323f7fbaeecb7cc16dd717342159"
     },
     {
       "path": "docs/ai-core-api.md",
@@ -2763,8 +2763,8 @@
     },
     {
       "path": "system/cli/update-agent-package-manifest.py",
-      "bytes": 14507,
-      "git_blob_sha1": "73aa443a8c225e7b45c2b2082acfaedfc870cec8"
+      "bytes": 14543,
+      "git_blob_sha1": "3e48c11e971de1f5a25d096320ae43be50adbf17"
     },
     {
       "path": "system/cli/update-agent-package-module-data.py",
@@ -2780,6 +2780,11 @@
       "path": "system/cli/update-agent-package-native.py",
       "bytes": 8932,
       "git_blob_sha1": "aa5affa5817fe31ca157b336ccf60f203b20cdb8"
+    },
+    {
+      "path": "system/cli/update-agent-package-operation.py",
+      "bytes": 10342,
+      "git_blob_sha1": "a07727d5225da2f7c74114702f3bf88d4821f979"
     },
     {
       "path": "system/cli/update-agent-package-privileged.py",
@@ -2803,8 +2808,8 @@
     },
     {
       "path": "system/cli/update-agent-package-transaction.py",
-      "bytes": 17503,
-      "git_blob_sha1": "33546acef21983bb7356672f572c71d6c7520554"
+      "bytes": 17713,
+      "git_blob_sha1": "f6e73ade4e36c9016417d5cca3f25b861d7cfcd1"
     },
     {
       "path": "system/cli/update-agent-package-vendor.py",
@@ -11195,6 +11200,11 @@
       "path": "tests/update-agent-package-native.py",
       "bytes": 8881,
       "git_blob_sha1": "2a2f5569879f1ff50099dadbf4f146de5e7fa9ee"
+    },
+    {
+      "path": "tests/update-agent-package-operation.py",
+      "bytes": 6898,
+      "git_blob_sha1": "16a85225c73eee9f80a75a5e40c4acc699b685c4"
     },
     {
       "path": "tests/update-agent-package-rehearsal-native.py",
