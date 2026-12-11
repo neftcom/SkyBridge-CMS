@@ -16,7 +16,9 @@ export async function mountObserverGlobe(host,model,creditContainer){
         sync=attachEarthControls(view,adapter,abort.signal);
         attachLayerChoices(view,abort.signal);
     }catch(e){abort.abort();resize?.disconnect();adapter.dispose();throw e;}
-    return {...adapter,get terrainAvailable(){return adapter.terrainAvailable;},setPreviewLocation(point){
+    return {...adapter,get terrainAvailable(){return adapter.terrainAvailable;},
+        get basemapReady(){return adapter.basemapReady;},get basemapStatus(){return adapter.basemapStatus;},
+        get earthPlacesReady(){return adapter.earthPlacesReady;},get earthPlacesPending(){return adapter.earthPlacesPending;},setPreviewLocation(point){
             const height=Number(view?.dataset.cameraHeight);
             const ok=adapter.setPreviewLocation(point);
             if(ok&&point&&Number.isFinite(height)&&height>0)adapter.restoreZoomHeight(height);

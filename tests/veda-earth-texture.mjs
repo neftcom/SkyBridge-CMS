@@ -89,3 +89,27 @@ assert.ok(pair.every(x=>x.status==='ready')&&third.status==='ready');
 assert.notEqual(pair[0].provider,pair[1].provider);assert.notEqual(pair[1].provider,third.provider);
 assert.deepEqual([downloads,canvases,created],[2,1,3]);
 console.log('CORE_EARTH_TEXTURE_REUSE=PASS one verified texture, retry, three independent providers');
+
+// A slow or broken map must not block geometry. Even when relief arrives
+// first, add base imagery at index zero. Ignore a late reply after disposal.
+const {prepareEarthBasemap}=await import('../templates/admin/assets/position/earth-basemap.js');
+{
+    const layers=['relief'];let destroyed=false,renders=0,resolve,started=false;
+    const host={dataset:{}},widget={isDestroyed:()=>destroyed,scene:{imageryLayers:{
+        addImageryProvider(p,index){layers.splice(index,0,p);}},requestRender(){++renders;}}};
+    const map=prepareEarthBasemap(C,widget,host,()=>{started=true;return new Promise(r=>resolve=r);});
+    assert.equal(map.status,'pending');assert.equal(started,false);
+    await new Promise(r=>setTimeout(r,5));assert.equal(started,true);assert.equal(renders,0);
+    resolve({provider,status:'ready'});assert.equal(await map.settled,true);
+    assert.deepEqual(layers,[provider,'relief']);assert.equal(map.status,'ready');assert.equal(renders,1);
+    const failed=prepareEarthBasemap(C,widget,host,async()=>({provider:null,status:'map-integrity'}));
+    assert.equal(await failed.settled,false);assert.equal(host.dataset.basemap,'unavailable');
+    assert.equal(host.dataset.basemapStatus,'map-integrity');assert.equal(renders,1);
+    const retired=prepareEarthBasemap(C,widget,host,()=>new Promise(r=>resolve=r));
+    await new Promise(r=>setTimeout(r,5));destroyed=true;host.dataset.basemap='new-scene';
+    resolve({provider,status:'ready'});assert.equal(await retired.settled,false);
+    assert.equal(host.dataset.basemap,'new-scene');assert.equal(renders,1);assert.equal(layers.length,2);
+    let loads=0;const obsolete=prepareEarthBasemap(C,widget,{dataset:{}},async()=>{++loads;return {provider,status:'ready'};});
+    assert.equal(await obsolete.settled,false);assert.equal(loads,0);
+}
+console.log('CORE_PROGRESSIVE_MAP=PASS slow map, base/relief ordering, integrity failure, disposed scene');

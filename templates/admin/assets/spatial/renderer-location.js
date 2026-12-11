@@ -240,7 +240,7 @@ export function attachEarthControls(root,adapter,signal){
     const hasPlanet=planet&&typeof adapter.setEarthGlobeVisible==='function';
     const updatePlaces=()=>{
         if(!placeToggle||typeof adapter.setEarthPlacesVisible!=='function')return;
-        const available=adapter.earthPlacesReady===true,enabled=available&&(!hasPlanet||planet.checked);
+        const available=adapter.earthPlacesReady===true||adapter.earthPlacesPending===true,enabled=available&&(!hasPlanet||planet.checked);
         placeToggle.disabled=!enabled;
         placeToggle.checked=enabled&&placeToggle.dataset.placeVisible!=='off';
         adapter.setEarthPlacesVisible(placeToggle.checked);
@@ -262,16 +262,20 @@ export function attachEarthControls(root,adapter,signal){
         },{signal});
     }
     if(placeToggle&&typeof adapter.setEarthPlacesVisible==='function'){
-        updatePlaces();
+        updatePlaces();adapter.earthPlacesSettled?.then(()=>{if(!signal.aborted)updatePlaces();});
         placeToggle.addEventListener('change',()=>{
             placeToggle.dataset.placeVisible=placeToggle.checked?'on':'off';updatePlaces();
         },{signal});
     }
     const missing=tools.querySelector('[data-earth-basemap-missing]');
-    if(missing)missing.hidden=adapter.basemapReady;
     const diagnostic=root.querySelector('[data-earth-basemap-diagnostic]');
-    if(diagnostic){const status=adapter.basemapStatus;const known=['map-fetch','map-integrity','map-canvas','map-texture'].includes(status);
-        diagnostic.textContent=known?status:'';diagnostic.hidden=!known;}
+    const syncBasemap=()=>{
+        if(signal.aborted)return;
+        if(missing)missing.hidden=adapter.basemapReady||adapter.basemapStatus==='pending';
+        if(diagnostic){const status=adapter.basemapStatus;const known=['map-fetch','map-integrity','map-canvas','map-texture'].includes(status);
+            diagnostic.textContent=known?status:'';diagnostic.hidden=!known;}
+    };
+    syncBasemap();adapter.basemapSettled?.then(syncBasemap);
     sync();tools.hidden=false;
     signal.addEventListener('abort',()=>{tools.hidden=true;},{once:true});
     return sync;

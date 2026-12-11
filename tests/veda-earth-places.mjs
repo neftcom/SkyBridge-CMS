@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {webcrypto} from 'node:crypto';
 const dir=new URL('../templates/admin/assets/position/',import.meta.url);
 const js=readFileSync(new URL('earth-places.js',dir),'utf8');
-const {decodeEarthPlaces,earthPlaceName,searchEarthPlaces,earthPlaceRank,createEarthPlaceLayer,loadEarthPlaces}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
+const {decodeEarthPlaces,earthPlaceName,searchEarthPlaces,earthPlaceRank,createEarthPlaceLayer,loadEarthPlaces,prepareEarthPlaces}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
 const raw=new Uint8Array(readFileSync(new URL('earth-places.json',dir)));
 const places=await decodeEarthPlaces(raw,webcrypto);
 assert.equal(places.length,243);
@@ -61,3 +61,34 @@ try{
     assert.equal(await loadEarthPlaces(),fresh);assert.equal(requests.length,2);
 }finally{globalThis.fetch=originalFetch;}
 console.log('VEDA_CITY_CATALOGUE_CACHE_RECOVERY=PASS');
+
+// Measure actual visibility evaluations via normal reads, not wall-clock noise.
+{
+    let reads=0,frame,eye=new V(5,0,0);
+    const s={...scene,globe:{ellipsoid:{geodeticSurfaceNormal(p){return {get x(){++reads;return p.x;},get y(){++reads;return p.y;},get z(){++reads;return p.z;}};}}},
+        camera:{get positionWC(){return eye;},positionCartographic:{height:20000}},preUpdate:{addEventListener(fn){frame=fn;}}};
+    const l=createEarthPlaceLayer(C,s,places,'en');
+    for(let i=0;i<1000;i++)frame();assert.equal(reads,0);
+    l.setVisible(true);assert.equal(reads,243*3);const count=l.visibleCount();assert.ok(count>0);
+    for(let i=0;i<1000;i++)frame();assert.equal(reads,243*3);assert.equal(l.visibleCount(),count);
+    eye=new V(-5,0,0);frame();assert.equal(reads,243*6);
+    l.setVisible(false);const previous=reads;
+    for(let i=0;i<1000;i++)frame();assert.equal(reads,previous);assert.equal(l.visibleCount(),0);
+    console.log('CORE_CITY_FRAME_WORK=PASS stationary and hidden frames: zero catalogue scans; 243 candidates after camera change');
+}
+{
+    let destroyed=false,resolve,loads=0;
+    const host={dataset:{}},widget={scene,isDestroyed:()=>destroyed};
+    const pending=prepareEarthPlaces(C,widget,host,'ru',()=>{++loads;return new Promise(r=>resolve=r);});
+    assert.equal(pending.status,'pending');assert.equal(loads,0);
+    pending.setVisible(true);pending.setVisible(false);
+    await new Promise(r=>setTimeout(r,5));resolve(places);
+    assert.equal(await pending.settled,true);assert.equal(pending.count(),243);assert.equal(pending.visibleCount(),0);
+    pending.setVisible(true);assert.ok(pending.visibleCount()>0);
+    const failed=prepareEarthPlaces(C,widget,host,'ru',async()=>null);
+    assert.equal(await failed.settled,false);assert.equal(host.dataset.earthPlaces,'unavailable');
+    const obsolete=prepareEarthPlaces(C,widget,host,'ru',()=>new Promise(r=>resolve=r));
+    await new Promise(r=>setTimeout(r,5));destroyed=true;host.dataset.earthPlaces='new-scene';resolve(places);
+    assert.equal(await obsolete.settled,false);assert.equal(host.dataset.earthPlaces,'new-scene');assert.equal(obsolete.count(),0);
+}
+console.log('CORE_PROGRESSIVE_CITIES=PASS pending choices, missing catalogue, obsolete widget');

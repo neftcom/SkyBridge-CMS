@@ -6,8 +6,8 @@ import {createEarthNavigation,earthOverviewFitDistance,attachEarthOverviewZoom} 
 import {createCesiumZodiac} from '../astrology/zodiac-renderer.js';
 import {houseGeometry} from '../astrology/house-renderer.js';
 import {spatialStrokeWidth,aspectStrokeWidth} from './renderer-strokes.js';
-import {loadEarthBasemap} from '../position/earth-basemap.js';
-import {loadEarthPlaces,createEarthPlaceLayer} from '../position/earth-places.js';
+import {prepareEarthBasemap} from '../position/earth-basemap.js';
+import {prepareEarthPlaces} from '../position/earth-places.js';
 import {createCesiumSolarDisplay,solarDirection,localSolarGeometry} from '../astronomy/solar-display.js';
 import {prepareGlobeOverview} from '../core/visualizer-globe-relief.js';
 import {regionalCameraOrbit} from '../core/terrain-region-selection.js';
@@ -20,9 +20,8 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,openi
     // Keep Cesium's native canvas/camera but never instantiate its Knockout
     // Viewer controls. The common visualizer owns the application controls.
     // Fixed local map only: no ion account, remote imagery, token or URL from a model.
-    const [{provider,status:basemapStatus},places]=await Promise.all([loadEarthBasemap(C),loadEarthPlaces()]);
     C.CreditDisplay.cesiumCredit=new C.Credit('CesiumJS',true);
-    const widgetOptions={baseLayer:provider?new C.ImageryLayer(provider):false,
+    const widgetOptions={baseLayer:false,
         creditContainer,contextOptions:{webgl:{alpha:true,antialias:true}},skyBox:false,skyAtmosphere:false,
         scene3DOnly:true,showRenderLoopErrors:false,shouldAnimate:false,
         useBrowserRecommendedResolution:false,
@@ -35,10 +34,10 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,openi
         // Prefer native multisampling where the pinned runtime supports it.
         if('msaaSamples' in s)s.msaaSamples=4;
         s.globe.baseColor=C.Color.fromCssColorString('#719eb4');s.globe.enableLighting=false;s.globe.depthTestAgainstTerrain=true;
-        host.dataset.basemap=provider?'ready':'unavailable';host.dataset.basemapStatus=basemapStatus;
+        const basemap=prepareEarthBasemap(C,v,host);
         const overview=prepareGlobeOverview(C,v,host,reliefOverview,!!surface?.faces.length);
         if(creditContainer)creditContainer.hidden=false;
-        const placeLayer=createEarthPlaceLayer(C,s,places,document.documentElement.lang||'en');
+        const placeLayer=prepareEarthPlaces(C,v,host,document.documentElement.lang||'en');
         // Only the global presentation projects directions outwards.
         // The source coordinates, terrain, linked identities and local ENU
         // renderer retain the original physical model without modification.
@@ -253,11 +252,11 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,openi
             refreshVisibility(new Set(selection.timeObjects()));
         };
         let placesRequested=false;
-        const setEarthPlacesVisible=value=>{placesRequested=value===true;return placeLayer?.setVisible(s.globe.show&&placesRequested)??false;};
+        const setEarthPlacesVisible=value=>{placesRequested=value===true;return placeLayer.setVisible(s.globe.show&&placesRequested);};
         const setEarthGlobeVisible=value=>{
             if(typeof value!=='boolean')return false;
             s.globe.show=value;s.globe.depthTestAgainstTerrain=value;solarDisplay?.refresh();
-            placeLayer?.setVisible(value&&placesRequested);syncObserver();s.requestRender();return true;
+            placeLayer.setVisible(value&&placesRequested);syncObserver();s.requestRender();return true;
         };
         // Fit is an explicit reset/preset, never a per-frame camera clamp.
         // Overview gestures may crop the schematic outer sphere.
@@ -336,9 +335,10 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,openi
         };
         const onCameraChange=(callback,gesture)=>observeEarthCamera(v,cameraPose,callback,gesture);
         return {...selection,get terrainAvailable(){return overview.available();},reliefReady:overview.ready,
-            basemapReady:provider!==null,basemapStatus,earthView,hasEarthObserver:earthNavigation.hasObserver,
-            earthPlacesReady:placeLayer!==null,earthPlaceCount:()=>placeLayer?.count()??0,
-            earthPlaceVisibleCount:()=>placeLayer?.visibleCount()??0,
+            get basemapReady(){return basemap.status==='ready';},get basemapStatus(){return basemap.status;},basemapSettled:basemap.settled,
+            earthView,hasEarthObserver:earthNavigation.hasObserver,
+            get earthPlacesReady(){return placeLayer.status==='ready';},get earthPlacesPending(){return placeLayer.status==='pending';},
+            earthPlacesSettled:placeLayer.settled,earthPlaceCount:placeLayer.count,earthPlaceVisibleCount:placeLayer.visibleCount,
             setEarthPlacesVisible,setEarthGlobeVisible,earthGlobeVisible:()=>s.globe.show,
             setSolarSample,solarState:()=>solarDisplay?.state()??null,
             setCelestialGridVisible(value){if(typeof value!=='boolean'||!skyShell)return false;skyGridVisible=value;syncGrid();s.requestRender();return true;},
@@ -378,6 +378,6 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,openi
             pick(x,y){const pixel=new C.Cartesian2(x,y);let p=s.pick(pixel);
                 if(p?.id==='solar-display')p=s.drillPick(pixel).find(hit=>hit.id!=='solar-display');
                 return p&&isSpatialObjectVisible(p.id)?{model_sha256:model.model_sha256,object_id:p.id}:null;},
-            resize,dispose(){selection.endSelection();releaseZoom();if(!v.isDestroyed()){releaseReset?.();releaseRender();releaseOverview();v.destroy();}if(creditContainer)creditContainer.hidden=true;delete host.dataset.basemap;delete host.dataset.basemapStatus;}};
-    }catch(e){releaseZoom();v.destroy();if(creditContainer)creditContainer.hidden=true;delete host.dataset.basemap;delete host.dataset.basemapStatus;throw e;}
+            resize,dispose(){selection.endSelection();releaseZoom();if(!v.isDestroyed()){releaseReset?.();releaseRender();releaseOverview();v.destroy();}if(creditContainer)creditContainer.hidden=true;delete host.dataset.basemap;delete host.dataset.basemapStatus;delete host.dataset.earthPlaces;}};
+    }catch(e){releaseZoom();v.destroy();if(creditContainer)creditContainer.hidden=true;delete host.dataset.basemap;delete host.dataset.basemapStatus;delete host.dataset.earthPlaces;throw e;}
 }

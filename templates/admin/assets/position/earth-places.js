@@ -86,7 +86,7 @@ export function createEarthPlaceLayer(C,scene,places,lang){
     if(!Array.isArray(places))return null;
     const points=scene.primitives.add(new C.PointPrimitiveCollection());
     const labels=scene.primitives.add(new C.LabelCollection());
-    let enabled=false,count=0;
+    let enabled=false,count=0,last=null;
     const rows=places.map(p=>{
         const position=C.Cartesian3.fromDegrees(Number(p.longitude),Number(p.latitude),0);
         const normal=scene.globe.ellipsoid.geodeticSurfaceNormal(position,new C.Cartesian3());
@@ -98,16 +98,44 @@ export function createEarthPlaceLayer(C,scene,places,lang){
         return {position,normal,rank:p.rank,marker,label};
     });
     function update(){
+        // Cesium preUpdate can run even when no render is requested. Avoid
+        // scanning the catalogue when hidden or when camera/rank are unchanged.
+        if(!enabled){
+            if(count)for(const r of rows)if(r.marker.show)r.marker.show=r.label.show=false;
+            count=0;last=null;return;
+        }
         const eye=scene.camera.positionWC,rank=earthPlaceRank(scene.camera.positionCartographic?.height);
-        count=0;
+        const next=eye?[eye.x,eye.y,eye.z,rank]:null;
+        if(next&&last&&next.every((v,i)=>v===last[i]))return;
+        last=next;count=0;
         for(const r of rows){
             const p=r.position,n=r.normal;
-            const show=!!(enabled&&eye&&r.rank<=rank&&((eye.x-p.x)*n.x+(eye.y-p.y)*n.y+(eye.z-p.z)*n.z>0));
-            r.marker.show=r.label.show=show;if(show)++count;
+            const show=!!(eye&&r.rank<=rank&&((eye.x-p.x)*n.x+(eye.y-p.y)*n.y+(eye.z-p.z)*n.z>0));
+            if(r.marker.show!==show)r.marker.show=r.label.show=show;
+            if(show)++count;
         }
     }
     scene.preUpdate.addEventListener(update);
     update();
-    return {setVisible(value){enabled=!!value;update();scene.requestRender();return enabled;},
+    return {setVisible(value){const next=!!value;if(next!==enabled){enabled=next;update();scene.requestRender();}return enabled;},
         visibleCount:()=>count,count:()=>rows.length};
+}
+
+// The independently verified catalogue may arrive after the globe. Preserve
+// visibility choices and do not attach late resources to a retired widget.
+export function prepareEarthPlaces(C,widget,host,lang,load=loadEarthPlaces){
+    let layer=null,visible=false,status='pending';
+    host.dataset.earthPlaces=status;
+    const finish=value=>{host.dataset.earthPlaces=status=value;return value==='ready';};
+    const settled=new Promise(resolve=>setTimeout(resolve,0)).then(()=>{
+        if(!widget.isDestroyed())return load();
+    }).then(places=>{
+        if(widget.isDestroyed())return false;
+        layer=createEarthPlaceLayer(C,widget.scene,places,lang);
+        if(!layer)return finish('unavailable');
+        layer.setVisible(visible);return finish('ready');
+    }).catch(()=>widget.isDestroyed()?false:finish('unavailable'));
+    return {get status(){return status;},settled,
+        setVisible(value){visible=value===true;return !widget.isDestroyed()&&(layer?.setVisible(visible)??false);},
+        count:()=>layer?.count()??0,visibleCount:()=>layer?.visibleCount()??0};
 }

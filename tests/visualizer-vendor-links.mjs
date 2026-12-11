@@ -242,3 +242,33 @@ assert(!observerIconHit(alphaIcon,{x:.75,y:.25}));
 alpha[15]=32;assert(observerIconHit(alphaIcon,{x:1,y:0}));
 for(const uv of [null,{x:NaN,y:.5},{x:-.1,y:.5},{x:.5,y:1.1}])assert(!observerIconHit(alphaIcon,uv));
 console.log('VEDA_OBSERVER_ALPHA_PICK=PASS');
+
+// A scene remains operable while geographic layers settle independently.
+// A saved/user choice is accepted during pending, and failures are local.
+{
+    const abort=new AbortController(),choices=[];
+    const toggle={dataset:{placeVisible:'off'},addEventListener(_,fn){this.change=fn;}};
+    const missingPlaces={hidden:true},missing={hidden:true},diagnostic={hidden:true};
+    const tools={hidden:true,querySelectorAll:()=>[],querySelector:s=>s==='[data-earth-basemap-missing]'?missing:null};
+    const nodes={'[data-earth-controls]':tools,'input[data-earth-places]':toggle,
+        '[data-earth-places-missing]':missingPlaces,'[data-earth-basemap-diagnostic]':diagnostic};
+    let mapDone,placesDone,mapStatus='pending',placeStatus='pending';
+    const adapter={get basemapStatus(){return mapStatus;},get basemapReady(){return mapStatus==='ready';},
+        get earthPlacesPending(){return placeStatus==='pending';},get earthPlacesReady(){return placeStatus==='ready';},
+        basemapSettled:new Promise(r=>mapDone=r),earthPlacesSettled:new Promise(r=>placesDone=r),
+        setEarthPlacesVisible:v=>choices.push(v)};
+    attachEarthControls({querySelector:s=>nodes[s]??null},adapter,abort.signal);
+    assert.equal(tools.hidden,false);assert.equal(toggle.disabled,false);assert.equal(toggle.checked,false);
+    assert.equal(choices.at(-1),false);assert.equal(missing.hidden,true);assert.equal(missingPlaces.hidden,true);
+    toggle.checked=true;toggle.change();assert.equal(choices.at(-1),true);
+    mapStatus='map-fetch';mapDone(false);placeStatus='ready';placesDone(true);await Promise.resolve();
+    assert.equal(missing.hidden,false);assert.equal(diagnostic.textContent,'map-fetch');assert.equal(diagnostic.hidden,false);
+    assert.equal(toggle.checked,true);assert.equal(choices.at(-1),true);assert.equal(missingPlaces.hidden,true);
+    abort.abort();assert.equal(tools.hidden,true);
+    const stopped=new AbortController();let finish;
+    const late={...adapter,basemapStatus:'pending',basemapReady:false,basemapSettled:new Promise(r=>finish=r)};
+    attachEarthControls({querySelector:s=>nodes[s]??null},late,stopped.signal);stopped.abort();
+    late.basemapStatus='map-integrity';finish(false);await Promise.resolve();
+    assert.equal(missing.hidden,true,'Disposed controls must ignore a late map result');
+}
+console.log('CORE_PROGRESSIVE_GEOGRAPHIC_CONTROLS=PASS pending choices, independent failures and disposal');

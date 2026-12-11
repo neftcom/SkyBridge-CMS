@@ -27,6 +27,7 @@ def check_display(page):
     assert page.locator('[data-veda-result-tabs] input[type="checkbox"]').count()==0
     assert page.locator('[data-layer-toolbar]').is_visible()
     cities=page.locator('[data-earth-places]')
+    page.wait_for_function('() => fixture.adapters.cesium.earthPlacesReady',timeout=30000)
     assert cities.is_enabled() and cities.is_checked()
     assert page.evaluate('() => fixture.adapters.cesium.earthPlaceVisibleCount()>0')
     cities.uncheck()

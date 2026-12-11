@@ -117,3 +117,25 @@ export async function loadEarthBasemap(C,options){
         return {provider,status:'ready'};
     }catch{return {provider:null,status:'map-texture'};}
 }
+
+// Geometry and camera do not depend on the optional cartographic texture.
+// A late base layer must remain below any already attached relief imagery.
+export function prepareEarthBasemap(C,widget,host,load=loadEarthBasemap){
+    let status='pending';
+    host.dataset.basemap=host.dataset.basemapStatus=status;
+    const finish=value=>{
+        status=value;
+        host.dataset.basemap=value==='ready'?'ready':'unavailable';
+        host.dataset.basemapStatus=value;
+        return value==='ready';
+    };
+    const settled=new Promise(resolve=>setTimeout(resolve,0)).then(()=>{
+        if(!widget.isDestroyed())return load(C);
+    }).then(result=>{
+        if(widget.isDestroyed())return false;
+        if(!result?.provider)return finish(result?.status??'map-fetch');
+        widget.scene.imageryLayers.addImageryProvider(result.provider,0);
+        widget.scene.requestRender();return finish('ready');
+    }).catch(()=>widget.isDestroyed()?false:finish('map-texture'));
+    return {get status(){return status;},settled};
+}

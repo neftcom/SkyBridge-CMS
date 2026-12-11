@@ -61,9 +61,9 @@ def browser_check(origin, model):
             assert page.locator('.pane canvas').count() >= 3
             canvas_fits(page,'[data-renderer="cesium"]')
             canvas_fits(page,'[data-renderer="three"]')
+            page.locator('[data-basemap=ready][data-earth-places=ready]').wait_for(timeout=30000)
             assert page.evaluate('() => fixture.adapters.cesium.basemapReady') is True
             assert page.evaluate('() => fixture.adapters.cesium.earthPlaceCount()')==243
-            assert page.locator('[data-renderer="cesium"]').get_attribute('data-basemap') == 'ready'
             assert not page.locator('[data-earth-controls]').is_visible()
             page.locator('[data-map-menu] > summary').click()
             assert page.locator('[data-earth-controls]').is_visible()
@@ -254,6 +254,7 @@ def browser_check(origin, model):
             globe=view.locator('[data-observer-location-globe]')
             grid=view.locator('[data-observer-coordinate-grid]')
             marker=grid.locator('[data-observer-coordinate-marker]')
+            page.locator('[data-basemap=ready]').wait_for(timeout=30000)
             assert globe.get_attribute('data-basemap-status')=='ready'
             assert globe.locator('canvas').count()==1
             canvas_fits(page,'[data-observer-location-globe]', square=False)

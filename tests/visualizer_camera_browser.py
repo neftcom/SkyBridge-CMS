@@ -170,7 +170,7 @@ def check_independent_cameras(browser, origin):
             const host=document.getElementById('earth');
             const adapter=await visualizerCesium(await runtime.cesium,host,model,{
                 locationPreview:true,openingSky:[{id:'sample',label:'Sample',vector:[0,1,0]}]});
-            if(!adapter.basemapReady||!adapter.celestialShellVisible()||adapter.hasEarthObserver())
+            if(!await adapter.basemapSettled||!adapter.basemapReady||!adapter.celestialShellVisible()||adapter.hasEarthObserver())
                 throw Error('Independent sky or geographic layer');
             adapter.setPreviewLocation({latitude:50,longitude:10});
             if(!adapter.hasEarthObserver()||host.querySelectorAll('canvas').length!==1)
