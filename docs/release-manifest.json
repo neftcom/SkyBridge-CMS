@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "90076becf5c20bbb487ca2b149fbdf423e970e55",
-  "local_candidate": "Qualify the local Git transfer from the release owner to the test account",
-  "inventory_sha256": "00ba8706b5d40c6c6855e76d424a59ff9740af5def9baa965ea3b3068d2e564b",
+  "base_code_commit": "e8985bd53804400452b6d48c0cccba0891a5f6bf",
+  "local_candidate": "Resume prepared Veda test deployments across SSH disconnects",
+  "inventory_sha256": "7c72b028bb0b0bc61ee3c876251a6921ae4125b53d7745779d3bae8da4babd97",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -573,8 +573,8 @@
     },
     {
       "path": "docs/tools/install-veda-test-release.sh",
-      "bytes": 6014,
-      "git_blob_sha1": "071d06cc5f98d8b3d67039d91d2354486bb45f03"
+      "bytes": 7941,
+      "git_blob_sha1": "e1a4b69883d256efa697add001b507c1281080b0"
     },
     {
       "path": "docs/tools/launch-package-agent.py",
@@ -737,6 +737,11 @@
       "git_blob_sha1": "b25b1c1dbc8ebaafdfe72aec75ef7770a777096d"
     },
     {
+      "path": "docs/tools/test-release-qualification.sh",
+      "bytes": 4601,
+      "git_blob_sha1": "2704aee51bee1819e9be66b66ec797ae20acc0f4"
+    },
+    {
       "path": "docs/tools/theme-review.php",
       "bytes": 2596,
       "git_blob_sha1": "89f8b6b12da189071ab097709dc25686ec124c8c"
@@ -863,8 +868,8 @@
     },
     {
       "path": "docs/veda/setup.md",
-      "bytes": 42483,
-      "git_blob_sha1": "57f719257c80d0c16d3149d4e5b27c08d4066ae3"
+      "bytes": 43622,
+      "git_blob_sha1": "3898b2998b43daf693f537d23ae713d148a679e4"
     },
     {
       "path": "docs/veda/test-install-release.json",
@@ -12540,6 +12545,11 @@
       "path": "tests/terrain-region-selection.mjs",
       "bytes": 8856,
       "git_blob_sha1": "eaed930edd6a18d6e4d5a3fc8d63de24232c4f75"
+    },
+    {
+      "path": "tests/test-release-reconnect.sh",
+      "bytes": 2524,
+      "git_blob_sha1": "793040f9c81e8b9b25d63b76b737debfcab59c29"
     },
     {
       "path": "tests/test-visualizer-update.py",
