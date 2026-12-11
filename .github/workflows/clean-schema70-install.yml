@@ -3,11 +3,16 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      build:
+        description: Exact current development build for an unsigned clean test package
+        required: true
+        type: string
 permissions:
   contents: read
 jobs:
   clean-install:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'Prepare clean schema 70 test build 20261210041'))
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'Prepare clean schema 70 test build '))
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -18,11 +23,20 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 0
       - name: Verify exact source and current schema
+        env:
+          REQUESTED_BUILD: ${{ inputs.build }}
         shell: bash
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(sed -n '2p' VERSION)" = 20261210041
+          BUILD="$(sed -n '2p' VERSION)"
+          [[ "$BUILD" =~ ^[0-9]{11}$ ]]
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            test "$REQUESTED_BUILD" = "$BUILD"
+          else
+            git log -1 --format=%s | grep -Fq "Prepare clean schema 70 test build $BUILD"
+          fi
+          echo "CMS_CLEAN_BUILD=$BUILD" >> "$GITHUB_ENV"
           python3 -B system/cli/package-site.py . --tree --check-install
           python3 -B tests/source-file-size.py --previous "$(git rev-parse HEAD^)"
           grep -Fx 'const CMS_DB_SCHEMA=70;' system/core/db.php
@@ -49,6 +63,7 @@ jobs:
         run: |
           set -euo pipefail
           php system/cli/runtime-check.php --release
+          python3 -B tests/php-source-lint.py
           pin=system/core/service-blocks/astronomy/provider-pin.json
           repository="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["repository"])' "$pin")"
           revision="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["commit"])' "$pin")"
@@ -69,7 +84,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: SkyBridge-CMS-20261210041-clean-schema70
+          name: SkyBridge-CMS-${{ env.CMS_CLEAN_BUILD }}-clean-schema70
           path: ${{ runner.temp }}/cms-clean-package/
           if-no-files-found: ignore
           retention-days: 30
@@ -81,5 +96,5 @@ jobs:
           python3 -B docs/tools/clean-schema70-package.py publish --sha "$GITHUB_SHA" --prepared "$RUNNER_TEMP/cms-clean-tree" --output "$RUNNER_TEMP/cms-clean-package"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Publish unsigned fresh-install schema 70 test package 20261210041"
+          git commit -m "Publish unsigned fresh-install schema 70 test package $CMS_CLEAN_BUILD"
           git push origin HEAD:refs/heads/main

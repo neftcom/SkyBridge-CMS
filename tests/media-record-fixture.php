@@ -25,9 +25,9 @@ function fixture_media_database(string $site): PDO {
     if (file_exists($path)||is_link($path)) throw new LogicException('Fixture database must be new.');
     $db=cms_db_connect($path);chmod($path,0600);
     cms_transaction($db,static function(PDO $db): void {
-        foreach(cms_core_base_sql() as $sql) $db->exec($sql);
-        $db->exec('PRAGMA user_version='.CMS_DB_SCHEMA);
-        cms_core_check_receipts($db,CMS_DB_SCHEMA);
+        // Use the real current install path, including the immutable
+        // baseline migration receipt (not a simulated historical upgrade).
+        cms_core_install_inside($db);
         cms_db_integrity($db);
     });
     return $db;

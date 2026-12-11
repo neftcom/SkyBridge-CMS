@@ -85,9 +85,16 @@ function cms_core_expected(int $version): array {
             !in_array($spec[0],['table','index','trigger','view'],true)||!cms_update_digest($spec[1])) throw new RuntimeException('Invalid core object inventory.');
         ksort($expected,SORT_STRING);return $expected;
     }
+    // Cache only independently derived reference bytes, never the live
+    // database inventory or receipts. Revalidate deployed DDL identity on
+    // every call; repeated checks do not rebuild identical memory databases.
+    static $referenceKey=null,$referenceObjects=null;
+    $ddl=cms_core_base_sql();$key=hash('sha256',serialize($ddl));
+    if($referenceKey===$key&&$referenceObjects!==null) return $referenceObjects;
     $reference=cms_database_adapter('sqlite')->reference();
-    foreach(cms_core_base_sql() as $sql) $reference->exec($sql);
-    return cms_core_objects($reference);
+    foreach($ddl as $sql) $reference->exec($sql);
+    $objects=cms_core_objects($reference);
+    $referenceKey=$key;$referenceObjects=$objects;return $objects;
 }
 function cms_core_verify_schema(PDO $db,int $version): void {
     if(CmsDatabaseConnections::adapter($db) instanceof CmsPostgresqlAdapter) {

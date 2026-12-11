@@ -8,7 +8,7 @@ function sps_admin_csrf_input(): string {return '<input name="csrf" value="fixtu
 $n=0;
 function ck($ok): void {global $n;if(!$ok) throw new LogicException('Centre check failed');++$n;}
 function reject(callable $fn): void {try {$fn();}catch(Throwable $e){ck(true);return;}throw new LogicException('Invalid centre accepted');}
-function render_centre(array $centre,int $cataloguePage=1,int $historyPage=1): string {
+function render_centre(array $centre,int $cataloguePage=1,int $historyPage=1,?array $centreSubmission=null): string {
     ob_start();require dirname(__DIR__).'/templates/admin/components/update-centre.php';return ob_get_clean();
 }
 $source=['version'=>'0.2a.3-dev','build'=>20261209023,'schema'=>69];
@@ -27,6 +27,8 @@ ck(sps_update_centre_decode($reply,1,1)===$view);
 ck(sps_admin_update_kind('centre')==='centre'&&sps_admin_update_context_kind('update','index',['kind'=>'centre'])==='centre');
 foreach(['0','-1','01','1e2','2147483648',[],null] as $bad) reject(fn()=>sps_update_centre_page($bad));
 ck(sps_update_centre_page('2147483647')===2147483647);
+ck(sps_update_centre_url(2,7)==='/vid/update.php?kind=centre&catalogue_page=2&history_page=7');
+reject(fn()=>sps_update_centre_url(0,1));reject(fn()=>sps_update_centre_url(1,2147483648));
 foreach(['apply_authorized'=>true,'format'=>'old','state'=>'accepted','catalogue_generation'=>0] as $k=>$bad)
     reject(fn()=>sps_update_centre_decode(['ok'=>true,'overview'=>array_replace($view,[$k=>$bad])],1,1));
 foreach(['family'=>'shell','component'=>'<script>','backend'=>'unknown','database_effect'=>'configuration',
@@ -96,7 +98,27 @@ try {
     $apply=['operation'=>'package-apply','request_id'=>$requestId,'offer_sha256'=>$pin,'package_operation'=>str_repeat('a',32)];
     ck(sps_update_centre_request($apply)===$apply);
     reject(fn()=>sps_update_centre_request(array_replace($apply,['package_operation'=>$requestId])));
+    $submitted=sps_update_centre_submission(sps_update_centre_request($post));
+    ck($submitted===['id'=>$requestId,'operation'=>'package-prepare','package_operation'=>$requestId,'phase'=>null]);
+    ck(sps_update_centre_reconcile($submitted,null)===$submitted);
+    ck(sps_update_centre_reconcile($submitted,$command)===$command);
+    $other=['id'=>str_repeat('d',32),'operation'=>'package-apply','package_operation'=>$requestId,'phase'=>'completed'];
+    ck(sps_update_centre_reconcile($submitted,$other)===$submitted);
+    $finished=array_replace($command,['phase'=>'completed']);
+    ck(sps_update_centre_reconcile($command,$finished)===$finished);
+    ck(sps_update_centre_reconcile($finished,null)===$finished);
+    $applySubmission=sps_update_centre_submission(sps_update_centre_request($apply));
+    ck($applySubmission['package_operation']===str_repeat('a',32)&&$applySubmission['id']===$requestId);
+    $html=render_centre($unavailable,1,1,$applySubmission);
+    ck(str_contains($html,'data-centre-command="unknown"')&&str_contains($html,'up_centre_command_unknown')&&
+        str_contains($html,$requestId)&&str_contains($html,str_repeat('a',32))&&!str_contains($html,'<form'));
+    $html=render_centre($v2,2,7,$submitted);
+    ck(substr_count($html,'action="/vid/update.php?kind=centre&amp;catalogue_page=2&amp;history_page=7"')===2);
     $busy2=$busy;$busy2['format']=$v2['format'];$busy2['command']=$command;
+    $html=render_centre($busy2,1,1,sps_update_centre_reconcile($submitted,$command));
+    ck(substr_count($html,'data-centre-command=')===1&&!str_contains($html,'data-centre-command="unknown"'));
+    $html=render_centre($busy2,1,1,sps_update_centre_submission($apply));
+    ck(substr_count($html,'data-centre-command=')===2&&str_contains($html,'data-centre-command="unknown"'));
     ck(sps_update_centre_decode(['ok'=>true,'overview'=>$busy2],1,1)===$busy2);
     ck(!str_contains(render_centre($busy2),'<form')&&str_contains(render_centre($busy2),'data-centre-command="queued"'));
 

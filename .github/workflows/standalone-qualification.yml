@@ -1,14 +1,14 @@
 name: Standalone CMS qualification
 on:
   push:
-    branches: [main, 'work-cms-update-center-*']
+    branches: [main, 'work/cms-20261210', 'work-cms-update-center-*']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   standalone:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -47,6 +47,7 @@ jobs:
           php tests/visualizer-chart-capacity.php
           bash -n docs/tools/server-qualification.sh
           bash -n docs/tools/managed-test-visualizer-update.sh
+          bash -n docs/tools/replace-clean-site.sh
           python3 -B tests/test-visualizer-update.py
           bash -n docs/tools/provision-sodium-extension.sh
       - name: Provision isolated pinned runtime
@@ -71,6 +72,7 @@ jobs:
         run: |
           set -euo pipefail
           php system/cli/runtime-check.php --release
+          python3 -B tests/php-source-lint.py
           php -r 'exit(!function_exists("mb_ereg") && function_exists("mb_convert_case") ? 0 : 1);'
           echo 'MBREGEX=DISABLED; MBSTRING=AVAILABLE'
           python3 -B docs/tools/acceptance-runtime.py check
@@ -79,6 +81,7 @@ jobs:
           php tests/candidate-host.php
           node tests/visualizer-vendor-links.mjs
           python3 -B tests/install-tree-package.py --development
+          python3 -B tests/clean-site-candidate.py
           python3 -B tests/common-native-matrix.py core
           python3 -B tests/managed_browser_gate.py
       - name: Real protected PHP update sandbox
@@ -169,6 +172,21 @@ jobs:
           export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/cms-browser-cache" CMS_TEST_CHROMIUM=managed
           "$RUNNER_TEMP/cms-browser-venv/bin/python" -B tests/veda-renderer-browser.py
 
+      - name: Comprehensive integrated site, browser and database query gate
+        if: ${{ !cancelled() && steps.source.outcome == 'success' && steps.runtime.outcome == 'success' && steps.browser.outcome == 'success' && contains(github.event.head_commit.message, 'Qualify integrated site build 20261210043') }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/cms-browser-cache" CMS_TEST_CHROMIUM=managed
+          "$RUNNER_TEMP/cms-browser-venv/bin/python" -B docs/tools/run-native-gate.py --sha "$GITHUB_SHA" --output "$RUNNER_TEMP/cms-integrated-gate"
+      - name: Retain integrated site evidence
+        if: ${{ always() && contains(github.event.head_commit.message, 'Qualify integrated site build 20261210043') }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: CMS-20261210043-integrated-gate
+          path: ${{ runner.temp }}/cms-integrated-gate/
+          if-no-files-found: ignore
+          retention-days: 30
       - name: Full development gate for requested test candidate
         if: github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, 'Qualify and publish unsigned CMS candidate 20261210016')
         shell: bash

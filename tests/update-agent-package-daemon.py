@@ -198,6 +198,29 @@ def host_fixture():
         c,l,budget=D['config'](path)
         ck(c==cfg and l==legacy_cfg and budget==limits)
         ck(D['signed_slot'](c,l)['slot_verified'])
+        ck(D['component_capabilities'](c,l)==frozenset())
+        caps=list(D['COMPONENT_CAPABILITIES'])
+        decision=D['component_admission_record'](c,l,caps)
+        admitted=dict(cfg,component_admission=decision)
+        E['atomic'](path,admitted)
+        checked,_,_=D['config'](path)
+        ck(D['component_capabilities'](checked,l)==frozenset(caps))
+        # Admission is explicit, canonical and scoped to the current host,
+        # signed bundle, exact manifest and isolated runtime; no wildcards.
+        for change in (
+                {'backend':'postgresql'},{'site_id':[0,0]},{'state_id':[0,0]},
+                {'bundle_build':20261210002},{'bundle_sha256':'0'*64},
+                {'manifest_sha256':'0'*64},{'legacy_sha256':'0'*64},
+                {'runtime_sha256':'0'*64},{'capabilities':['*']},
+                {'capabilities':['module','module']},{'capabilities':[]},
+                {'capabilities':list(reversed(caps))},{'extra':True}):
+            E['atomic'](path,dict(cfg,component_admission=dict(decision,**change)))
+            reject(lambda:D['config'](path))
+        E['atomic'](path,admitted)
+        reject(lambda:D['component_capabilities'](dict(checked,runtime_rows=[{'changed':True}]),l))
+        reject(lambda:D['component_capabilities'](checked,dict(l,writer_units=['other.service'])))
+        E['atomic'](path,cfg)
+        ck(D['component_capabilities'](D['config'](path)[0],l)==frozenset())
         sig.write_bytes(sign(raw,'release'));reject(lambda:D['signed_slot'](c,l))
         sig.write_bytes(sign(raw,'agent'))
         candidate=slot/'update-agent-package-daemon.py';original=candidate.read_bytes()

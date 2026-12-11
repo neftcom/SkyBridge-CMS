@@ -8,6 +8,8 @@ SHA=$1; OLD=$2; SITE=$3; ORIGIN=$4; QA=$5; CANDIDATE=$6; QA_USER=$7; SITE_USER=$
 ROOT=$(cd -- "$(dirname -- "$0")/../.." && pwd -P)
 PHP_PREFIX="${CMS_TEST_PHP_PREFIX:-/opt/skybridge-cms/php-8.4.28}"
 PHP=$PHP_PREFIX/bin/php
+FPM_BIN=$PHP_PREFIX/sbin/php-fpm
+CONF="${CMS_TEST_FPM_CONFIG:-/etc/skybridge-cms/php-fpm.conf}"
 SQLITE_LIB="${CMS_TEST_SQLITE_LIB_DIR:-/opt/skybridge-cms/sqlite-3.54.1/lib}"
 die(){ echo "BLOCKED: $*" >&2; exit 1; }
 [[ $(id -u) == 0 ]] || die 'Run only as the deployment administrator'
@@ -75,13 +77,21 @@ flock -n 9 || die 'Another replacement is running'
 RETIRE=$(mktemp -d "$P/.cms-retired-$OLD.XXXXXXXX")
 PREPARED=$(mktemp -d "$P/.cms-prepared-$BUILD.XXXXXXXX")
 chmod 0700 "$RETIRE"
-stopping=0; success=0
+stopping=0; success=0; conf_changed=0; conf_tmp=
 cleanup(){
     local rc=$?
     trap - EXIT INT TERM
     if [[ $success != 1 ]]; then
+        if (( conf_changed )) || [[ -d $RETIRE/previous ]]; then
+            systemctl stop "$FPM" || { echo 'ROLLBACK_BLOCKED: dedicated FPM still running'; exit 3; }
+        fi
+        if (( conf_changed )); then
+            local restore
+            restore=$(mktemp "${CONF}.restore.XXXXXXXX")
+            cp -a -- "$RETIRE/php-fpm.before" "$restore" &&
+                mv -fT -- "$restore" "$CONF" || { echo 'ROLLBACK_BLOCKED: FPM config'; exit 3; }
+        fi
         if [[ -d $RETIRE/previous ]]; then
-            systemctl stop "$FPM" || true
             if [[ -d $SITE ]]; then
                 mv -T -- "$SITE" "$RETIRE/failed-new" || { echo 'ROLLBACK_BLOCKED: failed new directory'; exit 3; }
             fi
@@ -92,6 +102,7 @@ cleanup(){
         fi
         echo "REPLACE_RESULT=NOT_APPLIED_OR_ROLLED_BACK; evidence=$RETIRE" >&2
     fi
+    if [[ -n $conf_tmp ]]; then rm -f -- "$conf_tmp"; fi
     chmod 0700 "$PREPARED" || true
     exit "$rc"
 }
@@ -130,11 +141,44 @@ unset PASSWORD EMAIL
 # helper and passes it via stdin; the site account needs no access to QA.
 runuser -u "$SITE_USER" -- env LD_LIBRARY_PATH="$SQLITE_LIB" "$PHP" -- "$STAGE" < "$ROOT/docs/tools/check-clean-site.php"
 [[ -f $STAGE/data/private/core/site.sqlite3 && $(stat -c %a "$STAGE/data/private/core/site.sqlite3") == 600 ]] || die 'New database permissions'
+# The verified fresh source has only known installer files. The CLI
+# setup is complete, so remove that entire entrypoint from the served tree.
+# Retain the exact bytes privately; do not delete arbitrary paths.
+[[ -d $STAGE/install && ! -L $STAGE/install && ! -e $STAGE/install/update && ! -e $STAGE/update ]] || die 'Unexpected clean installer layout'
+mv -T -- "$STAGE/install" "$RETIRE/fresh-installer"
+# Renderer admission belongs to the protected host operator, never PHP
+# installation input. A site with no staged set stays in its safe fallback.
+CONF_SHA=
+if [[ -d $STAGE/vendor/spatial-renderers/assets ]]; then
+    [[ -x $FPM_BIN && -f $CONF && ! -L $CONF && $(realpath -e -- "$CONF") == "$CONF" ]] || die 'Dedicated FPM config required'
+    unit_cmd=$(systemctl show "$FPM" -p ExecStart --value)
+    [[ $unit_cmd == *"$FPM_BIN"* && $unit_cmd == *"$CONF"* ]] || die 'Effective dedicated service differs'
+    "$FPM_BIN" -t -y "$CONF" >"$RETIRE/fpm-before.log" 2>&1
+    runuser -u "$SITE_USER" -- env LD_LIBRARY_PATH="$SQLITE_LIB" CMS_VISUALIZER_CANDIDATE="$BUILD" "$PHP" -r '
+require $argv[1]."/system/core/vendor-inventory.php";
+$r=cms_vendor_browser_report($argv[1],"spatial-renderers",$argv[2]);
+if($r["status"]!=="ready"||!$r["admitted"]||$r["build"]!==$argv[2])exit(1);
+echo "STAGED_RENDERER_INTEGRITY=PASS".PHP_EOL;
+' "$STAGE" "$BUILD"
+    CONF_SHA=$(sha256sum "$CONF" | awk '{print $1}')
+    python3 -B "$ROOT/docs/tools/prepare-fpm-admission.py" "$CONF" "$RETIRE/php-fpm.next" "$BUILD"
+    cp -a -- "$CONF" "$RETIRE/php-fpm.before"
+    printf '%s  %s\n' "$CONF_SHA" "$RETIRE/php-fpm.before" | sha256sum --check --status
+fi
 # Only now stop the dedicated runtime, move old tree out of the web root and
 # activate the complete new directory. No old DB, assets, tokens or user files
 # enter it. Apache and other sites are not restarted.
 stopping=1
 systemctl stop "$FPM"
+if [[ -n $CONF_SHA ]]; then
+    printf '%s  %s\n' "$CONF_SHA" "$CONF" | sha256sum --check --status
+    conf_tmp=$(mktemp "${CONF}.candidate.XXXXXXXX")
+    cp -a -- "$CONF" "$conf_tmp"
+    cat "$RETIRE/php-fpm.next" >"$conf_tmp"
+    conf_changed=1
+    mv -fT -- "$conf_tmp" "$CONF";conf_tmp=
+    "$FPM_BIN" -tt -y "$CONF" 2>&1 | python3 -B "$ROOT/docs/tools/verify-fpm-admission.py" "$BUILD"
+fi
 mv -T -- "$SITE" "$RETIRE/previous"
 mv -T -- "$STAGE" "$SITE"
 systemctl start "$FPM"
@@ -167,4 +211,5 @@ echo "ACTIVE=$SITE"
 echo "RETIRED_PRIVATE=$RETIRE/previous"
 echo "PREPARATION=$PREPARED"
 echo "HTTPS_EVIDENCE=$RETIRE"
-echo 'No production release or renderer admission granted; run authenticated tests.'
+if [[ -n $CONF_SHA ]]; then echo "TEST_RENDERER_ADMISSION=PASS build=$BUILD";fi
+echo 'Test-only installation; no production admission granted. Run authenticated browser tests.'

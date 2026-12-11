@@ -35,26 +35,15 @@ def main():
     # every catalogue and archive is still verified by the normal agent.
     releases=top/'releases'
     names=('patch','rejected','migration')
-    qualification=top/'component-qualification'
-    if qualification.exists() or qualification.is_symlink():
-        if D['root_bytes'](qualification,64)!=b'component-qualification\n':
-            raise ValueError('Invalid component qualification marker')
+    caps=D['component_capabilities'](c,legacy)
+    if caps:
+        if caps!=frozenset(D['COMPONENT_CAPABILITIES']):
+            raise ValueError('Unexpected fixture component decision')
         names=('vendor-install','vendor-update','template-update','block-update',
                'module-install','module-rejected','module-update','module-patch',
                'editor-install','editor-rejected','editor-update')
-        # This disposable root-only entry is not in the signed production
-        # slot. Only fixture admission changes; the actual LinuxHost
-        # runners, service gateway, journal and publisher are reused.
-        base=J['LinuxHost']
-        if any(method(base) is not False for method in (base.admit_module,base.admit_vendor,base.admit_vendor_configuration)) or \
-                base.admit_composition(base,'block') is not False:
-            raise ValueError('Production component admission must remain closed')
-        class QualificationHost(base):
-            def admit_module(self): return True
-            def admit_vendor(self): return True
-            def admit_vendor_configuration(self): return True
-            def admit_composition(self,family): return family in ('block','template')
-        J['serve_host'].__globals__['LinuxHost']=QualificationHost
+    # Only the local signed catalogue transport is substituted. All
+    # component admission uses the actual protected host configuration.
     def read_catalogue():
         name=D['root_bytes'](releases/'selected',32).decode('ascii')
         if name not in names: raise ValueError('Unknown fixture catalogue')

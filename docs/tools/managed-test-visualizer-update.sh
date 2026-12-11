@@ -68,25 +68,7 @@ unit_cmd=$(systemctl show "$UNIT" -p ExecStart --value)
 "$FPM" -t -y "$CONF"
 CONF_SHA=$(sha256sum "$CONF" | awk '{print $1}')
 # Prepare a change only to the dedicated [cms] pool. Do not edit other pools.
-python3 -B - "$CONF" "$WORK/php-fpm.next" "$BUILD" <<'PY'
-import re, stat, sys
-from pathlib import Path
-p, target = map(Path, sys.argv[1:3])
-build = sys.argv[3]
-if p.stat().st_uid != 0 or stat.S_IMODE(p.stat().st_mode) & 0o022:
-    raise SystemExit('Refused: unprotected FPM config')
-s = p.read_text(encoding='utf-8')
-headers = list(re.finditer(r'(?m)^\[([^\]\r\n]+)\][ \t]*\r?\n', s))
-matches = [i for i,m in enumerate(headers) if m.group(1) == 'cms']
-if len(matches) != 1:
-    raise SystemExit('Refused: exactly one dedicated [cms] pool required')
-i = matches[0]
-start = headers[i].end()
-end = headers[i+1].start() if i+1 < len(headers) else len(s)
-pool = re.sub(r'(?m)^[ \t]*env\[CMS_VISUALIZER_CANDIDATE\][ \t]*=[^\r\n]*(?:\r?\n|$)', '', s[start:end])
-with target.open('x', encoding='utf-8') as out:
-    out.write(s[:start] + 'env[CMS_VISUALIZER_CANDIDATE] = ' + build + '\n' + pool + s[end:])
-PY
+python3 -B "$ROOT/docs/tools/prepare-fpm-admission.py" "$CONF" "$WORK/php-fpm.next" "$BUILD"
 
 # Both paths verify the source inventory. In published mode compare its
 # exact installation members with the independently pinned candidate.

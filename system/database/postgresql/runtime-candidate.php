@@ -3,6 +3,7 @@
 // Scoped native application admission. This is intentionally still local
 // fixture qualification, not site bootstrap, installation or activation.
 require_once __DIR__.'/receipt.php';
+require_once __DIR__.'/runtime-migration.php';
 require_once dirname(__DIR__).'/baseline-receipts.php';
 
 final class CmsPostgresqlRuntimeCandidate {
@@ -27,17 +28,18 @@ final class CmsPostgresqlRuntimeCandidate {
     // Never leave admission or a cached projection attached to a connection
     // after commit, rollback or an exception. Trusted callbacks own no DDL.
     public static function run(PDO $db,CmsPostgresqlSchemaPlan $plan,CmsPostgresqlSignedReceipt $receipt,
-        CmsPostgresqlRoles $roles,array $context,callable $operation,bool $readOnly=false): mixed {
+        CmsPostgresqlRoles $roles,array $context,callable $operation,bool $readOnly=false,?CmsPostgresqlMigratedReceipt $migration=null): mixed {
         if(PHP_SAPI!=='cli'||!(CmsDatabaseConnections::adapter($db) instanceof CmsPostgresqlAdapter)||
             $db->inTransaction()||isset(self::$active[$db])||cms_database_backends()['postgresql']['installable'])
             throw new DomainException('Idle PostgreSQL fixture runtime connection required.');
-        return cms_transaction($db,static function(PDO $db) use($plan,$receipt,$roles,$context,$operation,$readOnly): mixed {
+        return cms_transaction($db,static function(PDO $db) use($plan,$receipt,$roles,$context,$operation,$readOnly,$migration): mixed {
             if($readOnly) $db->exec('SET TRANSACTION READ ONLY');
             $db->exec('SET LOCAL search_path TO pg_catalog,cms_site,pg_temp');
             self::fixtureInside($db);
             $snapshot=$receipt->verifyInside($db,$plan,$roles,$context);
             $want=CmsDatabaseBaselineReceipts::derive($db,$plan,'postgresql',$snapshot);
-            $state=CmsDatabaseBaselineReceipts::verifyRows($db,'postgresql',$want);
+            if($migration!==null) $migration->bindInside($db,$plan,$receipt,$roles,$context);
+            $state=CmsDatabaseBaselineReceipts::verifyRows($db,'postgresql',$want,null,$migration);
             $objects=[];
             foreach($state['objects'] as $name=>$o) $objects[$name]=['type'=>$o['object_type'],'sha256'=>$o['sha256']];
             $nonce=bin2hex(random_bytes(24));

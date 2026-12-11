@@ -6,11 +6,14 @@ import json
 import os
 from pathlib import Path
 import runpy
+import shutil
+import subprocess
 import tempfile
 
 ROOT=Path(__file__).resolve().parents[1]
 D=runpy.run_path(str(ROOT/'system/cli/update-agent-package-data.py'))
 K=runpy.run_path(str(ROOT/'system/cli/update-agent-package-core.py'))
+G=runpy.run_path(str(ROOT/'system/cli/update-agent-package-pg-gate.py'))
 OPEN=K['opened']
 OP='b'*32
 PIN='c'*64
@@ -185,6 +188,119 @@ def generation_contract():
     print(f'DATABASE_GENERATION_CONTRACT=PASS checks={n}',flush=True)
 
 
+def signed_forward_contract():
+    """Fast signed contract test; actual native rows are tested separately."""
+    C=runpy.run_path(str(ROOT/'system/cli/update-agent-contract.py'))
+    openssl=str(Path(shutil.which('openssl')).resolve(strict=True))
+    with tempfile.TemporaryDirectory(prefix='cms-forward-binding-') as name:
+        root=Path(name);job=root/('package-job-'+OP);job.mkdir(mode=0o700)
+        key=root/'fixture.key';public=root/'fixture.pub'
+        subprocess.run([openssl,'genpkey','-algorithm','ED25519','-out',str(key)],check=True)
+        subprocess.run([openssl,'pkey','-in',str(key),'-pubout','-out',str(public)],check=True)
+        der=C['read_ed25519_public'](public,openssl)
+        def verify(message,signature):
+            C['verify_ed25519'](message,signature,der,openssl)
+            return True
+        def encode(value):
+            return json.dumps(value,ensure_ascii=False,separators=(',',':')).encode()
+        def seal(payload,domain):
+            raw=encode(payload)
+            put(root,'message',domain+raw)
+            signature=subprocess.check_output([openssl,'pkeyutl','-sign','-inkey',str(key),
+                         '-rawin','-in',str(root/'message')])
+            return encode({'payload':base64.b64encode(raw).decode('ascii'),'signature':signature.hex()})
+        def row(n,digit):
+            return {'rows':n,'bytes':n*10,'sha256':digit*64}
+        tables={'core_accounts':row(1,'1'),'core_paid_entitlements':row(2,'2'),
+                'core_paid_uses':row(1,'3'),'core_schema_migrations':row(0,'4'),
+                'core_database_updates':row(0,'5')}
+        before={'tables':tables,'sequences':{'account_seq':{'last_value':3,'is_called':True}}}
+        after=deepcopy(before)
+        after['tables'].update(core_paid_entitlements=row(2,'6'),core_paid_uses=row(1,'7'),
+                               core_schema_migrations=row(1,'8'),core_database_updates=row(1,'9'),
+                               core_service_trials=row(0,'a'))
+        state={'backend':'postgresql','database':D['PG_ACTIVE'],'operation_id':OP,'offer_sha256':PIN,
+               'logical_schema':69,'site_id':'a'*32,'roles':{'owner':D['PG_OWNER'],'runtime':'cms_fixture_runtime'},
+               'plan_sha256':'1'*64,'schema_sha256':'2'*64,'state':before}
+        source=seal(state,D['PG_STATE_DOMAIN'])
+        candidate=dict(state,database=D['PG_CANDIDATE'],logical_schema=70,plan_sha256='3'*64,
+                       schema_sha256='4'*64,state=after)
+        put(job,'before.json',source)
+        archive=put(job,'before.zip',b'contract archive only')
+        cp=D['checkpoint_record'](job,'postgresql',OP,PIN,69,2**20,OPEN)
+        contract={'logical_sha256':'5'*64,'physical_sha256':'6'*64}
+        checkpoint='20261210-000000-'+'b'*16
+        plan_id=D['native_json_digest']({'format':1,'source_schema':69,'target_schema':70,
+            'operation_id':OP,'offer_sha256':PIN,'checkpoint_id':checkpoint,
+            'source_plan_sha256':state['plan_sha256'],'target_plan_sha256':candidate['plan_sha256'],
+            'before_state_sha256':cp['members'][0]['sha256'],**contract})
+        j={'format':'skybridge.cms.core-transaction/1','source':{'schema':69},'target':{'schema':70},
+           'id':OP,'offer_sha256':PIN,'database_backend':'postgresql','database_checkpoint':cp,
+           'backup_sha':D['checkpoint_pin'](cp),'plan_id':plan_id,'mutating':True,'phase':'switching'}
+        def write_target(value):
+            raw=seal(value,D['PG_STATE_DOMAIN']);put(job,'candidate.json',raw)
+            binding={'format':'skybridge.cms.native-generation-binding/2','operation_id':OP,
+                'offer_sha256':PIN,'source_oid':11,'candidate_oid':12,
+                'before_state_sha256':cp['members'][0]['sha256'],
+                'candidate_state_sha256':D['hashlib'].sha256(raw).hexdigest(),
+                'cluster_id':'100','archive_sha256':cp['members'][1]['sha256'],
+                'archive_bytes':cp['members'][1]['bytes'],'migration':{
+                    'status':'MIGRATED_FIXTURE_NOT_ADMITTED','checkpoint_id':checkpoint,
+                    'plan_id':plan_id,**contract,'state_sha256':D['native_json_digest'](value['state'])}}
+            put(job,'generation.json',seal(binding,D['PG_FORWARD_DOMAIN']))
+        write_target(candidate)
+        def plan(record=j,**kw):
+            return D['generation_plan'](job,record,'100',11,12,OPEN,**kw)
+        options={'verify_native':verify,'migration_contract':contract}
+        reject(lambda:plan())
+        reject(lambda:plan(verify_native=lambda *args:False,migration_contract=contract))
+        j['database_generation']=plan(**options)
+        ck(j['database_generation']['target_schema']==70)
+        for table in ('core_accounts','core_paid_uses','core_service_trials','core_schema_migrations'):
+            bad=deepcopy(candidate);bad['state']['tables'][table]['rows']+=1
+            write_target(bad)
+            reject(lambda:plan(**options))
+        bad=deepcopy(candidate);bad['state']['sequences']['account_seq']['last_value']+=1
+        write_target(bad);reject(lambda:plan(**options))
+        write_target(candidate)
+        calls=[]
+        execute=lambda sql:calls.append(sql)
+        reject(lambda:D['switch_generation'](job,j,True,execute,OPEN,**options))
+        put(root,'package-pending.json',encode(j))
+        D['switch_generation'](job,j,True,execute,OPEN,**options)
+        ck(len(calls)==1)
+        raw=archive.read_bytes()
+        archive.write_bytes(raw+b'tamper')
+        other=D['checkpoint_record'](job,'postgresql',OP,PIN,69,2**20,OPEN)
+        reject(lambda:plan(dict(j,database_checkpoint=other,backup_sha=D['checkpoint_pin'](other)),**options))
+        archive.write_bytes(raw)
+        j['phase']='reverting';put(root,'package-pending.json',encode(j))
+        D['switch_generation'](job,j,False,execute,OPEN,**options)
+        ck(len(calls)==2)
+        # Admission uses the same durable journal and independently
+        # verified native evidence. Mock transport only in this fast test.
+        gates=[]
+        gate_options=dict(options,cluster='100')
+        emit=lambda sql:gates.append(sql)
+        j['phase']='switching';put(root,'package-pending.json',encode(j))
+        reject(lambda:G['open_canonical'](job,j,emit,OPEN,**gate_options))
+        reject(lambda:G['close_and_drain'](job,j,emit,lambda sql:'0',OPEN,
+            **dict(gate_options,cluster='101')))
+        ck(not gates)
+        ck(G['close_and_drain'](job,j,emit,lambda sql:'0',OPEN,**gate_options))
+        ck('ALLOW_CONNECTIONS false' in gates[-1] and 'pg_terminate_backend' not in gates[-1])
+        reject(lambda:G['close_and_drain'](job,j,emit,lambda sql:'prepared',OPEN,**gate_options))
+        for phase in ('starting','committed','restored'):
+            j['phase']=phase;put(root,'package-pending.json',encode(j))
+            ck(G['open_canonical'](job,j,emit,OPEN,**gate_options))
+            ck('ALLOW_CONNECTIONS true' in gates[-1] and 'pg_prepared_xacts' in gates[-1])
+        reject(lambda:G['close_and_drain'](job,j,emit,lambda sql:'0',OPEN,**gate_options))
+        j['phase']='starting'  # not persisted
+        reject(lambda:G['open_canonical'](job,j,emit,OPEN,**gate_options))
+    print(f'SIGNED_FORWARD_BINDING_CONTRACT=PASS checks={n}',flush=True)
+
+
 if __name__=='__main__':
     contract()
     generation_contract()
+    signed_forward_contract()

@@ -180,7 +180,6 @@ catch(Throwable $e){echo '{"ok":false}';}
         if transactions:
             component_fixture['probe_fixture'](core)
             selected,_,_=component_fixture['selected_components'](core,components)
-            put(top,'component-qualification',b'component-qualification\n',0o600)
         privileged={p.relative_to(ROOT).as_posix():p.read_bytes() for p in (ROOT/'system/cli').iterdir()
                     if p.name in M['PRIVILEGED']}
         for p,raw in {**core,**components,**privileged}.items(): put(site,p,raw)
@@ -262,6 +261,17 @@ echo json_encode(cms_core_objects($db),JSON_THROW_ON_ERROR);
            'Independent signed bootstrap plan')
         ck(b'PROTOCOL2_BASELINE_ENROLLED_NOT_ACTIVATED' in bootstrap_call('enroll','--baseline',
             str(initial_path),'--sha256',M['sha'](initial_path.read_bytes())),'Independent baseline enrollment')
+        if transactions:
+            # Exercise the actual operator bootstrap and default closed
+            # admission. No subclass or monkeypatch of LinuxHost methods.
+            ck(D['component_capabilities'](cfg,legacy)==frozenset(),'Components default closed')
+            args=[v for cap in D['COMPONENT_CAPABILITIES'] for v in ('--capability',cap)]
+            decision=C['decode'](bootstrap_call('component-admission-plan',*args))
+            cfg['component_admission']=decision
+            E['atomic'](config_path,cfg)
+            checked,_,_=D['config'](config_path)
+            ck(D['component_capabilities'](checked,legacy)==frozenset(D['COMPONENT_CAPABILITIES']),
+               'Actual protected operator component decision')
         cfg['bootstrap']=str(bootstrap);E['atomic'](config_path,cfg)
         c,l,budget=D['config'](config_path);D['signed_slot'](c,l)
         plan=D['unit_plan'](config_path,c,l);unit=plan['unit']

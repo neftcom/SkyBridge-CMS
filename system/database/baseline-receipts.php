@@ -146,7 +146,7 @@ final class CmsDatabaseBaselineReceipts {
             cms_query($db,"INSERT INTO $core(version,sha256,applied_at,checkpoint_id) VALUES(?,?,?,NULL)",[$v,$sha,$at]);
         if($engine==='sqlite') $db->exec('PRAGMA user_version='.CMS_DB_SCHEMA);
     }
-    public static function verifyRows(PDO $db,string $engine,array $want,?int $at=null): array {
+    public static function verifyRows(PDO $db,string $engine,array $want,?int $at=null,?CmsPostgresqlMigratedReceipt $migration=null): array {
         self::transaction($db,$engine);
         $schema=self::relation($engine,'core_module_schema');
         $steps=self::relation($engine,'core_module_migrations');
@@ -165,10 +165,15 @@ final class CmsDatabaseBaselineReceipts {
         foreach($db->query("SELECT name,module_id,object_type,sha256 FROM $objects ORDER BY name") as $row)
             $actual[$row['name']]=$row;
         $core=[];
-        foreach($db->query('SELECT version,sha256,applied_at,checkpoint_id FROM '.self::relation($engine,'core_schema_migrations').' ORDER BY version') as $row){
-            if($row['checkpoint_id']!==null||(int)$row['applied_at']<1||($at!==null&&(int)$row['applied_at']!==$at))
-                throw new RuntimeException('Reconstructed core receipt timestamp or provenance differs.');
-            $at??=(int)$row['applied_at'];$core[(int)$row['version']]=$row['sha256'];
+        if($migration!==null) {
+            if($engine!=='postgresql') throw new DomainException('Migrated runtime backend differs.');
+            $core=$migration->verifyRowsInside($db);
+        } else {
+            foreach($db->query('SELECT version,sha256,applied_at,checkpoint_id FROM '.self::relation($engine,'core_schema_migrations').' ORDER BY version') as $row){
+                if($row['checkpoint_id']!==null||(int)$row['applied_at']<1||($at!==null&&(int)$row['applied_at']!==$at))
+                    throw new RuntimeException('Reconstructed core receipt timestamp or provenance differs.');
+                $at??=(int)$row['applied_at'];$core[(int)$row['version']]=$row['sha256'];
+            }
         }
         if($rows!==$want['modules']||$receipts!==$want['migrations']||$actual!==$want['objects']||
             $core!==cms_core_migration_hashes(CMS_DB_BASE))

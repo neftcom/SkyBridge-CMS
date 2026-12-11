@@ -2,7 +2,10 @@
 $t=static fn(string $id)=>cms_h(cms_t($id));
 $state=$centre['state'];$v2=$centre['format']==='skybridge.cms.package-overview/2';
 $interactive=$v2&&$state==='ready';$command=$centre['command']??null;
-$link=static fn(int $c,int $h)=>'/vid/update.php?'.http_build_query(['kind'=>'centre','catalogue_page'=>$c,'history_page'=>$h]);
+$link='sps_update_centre_url';
+$submission=$centreSubmission??null;
+$commands=$command===null?[]:[$command];
+if($submission!==null&&($command===null||!sps_update_centre_same_command($submission,$command))) $commands[]=$submission;
 $receipt=static function($row) use($t): string {
     if($row===null) return '—';
     return cms_h($row['version']).' · '.cms_h($row['build']).($row['schema']===null?'':' · '.$t('module_db_schema').' '.cms_h($row['schema']));
@@ -14,9 +17,13 @@ $receipt=static function($row) use($t): string {
 <p><?=$t('up_centre_help')?></p>
 <?php if($v2): ?><p><?=$t('up_centre_actions_help')?></p><?php endif; ?>
 <?php if(!empty($centreNotice)): ?><p role="status"><?=$t($centreNotice)?></p><?php endif; ?>
-<?php if($command!==null): ?>
-<p role="status" data-centre-command="<?=cms_h($command['phase'])?>"><?=$t(sps_update_centre_command_label($command['phase']))?> · <code><?=cms_h($command['package_operation'])?></code></p>
-<?php endif; ?>
+<?php foreach($commands as $item): ?>
+<p role="status" data-centre-command="<?=cms_h($item['phase']??'unknown')?>">
+<?=$t($item['operation']==='package-prepare'?'up_vendor_prepare_action':'mt_apply')?> ·
+<?=$t($item['phase']===null?'up_centre_command_unknown':sps_update_centre_command_label($item['phase']))?>
+<small class="admin-secondary"><code><?=cms_h($item['id'])?></code><?php if($item['id']!==$item['package_operation']): ?> · <code><?=cms_h($item['package_operation'])?></code><?php endif; ?></small>
+</p>
+<?php endforeach; ?>
 <p><a class="button" href="<?=cms_h($link($cataloguePage,$historyPage))?>"><?=$t('mt_refresh')?></a></p>
 <?php if(in_array($state,['ready','recovery_required'],true)): ?>
 <section aria-label="<?=$t('package_catalog_title')?>">

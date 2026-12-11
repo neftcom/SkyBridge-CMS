@@ -14,6 +14,7 @@ import stat
 from itertools import zip_longest
 from pathlib import Path
 import re
+import runpy
 import sqlite3
 import time
 
@@ -297,18 +298,21 @@ def same_sqlite(host,site,job,expected,E,K):
     return path,row['sha256']==expected
 
 
-# PostgreSQL generation-switch candidate. Only the named disposable local
-# qualification cluster is supported. A production controller, migration
-# plan and common host admission remain independent gates.
-PG_GENERATION='skybridge.cms.postgresql-generation/1'
+# Legacy generations and site-scoped generations use distinct signed binding domains.
+PGI=runpy.run_path(str(Path(__file__).with_name('update-agent-package-pg-identity.py')))
+PG_GENERATION=PGI['LEGACY']
 PG_ACTIVE='cms_adapter_fixture'
 PG_CANDIDATE='cms_adapter_fixture_candidate'
 PG_PREVIOUS='cms_adapter_fixture_previous'
 PG_OWNER='cms_fixture_owner'
 PG_ADMIN='cms_fixture_admin'
+PG_STATE_DOMAIN=b'SkyBridge PostgreSQL update before-state v1\n'
+PG_BINDING_DOMAIN=b'SkyBridge PostgreSQL native generation binding v1\n'
+PG_FORWARD_DOMAIN=b'SkyBridge PostgreSQL native forward generation binding v2\n'
+PG_SITE_DOMAIN=b'SkyBridge PostgreSQL site generation binding v3\n'
 
 
-def native_state(job,name,opened,budget=2*2**20):
+def native_state(job,name,opened,budget=2*2**20,*,verify=None,domain=PG_STATE_DOMAIN):
     record=checkpoint_member(job,name,opened,budget)
     role={'uid':os.geteuid(),'gid':Path(job).stat().st_gid}
     with opened(job,name,role,True) as (f,s):
@@ -319,94 +323,172 @@ def native_state(job,name,opened,budget=2*2**20):
     need(type(envelope) is dict and set(envelope)=={'payload','signature'} and
          type(envelope['signature']) is str and re.fullmatch(r'[a-f0-9]{128}',envelope['signature']),
          'Invalid native signed-state envelope')
-    # The native PHP fixture has already authenticated this evidence. This
-    # binding does not confer signature verification or production authority.
-    payload=json.loads(base64.b64decode(envelope['payload'],validate=True))
+    wire=base64.b64decode(envelope['payload'],validate=True)
+    if verify is not None:
+        # Trust is provided by the independently enrolled test controller,
+        # not by a journal, package, envelope or candidate database.
+        need(callable(verify),'Invalid native evidence verifier')
+        need(verify(domain+wire,bytes.fromhex(envelope['signature'])) is True,
+             'Native signature verification refused')
+    payload=json.loads(wire)
     need(type(payload) is dict,'Invalid native state payload')
     return record,payload
 
 
-def generation_plan(job,j,cluster,source_oid,candidate_oid,opened):
+def native_json_digest(value):
+    return hashlib.sha256(json.dumps(value,ensure_ascii=False,separators=(',',':'),allow_nan=False).encode()).hexdigest()
+
+
+def forward_binding(j,source,candidate,prior,target,observation,contract):
+    """The reviewed native 69 -> 70 transition only; no generic DDL claim.
+
+    The native signature attests the exact typed copy and receipt checks.
+    Independently bind those checks to the logical and physical migration
+    pins and the source/target states in the common transaction.
+    """
+    need(j.get('format')=='skybridge.cms.core-transaction/1' and 'core' not in j and
+         j['source']['schema']==69 and j['target']['schema']==70 and
+         type(contract) is dict and set(contract)=={'logical_sha256','physical_sha256'} and
+         all(digest(x) for x in contract.values()),'Reviewed native forward contract required')
+    migration=observation.get('migration')
+    need(type(migration) is dict and set(migration)=={'status','checkpoint_id','plan_id','logical_sha256',
+         'physical_sha256','state_sha256'} and migration['status']=='MIGRATED_FIXTURE_NOT_ADMITTED' and
+         type(migration['checkpoint_id']) is str and CHECKPOINT.fullmatch(migration['checkpoint_id']) and
+         all(migration[k]==v for k,v in contract.items()) and
+         migration['state_sha256']==native_json_digest(candidate['state']),
+         'Native migration receipt differs')
+    expected=native_json_digest({'format':1,'source_schema':69,'target_schema':70,
+        'operation_id':j['id'],'offer_sha256':j['offer_sha256'],'checkpoint_id':migration['checkpoint_id'],
+        'source_plan_sha256':source['plan_sha256'],'target_plan_sha256':candidate['plan_sha256'],
+        'before_state_sha256':prior['sha256'],'logical_sha256':contract['logical_sha256'],
+        'physical_sha256':contract['physical_sha256']})
+    need(migration['plan_id']==j['plan_id']==expected and
+         source['plan_sha256']!=candidate['plan_sha256'] and source['schema_sha256']!=candidate['schema_sha256'],
+         'Native forward plan identity differs')
+    before,after=source['state'],candidate['state']
+    old,new=before['tables'],after['tables']
+    changed={'core_paid_entitlements','core_paid_uses','core_schema_migrations','core_database_updates'}
+    need(set(new)==set(old)|{'core_service_trials'} and changed<=set(old) and
+         before['sequences']==after['sequences'] and
+         all(new[name]==row for name,row in old.items() if name not in changed) and
+         all(new[name]['rows']==old[name]['rows'] for name in ('core_paid_entitlements','core_paid_uses')) and
+         old['core_schema_migrations']['rows']==0 and new['core_schema_migrations']['rows']==1 and
+         new['core_database_updates']['rows']==old['core_database_updates']['rows']+1 and
+         new['core_service_trials']['rows']==0,'Native forward state preservation differs')
+    return migration
+
+
+def generation_plan(job,j,cluster,source_oid,candidate_oid,opened,*,verify_native=None,migration_contract=None,enrolled_scope=None):
     need(j['database_backend']=='postgresql' and j['mutating'] is True and
          type(cluster) is str and re.fullmatch(r'[1-9][0-9]{0,19}',cluster) and
          all(type(v) is int and 0<v<2**32 for v in (source_oid,candidate_oid)) and source_oid!=candidate_oid,
          'Invalid PostgreSQL generation identity')
+    scoped=enrolled_scope is not None
+    names=PGI['scope'](enrolled_scope) if scoped else PGI['FIXTURE']
+    if scoped:
+        need(callable(verify_native) and names['cluster_id']==cluster,
+             'Scoped generation requires independent native trust and cluster identity')
     checkpoint=verify_checkpoint(job,j,'postgresql',opened)
     need(checkpoint is not None,'Missing PostgreSQL undo evidence')
-    prior,source=native_state(job,'before.json',opened)
-    target,candidate=native_state(job,'candidate.json',opened)
+    schema=journal_schema(j)
+    target_schema=j.get('target',{}).get('schema',schema) if 'core' not in j else schema
+    need(type(schema) is int and type(target_schema) is int,'Invalid generation schema pair')
+    forward=target_schema!=schema
+    need(not forward or (schema,target_schema)==(69,70) and callable(verify_native),
+         'Native forward signatures and reviewed schema pair required')
+    need(forward or migration_contract is None,'Unexpected files-only migration contract')
+    prior,source=native_state(job,'before.json',opened,verify=verify_native)
+    target,candidate=native_state(job,'candidate.json',opened,verify=verify_native)
     need(prior==checkpoint['members'][0] and source['backend']==candidate['backend']=='postgresql' and
-         source['database']==PG_ACTIVE and candidate['database']==PG_CANDIDATE and
+         source['database']==names['active'] and candidate['database']==names['candidate'] and
          source['operation_id']==candidate['operation_id']==j['id'] and
          source['offer_sha256']==candidate['offer_sha256']==j['offer_sha256'] and
-         source['logical_schema']==candidate['logical_schema']==journal_schema(j) and
+         source['logical_schema']==schema and candidate['logical_schema']==target_schema and
          source['site_id']==candidate['site_id'] and type(source['site_id']) is str and HEX32.fullmatch(source['site_id']) and
-         source['roles']==candidate['roles']=={'owner':PG_OWNER,'runtime':'cms_fixture_runtime'} and
-         source['plan_sha256']==candidate['plan_sha256'] and digest(source['plan_sha256']) and
-         source['schema_sha256']==candidate['schema_sha256'] and digest(source['schema_sha256']) and
-         source['state']==candidate['state'],
-         'Native generation evidence differs from source-bound files-only plan')
-    identity,observation=native_state(job,'generation.json',opened)
-    need(observation=={'format':'skybridge.cms.native-generation-binding/1','operation_id':j['id'],
-         'offer_sha256':j['offer_sha256'],'source_oid':source_oid,'candidate_oid':candidate_oid,
-         'before_state_sha256':prior['sha256'],'candidate_state_sha256':target['sha256']},
-         'Native generation identity binding differs')
-    return {'format':PG_GENERATION,'backend':'postgresql','operation_id':j['id'],
+         source['roles']==candidate['roles']=={'owner':names['owner'],'runtime':names['runtime']} and
+         all(digest(p[k]) for p in (source,candidate) for k in ('plan_sha256','schema_sha256')),
+         'Native generation context differs')
+    identity,observation=native_state(job,'generation.json',opened,verify=verify_native,
+        domain=PG_SITE_DOMAIN if scoped else (PG_FORWARD_DOMAIN if forward else PG_BINDING_DOMAIN))
+    expected={'format':'skybridge.cms.native-generation-binding/2' if forward else 'skybridge.cms.native-generation-binding/1',
+         'operation_id':j['id'],'offer_sha256':j['offer_sha256'],'source_oid':source_oid,'candidate_oid':candidate_oid,
+         'before_state_sha256':prior['sha256'],'candidate_state_sha256':target['sha256']}
+    plan={'format':PG_GENERATION,'backend':'postgresql','operation_id':j['id'],
             'offer_sha256':j['offer_sha256'],'backup_sha256':j['backup_sha'],
-            'cluster_id':cluster,'site_id':source['site_id'],'owner':PG_OWNER,
+            'cluster_id':cluster,'site_id':source['site_id'],'owner':names['owner'],
             'source_oid':source_oid,'candidate_oid':candidate_oid,'candidate_state':target,'native_binding':identity}
+    if scoped:
+        need(source['site_id']==names['site_id'],'Native state belongs to another enrolled site')
+        archive=checkpoint['members'][1]
+        expected.update(format='skybridge.cms.native-generation-binding/3', scope=names,
+                        cluster_id=cluster, archive_sha256=archive['sha256'], archive_bytes=archive['bytes'],
+                        source_schema=schema,target_schema=target_schema)
+        plan.update(format=PGI['GENERATION'],scope=names)
+    if forward:
+        migration=forward_binding(j,source,candidate,prior,target,observation,migration_contract)
+        archive=checkpoint['members'][1]
+        expected.update(cluster_id=cluster,archive_sha256=archive['sha256'],archive_bytes=archive['bytes'],
+                        migration=migration)
+        plan.update(source_schema=schema,target_schema=target_schema,migration=migration)
+    else:
+        need(source['plan_sha256']==candidate['plan_sha256'] and
+             source['schema_sha256']==candidate['schema_sha256'] and source['state']==candidate['state'],
+             'Native generation evidence differs from files-only plan')
+    need(observation==expected,'Native generation identity binding differs')
+    return plan
 
 
 def generation_sql(plan,forward):
-    """Fixed qualification SQL, never interpolate package names or DDL.
+    """Fixed generation SQL, never interpolate package names or DDL.
 
     Execute from a trusted local maintenance connection in one PostgreSQL
     transaction. Both databases remain closed on either side. Native rename
     locks and the transaction prevent a half-published canonical name.
     """
-    need(type(forward) is bool and plan['format']==PG_GENERATION and plan['owner']==PG_OWNER and
-         type(plan['cluster_id']) is str and re.fullmatch(r'[1-9][0-9]{0,19}',plan['cluster_id']) and
-         all(type(plan[k]) is int and 0<plan[k]<2**32 for k in ('source_oid','candidate_oid')) and
-         plan['source_oid']!=plan['candidate_oid'],'Invalid generation switch plan')
+    need(type(forward) is bool,'Invalid generation switch direction')
+    identity=PGI['plan_scope'](plan)
+    active,candidate,previous,owner,admin=[identity[k] for k in
+        ('active','candidate','previous','owner','admin')]
+    a,c,p=[PGI['sql_name'](plan,n) for n in (active,candidate,previous)]
     cluster=plan['cluster_id'];source=plan['source_oid'];target=plan['candidate_oid']
     old=f"active_oid={source} AND candidate_oid={target} AND previous_oid IS NULL"
     new=f"active_oid={target} AND previous_oid={source} AND candidate_oid IS NULL"
     before,after=(old,new) if forward else (new,old)
-    commands=(f'ALTER DATABASE {PG_ACTIVE} RENAME TO {PG_PREVIOUS}',
-              f'ALTER DATABASE {PG_CANDIDATE} RENAME TO {PG_ACTIVE}') if forward else (
-              f'ALTER DATABASE {PG_ACTIVE} RENAME TO {PG_CANDIDATE}',
-              f'ALTER DATABASE {PG_PREVIOUS} RENAME TO {PG_ACTIVE}')
+    commands=(f'ALTER DATABASE {a} RENAME TO {p}',
+              f'ALTER DATABASE {c} RENAME TO {a}') if forward else (
+              f'ALTER DATABASE {a} RENAME TO {c}',
+              f'ALTER DATABASE {p} RENAME TO {a}')
     return f"""BEGIN;
 SET LOCAL lock_timeout='5s'; SET LOCAL statement_timeout='30s'; SET LOCAL search_path TO pg_catalog,pg_temp;
 SELECT pg_catalog.pg_advisory_xact_lock(483211,912003);
 DO $cms_generation$
 DECLARE active_oid bigint; candidate_oid bigint; previous_oid bigint;
 BEGIN
-    IF current_database()<>'postgres' OR session_user<>'{PG_ADMIN}' OR current_user<>session_user
+    IF current_database()<>'postgres' OR session_user<>'{admin}' OR current_user<>session_user
         OR inet_server_addr() IS NOT NULL OR pg_is_in_recovery()
         OR (SELECT system_identifier::text FROM pg_catalog.pg_control_system())<>'{cluster}'
     THEN RAISE EXCEPTION 'Wrong PostgreSQL qualification controller'; END IF;
     PERFORM pg_catalog.pg_stat_clear_snapshot();
     IF (SELECT count(*) FROM pg_catalog.pg_database WHERE datname IN
-        ('{PG_ACTIVE}','{PG_CANDIDATE}','{PG_PREVIOUS}'))<>2 OR EXISTS (
+        ('{active}','{candidate}','{previous}'))<>2 OR EXISTS (
         SELECT 1 FROM pg_catalog.pg_database d WHERE d.datname IN
-        ('{PG_ACTIVE}','{PG_CANDIDATE}','{PG_PREVIOUS}') AND
+        ('{active}','{candidate}','{previous}') AND
         (d.datallowconn OR d.datconnlimit<>0 OR d.datistemplate OR
-         pg_catalog.pg_get_userbyid(d.datdba)<>'{PG_OWNER}' OR
+         pg_catalog.pg_get_userbyid(d.datdba)<>'{owner}' OR
          EXISTS (SELECT 1 FROM pg_catalog.pg_stat_activity a WHERE a.datid=d.oid) OR
          EXISTS (SELECT 1 FROM pg_catalog.pg_prepared_xacts p WHERE p.database=d.datname)))
     THEN RAISE EXCEPTION 'PostgreSQL generations not closed and drained'; END IF;
-    SELECT oid::bigint INTO active_oid FROM pg_catalog.pg_database WHERE datname='{PG_ACTIVE}';
-    SELECT oid::bigint INTO candidate_oid FROM pg_catalog.pg_database WHERE datname='{PG_CANDIDATE}';
-    SELECT oid::bigint INTO previous_oid FROM pg_catalog.pg_database WHERE datname='{PG_PREVIOUS}';
+    SELECT oid::bigint INTO active_oid FROM pg_catalog.pg_database WHERE datname='{active}';
+    SELECT oid::bigint INTO candidate_oid FROM pg_catalog.pg_database WHERE datname='{candidate}';
+    SELECT oid::bigint INTO previous_oid FROM pg_catalog.pg_database WHERE datname='{previous}';
     IF {after} THEN RETURN; END IF;
     IF NOT COALESCE(({before}),false) THEN
         RAISE EXCEPTION 'PostgreSQL generation identities differ'; END IF;
     EXECUTE '{commands[0]}';
     EXECUTE '{commands[1]}';
-    SELECT oid::bigint INTO active_oid FROM pg_catalog.pg_database WHERE datname='{PG_ACTIVE}';
-    SELECT oid::bigint INTO candidate_oid FROM pg_catalog.pg_database WHERE datname='{PG_CANDIDATE}';
-    SELECT oid::bigint INTO previous_oid FROM pg_catalog.pg_database WHERE datname='{PG_PREVIOUS}';
+    SELECT oid::bigint INTO active_oid FROM pg_catalog.pg_database WHERE datname='{active}';
+    SELECT oid::bigint INTO candidate_oid FROM pg_catalog.pg_database WHERE datname='{candidate}';
+    SELECT oid::bigint INTO previous_oid FROM pg_catalog.pg_database WHERE datname='{previous}';
     IF NOT COALESCE(({after}),false) THEN
         RAISE EXCEPTION 'PostgreSQL generation switch readback differs'; END IF;
 END
@@ -414,14 +496,8 @@ $cms_generation$;
 COMMIT;"""
 
 
-def switch_generation(job,j,forward,execute,opened):
-    """Replay the existing journal direction, not a second installer.
-
-    Fixture-only maintenance executor is a trusted host callback. Do not
-    reopen connections or delete the retained generation in this primitive.
-    """
-    need(j['phase']==('switching' if forward else 'reverting') and callable(execute),
-         'Durable generation decision required')
+def verified_generation(job,j,opened,*,verify_native=None,migration_contract=None,enrolled_scope=None):
+    """Revalidate the durable journal and native binding for every host step."""
     job=Path(job)
     need(job.name=='package-job-'+j['id'],'Unexpected generation job directory')
     role={'uid':os.geteuid(),'gid':job.parent.stat().st_gid}
@@ -430,6 +506,19 @@ def switch_generation(job,j,forward,execute,opened):
         persisted=json.loads(f.read(16*2**20+1))
         need(persisted==j,'Generation decision was not durably recorded')
     plan=j['database_generation']
-    actual=generation_plan(job,j,plan['cluster_id'],plan['source_oid'],plan['candidate_oid'],opened)
+    actual=generation_plan(job,j,plan['cluster_id'],plan['source_oid'],plan['candidate_oid'],opened,
+                           verify_native=verify_native,migration_contract=migration_contract,enrolled_scope=enrolled_scope)
     need(actual==plan,'Protected generation plan differs')
+    return actual
+
+
+def switch_generation(job,j,forward,execute,opened,*,verify_native=None,migration_contract=None,enrolled_scope=None):
+    """Replay the existing journal direction, not a second installer.
+
+    Fixture-only maintenance executor is a trusted host callback. Do not
+    reopen connections or delete the retained generation in this primitive.
+    """
+    need(type(forward) is bool and j['phase']==('switching' if forward else 'reverting') and callable(execute),
+         'Durable generation decision required')
+    plan=verified_generation(job,j,opened,verify_native=verify_native,migration_contract=migration_contract,enrolled_scope=enrolled_scope)
     execute(generation_sql(plan,forward))

@@ -9,9 +9,12 @@ require_once dirname(__DIR__).'/system/database/postgresql/runtime-candidate.php
 $socket=getenv('CMS_TEST_PG_SOCKET');$port=getenv('CMS_TEST_PG_PORT');
 $owner=getenv('CMS_TEST_PG_USER');$runtime=getenv('CMS_TEST_PG_RUNTIME');
 $dir=getenv('CMS_TEST_PG_GENERATION_DIR');
-if(count($argv)!==1||!is_string($socket)||!preg_match('~^/tmp/cms-pg-[a-z0-9_]+/socket$~D',$socket)||
+$mode=$argv[1]??'primitive';
+if(count($argv)>2||!in_array($mode,['primitive','host-commit','host-rollback'],true)||
+    !is_string($socket)||!preg_match('~^/tmp/cms-pg-[a-z0-9_]+/socket$~D',$socket)||
     !is_string($port)||!ctype_digit($port)||$owner!=='cms_fixture_owner'||$runtime!=='cms_fixture_runtime'||
-    $dir!==dirname($socket).'/package-job-'.str_repeat('b',32)||realpath($dir)!==$dir||!is_dir($dir)||(fileperms($dir)&0777)!==0700)
+    $dir!==dirname($socket).($mode==='primitive'?'':'/'.$mode.'/state').'/package-job-'.str_repeat('b',32)||
+    realpath($dir)!==$dir||!is_dir($dir)||(fileperms($dir)&0777)!==0700)
     throw new DomainException('Private matrix generation fixture required.');
 $connect=static fn(string $database)=>cms_database_adapter('postgresql')->connect([
     'host'=>$socket,'port'=>(int)$port,'database'=>$database,'user'=>$owner]);
@@ -23,7 +26,10 @@ if($sourceRef!==$candidateRef) throw new LogicException('Independent candidate s
 $site=str_repeat('a',32);$operation=str_repeat('b',32);$offer=str_repeat('c',64);
 $context=CmsPostgresqlSignedReceipt::context($site,'cms_adapter_fixture',$roles);
 $targetContext=CmsPostgresqlSignedReceipt::context($site,'cms_adapter_fixture_candidate',$roles);
-$keys=sodium_crypto_sign_keypair();$secret=sodium_crypto_sign_secretkey($keys);$public=sodium_crypto_sign_publickey($keys);
+$seed=stream_get_contents(STDIN,SODIUM_CRYPTO_SIGN_SEEDBYTES+1);
+if(strlen($seed)!==SODIUM_CRYPTO_SIGN_SEEDBYTES)throw new DomainException('Private qualification signer required.');
+$keys=sodium_crypto_sign_seed_keypair($seed);sodium_memzero($seed);
+$secret=sodium_crypto_sign_secretkey($keys);$public=sodium_crypto_sign_publickey($keys);
 sodium_memzero($keys);$sign=static fn(string $wire)=>sodium_crypto_sign_detached($wire,$secret);
 $seal=static function(array $ctx,array $ref) use($plan,$public,$sign): CmsPostgresqlSignedReceipt {
     return CmsPostgresqlSignedReceipt::verify(

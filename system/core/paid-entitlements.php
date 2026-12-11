@@ -60,10 +60,10 @@ function cms_paid_live_acl(PDO $db,array $target,callable $acl): bool {
     return cms_access_public_actor($db,$actor)&&$acl($db,$actor,$origin,$service,['kind'=>$kind,'id'=>$id])===true;
 }
 function cms_paid_candidate(PDO $db,array $target,int $now): ?string {
-    $id=cms_query($db,'SELECT entitlement_id FROM core_paid_entitlements
+    $id=cms_query($db,"SELECT entitlement_id FROM core_paid_entitlements
         WHERE grant_source='payment' AND account_id=? AND origin=? AND service_id=? AND resource_kind=? AND resource_id=?
         AND revoked_at IS NULL AND issued_at<=? AND (expires_at IS NULL OR expires_at>?) AND (units_total=0 OR units_left>0)
-        ORDER BY CASE WHEN units_total>0 THEN 1 ELSE 0 END,CASE WHEN expires_at IS NULL THEN 1 ELSE 0 END,expires_at,entitlement_id LIMIT 1',[...$target,$now,$now])->fetchColumn();
+        ORDER BY CASE WHEN units_total>0 THEN 1 ELSE 0 END,CASE WHEN expires_at IS NULL THEN 1 ELSE 0 END,expires_at,entitlement_id LIMIT 1",[...$target,$now,$now])->fetchColumn();
     return $id===false?null:(string)$id;
 }
 // Read-only preview; actual use must pass the writer again.

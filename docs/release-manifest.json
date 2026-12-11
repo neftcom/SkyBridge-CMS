@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "72a8d90eef9e9cc9ec65f61bf9d507e47519c1f2",
-  "local_candidate": "Opening sky, in-place observer positioning and shared thematic scene adapters, build 20261211001. Schema 70.",
-  "inventory_sha256": "daca0670240f05609c14a0fcb3a5ad8f4fe80538857a7044973400b94ccd3ca3",
+  "base_code_commit": "9ecdcd3b7b71e9636283071b6c7dbdb98aad396a",
+  "local_candidate": "Integrated main installer and independently verified site-scoped PostgreSQL generation evidence. Build 20261211002, schema 70.",
+  "inventory_sha256": "8938778c2b1657d21673055508e74b159671defc0ea8a85eb2fb8b15bed6b573",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -13,18 +13,18 @@
     },
     {
       "path": ".github/workflows/clean-schema70-install.yml",
-      "bytes": 5094,
-      "git_blob_sha1": "fd7c073bcadb0a314f07ec45053c45e7f7f74269"
+      "bytes": 5682,
+      "git_blob_sha1": "7c0c748a453cc59f45bd6cdea6a2a8d4ee73b4ab"
     },
     {
       "path": ".github/workflows/standalone-qualification.yml",
-      "bytes": 13218,
-      "git_blob_sha1": "d8d5180643f9fafb6fda6242c28541efd6550727"
+      "bytes": 14442,
+      "git_blob_sha1": "110517fef0f2df11413fd5cc0accaefafc8c550c"
     },
     {
       "path": ".github/workflows/update-centre-contracts.yml",
-      "bytes": 5599,
-      "git_blob_sha1": "e50610694b66c213f42aeae13ceed7d1056aacdf"
+      "bytes": 6954,
+      "git_blob_sha1": "5cd1dffa6e36046357d060c66b9a904eda33a5fb"
     },
     {
       "path": ".gitignore",
@@ -54,7 +54,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "0412d46ad46e29a4668598cdc6dc1d71fd9215ad"
+      "git_blob_sha1": "03959e1220e72880cb7e9bc000321668d9be6f00"
     },
     {
       "path": "account.php",
@@ -163,8 +163,8 @@
     },
     {
       "path": "docs/admin-updates.md",
-      "bytes": 73634,
-      "git_blob_sha1": "08a6906a402109657cde191d7221e5a096797e37"
+      "bytes": 97676,
+      "git_blob_sha1": "f4a0013488f546eaf0e647eeabe2ce49a075d476"
     },
     {
       "path": "docs/ai-core-api.md",
@@ -502,6 +502,11 @@
       "git_blob_sha1": "cecdbd3c89544ef41d6db745429777d25ba0ea42"
     },
     {
+      "path": "docs/tools/build-update-package.py",
+      "bytes": 11287,
+      "git_blob_sha1": "a2b3bebbc675366226aa05f34b3b867204e4f073"
+    },
+    {
       "path": "docs/tools/candidate-host-config.py",
       "bytes": 6981,
       "git_blob_sha1": "343f86b50f52d23806a4fad1d995cef0b43acfc6"
@@ -568,8 +573,8 @@
     },
     {
       "path": "docs/tools/launch-package-agent.py",
-      "bytes": 4280,
-      "git_blob_sha1": "87247e0674b97b33289d06d1df93bb3d0d28689e"
+      "bytes": 5529,
+      "git_blob_sha1": "0721161bb3e75bb6d67b7b5c06183bfc0fbc4ebd"
     },
     {
       "path": "docs/tools/managed-block-selection.php",
@@ -588,8 +593,8 @@
     },
     {
       "path": "docs/tools/managed-test-visualizer-update.sh",
-      "bytes": 10881,
-      "git_blob_sha1": "7b12e9b1ceddfbb00eda0a98c347098366bf270c"
+      "bytes": 10073,
+      "git_blob_sha1": "2bbf56a1b7c0f68376f005bd42a77802cc933790"
     },
     {
       "path": "docs/tools/managed-update-inventory.py",
@@ -612,6 +617,11 @@
       "git_blob_sha1": "e5bb895e6009e0ce45c2853b2e95ca45d0cceef4"
     },
     {
+      "path": "docs/tools/prepare-fpm-admission.py",
+      "bytes": 1862,
+      "git_blob_sha1": "5cfab571033057c7c0b73643e6f48aed39566487"
+    },
+    {
       "path": "docs/tools/prepare-observer-dem.py",
       "bytes": 9980,
       "git_blob_sha1": "3b39e4ad3389214cfe6cb826e52bb0ccef9d59d3"
@@ -620,6 +630,11 @@
       "path": "docs/tools/prepare-overview-relief.py",
       "bytes": 1510,
       "git_blob_sha1": "47661766bc0e05ad84f1d80b5d3c30d8a7e73a73"
+    },
+    {
+      "path": "docs/tools/prepare-package-publication.py",
+      "bytes": 13283,
+      "git_blob_sha1": "c7360b1d353775a07d0f3878169130a6ed7a89f1"
     },
     {
       "path": "docs/tools/prepare-position-geoid.py",
@@ -673,8 +688,8 @@
     },
     {
       "path": "docs/tools/replace-clean-site.sh",
-      "bytes": 10126,
-      "git_blob_sha1": "2c6ffcff7ae8d88189999c44151a1c9a85426bcb"
+      "bytes": 12854,
+      "git_blob_sha1": "984c854904559299f9c0b4974070e49e4b583316"
     },
     {
       "path": "docs/tools/run-native-gate.py",
@@ -692,9 +707,24 @@
       "git_blob_sha1": "6d0e3bd33c87029dff0fc38a55f0b6fcf1521cbc"
     },
     {
+      "path": "docs/tools/sign-agent-slot.py",
+      "bytes": 7375,
+      "git_blob_sha1": "6ef042a4a099c9c597b6b1d989e0a0aebd484fce"
+    },
+    {
+      "path": "docs/tools/sign-package-catalog.py",
+      "bytes": 7649,
+      "git_blob_sha1": "4e653befd5d66663e59c1c9ade51a01daa9b8845"
+    },
+    {
       "path": "docs/tools/sign-update-channel.py",
       "bytes": 2068,
       "git_blob_sha1": "af29180a3caf1b2512604ad0ba213b5566827889"
+    },
+    {
+      "path": "docs/tools/stage-agent-slot.py",
+      "bytes": 5874,
+      "git_blob_sha1": "548e5605b460257b1625cb1ecb0cd08b2af6373b"
     },
     {
       "path": "docs/tools/stage-browser-set.php",
@@ -2638,8 +2668,8 @@
     },
     {
       "path": "system/admin-update-centre.php",
-      "bytes": 10816,
-      "git_blob_sha1": "1e7ebf55ae091aed4d863de68d21c933c44cccc2"
+      "bytes": 11970,
+      "git_blob_sha1": "51b3ac613719a47fc46ab8dea13139e8966c0b86"
     },
     {
       "path": "system/admin-update-inventory.php",
@@ -2958,18 +2988,18 @@
     },
     {
       "path": "system/cli/update-agent-package-daemon.py",
-      "bytes": 16074,
-      "git_blob_sha1": "a134f8a7c83bac2d127675d88a731206cdb9dc48"
+      "bytes": 16610,
+      "git_blob_sha1": "6530553d0592cf9939bc325b2f6a7cd698f9a611"
     },
     {
       "path": "system/cli/update-agent-package-data.py",
-      "bytes": 22571,
-      "git_blob_sha1": "a95560327bbaffb8ed47859df419aa540e6a0e1b"
+      "bytes": 28415,
+      "git_blob_sha1": "5b56340573fd50384d0eed7255770ba882961011"
     },
     {
       "path": "system/cli/update-agent-package-deployment.py",
-      "bytes": 15452,
-      "git_blob_sha1": "096ebb388d085413d50118e703d0fb24d59da635"
+      "bytes": 17541,
+      "git_blob_sha1": "6d0d7ebafce76193626520ec261271034d48f5d6"
     },
     {
       "path": "system/cli/update-agent-package-dispatch.py",
@@ -2988,8 +3018,8 @@
     },
     {
       "path": "system/cli/update-agent-package-manifest.py",
-      "bytes": 14965,
-      "git_blob_sha1": "3c480b878ce954e46230b324d0dcb5baa8cd0fd3"
+      "bytes": 15149,
+      "git_blob_sha1": "7fe0fbac71a6d5dd30988fcb5c084a4a3505b66b"
     },
     {
       "path": "system/cli/update-agent-package-module-data.py",
@@ -3022,6 +3052,26 @@
       "git_blob_sha1": "07add55392654ec1a02d02bd36b66fddb503ef9f"
     },
     {
+      "path": "system/cli/update-agent-package-pg-gate.py",
+      "bytes": 9359,
+      "git_blob_sha1": "8931389ce829271e8f113caa97370676d3e8c257"
+    },
+    {
+      "path": "system/cli/update-agent-package-pg-identity.py",
+      "bytes": 3994,
+      "git_blob_sha1": "6a83d387a11d142d44405174517f9f8f14241a72"
+    },
+    {
+      "path": "system/cli/update-agent-package-pg-maintenance.py",
+      "bytes": 9197,
+      "git_blob_sha1": "c406529a4085f268c9a3990b870454c79e1c7657"
+    },
+    {
+      "path": "system/cli/update-agent-package-pg-transaction.py",
+      "bytes": 10119,
+      "git_blob_sha1": "89aecd0b4fa97660eec19dcf4cfe2d5201a5f079"
+    },
+    {
       "path": "system/cli/update-agent-package-privileged.py",
       "bytes": 3606,
       "git_blob_sha1": "7a682b1e79508a8adec2b2825e9ec330ed40b686"
@@ -3048,8 +3098,8 @@
     },
     {
       "path": "system/cli/update-agent-package-transaction.py",
-      "bytes": 28920,
-      "git_blob_sha1": "084917413846a6ba18306ed58df20c6010e5d764"
+      "bytes": 29692,
+      "git_blob_sha1": "6510ecc6ffd65e15a4eba2afdc22f0037c30861b"
     },
     {
       "path": "system/cli/update-agent-package-vendor-rehearsal.py",
@@ -3703,8 +3753,8 @@
     },
     {
       "path": "system/core/db-migrations.php",
-      "bytes": 9546,
-      "git_blob_sha1": "a57b496448bca7102eb8e6377ed182719373ece6"
+      "bytes": 10026,
+      "git_blob_sha1": "fd11033b9502bb42d4112c0f3313ff7f3568c360"
     },
     {
       "path": "system/core/db-rehearsal.php",
@@ -4504,7 +4554,7 @@
     {
       "path": "system/core/paid-entitlements.php",
       "bytes": 7961,
-      "git_blob_sha1": "736c033fce1179e75da0b38538a6d78b6ac318b5"
+      "git_blob_sha1": "1966c89335030e1098c409955ded48444d2d851e"
     },
     {
       "path": "system/core/paid-entitlements.sql",
@@ -5093,8 +5143,8 @@
     },
     {
       "path": "system/core/service-trial-store.php",
-      "bytes": 9915,
-      "git_blob_sha1": "13e526f6e463d00712d6787240ec40013479a32c"
+      "bytes": 11606,
+      "git_blob_sha1": "33810cbba6ee2329726aa7d8242a535d2af17379"
     },
     {
       "path": "system/core/service-trial.php",
@@ -5763,8 +5813,8 @@
     },
     {
       "path": "system/database/baseline-receipts.php",
-      "bytes": 11892,
-      "git_blob_sha1": "9261718425d73a11abb12c52413a94d2e1cc8e7a"
+      "bytes": 12173,
+      "git_blob_sha1": "5aeebeae80a0c50b7925c130a546248419fde5cc"
     },
     {
       "path": "system/database/portable-archive.php",
@@ -5923,8 +5973,13 @@
     },
     {
       "path": "system/database/postgresql/runtime-candidate.php",
-      "bytes": 5707,
-      "git_blob_sha1": "832f3124e17c1fad96a99fbbb9749caa4c237785"
+      "bytes": 5921,
+      "git_blob_sha1": "0d20f75bee5ab4ed3ce6a80adab254f07a4b6332"
+    },
+    {
+      "path": "system/database/postgresql/runtime-migration.php",
+      "bytes": 6706,
+      "git_blob_sha1": "b5b54c8ac7718b3e71c707f5b8745e75b146f9e0"
     },
     {
       "path": "system/database/postgresql/scheduler.sql",
@@ -7128,13 +7183,13 @@
     },
     {
       "path": "templates/admin/components/update-centre-action.php",
-      "bytes": 988,
-      "git_blob_sha1": "7382a6bb1e87eb1e96e29ac36cf8c71983df45bc"
+      "bytes": 1023,
+      "git_blob_sha1": "53c735bd4ff689bc2e7381a22cffcd31fc2aa4f2"
     },
     {
       "path": "templates/admin/components/update-centre.php",
-      "bytes": 4590,
-      "git_blob_sha1": "750a62b762dfd6cd19df2f0d469fd16b5b3908d3"
+      "bytes": 4993,
+      "git_blob_sha1": "67e8fd5c0130b96f9b0ec70dd2b6c7a05d60ff67"
     },
     {
       "path": "templates/admin/components/update-inventory.php",
@@ -9148,8 +9203,8 @@
     },
     {
       "path": "tests/admin-update-centre.php",
-      "bytes": 7930,
-      "git_blob_sha1": "f1701e5bf726cf4afd9f95f9c09f49dae380c8d2"
+      "bytes": 9875,
+      "git_blob_sha1": "94db4eda5ab11a8ff22e49ec529a50d47d753061"
     },
     {
       "path": "tests/admin-update-intake.php",
@@ -9633,8 +9688,8 @@
     },
     {
       "path": "tests/common-native-matrix.py",
-      "bytes": 5714,
-      "git_blob_sha1": "2544c78bd6e027c5401eb2aa9d027389808c2db6"
+      "bytes": 5801,
+      "git_blob_sha1": "5fa6c72b86ed99d7a619ba993bbee21940d8dc84"
     },
     {
       "path": "tests/common-spatial-qualification.py",
@@ -9985,6 +10040,11 @@
       "path": "tests/core-public-api.php",
       "bytes": 12665,
       "git_blob_sha1": "4bfacd8acb86302360fd22d9922a5a9869b4d72b"
+    },
+    {
+      "path": "tests/core-schema-reference-cache.php",
+      "bytes": 1100,
+      "git_blob_sha1": "ff792aaf2dab7182a73dab04582e9fb411060701"
     },
     {
       "path": "tests/core-security.php",
@@ -10913,8 +10973,8 @@
     },
     {
       "path": "tests/media-record-fixture.php",
-      "bytes": 2752,
-      "git_blob_sha1": "092a1218f2713fb5509e612568dcbf973b4ad77f"
+      "bytes": 2765,
+      "git_blob_sha1": "d4b0f8eae3edfe905d071e20a33f574ca31b312d"
     },
     {
       "path": "tests/media-record-unification.php",
@@ -11177,6 +11237,11 @@
       "git_blob_sha1": "e227568add8496c3079053bdcd8d012c87f4410a"
     },
     {
+      "path": "tests/paid-query-plan.py",
+      "bytes": 5594,
+      "git_blob_sha1": "db49769e6e3e0672e93acd5d95aaafacc9cd4a5c"
+    },
+    {
       "path": "tests/password-policy.php",
       "bytes": 1521,
       "git_blob_sha1": "3a80611febf5856bfc1f360ac9eae2f57c9ff66e"
@@ -11190,6 +11255,11 @@
       "path": "tests/pdf-fixture.php",
       "bytes": 720,
       "git_blob_sha1": "a9b13994f881b34d38ea7dd06708a9ae290e7068"
+    },
+    {
+      "path": "tests/php-source-lint.py",
+      "bytes": 1463,
+      "git_blob_sha1": "3c5f63713b501afed5bad027ca3aabd4c5ade0b5"
     },
     {
       "path": "tests/placement-acl.py",
@@ -11313,13 +11383,18 @@
     },
     {
       "path": "tests/postgresql-forward70.php",
-      "bytes": 10652,
-      "git_blob_sha1": "4b3dea644d906a277c1cfbbb5941ea918ce41fff"
+      "bytes": 13780,
+      "git_blob_sha1": "29ee250a3a8da53c744727d88f7f25daa06edc2a"
     },
     {
       "path": "tests/postgresql-generation-switch.py",
-      "bytes": 6209,
-      "git_blob_sha1": "3e836965dedbea13525cf39141dd6b502bd3a647"
+      "bytes": 10468,
+      "git_blob_sha1": "3bc052cf3375019fc273c4f5e04483781a97b8e1"
+    },
+    {
+      "path": "tests/postgresql-host-transaction.py",
+      "bytes": 8920,
+      "git_blob_sha1": "226b8b852498869aee387046f05e9c8363fc805a"
     },
     {
       "path": "tests/postgresql-lifecycle-candidate.php",
@@ -11327,14 +11402,34 @@
       "git_blob_sha1": "d8ffaac86722b0d33ae13b9ab9427546b441b5d3"
     },
     {
+      "path": "tests/postgresql-maintenance-controller.py",
+      "bytes": 3180,
+      "git_blob_sha1": "3bd9473a10a79c6bf435d0c91d546ef58703067d"
+    },
+    {
+      "path": "tests/postgresql-migrated-runtime.php",
+      "bytes": 5848,
+      "git_blob_sha1": "905d62f0e90a32aabc5808f822cbba6cefa6dd6a"
+    },
+    {
       "path": "tests/postgresql-paid-entitlements.php",
-      "bytes": 4761,
-      "git_blob_sha1": "912abffa328d08bfd3baf20ad9b9e269407ebdee"
+      "bytes": 5469,
+      "git_blob_sha1": "f716e3fb75a0d46719d2e29c3c680526ee130808"
     },
     {
       "path": "tests/postgresql-runtime-admission.php",
       "bytes": 6361,
       "git_blob_sha1": "edec576fcbcfbdec3ea03c13fb8b9c0acdfb0566"
+    },
+    {
+      "path": "tests/postgresql-signed-site-generation.py",
+      "bytes": 3932,
+      "git_blob_sha1": "24188a02d73a08adc50568d1cf10ca054e126b56"
+    },
+    {
+      "path": "tests/postgresql-site-scope.py",
+      "bytes": 7669,
+      "git_blob_sha1": "83994237f6401f708fc631abb5aef044697a63cb"
     },
     {
       "path": "tests/postgresql-update-archive.php",
@@ -11343,13 +11438,13 @@
     },
     {
       "path": "tests/postgresql-update-generation.php",
-      "bytes": 6416,
-      "git_blob_sha1": "eb78130841169b6eef6482dc6b6b5e81a3687259"
+      "bytes": 6779,
+      "git_blob_sha1": "8aaf2a7159eac032e7cbdccd53d8fec439583412"
     },
     {
       "path": "tests/postgresql-update-matrix.py",
-      "bytes": 8536,
-      "git_blob_sha1": "6bc9dfee85b4303a1183d6a26f0ca503c3542ca4"
+      "bytes": 16356,
+      "git_blob_sha1": "63aec8a8c278829666a48377e44d3b0e0d4f89c5"
     },
     {
       "path": "tests/postgresql-update-state.php",
@@ -11633,8 +11728,8 @@
     },
     {
       "path": "tests/test-visualizer-update.py",
-      "bytes": 5341,
-      "git_blob_sha1": "0fb3158c13352addae46ee07f8697f5099655a09"
+      "bytes": 6137,
+      "git_blob_sha1": "5cc081ed7402fbe63df33c21d6b7c2191f902c66"
     },
     {
       "path": "tests/text-library-ai-evidence.php",
@@ -11813,8 +11908,8 @@
     },
     {
       "path": "tests/update-agent-package-checkpoint.py",
-      "bytes": 9800,
-      "git_blob_sha1": "ef973d47553e1a0603c3fbf2614639a947f71b89"
+      "bytes": 17205,
+      "git_blob_sha1": "d68e9ffda21289b7de142d742e6dbfe9bda2a93b"
     },
     {
       "path": "tests/update-agent-package-composition-transaction.py",
@@ -11838,8 +11933,8 @@
     },
     {
       "path": "tests/update-agent-package-daemon.py",
-      "bytes": 19601,
-      "git_blob_sha1": "21844d5261a5cdc0e19d21f24d221ed498f919b4"
+      "bytes": 21037,
+      "git_blob_sha1": "531792ba8872637a94ead4d03d8d39f5efa38c46"
     },
     {
       "path": "tests/update-agent-package-fixture.py",
@@ -11858,8 +11953,8 @@
     },
     {
       "path": "tests/update-agent-package-linux-entry.py",
-      "bytes": 4199,
-      "git_blob_sha1": "b1c9c9c24dc7cc1da2e602bd8d424c82ef932880"
+      "bytes": 3399,
+      "git_blob_sha1": "e71e7da0ed9374e2f58896f9752797c6337bb985"
     },
     {
       "path": "tests/update-agent-package-linux-module.py",
@@ -11868,8 +11963,8 @@
     },
     {
       "path": "tests/update-agent-package-linux-native.py",
-      "bytes": 26295,
-      "git_blob_sha1": "24b3410a89ef3bd4cf132bbe928fb0e91b71bd59"
+      "bytes": 26955,
+      "git_blob_sha1": "8626d4b560e3bb683637e15118462f636eac1ad5"
     },
     {
       "path": "tests/update-agent-package-module-data-fixture.py",
@@ -11952,9 +12047,24 @@
       "git_blob_sha1": "97943e79f845b93d42c459c30f4e9ec6f2fb14d1"
     },
     {
+      "path": "tests/update-agent-slot-signing.py",
+      "bytes": 8070,
+      "git_blob_sha1": "dc5aa4d2ae840352b632ef8edec2e2d39966f6c6"
+    },
+    {
       "path": "tests/update-flat-worker.py",
       "bytes": 7271,
       "git_blob_sha1": "5333d4a70fa450cc845e1f57b5087426cffe14e7"
+    },
+    {
+      "path": "tests/update-package-publication-gate.py",
+      "bytes": 9711,
+      "git_blob_sha1": "deb54f0c61fe5b135a7be676c8b6b45b0dccae09"
+    },
+    {
+      "path": "tests/update-package-publication.py",
+      "bytes": 10261,
+      "git_blob_sha1": "2c0fce0f0221082d05bb108617b4de888e30e92d"
     },
     {
       "path": "tests/veda-analysis-presentation.mjs",
@@ -14048,8 +14158,8 @@
     },
     {
       "path": "vid/update.php",
-      "bytes": 9147,
-      "git_blob_sha1": "5779892709f5fe7add81beba02be9db84a397922"
+      "bytes": 9703,
+      "git_blob_sha1": "2fb4cebd0327cdbad28305db6c4b5c6d357ee814"
     },
     {
       "path": "vid/upload.php",

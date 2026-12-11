@@ -124,4 +124,17 @@ for data in (
 ):
     reject(lambda data=data:fpm(data,build))
 reject(lambda:fpm(valid,'*'))
+prepare=runpy.run_path(str(ROOT/'docs/tools/prepare-fpm-admission.py'))['render']
+before=('[global]\nerror_log = /tmp/fpm.log\n[other]\n'
+        'env[CMS_VISUALIZER_CANDIDATE] = 20261210012\n[cms]\n'
+        'user = fixture\n; keep comment\n'
+        'env[CMS_VISUALIZER_CANDIDATE] = 20261210012\n'
+        'env[SECRET] = not-for-output\n[after]\nuser = other\n')
+after=prepare(before,build)
+ck(after==before.replace('[cms]\n','[cms]\nenv[CMS_VISUALIZER_CANDIDATE] = '+build+'\n',1)
+    .replace('user = fixture\n; keep comment\nenv[CMS_VISUALIZER_CANDIDATE] = 20261210012\n','user = fixture\n; keep comment\n',1))
+ck(prepare(after,build)==after)
+for invalid in ('[other]\nuser=x\n','[cms]\n[cms]\n'):
+    reject(lambda invalid=invalid:prepare(invalid,build))
+reject(lambda:prepare(before,'*'))
 print(f'PUBLISHED_VISUALIZER_UPDATE=PASS checks={checks}')

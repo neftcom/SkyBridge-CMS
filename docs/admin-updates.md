@@ -1062,3 +1062,399 @@ workflow, signed channel, previous packages and current update
 candidate remain independent. This is not a production release or a
 PostgreSQL site installation permit. Extract only into a new empty
 document root; never overlay an existing site.
+
+### Integrated installation and performance qualification, build 20261210043
+
+The native logs of the published schema-70 clean test installation exposed
+a PHP quoting error in the purchased-right selector and a media/document
+fixture that bypassed the real baseline receipt writer. Fix the shared
+selector and create all such fixture databases through the actual schema-70
+installation path. Keep negative receipt and schema checks enabled.
+
+Use one native SQL selection of trial policies and their existing
+per-account allowance, with disjoint account/group branches matching the
+existing partial indexes. The original canonical terms and live resource
+ACL/membership preview remain required. Do not cache authorization or
+installed database receipts. Reuse only independently built SQLite
+reference objects when exact DDL bytes are unchanged. Compare actual
+generated queries on populated synthetic data; record VM steps and native
+query plans without claiming unmeasured production speed.
+
+The protected test host replacement now verifies staged renderer bytes,
+prepares only the dedicated CMS pool admission and checks effective FPM
+configuration under the stopped service. The old configuration and site
+are retained together for recovery. No web request can grant this host
+authority. The regular managed visualizer updater shares the same staging
+helper. A missing renderer set does not automatically grant admission.
+
+Run the whole PHP syntax gate on the pinned CLI before native tests and
+before publishing future clean test packages. Preserve the existing
+component, update, native PostgreSQL, browser and SQLite load gates;
+execute the full integrated acceptance suite for this requested build
+and retain its independent report. Do not apply code to the deployed
+test site or publish a new package until results are reviewed.
+
+The clean package workflow now accepts the exact current requested build
+through explicit workflow dispatch (or a matching reviewed publication
+commit), rather than hard-coding the first schema-70 build. After a
+verified CLI installation the root test-host replacement detaches the
+known clean installer directory into the private recovery area; it
+never removes an arbitrary live directory. The native PostgreSQL
+fixture also executes the shared optimized policy query against actual
+balances and revocation.
+
+### Protocol 2 — independently enabled component host candidate
+
+The Linux protected service now supports an explicit root-owned
+component admission decision for the reviewed SQLite host candidate.
+Older configurations without the optional component_admission field
+retain core-only admission. Module transactions, files-only vendors,
+editor configuration, thematic blocks and templates have separate
+capabilities: module, vendor-files, vendor-configuration, block-files,
+and template-files. A block or template remains files-only. No
+PostgreSQL host, arbitrary PHP or caller-selected runner is admitted.
+
+The read-only component-admission-plan operator command accepts explicit
+capability names, verifies the separately signed slot, exact runtime
+inventory, independently enrolled current site, and idle common
+transaction state, and prints the scoped decision for review. It does
+not edit configuration, enroll, activate, sign or grant production
+qualification. The operator must independently review native results,
+stop the dedicated updater and install the approved protected host
+configuration. Never change capabilities with any queued command,
+preparation, transaction or unresolved recovery. Finish recovery under
+the original reviewed configuration first. Restart the service after
+an operator change; absent admission means closed. The decision binds
+the exact slot build, bundle and signed manifest digest, host directory
+identities, legacy profile, isolated runtime, role and limits. New
+slot or runtime revisions require independent review again.
+
+The real root systemd/PHP-FPM integration fixture now obtains its
+admission through that operator command and uses the actual LinuxHost
+adapter without a subclass enabling components. Only its local signed
+catalogue and archive transport remains synthetic. Verify signed
+vendor attach/update, template and block files-only transitions,
+module installation, rejected migration rollback, migration/update
+and patch, editor install/update/rejection, persistent receipt
+publication, service recovery and unrelated data preservation.
+Production site enrollment, PostgreSQL deployment and release signing
+remain independently blocked pending qualification. No thematic
+module or block implementation is changed by this installer work.
+
+### Protocol 2 — bind the native forward PostgreSQL generation to the undo journal
+
+The existing fixture-only generation switch now supports the reviewed
+69-to-70 core migration, in addition to the identical-state files-only
+case. The caller must provide an independent native signature verifier
+and exact logical/physical migration digests for a cross-schema
+transition. The common journal binds source and target logical schema,
+operation/offer, checkpoint, native plan ID, signed before/after state,
+migration result, cluster and database OIDs. Verify both state signatures
+and the native forward binding, recompute the operation-bound plan ID,
+and check unchanged table/sequence inventory and exact allowed row-count
+changes. A different schema pair, signer, checkpoint, migration or
+candidate cannot be substituted through a replayed journal. The native
+PHP proof still owns the typed row comparison; the Python envelope does
+not independently interpret the SQL migration.
+
+The disposable parent controller supplies an ephemeral signer seed
+through stdin and pins the corresponding verification key before the
+native migration. The actual committed schema-70 candidate is sealed
+again, then the common durable switch is tested on its closed
+generations. Include invalid signatures, changed plan IDs, false
+files-only claims, wrong physical digest, wrong OIDs, forward and reverse
+interruption and idempotent replay. Reopening the fixture canonical
+database after each successful switch checks actual OID, logical schema,
+migration receipt, session and paid balance/use history. No production
+credentials or cluster are used.
+
+This is still a native qualification path, not admission of a production
+PostgreSQL host. The enrolled service continues to refuse PostgreSQL
+application; an independently authorized controller, runtime admission
+after a migrated generation, service fencing/recovery and signed
+publication must be qualified before opening that path. No thematic
+module or block is changed.
+
+The v2 native binding additionally signs the controller-selected
+cluster identifier and the exact recovery ZIP digest and length.
+A coherent replacement of the journal's checkpoint inventory is
+insufficient without that independent signature. The verifier must
+explicitly confirm a valid signature; a false return is a refusal.
+
+### Protocol 2 — migrated generation runtime receipt
+
+A clean schema-70 baseline uses null-checkpoint core receipts; a migrated
+database has an actual checkpoint and a different migration timestamp.
+Do not rewrite either receipt to make an earlier verifier accept it.
+The new signed migrated runtime proof binds the independently derived
+target baseline for the canonical database name, exact physical plan,
+cluster, switched OID, operation/offer, signed generation envelope,
+logical/physical migration digests, checkpoint and completion time.
+The restricted runtime must match the new canonical database and
+verify the native baseline, unchanged module receipts, exact migration
+row and matching update checkpoint before executing an ordinary
+application callback. Existing clean receipt verification is unchanged.
+
+The native matrix checks admission after forward exchange using the
+actual restricted PostgreSQL login; it checks accounts, existing
+sessions, paid usage and module readiness under a read-only transaction.
+It tests wrong signer, OID and generation binding, the old clean
+admission path, scope cleanup, and refusal of the same migrated proof
+after a reverse exchange. The controller supplies the pinned public
+key and binding independently of the files. This is still a disposable
+local fixture: it does not admit production PostgreSQL installation,
+authorize a network database or replace the separate signed slot.
+
+### Protocol 2 — protected PostgreSQL connection gate
+
+A separate native connection gate reuses the common checkpoint and
+durable generation journal verifier. Only the independently pinned
+local maintenance controller and reviewed generation pair may close or
+open admission. The controller must supply the pinned cluster and
+native evidence verifier; the journal does not choose them.
+
+Close both generations atomically before switching. Keep connection
+admission closed while existing sessions drain, with a bounded wait.
+A timeout or a prepared transaction refuses progress without
+terminating client sessions or reopening either generation. Recheck
+the exact database names, OIDs, owner, cluster and closed/drained state
+before the existing atomic rename. Reopen only the canonical generation
+selected by a durable starting, committed or restored phase. The old
+generation remains closed; replay of the same completed reopening is
+idempotent. Starting is reserved for a fenced native health probe,
+not public writer resumption. A terminal decision cannot be reversed
+by inventing a new phase in the tested workflow. Phase transitions and the OS fence remain the responsibility of the trusted host coordinator.
+
+Both files-only and forward-migration fixtures use an independently
+pinned ephemeral signer supplied by the private matrix controller,
+the shared close/drain/open mechanism and a real held restricted
+connection. Test timeout, refusal of new connections, preservation of
+the existing connection, refusal of switching until it drains, and
+recovery of the original canonical generation. The fast signed
+contract additionally refuses a mismatched controller, prepared
+transactions, invalid phases and unpersisted opening decisions.
+No production cluster, PostgreSQL service enrollment or package
+publication is admitted. The future host adapter must supply the
+common OS/service fence and serialize every phase under the existing
+transaction lock.
+The native matrix also injects real SQL exceptions immediately after the
+first closure and after canonical reopening, verifying transactional
+rollback of the connection flags before retrying.
+
+### Protocol 2 — prepared PostgreSQL core host transaction
+
+The common protected Transaction now has a separately admitted
+prepared PostgreSQL core continuation and dispatches its existing
+pending journal to the native recovery coordinator. The ordinary
+SQLite apply path and default systemd guard remain unchanged. No
+production LinuxHost adapter or public preparation route admits this
+candidate yet. The trusted native host must independently verify its
+prepared code offer and fresh database state, pin the controller and
+native verifier, stop all writers, and supply a fenced health/state
+probe. The coordinator consumes that already prepared generation,
+rather than replaying migration SQL or selecting a new offer.
+
+Under the common lock and site fence, close/drain the native pair,
+exchange the exact filesystem roots, switch database names and verify
+the target code. Only the canonical generation may open for the
+fenced probe; no writer service can pass the native guard before
+terminal publication and removal of the fence. The guard checks the
+actual cluster mapping and admission flags. Recovery uses the same
+inode pairs and signed generation evidence. A precommit interruption
+restores the original code/database; a committed decision is completed
+without repeating application. Keep the old generation, archive and
+terminal receipt; do not compare legitimate new public writes against
+the pre-update state after the fence has already been removed.
+
+Add two independent native PostgreSQL matrix cases using actual
+closed databases, signed state, filesystem exchange and the common
+pending journal. Inject interruption during the fenced probe and
+after terminal publication, then reconstruct the coordinator and
+recover. Check selected OID, files, unrelated data, closed retained
+generation, service guard, exact terminal receipt and recovery replay.
+Service callbacks and code package inventories in these new tests
+are synthetic; real systemd/FPM PostgreSQL enrollment and public
+signed-package preparation remain separate gates. No thematic
+implementation, production site or published package is changed.
+
+### Protocol 2 — offline package construction and catalogue signing
+
+build-update-package.py constructs an unsigned package from explicit
+reviewed source and target site-tree receipts. It projects the same core,
+module, vendor, block and template ownership boundaries as the receiver,
+preserves exact source inventories and deletion lists, and writes either
+a full target or a cumulative change-only archive. Database-affecting
+packages require an explicit backend-specific reviewed native plan and
+exact migration input inventory. For SQLite core, validate the actual
+target native schema chain. PostgreSQL packaging does not confer native
+application admission. No installed data, live database, private key or
+privileged agent code is collected by this builder. Independently staged
+component and renderer assets must already be in the reviewed tree.
+
+The recipe identifies family/id, target and source descriptors (absolute
+offline tree root and exact receipt, or null/null for fresh component),
+compatible core range, explicit dependencies and database effect/backend,
+native plan and input root/inventory. Its unsigned output is a new external
+directory containing downloads/<family-path>, offer-draft.json and a
+build receipt. Review the proof and commit only the archive to the
+publication repository, not the draft. The immutable artifact revision
+is intentionally absent from the draft (all-zero sentinel).
+
+sign-package-catalog.py binds draft offers to the exact regular Git
+blob in an explicit full artifact commit. It rechecks archive digest,
+size, manifest, members and recipient staging rules before signing.
+Release signing stays offline with a protected external Ed25519 key;
+privileged-slot signing remains independent. Initial catalogue generation
+is one; subsequent generations verify the previous signed catalogue,
+retain its offers and reject ambiguity or rollback. The tool writes a
+new external package-catalog.json, signature and independent receipt;
+it never pushes or publishes a channel. Production qualification,
+operator approval and a separate publication commit remain necessary.
+The new fixture uses ephemeral keys and a disposable Git repository.
+
+The publication contract test builds eight independently reviewed
+synthetic archives (all six families, including a full SQLite migration
+and editor configuration), checks byte-for-byte reproducibility, and
+signs two monotonic catalogues after committing the actual ZIP blobs to
+a disposable Git repository. The signed offers are sent through the
+recipient's private staging path. Verify refusal of modified reviewed
+receipts, migration inputs, artifact digests, changed commits, duplicate
+offers, and catalogue rollback. Neither the builder nor the signer
+replaces a native qualification report.
+
+### Protocol 2 — protected publication proposal
+
+The offline publication reviewer verifies the actual signed catalogue using
+the release key committed at the explicit main base, independently of
+the signing tool. It verifies the previous catalogue, requires a newer
+generation and retains every previously signed offer. Every artifact
+commit must be an ancestor of the base and the exact archive blob must
+remain present at its canonical path. Re-run the recipient's staging
+checks for every offer. Do not select trust or artifact paths from
+unverified input.
+
+Require explicit operator-reviewed catalogue and development gate receipt
+digests, an exact source commit, the successful browser gate log/report
+and matching build. Compare the entire code inventory of the qualified
+source with the publication base (only downloads and release inventory may
+differ). The development gate does not include every external production
+test and does not establish that each component has been qualified in its
+deployment; the operator still needs independent release and native
+component/host evidence. A failed gate, missing browser run, changed
+source or mismatched digest refuses even the publication proposal.
+
+prepare-package-publication.py creates a proposed child commit using a
+private Git index. Its only differences are package-catalog.json, its
+signature and the exact release inventory. All legacy channel, public key,
+previous archive and code bytes remain unchanged. The command returns a
+proposal SHA and review receipt, never advances main or changes the live
+checkout/index, signs a package, pushes or activates a service. Review
+and explicitly approve the actual proposal before any ref update. Tests
+use an isolated repository, synthetic gate evidence and disposable keys.
+
+### Protocol 2 — separate protected agent slot construction and intake
+
+The ordinary package catalogue uses release trust and does not include
+the privileged updater source. sign-agent-slot.py constructs a separate
+deterministic ZIP containing the exact independently reviewed
+protocol-2 transitive slot inventory from an immutable Git source
+commit. Verify the complete source manifest and pinned successful
+development gate evidence before signing. An independently reviewed
+current trust record (including generation) and its explicit digest
+are required; the external private key must match the enrolled agent
+key, never the release key. The stable supervisor is not included in
+the v2 slot. Newly introduced updater sources must be explicitly
+classified by the reviewed privileged manifest before signing.
+
+The resulting bundle.json uses the existing protected host configuration
+receipt shape (build, ZIP SHA-256, full system/cli member digest map).
+The separately signed v2 manifest binds the same bundle, generation and
+exact flat file inventory. The archive, manifest, signature and signing
+receipt are external to the checkout; no publication is performed.
+
+stage-agent-slot.py independently verifies the bundle record pin, the
+actual archive and each member, and the signature with the existing
+root-owned host trust before materializing a new private root-owned
+slot outside the site, protected state and reviewed operator checkout.
+It uses the actual authorize_slot verifier employed by the bootstrap.
+No downloaded code executes during intake. The receipt gives the exact
+slot/manifest/signature/bundle inputs for subsequent independently
+reviewed host configuration; existing slots, keys, services and
+enrollment records remain untouched. Host qualification and explicit
+operator admission are still required. Test signing with disposable
+keys and exact Git fixture objects, and root intake under /run in the
+Linux contract job. Neither test fixture is a real site qualification.
+
+### Update centre — exact acknowledgement reconciliation
+
+Preserve both overview pages across every authenticated prepare/apply POST and
+its fixed same-origin redirect. Validate page numbers before dispatch. Store
+only the last typed submission identity in the authenticated admin session
+(command ID, operation, package operation, and acknowledged phase). If the
+socket response is lost, the phase stays unknown; refreshing the page can
+reconcile it only with the exact command ID, operation and package operation
+from the protected overview. Never infer completion from an unrelated command
+or a missing response. Render the original command ID even when unavailable,
+with the distinct package operation for apply requests. No automatic replay,
+new endpoint, widened backend admission, private journal access or change to
+protected slot trust is introduced. PostgreSQL remains read-only in protocol 2
+until the separately qualified real service admits it. Tests cover identity
+matching, uncertain and confirmed states, unrelated commands and pagination.
+
+### Protocol 2 — independently pinned local PostgreSQL maintenance transport
+
+The protected slot includes update-agent-package-pg-maintenance.py. It
+opens an explicit private root-owned endpoint receipt only with a reviewed
+SHA-256 pin. The receipt contains format skybridge.cms.postgresql-maintenance/1,
+cluster_id, socket_dir, socket_uid, port, admin, psql, psql_sha256, uid and gid.
+No password, external host, shell, URL or arbitrary SQL is accepted. Require
+a canonical trusted root-owned client, pinned executable bytes, a protected
+local socket directory and socket owner, and an independent non-root OS UID
+and GID for the maintenance process. The operator must arrange local peer
+authentication and a dedicated directory; no pg_hba.conf or role changes
+are performed automatically. The child has a minimal environment, no
+supplementary groups, bounded connection/statement/lock timeouts and a
+bounded returned status. Validate local primary cluster and current role in
+the same session as every operation. Callbacks accept only the exact
+connection gate, rename and readiness SQL derived from an independently
+verified generation plan; the native transaction retains its own checks.
+
+The native PostgreSQL matrix now uses this transport for both common host
+commit and rollback cases, including recovery after interruption. It checks
+refusal of wrong cluster, binary pin, socket owner, port, role, plan and SQL.
+The test uses the disposable cluster's unprivileged owner, not the root
+admission path. The current native plan still names fixture databases and
+roles; the new adapter is not wired into the production LinuxHost or its
+systemd guard. Do not remove any PostgreSQL admission restriction until
+site-specific native identities, protected enrollment and full host tests
+are complete. No module, thematic implementation or live site is changed.
+
+### Protocol 2 — independently enrolled PostgreSQL site namespace
+
+The shared connection gate and atomic rename SQL now accept a distinct
+site-scoped generation format (skybridge.cms.postgresql-generation/2).
+Its independently reviewed scope (skybridge.cms.postgresql-site-scope/1)
+contains site_id, cluster_id, active, candidate, previous, owner, runtime,
+admin and connection_limit. Database and role names are validated and
+nonoverlapping within their namespaces; system databases and reserved
+roles cannot be selected as site data. New SQL identifiers are quoted.
+Preserve the reviewed canonical connection limit across both directions
+rather than always reopening with an unlimited connection policy.
+
+A site-scoped maintenance endpoint (skybridge.cms.postgresql-maintenance/2)
+adds this exact scope to the pinned endpoint receipt. The transport refuses
+legacy plans on the scoped endpoint, scoped plans on a legacy endpoint,
+and any scope, role or cluster mismatch. The ordinary package metadata
+cannot select an endpoint or scope. The existing native signed generation
+verifier still creates fixture generation /1 only; this new SQL contract
+is not an admission grant, nor a substitute for native signed state and
+archive verification with site-specific identities. LinuxHost, systemd
+admission and administrator actions for PostgreSQL remain closed.
+
+The native matrix adds a disposable site namespace with distinct role,
+three database names and canonical connection limit 7. Execute close,
+atomic exchange, open, reverse exchange and reopen through the scoped
+local transport. Reject foreign scope, OID, site and arbitrary SQL, check
+replayed rename, preserved data and unchanged unrelated database. Existing
+fixture generation and SQLite tests remain in the matrix. No production
+credentials, server config, thematic block or module is changed.

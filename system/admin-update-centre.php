@@ -16,6 +16,11 @@ function sps_update_centre_page($raw): int {
         throw new InvalidArgumentException('Invalid overview page.');
     return (int)$raw;
 }
+function sps_update_centre_url(int $cataloguePage,int $historyPage): string {
+    sps_update_centre_page((string)$cataloguePage);
+    sps_update_centre_page((string)$historyPage);
+    return '/vid/update.php?'.http_build_query(['kind'=>'centre','catalogue_page'=>$cataloguePage,'history_page'=>$historyPage]);
+}
 function sps_update_centre_family_label(string $family): string {
     return match($family) {
         'core-full'=>'up_centre_full','core-cumulative'=>'up_centre_patch','module'=>'modules',
@@ -135,6 +140,20 @@ function sps_update_centre_command($value): array {
             $value['id']!==$value['package_operation'])&&
         in_array($value['phase'],['queued','running','completed','failed','interrupted','rolled_back','recovery_required'],true));
     return $value;
+}
+// Store only the typed request identity, never credentials or a raw agent reply.
+// A missing acknowledgement is not proof of failure or permission to replay.
+function sps_update_centre_submission(array $request): array {
+    return ['id'=>$request['request_id'],'operation'=>$request['operation'],
+        'package_operation'=>$request['package_operation']??$request['request_id'],'phase'=>null];
+}
+function sps_update_centre_same_command(array $a,array $b): bool {
+    return $a['id']===$b['id']&&$a['operation']===$b['operation']&&$a['package_operation']===$b['package_operation'];
+}
+function sps_update_centre_reconcile(array $submission,?array $command): array {
+    if($command===null) return $submission;
+    sps_update_centre_command($command);
+    return sps_update_centre_same_command($submission,$command)?$command:$submission;
 }
 function sps_update_centre_command_label(string $phase): string {
     return match($phase) {

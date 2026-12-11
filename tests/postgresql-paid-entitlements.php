@@ -3,6 +3,7 @@
 // Native trigger checks in a fresh private matrix database; not a site installer.
 if(PHP_SAPI!=='cli'||count($argv)!==1) exit(2);
 require_once dirname(__DIR__).'/system/database/postgresql/plan.php';
+require_once dirname(__DIR__).'/system/core/service-trial-store.php';
 $socket=getenv('CMS_TEST_PG_SOCKET');$port=getenv('CMS_TEST_PG_PORT');
 $user=getenv('CMS_TEST_PG_USER');
 if(!is_string($socket)||!preg_match('~^/tmp/cms-pg-[a-z0-9_]+/socket$~D',$socket)||
@@ -71,8 +72,18 @@ $denied(fn()=>$use($id(43),$trial,'other'));
 $ck($balance($trial)===2,'trial scope cannot be bypassed');
 $use($id(43),$trial,$resource);
 $ck($balance($trial)===1,'native trial debit');
+$lookup=static function()use($db,$account,$origin,$service,$kind,$resource):array {
+    return cms_rollback_snapshot($db,static function(PDO $db)use($account,$origin,$service,$kind,$resource):array {
+        [$sql,$args]=cms_trial_candidate_query([$account,$origin,$service,$kind,$resource],2);
+        return cms_query($db,$sql,$args)->fetchAll(PDO::FETCH_ASSOC);
+    });
+};
+$rows=$lookup();
+$ck(count($rows)===1&&$rows[0]['grant_id']===$grant&&$rows[0]['allowance_id']===$trial&&
+    (int)$rows[0]['allowance_units_left']===1,'common optimized policy query on PostgreSQL');
 $write('UPDATE core_service_trials SET revoked_at=2,revoke_receipt_sha256=? WHERE grant_id=?',[$hash(90),$grant]);
 $denied(fn()=>$use($id(44),$trial,$resource));
+$ck($lookup()===[],'revoked policy omitted by common query');
 $ck($balance($trial)===1&&$balance($payment)===0,'revoked trial cannot debit and purchase unchanged');
 $ck((int)$db->query('SELECT count(*) FROM core_paid_uses')->fetchColumn()===3,'only committed usage receipts retained');
 $ck(!$db->inTransaction(),'native fixture transactions closed');

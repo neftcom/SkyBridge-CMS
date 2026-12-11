@@ -68,25 +68,50 @@ function cms_trial_allowance(PDO $db,array $t,int $actor): ?array {
     $row=cms_query($db,"SELECT * FROM core_paid_entitlements WHERE grant_source='trial' AND trial_grant_id=? AND trial_subject_id=?",
         [$t['grant_id'],$actor])->fetch();
     if(!$row)return null;
+    return cms_trial_validate_allowance($row,$t);
+}
+function cms_trial_validate_allowance(array $row,array $t): array {
     if($row['origin']!==$t['origin']||(int)$row['starts_at']!==$t['starts_at']||
         ($row['expires_at']===null?null:(int)$row['expires_at'])!==$t['expires_at']||(int)$row['units_total']!==$t['units_total'])
         throw new DomainException('Trial allowance terms differ.');
     return $row;
 }
 
+// Disjoint account/group branches use the existing partial scope indexes.
+// The schema forbids simultaneous live account and group principals.
+// Join the exact per-account allowance once in the same read snapshot.
+// The canonical preview below still rechecks the digest, live ACL,
+// membership, scope and revocation; SQL narrowing grants no authority.
+function cms_trial_candidate_query(array $target,int $now): array {
+    [$actor,$origin]=$target;
+    $where="p.origin=? AND p.revoked_at IS NULL AND p.issued_at<=? AND p.starts_at<=?
+        AND (p.expires_at IS NULL OR p.expires_at>?)";
+    $args=[$origin,$now,$now,$now,$actor];
+    return ["SELECT p.*,a.entitlement_id AS allowance_id,a.account_id AS allowance_account_id,
+        a.origin AS allowance_origin,a.starts_at AS allowance_starts_at,a.expires_at AS allowance_expires_at,
+        a.units_total AS allowance_units_total,a.units_left AS allowance_units_left,a.revoked_at AS allowance_revoked_at
+        FROM (SELECT p.* FROM core_service_trials p WHERE $where AND p.live_account_id=?
+        UNION ALL SELECT p.* FROM core_service_trials p WHERE $where
+        AND p.live_group_id IN (SELECT m.group_id FROM (".cms_access_memberships_sql('site','?').") m)) p
+        LEFT JOIN core_paid_entitlements a ON a.grant_source='trial' AND a.trial_grant_id=p.grant_id AND a.trial_subject_id=?
+        ORDER BY CASE WHEN p.units_total>0 THEN 1 ELSE 0 END,
+                 CASE WHEN p.expires_at IS NULL THEN 1 ELSE 0 END,p.expires_at,p.grant_id",
+        [...$args,...$args,$actor]];
+}
 // Existing canonical preview policy is reused with a server-owned
 // snapshot of the common balance row, not a second usage counter.
 function cms_trial_candidate(PDO $db,array $target,callable $acl,int $now): ?array {
     [$actor,$origin,$service,$kind,$id]=$target;
     $resource=['kind'=>$kind,'id'=>$id];
-    $rows=cms_query($db,"SELECT * FROM core_service_trials p WHERE p.origin=? AND p.revoked_at IS NULL
-        AND p.issued_at<=? AND p.starts_at<=? AND (p.expires_at IS NULL OR p.expires_at>?)
-        AND (p.live_account_id=? OR p.live_group_id IN (SELECT m.group_id FROM (".cms_access_memberships_sql('site','?').") m))
-        ORDER BY CASE WHEN p.units_total>0 THEN 1 ELSE 0 END,
-                 CASE WHEN p.expires_at IS NULL THEN 1 ELSE 0 END,p.expires_at,p.grant_id",
-        [$origin,$now,$now,$now,$actor,$actor]);
+    [$sql,$args]=cms_trial_candidate_query($target,$now);
+    $rows=cms_query($db,$sql,$args);
     foreach($rows as $policy){
-        $t=cms_trial_policy_terms($policy);$allowance=cms_trial_allowance($db,$t,$actor);
+        $t=cms_trial_policy_terms($policy);
+        $allowance=$policy['allowance_id']===null?null:cms_trial_validate_allowance([
+            'entitlement_id'=>$policy['allowance_id'],'account_id'=>$policy['allowance_account_id'],
+            'origin'=>$policy['allowance_origin'],'starts_at'=>$policy['allowance_starts_at'],
+            'expires_at'=>$policy['allowance_expires_at'],'units_total'=>$policy['allowance_units_total'],
+            'units_left'=>$policy['allowance_units_left'],'revoked_at'=>$policy['allowance_revoked_at']],$t);
         if($allowance!==null&&$allowance['account_id']!==$actor)continue;
         $preview=cms_trial_preview($db,$t,$actor,$origin,$service,$resource,
             static fn()=>['terms_sha256'=>$policy['terms_sha256'],'account_id'=>$actor,

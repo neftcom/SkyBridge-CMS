@@ -1,7 +1,7 @@
 name: Update centre contracts
 on:
   push:
-    branches: [main, 'work-cms-update-center-*']
+    branches: [main, 'work/cms-20261210', 'work-cms-update-center-*']
     paths:
       - 'system/cli/update-agent*.py'
       - 'system/database/postgresql/**'
@@ -21,6 +21,14 @@ on:
       - 'templates/admin/update.php'
       - 'docs/tools/prepare-update-*.py'
       - 'docs/tools/sign-update-channel.py'
+      - 'docs/tools/build-update-package.py'
+      - 'docs/tools/sign-package-catalog.py'
+      - 'docs/tools/sign-agent-slot.py'
+      - 'docs/tools/stage-agent-slot.py'
+      - 'tests/update-agent-slot-signing.py'
+      - 'docs/tools/prepare-package-publication.py'
+      - 'tests/update-package-publication-gate.py'
+      - 'tests/update-package-publication.py'
       - 'docs/tools/launch-package-agent.py'
       - 'tests/update-agent*.py'
       - 'tests/admin-release-panel.php'
@@ -49,11 +57,18 @@ jobs:
           python3 -B tests/source-file-size.py --previous "$(git rev-parse HEAD^)"
           python3 -B tests/locale-dictionaries.py
           python3 -B tests/postgresql-ddl-source.py
+          python3 -B tests/postgresql-maintenance-controller.py
+          python3 -B tests/postgresql-site-scope.py
+          python3 -B tests/postgresql-signed-site-generation.py
           php -l tests/postgresql-paid-entitlements.php
           php -l system/database/postgresql/history69.php
           php -l system/database/postgresql/plan.php
           php -l system/database/postgresql/forward70.php
           php -l tests/postgresql-forward70.php
+          php -l system/database/baseline-receipts.php
+          php -l system/database/postgresql/runtime-candidate.php
+          php -l system/database/postgresql/runtime-migration.php
+          php -l tests/postgresql-migrated-runtime.php
           python3 -B tests/acceptance-runtime-tool.py
           python3 -B -c 'import ast,pathlib; [ast.parse(pathlib.Path(p).read_text(), filename=p) for p in ("tests/update-agent-package-linux-native.py", "tests/update-agent-package-linux-entry.py", "tests/update-agent-package-linux-module.py", "tests/update-agent-package-linux-components.py")]'
           python3 -B tests/update-agent-contract.py
@@ -62,11 +77,16 @@ jobs:
           python3 -B tests/update-agent-signing.py
           python3 -B tests/update-agent-catalog.py
           python3 -B tests/update-agent-package-contract.py
+          python3 -B tests/update-package-publication.py
+          python3 -B tests/update-package-publication-gate.py
+          python3 -B tests/update-agent-slot-signing.py
           python3 -B tests/update-agent-package-stage.py
           python3 -B tests/update-agent-package-core.py
           python3 -B tests/update-agent-package-native.py
           python3 -B tests/update-agent-package-rehearsal.py
           python3 -B tests/update-agent-package-checkpoint.py
+          php -l tests/postgresql-update-generation.php
+          python3 -B -c 'import ast,pathlib; [ast.parse(pathlib.Path(p).read_text(),filename=p) for p in ("system/cli/update-agent-package-pg-gate.py","system/cli/update-agent-package-pg-transaction.py","tests/postgresql-host-transaction.py")]'
           python3 -B tests/update-agent-package-transaction.py
           python3 -B tests/update-agent-package-operation.py
           python3 -B tests/update-agent-package-view.py
@@ -113,3 +133,4 @@ jobs:
           set -euo pipefail
           sudo python3 -I -B tests/update-agent-package-host.py --host
           sudo python3 -I -B tests/update-agent-package-daemon.py --host
+          sudo python3 -I -B tests/update-agent-slot-signing.py --root
