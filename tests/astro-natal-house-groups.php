@@ -19,3 +19,18 @@ $messages=mod_astro_natal__messages($reading,'ru');
 $packet=json_decode($messages[1]['content'],true,16,JSON_THROW_ON_ERROR);
 if($packet!==['language'=>'ru','reading'=>$reading])throw new LogicException('AI evidence differs from local rule.');
 echo "NATAL_HOUSE_RULES=PASS exact cusps, tied leaders, ten bodies, identical AI evidence\n";
+
+$angles=['sun'=>'0.0000000000','moon'=>'179.0000000000','mars'=>'90.0000000000'];
+$three=[];
+foreach($angles as $body=>$angle)$three[]=['body'=>$body,'longitude'=>$angle,'speed'=>'0'];
+$threeInput=array_replace($input,['positions'=>$three]);
+$n=cms_core_api_call('block.astrology.western_natal_indicators',$threeInput,null,1);
+$pattern=mod_astro_natal__pattern_facts($n['patterns'][0]);
+if($pattern['id']!=='t-square'||$pattern['focal']!=='mars'||count($pattern['closest'])!==1||
+    $pattern['closest'][0]['aspect']!==90||(float)$pattern['closest'][0]['orb']!==0.0)
+    throw new LogicException('Closest edge of the T-square');
+$threeInput['positions'][1]['longitude']='180.0000000000';
+$n=cms_core_api_call('block.astrology.western_natal_indicators',$threeInput,null,1);
+if(mod_astro_natal__pattern_facts($n['patterns'][0])['closest']!==$n['patterns'][0]['edges'])
+    throw new LogicException('All three exact edges tie');
+echo "NATAL_PATTERN_RULES=PASS focal planet, smallest orb, all exact ties\n";

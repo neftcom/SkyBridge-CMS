@@ -34,5 +34,5 @@ $wheelText=static fn(string $id): string=>cms_h(cms_t('visualizer_wheel_'.$id));
 <td><?=cms_h($pair['aspect'])?>°</td><td><?=cms_h($pair['separation'])?>°</td><td><?=cms_h($pair['orb'])?>°</td></tr>
 <?php endforeach; ?></tbody></table></details>
 <?php endif; ?></div>
-<link rel="stylesheet" href="/templates/admin/assets/astrology/wheel-selection.css?v=5">
-<script type="module" src="/templates/admin/assets/astrology/wheel-selection.js?v=5"></script>
+<link rel="stylesheet" href="/templates/admin/assets/astrology/wheel-selection.css?v=6">
+<script type="module" src="/templates/admin/assets/astrology/wheel-selection.js?v=6"></script>

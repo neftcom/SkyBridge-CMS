@@ -28,5 +28,11 @@ require __DIR__.'/house-groups.php'; ?>
 <?php foreach($r['house_types'] as $kind): ?><p data-natal-house-rule="<?=$kind?>">
 <?=$t('rule_'.$kind)?> (<?=cms_h($r['house_counts'][$kind].'/'.$r['body_count'])?>)
 <button type="button" hidden aria-label="<?=$t('show_group')?> · <?=$t('type_'.$kind)?>" data-wheel-group-link="house-<?=$kind?>"><?=$t('show_group')?></button></p>
+<?php endforeach; ?>
+<?php foreach($r['patterns'] as $i=>$pattern): ?><p data-natal-pattern-rule="pattern-<?=$i?>">
+<strong><?=$t('pattern_'.$pattern['id'])?></strong> · <?=implode(', ',array_map($planet,$pattern['bodies']))?>.
+<?=$t('rule_'.$pattern['id'])?>
+<?php if($pattern['focal']!==null): ?><?=$t('focal_body')?> · <?=$planet($pattern['focal'])?>.<?php endif; ?>
+<button type="button" hidden data-wheel-config-link="pattern-<?=$i?>"><?=$t('show_group')?></button></p>
 <?php endforeach; ?></section><?php endif; ?></div>
 <?php if($m['explanation']!==null): ?><p class="cms-preserve" data-natal-ai><?=cms_h($m['explanation'])?></p><?php endif; ?>

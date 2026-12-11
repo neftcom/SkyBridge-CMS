@@ -73,5 +73,15 @@
   "show_group": 51,
   "rule_angular": 52,
   "rule_succedent": 53,
-  "rule_cadent": 54
+  "rule_cadent": 54,
+  "focal_body": 55,
+  "closest_aspects": 56,
+  "rule_grand-trine": 57,
+  "rule_t-square": 58,
+  "rule_yod": 59,
+  "rule_minor-trine": 60,
+  "rule_grand-cross": 61,
+  "rule_mystic-rectangle": 62,
+  "rule_kite": 63,
+  "rule_grand-sextile": 64
 }

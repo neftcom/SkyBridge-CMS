@@ -58,23 +58,27 @@ function bindWheel(root) {
         groups.set(row.dataset.wheelGroup, {row, marks: [...bodies, ...houses], label});
     }
     if (!aspects.size && !groups.size) return;
-    const groupLinks = root.querySelectorAll('[data-wheel-group-link]');
-    for (const link of groupLinks) {
-        if (!groups.has(link.dataset.wheelGroupLink)) continue;
-        link.hidden = false;
-        link.addEventListener('click', () => {
-            select.value = link.dataset.wheelGroupLink;
-            update();
-            select.focus({preventScroll:true});
-            svg.scrollIntoView({block:'center'});
-        });
-    }
     const configs = new Map();
     for (const item of root.querySelectorAll('[data-wheel-config]')) {
         const edges = item.dataset.wheelEdges.split(' ').map(key => aspects.get(key));
         if (!edges.length || !edges.every(Boolean)) continue;
-        configs.set(item.dataset.wheelConfig, {item, edges});
-        select.add(new Option(item.textContent.trim(), item.dataset.wheelConfig));
+        const label = (item.querySelector('[data-wheel-config-title]') ?? item).textContent.trim();
+        const focal = objects.get('body-' + item.dataset.wheelFocal + '-marker');
+        configs.set(item.dataset.wheelConfig, {item, edges, label, focal});
+        select.add(new Option(label, item.dataset.wheelConfig));
+    }
+    const links = new Map();
+    for (const link of root.querySelectorAll('[data-wheel-group-link], [data-wheel-config-link]')) {
+        const key = link.dataset.wheelGroupLink ?? link.dataset.wheelConfigLink;
+        if (!groups.has(key) && !configs.has(key)) continue;
+        links.set(link, key);
+        link.hidden = false;
+        link.addEventListener('click', () => {
+            select.value = key;
+            update();
+            select.focus({preventScroll:true});
+            svg.scrollIntoView({block:'center'});
+        });
     }
     const cells = root.querySelectorAll('[data-wheel-choice]');
     for (const cell of cells) {
@@ -87,13 +91,14 @@ function bindWheel(root) {
     }
     function update() {
         for (const el of root.querySelectorAll('.wheel-picked')) el.classList.remove('wheel-picked');
+        svg.querySelector('.wheel-focal')?.classList.remove('wheel-focal');
         const aspect = aspects.get(select.value);
         const config = configs.get(select.value);
         const group = groups.get(select.value);
         const selected = aspect ? [aspect] : (config?.edges ?? []);
         root.classList.toggle('wheel-has-selection', selected.length > 0 || Boolean(group));
         root.classList.toggle('wheel-house-selection', Boolean(group));
-        for (const link of groupLinks) link.setAttribute('aria-pressed', String(link.dataset.wheelGroupLink === select.value));
+        for (const [link, key] of links) link.setAttribute('aria-pressed', String(key === select.value));
         if (group) {
             group.row.classList.add('wheel-picked');
             for (const mark of group.marks) mark?.classList.add('wheel-picked');
@@ -115,7 +120,8 @@ function bindWheel(root) {
             reading.textContent = aspect.values.map((value, i) => i ? headers[i] + ' ' + value : value).join(' · ');
         } else if (config) {
             config.item.classList.add('wheel-picked');
-            reading.textContent = config.item.textContent.trim();
+            config.focal?.classList.add('wheel-focal');
+            reading.textContent = config.label;
         } else if (group) {
             reading.textContent = group.label + ' · ' + group.row.cells[1].textContent.trim() + ' · ' +
                 group.row.querySelector('[data-wheel-group-bodies]').textContent.trim();

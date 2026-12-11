@@ -33,3 +33,6 @@
 .wheel-house-selection [data-layer-id="wheel-houses"] line.wheel-picked{stroke-width:2.4}
 .wheel-house-selection [data-layer-id="wheel-houses"] text.wheel-picked{font-weight:bold}
 [data-natal-house-groups] tr.wheel-picked>th{border-inline-start:3px solid currentColor}
+
+[data-astro-wheel] [data-layer-id="wheel-bodies"] circle.wheel-focal{stroke-width:6;stroke-dasharray:4 2;paint-order:stroke fill}
+[data-wheel-config].wheel-picked{border-inline-start:3px solid currentColor;padding-inline-start:.5rem}

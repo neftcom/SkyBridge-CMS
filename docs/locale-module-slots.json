@@ -2709,7 +2709,17 @@
       "show_group",
       "rule_angular",
       "rule_succedent",
-      "rule_cadent"
+      "rule_cadent",
+      "focal_body",
+      "closest_aspects",
+      "rule_grand-trine",
+      "rule_t-square",
+      "rule_yod",
+      "rule_minor-trine",
+      "rule_grand-cross",
+      "rule_mystic-rectangle",
+      "rule_kite",
+      "rule_grand-sextile"
     ],
     "shared": {
       "latitude": -1614,

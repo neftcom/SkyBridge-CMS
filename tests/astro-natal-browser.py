@@ -32,6 +32,29 @@ def check_house_selection(page, owner=False):
     root.locator('[data-wheel-select]').select_option('')
     assert not root.locator('.wheel-picked').count()
 
+def check_pattern_selection(page, owner=False):
+    root = page.locator('[data-astro-wheel]')
+    pattern = root.locator('[data-wheel-config]').first
+    key = pattern.get_attribute('data-wheel-config')
+    rule = root.locator(f'[data-natal-pattern-rule="{key}"]')
+    assert rule.count() == int(owner)
+    (rule if owner else pattern).locator('[data-wheel-config-link]').click()
+    assert root.locator('[data-wheel-select]').input_value() == key
+    lines = root.locator('[data-layer-id="wheel-aspects"] .wheel-picked')
+    assert set(lines.evaluate_all('els=>els.map(e=>e.dataset.objectId)')) == set(pattern.get_attribute('data-wheel-edges').split())
+    focal = pattern.get_attribute('data-wheel-focal')
+    mark = root.locator('.wheel-focal')
+    assert mark.get_attribute('data-object-id') == f'body-{focal}-marker'
+    assert mark.evaluate('el => getComputedStyle(el).strokeDasharray') != 'none'
+    closest = pattern.locator('[data-wheel-choice]').first
+    pair = closest.get_attribute('data-wheel-choice')
+    closest.click()
+    assert root.locator('[data-wheel-select]').input_value() == pair
+    assert lines.count() == 1 and not root.locator('.wheel-focal').count()
+    assert root.locator('[data-wheel-orb-guide]').is_visible()
+    root.locator('[data-wheel-select]').select_option('')
+
+
 def check(chromium, origin, site, php, env, prashna=False):
     password = secrets.token_urlsafe(27)
     # Use the runtime connection and ordinary verified account creation for both storage engines.
@@ -92,6 +115,7 @@ def check(chromium, origin, site, php, env, prashna=False):
     submit(guest, 'chart')
     chart(guest)
     check_house_selection(guest)
+    check_pattern_selection(guest)
     assert '280.3689209233' in guest.locator('main').inner_text()
     assert guest.locator('[data-natal-matrix] button').count() == guest.locator('[data-wheel-key]').count()
     guest.locator('[data-natal-matrix] button').first.click()

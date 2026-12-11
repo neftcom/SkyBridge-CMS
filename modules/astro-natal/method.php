@@ -35,20 +35,28 @@ function mod_astro_natal__house_groups(array $figure): array {
     return $groups;
 }
 
+// Use the original fixed-precision orbs and retain all equally close edges.
+function mod_astro_natal__pattern_facts(array $pattern): array {
+    $edges=$pattern['edges'];
+    $orb=min(array_column($edges,'orb'));
+    $closest=array_values(array_filter($edges,static fn(array $edge): bool=>$edge['orb']===$orb));
+    return array_intersect_key($pattern,array_flip(['id','bodies','focal','max_orb']))+['closest'=>$closest];
+}
+
 function mod_astro_natal__reading(array $figure): array {
     $n=$figure['natal'];
     $elements=array_keys($n['elements'],max($n['elements']),true);
     $modalities=array_keys($n['modalities'],max($n['modalities']),true);
     $houses=mod_astro_natal__house_groups($figure);
     $counts=array_map('count',$houses);
-    return ['ruleset'=>'western-natal-balance/2','house_types'=>array_keys($counts,max($counts),true),
+    return ['ruleset'=>'western-natal-balance/3','house_types'=>array_keys($counts,max($counts),true),
         'house_counts'=>$counts,'house_members'=>$houses,'elements'=>$elements,'element_count'=>max($n['elements']),
         'modalities'=>$modalities,'modality_count'=>max($n['modalities']),'body_count'=>$n['body_count'],
-        'patterns'=>array_map(static fn($p)=>array_intersect_key($p,array_flip(['id','bodies','focal','max_orb'])),$n['patterns'])];
+        'patterns'=>array_map('mod_astro_natal__pattern_facts',$n['patterns'])];
 }
 function mod_astro_natal__messages(array $reading,string $locale): array {
     return [
-        ['role'=>'system','content'=>'Explain these traditional western natal indicators in the requested language. Describe the symbolic element and modality balance, ties, the distribution among angular, succedent and cadent houses, and supplied aspect patterns. Refer only to the planets and house numbers present in the evidence. Avoid life predictions, health claims and invented details. Return one JSON object with the string field "explanation".'],
+        ['role'=>'system','content'=>'Explain these traditional western natal indicators in the requested language. Describe the symbolic element and modality balance, ties, the distribution among angular, succedent and cadent houses, and supplied aspect patterns. For a pattern use its listed members, focal planet if present, and closest aspects including ties. Refer only to the planets and house numbers present in the evidence. Avoid life predictions, health claims and invented details. Return one JSON object with the string field "explanation".'],
         ['role'=>'user','content'=>json_encode(['language'=>$locale,'reading'=>$reading],JSON_THROW_ON_ERROR)]
     ];
 }
