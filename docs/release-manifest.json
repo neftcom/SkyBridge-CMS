@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "4b907a1c2936d7bf692056230f409e7a8bb47993",
-  "local_candidate": "Build 20261211010: serve installed PostgreSQL sites through the restricted runtime and exercise public sky, owner access and guest policy over HTTPS",
-  "inventory_sha256": "b73dd7ab1356fcdf6d5806ffef86a29d21ae2ac1c2aa806f84bfffbf824800ef",
+  "base_code_commit": "cbb55fe45a990c82e91b6e634933c3907f134032",
+  "local_candidate": "Build 20261211011: orient chart wheels and separate overlapping planet labels on either hemisphere",
+  "inventory_sha256": "d5c73f4db190558ef07e7ac75e7002166b5c70d4ca30f2b1b5dfa65cfb0500f3",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -54,7 +54,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "52b2688e31528cffb0c8e8dd3808b4e3adecc6cb"
+      "git_blob_sha1": "4e3a4f4b245c51c05e237e1a74aed7a0762bee3b"
     },
     {
       "path": "account.php",
@@ -803,8 +803,8 @@
     },
     {
       "path": "docs/veda/astrology.md",
-      "bytes": 10328,
-      "git_blob_sha1": "55eff5fb3a9300a5a5b1749abb5b24d6358e5c3a"
+      "bytes": 10951,
+      "git_blob_sha1": "1dbf84fb9fd3652568aa5abff5e06cba1f02d169"
     },
     {
       "path": "docs/veda/chart-style.svg",
@@ -1233,8 +1233,8 @@
     },
     {
       "path": "modules/astro-calculations/charts.php",
-      "bytes": 13023,
-      "git_blob_sha1": "b5927925838381acf4655d0f9204bee9145ce1f6"
+      "bytes": 13415,
+      "git_blob_sha1": "8ab839f912f99ef51c2b86c2f02d03fe5409d42a"
     },
     {
       "path": "modules/astro-calculations/comparison.php",
@@ -1314,7 +1314,7 @@
     {
       "path": "modules/astro-calculations/module.json",
       "bytes": 26242,
-      "git_blob_sha1": "20c9065e76b72aad64a289cd0d9abef24ea06fc1"
+      "git_blob_sha1": "e9d7d1e699b569c9696f744175b16ed4baf3e2e5"
     },
     {
       "path": "modules/astro-calculations/months.php",
@@ -5008,8 +5008,8 @@
     },
     {
       "path": "system/core/service-blocks/geometry/service.php",
-      "bytes": 11055,
-      "git_blob_sha1": "f015835fd6fa7a562fa8da3945f4990a93b500d2"
+      "bytes": 12848,
+      "git_blob_sha1": "9d13d617a8aaf67d1fba98752f5d7f2057cab472"
     },
     {
       "path": "system/core/service-blocks/geometry/spherical-polygon.php",
@@ -9363,8 +9363,8 @@
     },
     {
       "path": "tests/astro-calculations-facts.php",
-      "bytes": 10571,
-      "git_blob_sha1": "1156295333251b95e75d12e4dcb4f34d79bdf99b"
+      "bytes": 11196,
+      "git_blob_sha1": "5d2342da15dd0567846a521359ed0908e7831db4"
     },
     {
       "path": "tests/astro-calculations-model.php",
@@ -9383,8 +9383,8 @@
     },
     {
       "path": "tests/astro-calculations-provider.php",
-      "bytes": 25138,
-      "git_blob_sha1": "e2173e9417d497b53254142475ab487c7822ad5a"
+      "bytes": 25832,
+      "git_blob_sha1": "e6be0913c8e2c972cb820f3e029347024544c8ec"
     },
     {
       "path": "tests/astro-calendar.php",

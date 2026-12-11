@@ -14,6 +14,12 @@ foreach($f['divisions'] as $d) {
 }
 $wheel=mod_astro_calculations__wheel($a);
 astro_check(count($wheel['markers'])===12&&count($wheel['cusps'])===12&&$wheel['asc']===[39.0,210.0],'Wheel orientation and coverage');
+astro_check(mod_astro_calculations__wheel_point(90,0,171)===[210.0,381.0]&&
+    mod_astro_calculations__wheel_point(270,0,171)===[210.0,39.0],'IC below and MC above an Aries ascendant');
+astro_check(cms_geometry_circle_labels([10,60,182],11)===[10.0,60.0,182.0],'Sparse labels stay on their own radii');
+astro_check(cms_geometry_circle_labels([1,50,359],10)===[5.0,50.0,355.0],'Joined markers straddle zero symmetrically');
+$cluster=cms_geometry_circle_labels(array_fill(0,12,30.0),11);
+foreach($cluster as $i=>$angle) astro_check(cms_geometry_angle($cluster[($i+1)%12]-$angle)>=11-1e-8,'Dense group includes the wrap gap');
 $palette=['background'=>'#ffffff','foreground'=>'#263531','hard_aspect'=>'#a64c38','soft_aspect'=>'#36788a',
     'other_aspect'=>'#777777','marker'=>'#b78a45','marker_border'=>'#685021','asc'=>'#527a66','mc'=>'#aa783e'];
 $scene=mod_astro_calculations__wheel_scene($a,$f,'Wheel <fixture>',$palette);

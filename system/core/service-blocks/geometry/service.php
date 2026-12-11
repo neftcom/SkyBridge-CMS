@@ -23,6 +23,43 @@ function cms_geometry_circle_point(float $degrees,float $radius,float $cx,float 
     $a=deg2rad($degrees);
     return [round($cx+$radius*cos($a),$places),round($cy-$radius*sin($a),$places)];
 }
+// Keep circular labels as close as possible to the supplied sorted anchor angles.
+// Pool adjacent overlapping groups around their mean, preserving order at ties.
+function cms_geometry_circle_labels(array $anchors,float $gap): array {
+    $count=count($anchors);
+    if(!array_is_list($anchors)||!is_finite($gap)||$gap<0||$count*$gap>360)
+        throw new InvalidArgumentException('Invalid circular label spacing.');
+    $previous=-1.0;
+    foreach($anchors as $angle) {
+        if((!is_float($angle)&&!is_int($angle))||!is_finite($angle)||$angle<0||$angle>=360||$angle<$previous)
+            throw new InvalidArgumentException('Expected ordered circular angles.');
+        $previous=$angle;
+    }
+    if($count<2) return $anchors;
+    // At least one gap is free when there is spare circumference. Cutting there
+    // turns the cyclic problem into ordinary ordered least squares.
+    for($cut=0;$cut<$count;++$cut) {
+        $groups=[];
+        for($i=0;$i<$count;++$i) {
+            $index=($cut+$i)%$count;
+            $sum=$anchors[$index]+($index<$cut?360:0)-$i*$gap;
+            $size=1;
+            while($groups&&end($groups)['mean']>$sum/$size) {
+                $last=array_pop($groups);
+                $sum+=$last['sum'];$size+=$last['size'];
+            }
+            $groups[]=['mean'=>$sum/$size,'sum'=>$sum,'size'=>$size];
+        }
+        $fitted=[];$i=0;
+        foreach($groups as $group) for($j=0;$j<$group['size'];++$j)
+            $fitted[]=$group['mean']+$i++*$gap;
+        if($fitted[$count-1]+$gap>$fitted[0]+360+1e-9) continue;
+        $labels=array_fill(0,$count,0.0);
+        foreach($fitted as $i=>$angle) $labels[($cut+$i)%$count]=cms_geometry_angle($angle);
+        return $labels;
+    }
+    throw new LogicException('Circular label layout unavailable.');
+}
 // Great-circle angular separation on a unit sphere, in degrees. Longitude
 // and latitude must be expressed in one consistent coordinate frame.
 // No ellipsoid, distance in metres, atmospheric or astronomical model.

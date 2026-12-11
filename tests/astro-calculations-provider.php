@@ -173,6 +173,15 @@ if($root===mod_astro_calculations__candidate_root()) {
 $input=['profile'=>'western-horary','local_time'=>'2000-01-01T12:00:00','zone'=>'UTC','offset'=>'','latitude'=>'51.4779','longitude'=>'0',
     'ayanamsa'=>'profile','houses'=>'profile','nodes'=>'profile'];
 $a=mod_astro_calculations__chart($input,$p);
+require_once dirname(__DIR__).'/modules/astro-calculations/charts.php';
+// Same UTC and longitude on either side of the equator give the same geocentric
+// longitudes. Each observer's own ascendant and meridian orient the paper wheel.
+$south=mod_astro_calculations__chart(array_replace($input,['latitude'=>'-51.4779']),$p);
+astro_provider_check(array_column($south['positions'],'longitude')===array_column($a['positions'],'longitude'),'Hemispheres retain geocentric longitudes');
+foreach([$a,$south] as $local) {
+    $wheel=mod_astro_calculations__wheel($local);
+    astro_provider_check($wheel['asc']===[39.0,210.0]&&$wheel['mc'][1]<210,'Meridian above horizon on both midlatitude charts');
+}
 $b=mod_astro_calculations__chart(array_replace($input,['profile'=>'jyotish-natal']),$p);
 $c=mod_astro_calculations__chart(array_replace($input,['profile'=>'prashna','nodes'=>'true']),$p);
 foreach([$a,$b,$c] as $chart) {

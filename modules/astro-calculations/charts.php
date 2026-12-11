@@ -4,7 +4,7 @@
 // here. Templates escape all captions and use these coordinates verbatim.
 function mod_astro_calculations__wheel_point(float $longitude,float $asc,float $radius): array {
     mod_astro_calculations__geometry();
-    return cms_geometry_circle_point(180.0-($longitude-$asc),$radius,210.0,210.0);
+    return cms_geometry_circle_point(180.0+($longitude-$asc),$radius,210.0,210.0);
 }
 function mod_astro_calculations__wheel(array $chart): array {
     $asc=(float)$chart['ascendant'];$signs=[];$cusps=[];$markers=[];
@@ -23,12 +23,13 @@ function mod_astro_calculations__wheel(array $chart): array {
     foreach($chart['positions'] as $i=>$p) $ordered[]=['number'=>$i+1,'longitude'=>(float)$p['longitude'],
         'relative'=>mod_astro_calculations__angle((float)$p['longitude']-$asc)];
     usort($ordered,static fn($a,$b)=>($a['relative']<=>$b['relative'])?:($a['number']<=>$b['number']));
-    // Equally spaced numbered labels with leaders to exact plotted longitudes:
-    // even a twelve-body conjunction never overlays the marker text.
+    // Numbered badges have a diameter of 18 at radius 120. Eleven degrees
+    // leaves clearance while keeping an uncrowded marker on its true radius.
+    $labelAngles=cms_geometry_circle_labels(array_column($ordered,'relative'),11.0);
     foreach($ordered as $i=>$r) $markers[]=['number'=>$r['number'],
         'tick_inner'=>mod_astro_calculations__wheel_point($r['longitude'],$asc,153),
         'tick_outer'=>mod_astro_calculations__wheel_point($r['longitude'],$asc,168),
-        'label'=>mod_astro_calculations__wheel_point($asc+$i*360.0/count($ordered)+15.0,$asc,120)];
+        'label'=>mod_astro_calculations__wheel_point($asc+$labelAngles[$i],$asc,120)];
     return ['signs'=>$signs,'cusps'=>$cusps,'markers'=>$markers,'asc'=>mod_astro_calculations__wheel_point($asc,$asc,171),
         'mc'=>mod_astro_calculations__wheel_point((float)$chart['midheaven'],$asc,171)];
 }
@@ -136,9 +137,12 @@ function mod_astro_calculations__wheel_scene(array $chart,array $facts,string $t
         $bodies[]=mod_astro_calculations__diagram_circle($id.'-marker',$m['label'],9,$p['background'],$p['marker_border']);
         $bodies[]=mod_astro_calculations__diagram_label($id.'-label',$m['label'],(string)$m['number'],$p['foreground'],10);
     }
-    foreach(['asc'=>'ASC','mc'=>'MC'] as $key=>$name) {
-        $bodies[]=mod_astro_calculations__diagram_line($key.'-axis',$center,$w[$key],$p[$key],'1.8');
-        $bodies[]=mod_astro_calculations__diagram_label($key.'-label',$w[$key],$name,$p['foreground'],9);
+    $asc=(float)$chart['ascendant'];$mc=(float)$chart['midheaven'];
+    foreach(['asc'=>$asc,'dsc'=>$asc+180,'mc'=>$mc,'ic'=>$mc+180] as $key=>$angle) {
+        $color=$p[in_array($key,['asc','dsc'],true)?'asc':'mc'];
+        $bodies[]=mod_astro_calculations__diagram_line($key.'-axis',
+            mod_astro_calculations__wheel_point($angle,$asc,148),mod_astro_calculations__wheel_point($angle,$asc,171),$color,'1.8');
+        $bodies[]=mod_astro_calculations__diagram_label($key.'-label',mod_astro_calculations__wheel_point($angle,$asc,201),strtoupper($key),$p['foreground'],9);
     }
     return cms_visualizer_scene(['format'=>1,'title'=>$title,'description'=>'','width'=>420,'height'=>420,
         'layers'=>[['id'=>'diagram-background','visible'=>true,'objects'=>[
