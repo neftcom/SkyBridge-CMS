@@ -1276,3 +1276,38 @@ Service callbacks and code package inventories in these new tests
 are synthetic; real systemd/FPM PostgreSQL enrollment and public
 signed-package preparation remain separate gates. No thematic
 implementation, production site or published package is changed.
+
+### Protocol 2 — offline package construction and catalogue signing
+
+build-update-package.py constructs an unsigned package from explicit
+reviewed source and target site-tree receipts. It projects the same core,
+module, vendor, block and template ownership boundaries as the receiver,
+preserves exact source inventories and deletion lists, and writes either
+a full target or a cumulative change-only archive. Database-affecting
+packages require an explicit backend-specific reviewed native plan and
+exact migration input inventory. For SQLite core, validate the actual
+target native schema chain. PostgreSQL packaging does not confer native
+application admission. No installed data, live database, private key or
+privileged agent code is collected by this builder. Independently staged
+component and renderer assets must already be in the reviewed tree.
+
+The recipe identifies family/id, target and source descriptors (absolute
+offline tree root and exact receipt, or null/null for fresh component),
+compatible core range, explicit dependencies and database effect/backend,
+native plan and input root/inventory. Its unsigned output is a new external
+directory containing downloads/<family-path>, offer-draft.json and a
+build receipt. Review the proof and commit only the archive to the
+publication repository, not the draft. The immutable artifact revision
+is intentionally absent from the draft (all-zero sentinel).
+
+sign-package-catalog.py binds draft offers to the exact regular Git
+blob in an explicit full artifact commit. It rechecks archive digest,
+size, manifest, members and recipient staging rules before signing.
+Release signing stays offline with a protected external Ed25519 key;
+privileged-slot signing remains independent. Initial catalogue generation
+is one; subsequent generations verify the previous signed catalogue,
+retain its offers and reject ambiguity or rollback. The tool writes a
+new external package-catalog.json, signature and independent receipt;
+it never pushes or publishes a channel. Production qualification,
+operator approval and a separate publication commit remain necessary.
+The new fixture uses ephemeral keys and a disposable Git repository.

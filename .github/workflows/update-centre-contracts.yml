@@ -21,6 +21,9 @@ on:
       - 'templates/admin/update.php'
       - 'docs/tools/prepare-update-*.py'
       - 'docs/tools/sign-update-channel.py'
+      - 'docs/tools/build-update-package.py'
+      - 'docs/tools/sign-package-catalog.py'
+      - 'tests/update-package-publication.py'
       - 'docs/tools/launch-package-agent.py'
       - 'tests/update-agent*.py'
       - 'tests/admin-release-panel.php'
@@ -66,6 +69,7 @@ jobs:
           python3 -B tests/update-agent-signing.py
           python3 -B tests/update-agent-catalog.py
           python3 -B tests/update-agent-package-contract.py
+          python3 -B tests/update-package-publication.py
           python3 -B tests/update-agent-package-stage.py
           python3 -B tests/update-agent-package-core.py
           python3 -B tests/update-agent-package-native.py
