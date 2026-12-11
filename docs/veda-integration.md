@@ -34,7 +34,7 @@ The module manager installs and enables the components through normal CMS contra
 | `contact-inbox` | 0.1.0-dev.7 | yes |
 | `telegram` | 0.2.0-dev.5 | yes |
 | `max` | 0.2.0-dev.3 | yes |
-| `veda` | 0.1.0-dev.49 | yes |
+| `veda` | 0.1.0-dev.50 | yes |
 
 A neutral installation needs none of the Veda modules. The theme is selected explicitly. The recipe declares the six public-facing placements listed below. The private archive placement defaults to `candidate_mode: off`. Calculation grants are separate from module activation. No personal site records or provider credentials are included in the recipe.
 

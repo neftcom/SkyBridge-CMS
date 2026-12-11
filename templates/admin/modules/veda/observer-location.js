@@ -142,7 +142,11 @@ function attachObserverView(form){
             if(closed||!view.isConnected){adapter.dispose();return;}
             globe=adapter;lastPoint=undefined;refresh();host.dataset.ready='1';setObserverGlobeReady(view,true);caption.textContent=view.dataset.globeCaption;
         }).catch(()=>{
-            delete view.dataset.openingSky;globe?.dispose();globe=null;host.hidden=true;delete host.dataset.ready;setObserverGlobeReady(view,false);refresh();caption.textContent=view.dataset.gridCaption;
+            if(closed||!view.isConnected)return;
+            if(!view.querySelector('[data-opening-sphere] title'))delete view.dataset.openingSky;
+            globe?.dispose();globe=null;host.hidden=true;delete host.dataset.ready;
+            setObserverGlobeReady(view,false);refresh();
+            caption.textContent=view.hasAttribute('data-opening-sky')?view.dataset.globeCaption:view.dataset.gridCaption;
             if(status){status.hidden=false;status.textContent=view.dataset.rendererFailure;}
         });
         const dispose=()=>{closed=true;globe?.dispose();globe=null;window.removeEventListener('pagehide',hide);};
@@ -180,6 +184,7 @@ if(typeof document!=='undefined'){
         for(const form of document.querySelectorAll('form[data-veda-location]'))bindObserver(form);
     };
     if(document.querySelector('[data-veda-inline-observation]')){
-        import('./observation-page.js').then(m=>m.attachObservationPage(document)).then(start,start);
+        const buildQuery=new URL(import.meta.url).search;
+        import('./observation-page.js'+buildQuery).then(m=>m.attachObservationPage(document)).then(start,start);
     }else start();
 }

@@ -90,12 +90,27 @@ export function attachObservationPage(doc){
                 incoming.replaceWith(stage);
                 layout.replaceWith(fresh);
                 active=null;
-                visualizer.attachVisualizerDocument(fresh);
-                regional.attachRegionalSection(fresh);
-                fresh.querySelector('form[data-veda-location]').dispatchEvent(new CustomEvent('veda:form-loaded',{bubbles:true}));
-                if(stage.querySelector('[data-visualizer-workspace]')){
-                    const owner=await import('./owner.js');
-                    await owner.mountObservationResult(stage);
+                const form=fresh.querySelector('form[data-veda-location]');
+                form.dispatchEvent(new CustomEvent('veda:form-loaded',{bubbles:true}));
+                const root=stage.querySelector('[data-visualizer-workspace]');
+                try{
+                    visualizer.attachVisualizerDocument(fresh);
+                    regional.attachRegionalSection(fresh);
+                    if(root){
+                        const build=root.dataset.workspaceBuild;
+                        if(!/^\d+$/.test(build))throw Error('Missing workspace build');
+                        const owner=await import('./owner.js?build='+build);
+                        await owner.mountObservationResult(stage);
+                    }
+                }catch{
+                    if(!fresh.isConnected)return;
+                    if(root){root.dataset.rendererState='error';root.dataset.rendererError='asset-import';}
+                    const status=stage.querySelector('[data-visualizer-status]');
+                    if(status){status.hidden=false;status.textContent=status.dataset.failure;status.dataset.rendererError='asset-import';}
+                    else {
+                        const progress=stage.querySelector('[data-observer-progress]');
+                        if(progress){progress.hidden=false;progress.textContent=form.dataset.requestFailed;}
+                    }
                 }
             }catch{if(active===xhr)fail();}
         };

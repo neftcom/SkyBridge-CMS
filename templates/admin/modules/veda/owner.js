@@ -7,10 +7,19 @@ export async function mountObservationResult(scope=document){
     let state=null,leaving=false,mountVisualizerWorkspace,fetchViewport,viewportSelection;
     function fail(reason='renderer-startup'){
         if(root){
-            root.dataset.rendererState='error';root.dataset.rendererError=reason;root.hidden=Boolean(fallback);
+            root.dataset.rendererState='error';root.dataset.rendererError=reason;
+            const inline=Boolean(fallback&&root.contains(fallback));
+            root.hidden=Boolean(fallback)&&!inline;
+            if(inline){
+                for(const panel of root.querySelectorAll('[data-view-panel]'))panel.hidden=panel.dataset.viewPanel!=='sphere';
+                const earth=root.querySelector('[data-spatial-panel="earth"]');
+                if(earth)earth.hidden=false;
+                const field=root.querySelector('.veda-camera-field'),position=root.querySelector('[data-observer-position]');
+                if(field&&position)field.append(position);
+            }
             const terrain=root.querySelector('[data-result-panel="terrain"]'),holder=scope.querySelector('[data-veda-terrain-fallback]');
             const section=root.querySelector('[data-view-panel="terrain"]');
-            if(root.hidden&&holder&&(terrain||section)){
+            if(fallback&&holder&&(terrain||section)){
                 if(section)holder.append(...section.childNodes);
                 if(terrain)holder.append(...terrain.childNodes);
                 holder.hidden=false;

@@ -148,6 +148,43 @@ def check(page, url):
     print('OBSERVATION_LAYER_CHOICES=PASS preview cities and relief, globe dependencies, tracks and projected body rays after recalculation')
     print('OPENING_SKY_POSITION=PASS initial celestial bodies, denied GPS, retry, manual update, same guest document and stage')
 
+    check_native_fallback(page, url)
+
+
+def check_native_fallback(page, url):
+    # Hold the result entry point so the assertions inspect the first paint after positioning.
+    pending = []
+    page.route('**/owner.js*', lambda route: pending.append(route))
+    page.route('**/Cesium.csp.js', lambda route: route.abort())
+    page.goto(url, wait_until='domcontentloaded')
+    stage = page.locator('[data-observer-stage]')
+    stage.locator('[data-observer-globe-status]').wait_for(state='visible')
+    assert stage.locator('[data-opening-sphere]').is_visible()
+    assert stage.locator('[data-observer-coordinate-grid]').is_hidden()
+    with page.expect_request('**/owner.js?build=*', timeout=90000):
+        page.evaluate("""() => {window.originalStage=document.querySelector('[data-observer-stage]');
+            positionFix({coords:{longitude:0,latitude:51.48,altitude:null,accuracy:10}});}""")
+    workspace = stage.locator('[data-site-sky]')
+    fallback = workspace.locator('[data-visualizer-fallback]')
+    sky = fallback.locator('[data-visualizer-canvas] svg').first
+    sky.wait_for(state='visible', timeout=90000)
+    assert workspace.locator('[data-renderer="cesium"]').is_hidden()
+    assert workspace.locator('[data-sky-date]').is_hidden()
+    assert workspace.locator('[data-observer-position]').is_visible()
+    assert workspace.locator('[data-renderer="cesium"]').evaluate('e=>e.clientWidth>0 && e.clientHeight>0')
+    assert len(pending)==1
+    pending[0].fallback()
+    page.wait_for_function("document.querySelector('[data-site-sky]')?.dataset.rendererState==='error'")
+    assert sky.is_visible() and fallback.evaluate('e=>e.open')
+    assert page.evaluate("originalStage===document.querySelector('[data-observer-stage]')")
+    workspace.locator('[data-veda-observer-settings] > summary').click()
+    assert workspace.locator('input[name="sky_latitude"]').is_visible()
+    workspace.locator('[data-veda-observer-settings] > summary').click()
+    next_sample = fallback.locator('[data-time-step="1"]')
+    next_sample.click()
+    assert int(fallback.locator('[data-time-index]').input_value())==1
+    print('SKY_DURING_STARTUP_AND_WEBGL_FAILURE=PASS')
+
 
 if __name__ == '__main__':
     with sync_playwright() as pw:

@@ -193,3 +193,20 @@
     transform-origin: top left;
     transform: scale(var(--veda-diagram-scale));
 }
+
+/* Keep the calculated SVG and the observer controls usable until the native scene is ready. */
+[data-site-sky] { position: relative }
+[data-site-sky]:not([data-renderer-state="ready"]) :is(.veda-shared-time,[data-view-tabs],[data-spatial-controls],[data-display-menu],[data-diagram-controls],.veda-camera-overlay,.veda-local-hud,.veda-map-attribution) {
+    display: none;
+}
+[data-site-sky]:not([data-renderer-state="ready"]) .veda-camera-field > [data-visualizer-fallback] {
+    padding: 3rem .5rem;
+}
+/* WebGL and the analytical chart need their layout dimensions during startup. */
+[data-site-sky]:not([data-renderer-state="ready"]) :is(.pane[data-renderer="cesium"],.veda-result-tabs) {
+    position: absolute;
+    inset: 0 0 auto;
+    visibility: hidden;
+    pointer-events: none;
+}
+[data-site-sky]:not([data-renderer-state="ready"]) .veda-view-frame { grid-template-columns: minmax(0, 1fr) }

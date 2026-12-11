@@ -2,11 +2,18 @@
 // SPDX-License-Identifier: MIT
 // Already authorized results, placed first in the persistent visualizer.
 if(!defined('DR')||$result===null){http_response_code(404);return;}
+$siteSkyFallback='';
+if($visualizerTimeline!==null){
+    ob_start(); ?>
+<details data-visualizer-fallback open><summary><?=$t('fallback')?></summary>
+<?php require DR.'/templates/admin/components/visualizer-timeline.php'; ?>
+</details>
+    <?php $siteSkyFallback=ob_get_clean();
+}
 ?>
 <?php if($result['model']===null): ?>
 <div class="veda-view-fallback"><div class="veda-scene-tools" data-scene-tools><?=$visualizerMethodMenu??''?><?=$visualizerObserverSettings??''?></div><?=$visualizerPositionButton??''?></div>
 <?php endif; ?>
-<?php if(($result['height_mode']??null)==='ellipsoid'): ?><p role="status" data-observer-reference-height><?=$t('height_ellipsoid_help')?></p><?php endif; ?>
 <?php $visualizerSectionMarkup='';$visualizerSectionBearing=$visualizerSectionDigest=null;ob_start(); ?>
 <?php if(($result['solar_analysis_mode']??'off')!=='off'&&!isset($result['model']['native_terrain_solar'])): ?><p role="status"><?=$t('solar_analysis_limit')?></p><?php endif; ?>
 <?php if(!empty($result['section_solar_dynamic'])&&!isset($result['model']['section_solar_timeline'])): ?><p role="status"><?=$t('section_solar_unavailable')?></p><?php endif; ?>
@@ -43,9 +50,6 @@ $rendererStatus=veda_renderer_status(DR); ?>
 <p data-observer-renderer-status="<?=$h($rendererStatus==='ready'?'model-unavailable':$rendererStatus)?>">
 <small>3D · <?=$h($rendererStatus==='ready'?'model-unavailable':$rendererStatus)?></small></p>
 <?php endif; ?>
-<?php if($visualizerTimeline!==null): ?>
-<details data-visualizer-fallback open><summary><?=$t('fallback')?></summary>
-<?php require DR.'/templates/admin/components/visualizer-timeline.php'; ?>
-</details>
-<?php endif; ?>
+<?php if($result['model']===null)echo $siteSkyFallback; ?>
+<?php if(($result['height_mode']??null)==='ellipsoid'): ?><p role="status" data-observer-reference-height><?=$t('height_ellipsoid_help')?></p><?php endif; ?>
 <div data-veda-terrain-fallback <?=$result['model']!==null?'hidden':''?>><?php if($result['model']===null)echo $visualizerSectionMarkup,$visualizerTerrainMarkup;unset($visualizerSectionMarkup,$visualizerTerrainMarkup,$visualizerSectionBearing,$visualizerSectionDigest); ?></div>
