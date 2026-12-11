@@ -15,7 +15,7 @@ EXPECTED_MANAGED_BROWSER_DIAGNOSTICS = (
         "VEDA_VENDOR_SOURCE=PASS; exact local source verification, runtime admission unchanged",
         "BROWSER_SET_STAGE=spatial-renderers files=311",
     ],
-    ["MANAGED_BROWSER_SET=PASS checks=22"],
+    ["MANAGED_BROWSER_SET=PASS checks=23"],
 )
 
 

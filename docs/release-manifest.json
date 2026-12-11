@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "0df3293e1ebb6377baf5f90a333054d4f022e397",
-  "local_candidate": "Pin the schema-70 clean test installation at build 055",
-  "inventory_sha256": "99fe1ea27759b48c50d721746edd9cc0346143873156802ce5489f90d69ef5b0",
+  "base_code_commit": "6e93248ec8c555f4332f7cbc87fd79917a136410",
+  "local_candidate": "Build 056: verify the current 23 managed renderer assertions",
+  "inventory_sha256": "3ad879deb1f3520d4e31fa155bbb91fbf12141cc42ff0767be0f632985dff843",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -54,7 +54,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "37124256890f8a1922049bd8fe509f5bc232103e"
+      "git_blob_sha1": "1d94b38d840e3d5c8079a44cace3dc00850d001d"
     },
     {
       "path": "account.php",
@@ -11704,7 +11704,7 @@
     {
       "path": "tests/managed_browser_gate.py",
       "bytes": 1144,
-      "git_blob_sha1": "15f7940f7840c7ea75cceaabb91adf4e4840787c"
+      "git_blob_sha1": "c0205448f587849ef291f3f19c6126ba094b9f57"
     },
     {
       "path": "tests/material-draft-contract.php",
