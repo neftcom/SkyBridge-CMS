@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "0cfd0e348bb45a607d53c7c5cf922bd8384a34c9",
-  "local_candidate": "Build 054: qualify Sanskrit editing, visualizer boot and owner-isolated package tests",
-  "inventory_sha256": "fa749e6b94ed2f1ac907fcc374e4b929b11c489101a466cd308ad00bd70dd74f",
+  "base_code_commit": "e189748387070ca335e07ae2ee7ad0a3b61be722",
+  "local_candidate": "Build 055: keep account and password settings usable on small tablets",
+  "inventory_sha256": "d9866ab6af475b4092e160071747efdf3afbd079ebc5a00dba7c2e4095dd3e23",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -54,7 +54,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "63c190f6474f72061df743e691b7d9d7821904f2"
+      "git_blob_sha1": "37124256890f8a1922049bd8fe509f5bc232103e"
     },
     {
       "path": "account.php",
@@ -14918,8 +14918,8 @@
     },
     {
       "path": "vid/include/settings-main.php",
-      "bytes": 7717,
-      "git_blob_sha1": "3c7c3cb369f6cfc75ad677cab73fda033dcd26a0"
+      "bytes": 7871,
+      "git_blob_sha1": "dad0809755b2905ca9d79316a79c9ba520a59cf0"
     },
     {
       "path": "vid/include/settings-password.php",
