@@ -122,4 +122,5 @@ if(is_dir($root.'/vendor/astronomy-php/library')){
     $expired=veda_observer_section_solar($db,$review,$scene,'1000',2000,90);
     section_check($expired['state']==='unavailable'&&!$expired['frames'],'Re-admission refuses expired catalogue source');
     echo "VEDA_SECTION_SOLAR_PROVIDER=PASS reviewed catalogue, exact frames, sunrise, anchor, expiry\n";
+    require __DIR__.'/veda-section-solar-furka.php';
 }else echo "VEDA_SECTION_SOLAR_PROVIDER=SKIP no isolated pinned provider\n";

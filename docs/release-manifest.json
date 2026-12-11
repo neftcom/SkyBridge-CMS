@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "6c922926f75705e04aebe68e7c89082db2a9da8d",
-  "local_candidate": "Build 20261211034 preserve the western edge of normalized terrain windows",
-  "inventory_sha256": "18f2de1d8fc803e2570e0439a9c9d47d0e1b2c1623be4d1c32f986ae0995089b",
+  "base_code_commit": "5b9bfc40677e7f323ca7a77c45676091b9d51dc1",
+  "local_candidate": "Qualify real Alpine terrain sections and moving sampled sunlight on build 20261211034",
+  "inventory_sha256": "eaad11653f7887e9024c3b119525dd782da7ed3b16347db3dcb807863fe70322",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -813,8 +813,13 @@
     },
     {
       "path": "docs/veda/data/README.md",
-      "bytes": 3951,
-      "git_blob_sha1": "440c8ff4b4e7f0e5577ddb92cdc48c0904a399a8"
+      "bytes": 6444,
+      "git_blob_sha1": "280d6ed6a09f279cab6763659eb77ec54d7c860b"
+    },
+    {
+      "path": "docs/veda/data/furka-section.svg",
+      "bytes": 25287,
+      "git_blob_sha1": "0b21e5079f7866754f0e29a9c0dce980c641524a"
     },
     {
       "path": "docs/veda/data/ne_110m_land.geojson",
@@ -11217,6 +11222,16 @@
       "git_blob_sha1": "37bbc6ec2fd0e5e50a54288d2499328fba4612e3"
     },
     {
+      "path": "tests/fixtures/furka-geoid.json",
+      "bytes": 906,
+      "git_blob_sha1": "e4461858d65df887d8379431b03144644757b56f"
+    },
+    {
+      "path": "tests/fixtures/furka-terrain.json",
+      "bytes": 10591,
+      "git_blob_sha1": "1bcb1d97ceca6e7f77abf5e682ced44836bffa0f"
+    },
+    {
       "path": "tests/flat-update-identity.py",
       "bytes": 2092,
       "git_blob_sha1": "165d6f6bec9bf629151c8c69e6184ae463656673"
@@ -12787,14 +12802,19 @@
       "git_blob_sha1": "b9c6d025963f83207dcc4d9904ff5b29bdf6ebab"
     },
     {
+      "path": "tests/veda-section-solar-furka.php",
+      "bytes": 4927,
+      "git_blob_sha1": "032ab9610185c17c28344099da6e75b66a028cab"
+    },
+    {
       "path": "tests/veda-section-solar-timeline.mjs",
       "bytes": 4806,
       "git_blob_sha1": "d2bd85898d516d9b218997430822a9bb949e9b11"
     },
     {
       "path": "tests/veda-section-solar-timeline.php",
-      "bytes": 10540,
-      "git_blob_sha1": "47c3ce428771b9667d787139de310a7d0806864d"
+      "bytes": 10593,
+      "git_blob_sha1": "fc387ca788103c417d0a13fde31b95b3cd31e7c6"
     },
     {
       "path": "tests/veda-setup-contract.php",
