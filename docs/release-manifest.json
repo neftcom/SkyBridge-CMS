@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "d4f6a2ca2e62630c0e62939d26b5db84e75f44ee",
-  "local_candidate": "Unpublished work-branch visualizer audit checkpoint; defer terrain plan construction and retain exact SVG geometry across navigation; full qualification pending.",
-  "inventory_sha256": "73d8d13e8f8cec4c28537b6a1338c7de59a8d6a50d7d8b485208b03b92985363",
+  "base_code_commit": "6c9b01544755cbe9d3af581cb3f70924a0909dad",
+  "local_candidate": "Unpublished work-branch visualizer audit checkpoint; reuse exact 3D terrain visibility and Cesium label layout; full qualification pending.",
+  "inventory_sha256": "2bff23e88512419b70154c16f75fd71cc94516617a2b8186f280ba4985c59355",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -938,8 +938,8 @@
     },
     {
       "path": "docs/visualizer.md",
-      "bytes": 45598,
-      "git_blob_sha1": "3345a34a4c9a29cdf310f09c0e607e8e085e21bf"
+      "bytes": 45987,
+      "git_blob_sha1": "06558b16c272bc1c00635f33b58a770e1df36bcb"
     },
     {
       "path": "downloads/README.md",
@@ -7283,8 +7283,8 @@
     },
     {
       "path": "templates/admin/assets/spatial/renderer-cesium.js",
-      "bytes": 29610,
-      "git_blob_sha1": "526b9e2f12e1ab79a4f462af149c12440ade7c5e"
+      "bytes": 28439,
+      "git_blob_sha1": "7d98e89d14249f5bf6663337f3b15d57d3d14d94"
     },
     {
       "path": "templates/admin/assets/spatial/renderer-echarts.js",
@@ -7293,8 +7293,8 @@
     },
     {
       "path": "templates/admin/assets/spatial/renderer-location.js",
-      "bytes": 16772,
-      "git_blob_sha1": "76e30dcb4f6c5e831987e61b6fd2429aa22ed2e8"
+      "bytes": 20044,
+      "git_blob_sha1": "3d1de9d22a4d1a2601dd46b64e7058c75caf866f"
     },
     {
       "path": "templates/admin/assets/spatial/renderer-shared.js",
@@ -7308,8 +7308,8 @@
     },
     {
       "path": "templates/admin/assets/spatial/renderer-three.js",
-      "bytes": 19171,
-      "git_blob_sha1": "a66c16801f0fde6e1e0880ac4651e3c2c6634faf"
+      "bytes": 19600,
+      "git_blob_sha1": "534ddfa5a08f78ec8a700e16177f668e7348bfff"
     },
     {
       "path": "templates/admin/assets/style.min.css",
@@ -12833,8 +12833,8 @@
     },
     {
       "path": "tests/veda-analysis-views.mjs",
-      "bytes": 2105,
-      "git_blob_sha1": "39b9f91a3b0ece7e23797ac6cba73f3d92637198"
+      "bytes": 2146,
+      "git_blob_sha1": "e99d2c914fc57bba65ea59fd2dfee5dbbda274fc"
     },
     {
       "path": "tests/veda-astrology-layer.mjs",
@@ -12850,6 +12850,11 @@
       "path": "tests/veda-avatars.php",
       "bytes": 2442,
       "git_blob_sha1": "278304fff800ddd73b9e7606d10dd968be929619"
+    },
+    {
+      "path": "tests/veda-cesium-view.mjs",
+      "bytes": 4631,
+      "git_blob_sha1": "772dd2ecd8a7ce9337b29cf0150c3e065e387292"
     },
     {
       "path": "tests/veda-compact-workspace-browser.py",
@@ -13038,8 +13043,8 @@
     },
     {
       "path": "tests/veda-three-strokes-browser.py",
-      "bytes": 10179,
-      "git_blob_sha1": "e4bfa77af4074a6a250aa70fd152db8c825beeab"
+      "bytes": 12682,
+      "git_blob_sha1": "61341fa62e8d1597acda46564e1c663c221eb95e"
     },
     {
       "path": "tests/veda-vendor-offline.py",
@@ -13128,8 +13133,8 @@
     },
     {
       "path": "tests/visualizer-vendor-links.mjs",
-      "bytes": 20252,
-      "git_blob_sha1": "8c7b88a46da7287bb2a3d77bfaee8725d21a3b82"
+      "bytes": 24380,
+      "git_blob_sha1": "c1ae2358952e4c031178face582500bb47a5532b"
     },
     {
       "path": "tests/visualizer-vendor-stage.py",

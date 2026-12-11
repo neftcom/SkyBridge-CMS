@@ -272,3 +272,60 @@ console.log('VEDA_OBSERVER_ALPHA_PICK=PASS');
     assert.equal(missing.hidden,true,'Disposed controls must ignore a late map result');
 }
 console.log('CORE_PROGRESSIVE_GEOGRAPHIC_CONTROLS=PASS pending choices, independent failures and disposal');
+
+// Exact keys may be reused by native matrices and planes. No stale result
+// survives an invalid key, a failed computation or explicit invalidation.
+{
+    const {spatialViewMemo,createEarthLabelUpdater}=await import(location);
+    const memo=spatialViewMemo(),key=[1,2,3];let work=0;
+    const compute=()=>++work;
+    assert.equal(memo.get(key,compute),1);
+    for(let i=0;i<1000;i++)assert.equal(memo.get(key,compute),1);
+    key[2]=4;assert.equal(memo.get(key,compute),2);
+    assert.equal(memo.get([1,2,3],compute),3);
+    assert.equal(memo.get([NaN],compute),4);assert.equal(memo.get([NaN],compute),5);
+    assert.equal(memo.get([1,2,3],compute),6);
+    assert.throws(()=>memo.get([9],()=>{throw Error('fixture');}));
+    assert.equal(memo.get([1,2,3],compute),7);
+    memo.invalidate();assert.equal(memo.get([1,2,3],compute),8);
+    let projections=0,active=[];
+    class Offset{constructor(x,y){this.x=x;this.y=y;}}
+    const canvas={clientWidth:400,clientHeight:300},host={...canvas};
+    const scene={canvas,frameState:{mode:3},camera:{viewMatrix:Array(16).fill(0),frustum:{projectionMatrix:Array(16).fill(0)}}};
+    const runtime={SceneMode:{SCENE3D:3},Cartesian2:Offset,SceneTransforms:{worldToWindowCoordinates(_,p){++projections;return p;}}};
+    const labels=new Map([['sun',{position:{x:120,y:120},show:true,pixelOffset:new Offset(0,0)}],
+        ['moon',{position:{x:220,y:120},show:true,pixelOffset:new Offset(0,0)}]]);
+    const markers=new Map([...labels.keys()].map(id=>[id,{show:true}])),appearance={point:id=>({timed:id==='moon'})};
+    const updater=createEarthLabelUpdater(runtime,scene,host,labels,markers,appearance,new Map([['sun',60],['moon',60]]),()=>active,true);
+    updater.update();assert.equal(projections,1);assert.equal(labels.get('moon').show,false);
+    for(let i=0;i<1000;i++)updater.update();assert.equal(projections,1);
+    active=['moon'];updater.invalidate();updater.update();assert.equal(projections,3);assert.equal(labels.get('moon').show,true);
+    scene.camera.viewMatrix[7]=1;updater.update();assert.equal(projections,5);
+    scene.camera.frustum.projectionMatrix[0]=1;updater.update();assert.equal(projections,7);
+    canvas.clientWidth=420;updater.update();assert.equal(projections,9);
+    host.clientHeight=320;updater.update();assert.equal(projections,11);
+    markers.get('sun').show=false;updater.invalidate();updater.update();assert.equal(projections,12);assert.equal(labels.get('sun').show,false);
+    scene.frameState.mode=2;updater.update();updater.update();assert.equal(projections,14);
+    scene.frameState.mode=3;updater.update();assert.equal(projections,15);updater.update();assert.equal(projections,15);
+    host.clientHeight=0;updater.update();updater.update();assert.equal(projections,17);
+    host.clientHeight=320;updater.update();assert.equal(projections,18);
+}
+console.log('CORE_SPATIAL_VIEW_REUSE=PASS exact mutable keys, camera, projection, resize, timeline, visibility and non-3D fallback');
+
+// Native visibility keeps exact plane coefficients, including planes that
+// the vendor mutates in place. The caller cannot mutate the cached IDs.
+{
+    const {createCesiumFaceVisibility}=await import(location);
+    let work=0;
+    const plane={x:1,y:0,z:0,w:0},volume={planes:[plane],computeVisibility:bounds=>{++work;return bounds+plane.w<0?-1:1;}};
+    const camera={frustum:{computeCullingVolume:()=>volume}};
+    const bounds=new Map(Array.from({length:1000},(_,i)=>['face-'+i,i-500]));
+    const query=createCesiumFaceVisibility({Intersect:{OUTSIDE:-1}},bounds);
+    const expected=Array.from({length:500},(_,i)=>'face-'+(i+500));
+    assert.deepEqual(query(camera),expected);assert.equal(work,1000);
+    for(let i=0;i<1000;i++)assert.deepEqual(query(camera),expected);
+    assert.equal(work,1000);query(camera).length=0;assert.deepEqual(query(camera),expected);
+    plane.w=500;assert.deepEqual(query(camera),[...bounds.keys()]);assert.equal(work,2000);
+    plane.w=0;assert.deepEqual(query(camera),expected);assert.equal(work,3000);
+}
+console.log('CORE_CESIUM_FACE_VIEW=PASS 1000 faces, zero repeated tests, exact plane changes and defensive results');

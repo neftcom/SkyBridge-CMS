@@ -113,6 +113,62 @@ export function earthLabelLayout(items,width,height,avoidOverlap=false){
     }
     return out;
 }
+// A single scene-owned memo for exact view-dependent presentation work.
+// Copy mutable camera/plane arrays, never round the key or cache non-finite
+// state. Failed computations and invalidations cannot leave a stale hit.
+export function spatialViewMemo(){
+    let previous=null,result;
+    return {get(key,compute){
+        if(!Array.isArray(key)||!key.every(Number.isFinite)){previous=null;return compute();}
+        if(previous&&key.length===previous.length&&key.every((v,i)=>Object.is(v,previous[i])))return result;
+        previous=null;const next=key.slice(),value=compute();previous=next;result=value;return result;
+    },invalidate(){previous=null;result=undefined;}};
+}
+// Use the native culling planes, including off-centre frusta. Each call
+// receives an independent list; the admitted geometry belongs to this scene.
+export function createCesiumFaceVisibility(C,faceBounds){
+    const memo=spatialViewMemo();
+    return camera=>{
+        const volume=camera.frustum.computeCullingVolume(camera.positionWC,camera.directionWC,camera.upWC);
+        const key=volume.planes.flatMap(p=>[p.x,p.y,p.z,p.w]);
+        return memo.get(key,()=>[...faceBounds].filter(([,bounds])=>volume.computeVisibility(bounds)!==C.Intersect.OUTSIDE).map(([id])=>id)).slice();
+    };
+}
+// Cesium's pinned 3D world-to-window projection uses the view and projection
+// matrices and canvas CSS dimensions. Do not memoize non-3D or hidden views.
+export function createEarthLabelUpdater(C,scene,host,labels,markers,appearance,measured,timeObjects,unified){
+    const memo=spatialViewMemo();
+    const layout=()=>{
+        const entries=[],active=new Set(timeObjects());
+        for(const [id,label] of labels){
+            const important=id==='observer'||active.has(id);
+            const wanted=markers.get(id)?.show&&(!appearance.point(id).timed||active.has(id));
+            if(!wanted||!measured.has(id)){if(label.show)label.show=false;continue;}
+            const p=C.SceneTransforms.worldToWindowCoordinates(scene,label.position);
+            if(p)entries.push({id,x:p.x,y:p.y,width:measured.get(id),height:unified?(important?26:22):(important?23:19),important});
+            else if(label.show)label.show=false;
+        }
+        entries.sort((a,b)=>(b.id==='observer')-(a.id==='observer')||Number(b.important)-Number(a.important));
+        const result=earthLabelLayout(entries,host.clientWidth,host.clientHeight,true);
+        for(const {id} of entries){
+            const label=labels.get(id),offset=result.get(id);
+            if(label.show!==!!offset)label.show=!!offset;
+            if(!offset)continue;
+            const [x,y]=offset,old=label.pixelOffset;
+            if(old.x!==x||old.y!==y)label.pixelOffset=new C.Cartesian2(x,y);
+        }
+    };
+    return {update(){
+        if(!labels.size)return;
+        const w=host.clientWidth,h=host.clientHeight,cw=scene.canvas.clientWidth,ch=scene.canvas.clientHeight;
+        let key=null;
+        if(scene.frameState.mode===C.SceneMode.SCENE3D&&w>0&&h>0&&cw>0&&ch>0){
+            const view=scene.camera.viewMatrix,projection=scene.camera.frustum.projectionMatrix;
+            key=[w,h,cw,ch];for(let i=0;i<16;i++)key.push(view[i],projection[i]);
+        }
+        memo.get(key,layout);
+    },invalidate:memo.invalidate};
+}
 export function earthSurfaceVisible(eye,p,n){
     return !!(eye&&p&&n&&((eye.x-p.x)*n.x+(eye.y-p.y)*n.y+(eye.z-p.z)*n.z>0));
 }

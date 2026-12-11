@@ -36,3 +36,5 @@ await import('./veda-screen-strokes.mjs');
 await import('./veda-native-metrics.mjs');
 
 await import('./veda-native-gradient-map.mjs');
+
+await import('./veda-cesium-view.mjs');

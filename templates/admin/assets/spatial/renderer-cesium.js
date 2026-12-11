@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import {createGlobeWidget} from './cesium-widget.js';
 import {spatial,selectionState,visualizerActiveLinks,defaultSpatialLayers,spatialLayerMask,spatialObjectVisible,terrainColorMap,terrainPaletteChanges} from './renderer-shared.js';
-import {observeEarthCamera,createLocationPreview,earthDisplayShells,earthSkyProjection,earthEnuTransform,localCameraOrbit,earthResolutionScale,earthSurfaceVisible,earthLabelLayout,createObserverBillboard,spatialFontFamily,spatialLabelInk,referenceSphereLines,sphereGridStyle} from './renderer-location.js';
+import {observeEarthCamera,createLocationPreview,earthDisplayShells,earthSkyProjection,earthEnuTransform,localCameraOrbit,earthResolutionScale,earthSurfaceVisible,createEarthLabelUpdater,createCesiumFaceVisibility,createObserverBillboard,spatialFontFamily,spatialLabelInk,referenceSphereLines,sphereGridStyle} from './renderer-location.js';
 import {createEarthNavigation,earthOverviewFitDistance,attachEarthOverviewZoom} from '../core/visualizer-cesium-camera.js';
 import {createCesiumZodiac} from '../astrology/zodiac-renderer.js';
 import {houseGeometry} from '../astrology/house-renderer.js';
@@ -179,33 +179,16 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,openi
         function syncObserver(){
             if(!observerSurface||!markById.has('observer'))return;
             const show=!s.globe.show||earthSurfaceVisible(v.camera.positionWC,observerSurface,observerNormal);
-            markById.get('observer').show=show;
+            const marker=markById.get('observer');
+            if(marker.show!==show){marker.show=show;labelLayout.invalidate();}
             if(labelById.has('observer'))labelById.get('observer').show=show;
         }
-        function layoutLabels(){
-            const entries=[],active=new Set(selection.timeObjects());
-            for(const [id,label] of labelById){
-                const important=id==='observer'||active.has(id);
-                const wanted=markById.get(id)?.show&&(!appearance.point(id).timed||active.has(id));
-                if(!wanted||!measured.has(id)){if(label.show)label.show=false;continue;}
-                const p=C.SceneTransforms.worldToWindowCoordinates(s,label.position);
-                if(p)entries.push({id,x:p.x,y:p.y,width:measured.get(id),height:unified?(important?26:22):(important?23:19),important});
-                else if(label.show)label.show=false;
-            }
-            entries.sort((a,b)=>(b.id==='observer')-(a.id==='observer')||Number(b.important)-Number(a.important));
-            const layout=earthLabelLayout(entries,host.clientWidth,host.clientHeight,true);
-            for(const {id} of entries){
-                const label=labelById.get(id),offset=layout.get(id);
-                if(label.show!==!!offset)label.show=!!offset;
-                if(!offset)continue;
-                const [x,y]=offset,old=label.pixelOffset;
-                if(old.x!==x||old.y!==y)label.pixelOffset=new C.Cartesian2(x,y);
-            }
-        }
+        const labelLayout=createEarthLabelUpdater(C,s,host,labelById,markById,appearance,measured,()=>selection.timeObjects(),unified);
         let layerMask=defaultSpatialLayers();
         const skyAllowed=()=>unified||!closeup;
         const syncGrid=()=>{if(skyShell)skyShell.show=skyAllowed()&&(unified?skyGridVisible:layerMask.horizon);};
         const refreshVisibility=active=>{
+            labelLayout.invalidate();
             for(const [id,p] of markById){
                 const layer=layerOf(id);
                 p.show=spatialObjectVisible(id,layerMask,active,layerOf)&&(skyAllowed()||layer===null||layer==='terrain');
@@ -258,7 +241,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,openi
         };
         // Fit is an explicit reset/preset, never a per-frame camera clamp.
         // Overview gestures may crop the schematic outer sphere.
-        const releaseOverview=s.preUpdate.addEventListener(()=>{syncObserver();layoutLabels();});
+        const releaseOverview=s.preUpdate.addEventListener(()=>{syncObserver();labelLayout.update();});
         const resize=()=>{
             const scale=earthResolutionScale(host.clientWidth,host.clientHeight,globalThis.devicePixelRatio,unified?1.25:1);
             if(v.resolutionScale!==scale)v.resolutionScale=scale;
@@ -326,11 +309,8 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,openi
             C.Cartesian3.normalize(right,right);up=C.Cartesian3.normalize(C.Cartesian3.cross(right,direction,up),up);
             return restoreCameraPose({position:xyz(p),direction:xyz(direction),up:xyz(up),regional:true});
         };
-        const visibleSurfaceFaces=()=>{
-            if(!layerMask.terrain||!surface?.faces.length)return [];
-            const cam=v.camera,volume=cam.frustum.computeCullingVolume(cam.positionWC,cam.directionWC,cam.upWC);
-            return [...faceBounds].filter(([,bounds])=>volume.computeVisibility(bounds)!==C.Intersect.OUTSIDE).map(([id])=>id);
-        };
+        const faceView=createCesiumFaceVisibility(C,faceBounds);
+        const visibleSurfaceFaces=()=>layerMask.terrain&&surface?.faces.length?faceView(v.camera):[];
         const onCameraChange=(callback,gesture)=>observeEarthCamera(v,cameraPose,callback,gesture);
         return {...selection,get terrainAvailable(){return overview.available();},reliefReady:overview.ready,
             get basemapReady(){return basemap.status==='ready';},get basemapStatus(){return basemap.status;},basemapSettled:basemap.settled,

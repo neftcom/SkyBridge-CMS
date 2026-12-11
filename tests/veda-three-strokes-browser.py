@@ -80,7 +80,40 @@ const basis=[['1','0','0'],['0','1','0']];check(adapter.setZodiacRing(basis)&&ad
 check(adapter.setZodiacRing([['0','1','0'],['-1','0','0']])&&adapter.zodiacSectorCount()===12,'zodiac update');
 check(adapter.setZodiacRing(null)&&adapter.zodiacSectorCount()===0,'zodiac hide');
 check(JSON.stringify(model)===snapshot,'model mutated');adapter.dispose();check(host.querySelectorAll('canvas').length===0,'disposed');
-window.result={first,distant,thick,resized,crossing};
+// Native-detail culling against the real Three.js camera and static mesh.
+const vertices=[],faces=[];
+for(let y=0;y<=25;y++)for(let x=0;x<=20;x++)vertices.push([50*x-500,50*y-625,10+x+y].map(String));
+for(let y=0;y<25;y++)for(let x=0;x<20;x++){
+    const a=y*21+x,b=a+1,c=a+21,d=c+1;
+    for(const [i,j,k] of [[a,b,c],[b,d,c]])faces.push({id:'face-'+faces.length,a:i,b:j,c:k,color:'#668b63'});
+}
+const ground={...model,camera:{position:['0','-1500','1000'],target:['0','0','0'],up:['0','0','1']},
+    surface:{frame:'local-ENU-m',source_sha256:hash,vertices,faces}};
+const boxes=faces.map(f=>new T.Box3().setFromPoints([f.a,f.b,f.c].map(i=>{
+    const [x,y,z]=vertices[i].map(Number);return new T.Vector3(x,z,-y);
+})));
+const terrainAdapter=visualizerThree(T,host,ground,OrbitControls);
+let tests=0,allocations=0,volume=null;
+const intersect=T.Frustum.prototype.intersectsBox,box=T.Box3.prototype.setFromPoints;
+T.Frustum.prototype.intersectsBox=function(v){++tests;volume=this;return intersect.call(this,v);};
+T.Box3.prototype.setFromPoints=function(v){++allocations;return box.call(this,v);};
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+try{
+    const query=()=>terrainAdapter.visibleSurfaceFaces(),expected=()=>faces.filter((_,i)=>intersect.call(volume,boxes[i])).map(f=>f.id);
+    const initial=query();check(tests===1000&&allocations===1000&&same(initial,expected()),'initial culling');
+    tests=0;allocations=0;
+    for(let i=0;i<1000;i++)check(same(query(),initial),'idle culling');
+    check(tests===0&&allocations===0,'idle recomputation');query().length=0;check(same(query(),initial),'mutable result');
+    check(terrainAdapter.restoreOrbit({position:[0,-600,300],target:[0,0,0]}),'changed orbit');
+    tests=0;allocations=0;const moved=query();
+    check(tests===1000&&allocations===0&&same(moved,expected())&&!same(moved,initial),'changed camera');
+    host.style.width='360px';terrainAdapter.resize();tests=0;
+    const narrowed=query();check(tests===1000&&same(narrowed,expected()),'changed projection');
+    const m=terrainAdapter.spatialLayers();terrainAdapter.setSpatialLayers({...m,terrain:false});check(query().length===0,'hidden terrain');
+    terrainAdapter.setSpatialLayers(m);check(same(query(),narrowed),'restored terrain');
+}finally{T.Frustum.prototype.intersectsBox=intersect;T.Box3.prototype.setFromPoints=box;terrainAdapter.dispose();}
+check(host.querySelectorAll('canvas').length===0,'terrain disposed');
+window.result={first,distant,thick,resized,crossing,terrainFaces:1000,idleQueries:1000,idleCullingTests:0};
 '''
 
 

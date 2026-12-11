@@ -3,7 +3,7 @@ import {spatial,selectionState,visualizerActiveLinks,defaultSpatialLayers,spatia
 import {createThreeOrbitCamera,threeEnuVector} from '../core/visualizer-three-camera.js';
 import {createThreeZodiac} from '../astrology/zodiac-renderer.js';
 import {houseGeometry} from '../astrology/house-renderer.js';
-import {observerIconCanvas,observerIconHit,earthLabelLayout,earthResolutionScale,spatialFontFamily,spatialLabelInk,referenceSphereLines,sphereGridStyle} from './renderer-location.js';
+import {observerIconCanvas,observerIconHit,earthLabelLayout,spatialViewMemo,earthResolutionScale,spatialFontFamily,spatialLabelInk,referenceSphereLines,sphereGridStyle} from './renderer-location.js';
 import {createThreeStrokes,polylineSegments,spatialStrokeWidth,aspectStrokeWidth} from './renderer-strokes.js';
 import {solarDirection,localSolarGeometry,sameSolarDirection} from '../astronomy/solar-display.js';
 export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observer'){
@@ -193,6 +193,9 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
         Math.hypot(...zodiacEdge.map((x,i)=>x-zodiacOrigin[i])),enu,strokes,labelMaterial,distance,render):null;
     const houses=zodiacOrigin&&zodiacEdge?createThreeZodiac(T,scene,zodiacOrigin,
         Math.hypot(...zodiacEdge.map((x,i)=>x-zodiacOrigin[i])),enu,strokes,labelMaterial,distance,render,houseGeometry):null;
+    // Static admitted mesh; construct bounds lazily only if native detail
+    // is requested. Camera changes invalidate the exact frustum result.
+    let faceBoxes=null;const faceView=spatialViewMemo();
     return {...selection,setSpatialLayers,spatialLayers:()=>({...layerMask}),isSpatialObjectVisible,
         cameraState(){return {model_sha256:model.model_sha256,frame:model.frame,...navigation.pose()};},
         setAspectLinks(links){
@@ -256,9 +259,12 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
         visibleSurfaceFaces(){
             if(!layerMask.terrain||!surface?.faces.length)return [];
             cam.updateMatrixWorld();
-            const frustum=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
-            const box=new T.Box3();
-            return surface.faces.filter(f=>frustum.intersectsBox(box.setFromPoints(f.indices.map(j=>surfacePositions[j])))).map(f=>f.id);
+            const key=[...cam.projectionMatrix.elements,...cam.matrixWorldInverse.elements];
+            return faceView.get(key,()=>{
+                const frustum=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+                faceBoxes??=surface.faces.map(f=>new T.Box3().setFromPoints(f.indices.map(j=>surfacePositions[j])));
+                return surface.faces.filter((_,i)=>frustum.intersectsBox(faceBoxes[i])).map(f=>f.id);
+            }).slice();
         },
         resetCamera(){navigation.resetCamera();render();},project(id){const p=positions.get(id);if(!p||!isSpatialObjectVisible(id))return null;const q=p.clone().project(cam);return [(q.x+1)*host.clientWidth/2,(1-q.y)*host.clientHeight/2];},
         pick(x,y){ray.setFromCamera(new T.Vector2(2*x/host.clientWidth-1,1-2*y/host.clientHeight),cam);
