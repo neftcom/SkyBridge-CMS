@@ -99,6 +99,9 @@ function sps_install_choice(array $input): array {
     // never silently initialize SQLite for a PostgreSQL request.
     $engine=cms_database_install_engine(array_key_exists('database_engine',$input)?$input['database_engine']:'sqlite');
     unset($input['database_engine']);
+    return sps_install_composition($input)+['database_engine'=>$engine];
+}
+function sps_install_composition(array $input): array {
     $mode=$input['mode']??null;
     if($mode==='theme') {
         if(array_diff(array_keys($input),['mode','theme'])||!is_string($input['theme']??null))
@@ -141,7 +144,7 @@ function sps_install_choice(array $input): array {
     } else throw new InvalidArgumentException('Select a theme or manual setup.');
     $packages=cms_module_installation_packages();
     $selection=cms_theme_setup_component_plan($setup,$packages);
-    return ['theme'=>$theme,'setup'=>$setup,'selection'=>$selection,'packages'=>$packages,'settings_plan'=>cms_component_settings_plan($setup,$packages),'database_engine'=>$engine];
+    return ['theme'=>$theme,'setup'=>$setup,'selection'=>$selection,'packages'=>$packages,'settings_plan'=>cms_component_settings_plan($setup,$packages)];
 }
 function sps_install_components_inside(PDO $db,array $plan,string $origin): void {
     if(!$db->inTransaction()) throw new LogicException('Installation transaction required.');

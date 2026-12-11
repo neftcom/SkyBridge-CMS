@@ -15,7 +15,8 @@ Veda is an optional thematic composition of the same CMS, not a fork.
 
 The neutral template requires no thematic modules, external renderer or AI
 provider. PHP 8.4 and SQLite 3.54.1+ are the supported installation baseline.
-PostgreSQL requires separate qualification and is not an installable backend.
+The CLI can prepare and verify a fresh PostgreSQL 16+ schema. Full site setup
+on PostgreSQL is still in development. [Database setup](docs/database-scaling.md#fresh-postgresql-schema)
 Third-party integrations are optional and require explicit configuration,
 reviewed packages and access grants.
 

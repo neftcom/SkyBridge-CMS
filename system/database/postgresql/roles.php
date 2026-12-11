@@ -40,6 +40,14 @@ final class CmsPostgresqlRoles {
         $r=$db->query("SELECT pg_get_userbyid(datdba) AS owner FROM pg_catalog.pg_database WHERE datname=current_database()")->fetchColumn();
         if($r!==$this->owner) throw new DomainException('Unexpected PostgreSQL database owner.');
     }
+    public function requireOwnerInside(PDO $db,string $database): void {
+        if(PHP_SAPI!=='cli'||in_array(strtolower($database),['postgres','template0','template1'],true))
+            throw new DomainException('A dedicated PostgreSQL installation database is required.');
+        $this->checkRolesInside($db);
+        if(cms_query($db,'SELECT current_database()=? AND current_user=? AND session_user=current_user
+            AND NOT pg_is_in_recovery() AND pg_my_temp_schema()=0',[$database,$this->owner])->fetchColumn()!==true)
+            throw new DomainException('PostgreSQL installation identity differs.');
+    }
     private function allowed(string $relation,string $kind): array {
         if($kind==='v'||in_array($relation,self::READ_ONLY,true)) return ['SELECT'];
         if($relation==='core_operation_events') return ['SELECT','INSERT'];
@@ -49,7 +57,15 @@ final class CmsPostgresqlRoles {
     // Native metadata is used only for the already-built, trusted fixture.
     // No names or SQL are taken from a request, backup or receipt.
     public function applyFixtureInside(PDO $db): void {
-        cms_pg_fixture_owner_inside($db);$this->checkRolesInside($db);
+        cms_pg_fixture_owner_inside($db);
+        $this->grantInside($db);
+    }
+    public function applyFreshInside(PDO $db,string $database): void {
+        $this->requireOwnerInside($db,$database);
+        $this->grantInside($db);
+    }
+    private function grantInside(PDO $db): void {
+        $this->checkRolesInside($db);
         if($db->query('SELECT current_user')->fetchColumn()!==$this->owner)
             throw new DomainException('Migration owner required.');
         $r=cms_pg_identifier($this->runtime);

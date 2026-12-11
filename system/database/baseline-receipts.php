@@ -127,6 +127,18 @@ final class CmsDatabaseBaselineReceipts {
         self::transaction($db,$engine);
         if(PHP_SAPI!=='cli'||$at<1) throw new DomainException('Isolated baseline receipt preparation required.');
         if($engine==='postgresql') cms_pg_fixture_exclusive_inside($db);
+        self::writeEmptyInside($db,$engine,$want,$at);
+    }
+    public static function createPostgresqlInside(PDO $db,CmsPostgresqlSchemaPlan $plan,string $database,CmsPostgresqlRoles $roles): array {
+        $reference=$plan->createFreshInside($db,$database,$roles);
+        $snapshot=$plan->verifyInside($db,$reference);
+        $want=self::derive($db,$plan,'postgresql',$snapshot);
+        $at=time();
+        self::writeEmptyInside($db,'postgresql',$want,$at);
+        self::verifyRows($db,'postgresql',$want,$at);
+        return $reference;
+    }
+    private static function writeEmptyInside(PDO $db,string $engine,array $want,int $at): void {
         self::emptyInside($db,$engine);
         $schema=self::relation($engine,'core_module_schema');
         $steps=self::relation($engine,'core_module_migrations');

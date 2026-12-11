@@ -237,6 +237,24 @@ final class CmsPostgresqlSchemaPlan {
     }
     public function applyFixtureInside(PDO $db,?CmsPostgresqlRoles $roles=null): array {
         cms_pg_fixture_owner_inside($db);
+        return $this->createInside($db,$roles===null?null:static fn()=>$roles->applyFixtureInside($db));
+    }
+    public function createFreshInside(PDO $db,string $database,CmsPostgresqlRoles $roles): array {
+        if($this->version!==CMS_DB_SCHEMA) throw new DomainException('Current schema required.');
+        $roles->requireOwnerInside($db,$database);
+        // Only a new dedicated database can receive the physical baseline. CREATE SCHEMA
+        // is the exclusive namespace claim. Concurrent installers cannot replace it.
+        $occupied=$db->query("SELECT EXISTS(SELECT 1 FROM pg_catalog.pg_namespace WHERE nspname NOT IN
+              ('public','information_schema') AND nspname !~ '^pg_')
+            OR EXISTS(SELECT 1 FROM pg_catalog.pg_depend WHERE refclassid='pg_catalog.pg_namespace'::regclass
+                AND refobjid=pg_catalog.to_regnamespace('public'))
+            OR EXISTS(SELECT 1 FROM pg_catalog.pg_extension WHERE extname<>'plpgsql')
+            OR EXISTS(SELECT 1 FROM pg_catalog.pg_event_trigger)
+            OR EXISTS(SELECT 1 FROM pg_catalog.pg_largeobject_metadata)")->fetchColumn();
+        if($occupied!==false) throw new DomainException('Empty PostgreSQL database required.');
+        return $this->createInside($db,static fn()=>$roles->applyFreshInside($db,$database));
+    }
+    private function createInside(PDO $db,?callable $grant): array {
         if($db->query("SELECT 1 FROM pg_catalog.pg_namespace WHERE nspname='cms_site'")->fetchColumn()!==false)
             throw new DomainException('Existing physical schema cannot be replaced.');
         // Only the trusted deployment bytes from the closed plan are executed.
@@ -244,7 +262,7 @@ final class CmsPostgresqlSchemaPlan {
         if($db->exec('CREATE SCHEMA cms_site; SET LOCAL search_path TO cms_site,pg_catalog,pg_temp')===false)
             throw new RuntimeException('Physical schema creation failed.');
         foreach($this->ddl as $sql) if($db->exec($sql)===false) throw new RuntimeException('Physical schema part failed.');
-        if($roles!==null) $roles->applyFixtureInside($db);
+        if($grant!==null) $grant();
         return $this->receiptInside($db); // reject ownership/relationship anomalies before commit
     }
     public function reference(PDO $db,?CmsPostgresqlRoles $roles=null): array {

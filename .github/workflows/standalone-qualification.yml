@@ -100,6 +100,9 @@ jobs:
           sudo python3 -I -B tests/update-agent-package-linux-module.py "$prefix" "$work/prepared" || failure=1
           sudo python3 -I -B tests/update-agent-package-linux-native.py --transactions "$prefix" "$work/prepared" || failure=1
           test "$failure" -eq 0
+      - name: Fresh PostgreSQL schema 70 installation
+        if: ${{ !cancelled() && steps.source.outcome == 'success' && steps.runtime.outcome == 'success' }}
+        run: python3 -B tests/postgresql-clean-install.py --php "$(command -v php)" --bindir "$(pg_config --bindir)"
       - name: Native PostgreSQL update and recovery candidate
         if: ${{ !cancelled() && steps.source.outcome == 'success' && steps.runtime.outcome == 'success' }}
         shell: bash

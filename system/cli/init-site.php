@@ -2,6 +2,17 @@
 if (PHP_SAPI!=='cli') {http_response_code(404);exit;}
 define('DR',dirname(__DIR__,2));
 require DR.'/system/install-site.php';
+if(($argv[1]??null)==='--postgresql-schema') {
+    try {
+        require dirname(__DIR__).'/database/postgresql/install-cli.php';
+        $receipt=sps_install_pg_schema(array_slice($argv,2));
+        echo json_encode($receipt,JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR).PHP_EOL;
+    } catch(Throwable $e) {
+        fwrite(STDERR,$e instanceof PDOException?'PostgreSQL installation query failed.'.PHP_EOL:$e->getMessage().PHP_EOL);
+        exit(1);
+    }
+    exit;
+}
 if ($argc!==4&&$argc!==5) {
     fwrite(STDERR,"Usage: php system/cli/init-site.php TITLE EMAIL HTTPS_ORIGIN [--theme=ID|setup.json]\nPassword via stdin. Default: manual base-minimal, no optional components.\n");exit(2);
 }

@@ -17,6 +17,12 @@ The core owns the compatible known block catalogue for its release. Blocks regis
 
 A theme manifest declares supported components, versions, initial settings and placements; core validates the whole composition and applies explicitly selected changes through the existing authorized writers, with conflict preview, CAS and recovery. No theme-specific fork, hidden component activation, or destructive reconfiguration. A zero-optional-component installation is a mandatory autonomy test, not the prescribed contents of every distribution. See [core-service-blocks.md](core-service-blocks.md) and [component-settings.md](component-settings.md).
 
+The template supplies web views and a declarative setup manifest. The installer resolves required
+blocks and modules and passes initial settings to the core and the corresponding components. The
+core owns its complete schema 70. Each installed module declares its own storage. For an identical
+set of modules, manual selection and manifest selection produce identical physical database objects.
+Appearance, placements, block selection and activation flags do not enter the database schema plan.
+
 ## Constructor, editor and visualizer
 
 Three distinct, cooperating functional subsystems belong to the common core. These are responsibilities and target architecture, not a claim that every target operation is already implemented. They share typed data contracts, rights, versioning, files, events and the registered API; none is a separate installable application or optional technical block.

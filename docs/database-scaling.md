@@ -503,3 +503,35 @@ An explicit operator-only recurring system task, `system.database.title-audit`, 
 The closed `system.database.title-repair-page` operation uses the same durable scheduler, but cannot be registered through recurring system-set/ensure or account/AI APIs. An OS operator explicitly queues one page with `php system/cli/scheduler.php title-repair-queue REVISION [AFTER] --approve`; REVISION is zero for a new job or the current terminal job revision from system-list. The result gives the checked aggregate and the next private continuation for the operator. Clean pages do not create a repair task. A pending page has a new verified local recovery point, independently retained immutable private approval receipt, exact scope identity digest, current schema/build, protected site-file identity and a 15-minute approval lifetime. The worker rechecks scope, recovery bytes, schema plan, approval, lease and exact posting sets before committing a single page with its aggregate scheduler receipt. Failure denies the operation instead of automatically repeating a known failed repair. Pause cancels this one-shot grant; a copied physical database cancels any queued/leased repair and drops its grant and old result. Portable transfer rejects unsettled repairs and local grants. No canonical content modification or arbitrary SQL/callback is permitted. Tests exercise stale/reclaimed lease, exact result, clean-page skip, checkpoint tampering, changed scope, cancellation and sealed snapshot revocation.
 
 The installed-site audit is page-local and read-only; the one-shot repair has not received full exact-native admission. Administrative repair UI and automatic recurring repair remain unadmitted. No arbitrary repair SQL, browser or model grant is implied by the CLI implementation.
+
+
+## Fresh PostgreSQL schema
+
+The schema phase of `system/cli/init-site.php` accepts a dedicated empty UTF8 PostgreSQL 16+
+database. The core supplies baseline 70. The installer resolves component dependencies once and
+passes the selected module IDs to the database planner. Module packages supply any additional
+storage. A theme manifest and the equivalent manual selection produce the same schema receipt.
+
+The database administrator provisions two distinct restricted login roles. The owner owns the
+database. The runtime role needs CONNECT, with no TEMP or CREATE privileges, no writable schema
+and no role memberships. The installer assigns object privileges inside its new `cms_site` schema.
+For TCP connections configure a trusted root certificate for libpq. For a protected local Unix
+socket directory use its absolute path as the host. A target file contains connection coordinates,
+role names and the composition choice. The following example installs the core schema alone.
+
+```json
+{"host":"db.example.org","port":5432,"database":"skybridge","owner":"sky_owner","runtime":"sky_runtime","choice":{"mode":"manual"}}
+```
+
+```sh
+php system/cli/init-site.php --postgresql-schema preview target.json <owner-password >preview.json
+php system/cli/init-site.php --postgresql-schema prepare target.json preview.json <owner-password
+php system/cli/init-site.php --postgresql-schema verify target.json preview.json <runtime-password
+```
+
+Supply one line on stdin from the credential source. Preview builds the prospective schema in a
+transaction, returns its fingerprints and rolls back. Review the saved output before preparing
+the database. Prepare commits the schema, grants and baseline receipts together after checking
+the reviewed result. Verify opens a separate read-only runtime connection. The operation records
+zero executed updates. Website initialization, the first account, persisted component settings
+and request-time PostgreSQL connections are subsequent stages.
