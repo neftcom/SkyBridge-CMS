@@ -88,7 +88,10 @@ function cms_visualizer_chart_series(array $data,array $series,int $x): array {
     if(!$out) throw new InvalidArgumentException('visualizer_chart_series');
     return $out;
 }
-function cms_visualizer_chart_scene(array $in,bool $withLinks=false): array {
+// A paired build uses the same validated dataset, links and scene identity
+// for the SVG fallback and the native chart. The public scene result stays unchanged.
+function cms_visualizer_chart_scene(array $in,bool $withLinks=false,bool $withSpatial=false): array {
+    if($withSpatial&&!$withLinks) throw new InvalidArgumentException('visualizer_spatial_chart_links');
     $data=cms_visualizer_dataset($in['dataset']);$kind=$in['kind'];$w=$in['width'];$h=$in['height'];
     if(!in_array($kind,['line','scatter','bar'],true)||!is_int($w)||!is_int($h)||
         $w<480||$h<240||$w>8192||$h>8192||!is_int($in['ticks'])||$in['ticks']<2||$in['ticks']>10)
@@ -167,5 +170,18 @@ function cms_visualizer_chart_scene(array $in,bool $withLinks=false): array {
     $out=['scene'=>$scene,'dataset_sha256'=>hash('sha256',cms_visualizer_dataset_bytes($data)),
         'chart_kind'=>$kind,'projection'=>'display-linear-v1','plotted'=>$plotted,'missing'=>$missing];
     if($withLinks) $out+=['links'=>$links,'scene_sha256'=>hash('sha256',cms_visualizer_scene_bytes($scene))];
+    if($withSpatial) {
+        if(!in_array($kind,['line','scatter'],true)) throw new InvalidArgumentException('visualizer_spatial_chart_kind');
+        $ids=[];foreach($links as $link) $ids[$link['column']][$link['row']]=$link['object_id'];
+        $native=[];
+        foreach($series as $s) {
+            $column=$data['columns'][$s['index']]['id'];$points=[];
+            foreach($data['rows'] as $i=>$row) $points[]=['x'=>$row[$x],'y'=>$row[$s['index']],'object_id'=>$ids[$column][$i]??null];
+            $native[]=['label'=>$s['label'],'color'=>$s['color'],'points'=>$points];
+        }
+        $out['spatial']=['format'=>1,'kind'=>$kind,'title'=>$scene['title'],'scene_sha256'=>$out['scene_sha256'],
+            'dataset_sha256'=>$out['dataset_sha256'],'x_label'=>$data['columns'][$x]['label'],
+            'x_bounds'=>$in['x_bounds'],'y_bounds'=>$in['y_bounds'],'series'=>$native];
+    }
     return $out;
 }

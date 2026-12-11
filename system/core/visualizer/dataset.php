@@ -44,6 +44,12 @@ function cms_visualizer_dataset_columns(array $columns): array {
 function cms_visualizer_dataset_bytes(array $canonical): string {
     return json_encode($canonical,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
 }
+// Inert HTML template text only: protect the HTML tokenizer from tags and
+// entities, without expanding every JSON quote into an HTML character reference.
+// This is a presentation transport, not canonical bytes for hashing.
+function cms_visualizer_template_json(array $model): string {
+    return json_encode($model,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_HEX_TAG|JSON_HEX_AMP);
+}
 function cms_visualizer_dataset(array $data): array {
     cms_visualizer_keys($data,['format','columns','rows']);
     if($data['format']!==1||!is_array($data['columns']))

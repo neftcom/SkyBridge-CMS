@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "6c9b01544755cbe9d3af581cb3f70924a0909dad",
-  "local_candidate": "Unpublished work-branch visualizer audit checkpoint; reuse exact 3D terrain visibility and Cesium label layout; full qualification pending.",
-  "inventory_sha256": "2bff23e88512419b70154c16f75fd71cc94516617a2b8186f280ba4985c59355",
+  "base_code_commit": "c2020e3c01a288def9e5c337cc77eee2453973af",
+  "local_candidate": "Unpublished work-branch visualizer audit checkpoint; paired altitude chart composition and compact inert template model transport; full qualification pending.",
+  "inventory_sha256": "79411081188eaddd6578f553231d3a18b5f079651cd2bf0de6007983a198524a",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -938,8 +938,8 @@
     },
     {
       "path": "docs/visualizer.md",
-      "bytes": 45987,
-      "git_blob_sha1": "06558b16c272bc1c00635f33b58a770e1df36bcb"
+      "bytes": 46443,
+      "git_blob_sha1": "8ade81026bd71ec0410a6ccdfb0602a165c0e68f"
     },
     {
       "path": "downloads/README.md",
@@ -5938,13 +5938,13 @@
     },
     {
       "path": "system/core/visualizer/chart.php",
-      "bytes": 10153,
-      "git_blob_sha1": "848bfddd0b2e7924f4715ab5bb0a069fcae65b97"
+      "bytes": 11339,
+      "git_blob_sha1": "b5f50ed304af4ae5a2fdf529fd5e7d8223c2231e"
     },
     {
       "path": "system/core/visualizer/dataset.php",
-      "bytes": 5594,
-      "git_blob_sha1": "6561d8573b2a0d51dd336804803020e56f0b233f"
+      "bytes": 6009,
+      "git_blob_sha1": "8d2c7be879b0c2e2c967005291712e145a537840"
     },
     {
       "path": "system/core/visualizer/evidence.php",
@@ -6028,8 +6028,8 @@
     },
     {
       "path": "system/core/visualizer/sky-spatial.php",
-      "bytes": 12938,
-      "git_blob_sha1": "ce12830f5ff53c8d3fbfbd58d93b2c619504e8fe"
+      "bytes": 12864,
+      "git_blob_sha1": "d593e90cdf0a81125cb193200366887208c76ef2"
     },
     {
       "path": "system/core/visualizer/sky-terrain.php",
@@ -6038,13 +6038,13 @@
     },
     {
       "path": "system/core/visualizer/sky-timeline.php",
-      "bytes": 3993,
-      "git_blob_sha1": "88307233f1335712cda646bf62850f7487fb34f5"
+      "bytes": 4556,
+      "git_blob_sha1": "989ef709d54f00e5291113e8cf6635595cb01df4"
     },
     {
       "path": "system/core/visualizer/spatial-model.php",
-      "bytes": 10990,
-      "git_blob_sha1": "25ccbfd42c8fa0babc7e727a07c3b65fe2c0f8fb"
+      "bytes": 9923,
+      "git_blob_sha1": "54f89b26a1086854682ddff77307a3927659bbfd"
     },
     {
       "path": "system/core/visualizer/surface.php",
@@ -7948,8 +7948,8 @@
     },
     {
       "path": "templates/admin/modules/veda/spatial-result.php",
-      "bytes": 11480,
-      "git_blob_sha1": "8f0382465a3e248c276d040e2ee3ad06424f3806"
+      "bytes": 11482,
+      "git_blob_sha1": "9bc33679b5ddd313fc94676ff9f3e50645bc3f81"
     },
     {
       "path": "templates/admin/modules/veda/terrain-contours.js",
@@ -9583,8 +9583,8 @@
     },
     {
       "path": "templates/veda/site/workspace-location.php",
-      "bytes": 5953,
-      "git_blob_sha1": "9bf670a2c71bf0c34c4a9234da499eef188d0a90"
+      "bytes": 5982,
+      "git_blob_sha1": "3541a0a4065142f4fd916cc4dedce037a19432e5"
     },
     {
       "path": "templates/veda/site/workspace-region.php",
@@ -12858,8 +12858,8 @@
     },
     {
       "path": "tests/veda-compact-workspace-browser.py",
-      "bytes": 25773,
-      "git_blob_sha1": "8adb459e2469b17430b171beb621b2a8d9e65960"
+      "bytes": 27470,
+      "git_blob_sha1": "40a8ccf6e4186a8b2550163edef23509d52479a9"
     },
     {
       "path": "tests/veda-earth-basemap.py",
@@ -13113,8 +13113,8 @@
     },
     {
       "path": "tests/visualizer-chart-capacity.php",
-      "bytes": 2989,
-      "git_blob_sha1": "892c747cd630c9e765490c19eb2f55e52d3de275"
+      "bytes": 3756,
+      "git_blob_sha1": "7a2193d3d011da6419ee1d13efb229f4d31e50b3"
     },
     {
       "path": "tests/visualizer-frame-layers.php",

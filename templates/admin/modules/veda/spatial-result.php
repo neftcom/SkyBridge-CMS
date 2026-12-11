@@ -6,6 +6,7 @@ if(!defined('DR')||!is_array($result??null)){http_response_code(404);return;}
 ?>
 <?php if($result['rendererUnavailable']): ?><p role="status"><?=$t('renderer_unavailable')?></p><?php endif; ?>
 <?php if($result['model']!==null):
+require_once DR.'/system/core/visualizer/dataset.php';
 $workspace=$result['model'];
 $visualizerGroundAvailable=($workspace['observation']['terrain_surface']['faces']??0)>0;
 $visualizerNativeMetricsAvailable=is_array($workspace['native_terrain_metrics']??null);
@@ -111,6 +112,6 @@ if(isset($visualizerAstrologyAllowed)&&!$visualizerAstrologyAllowed)unset($visua
 <link rel="stylesheet" href="/vendor/spatial-renderers/assets/cesiumjs/Build/Cesium/Widgets/widgets.css">
 <p data-visualizer-status role="status" data-orbit="<?=$t('orbit_sphere')?>" data-failure="<?=$t('renderer_unavailable')?>"><?=$t('loading')?></p>
 <?php require __DIR__.'/workspace.php'; ?>
-<template data-visualizer-model><?=$h(json_encode($workspace,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES))?></template>
+<template data-visualizer-model><?=cms_visualizer_template_json($workspace)?></template>
 <script type="module" src="/templates/admin/modules/veda/owner.js?build=<?=defined('BUILD_ID')?(int)BUILD_ID:0?>"></script>
 <?php endif; ?>

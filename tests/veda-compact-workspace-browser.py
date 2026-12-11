@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Responsive disclosure and canvas-width checks with the real workspace markup."""
 from pathlib import Path
+import json
 import subprocess
 from playwright.sync_api import sync_playwright
 from browser_runtime import executable
@@ -25,6 +26,26 @@ html='''<!doctype html><html lang="en"><meta charset="utf-8"><style>'''+css+'''<
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=executable(),headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
     try:
+        # Verify the actual HTML tokenizer, including hostile labels.
+        values=['</template><script>window.templateProbe=1</script>',
+                '<img src=x onerror=window.templateProbe=1>', '&quot; &amp; &#60;',
+                "\"quoted\" and 'apostrophe'", 'line\nnext\rline\tindent',
+                'Русский · संस्कृत · français · \u2028\u2029', r'\u003C', '0.000000000000123']
+        model={'labels':values,'nested':{'<tag>&quot;':values[0]},'points':[[str(i),'1.2500','-0'] for i in range(512)]}
+        compact=subprocess.check_output(['php','-r',
+            'require $argv[1];echo cms_visualizer_template_json(json_decode(stream_get_contents(STDIN),true,32,JSON_THROW_ON_ERROR));',
+            str(ROOT/'system/core/visualizer/dataset.php')],input=json.dumps(model,ensure_ascii=False).encode()).decode()
+        assert '<' not in compact and '&' not in compact
+        page=browser.new_page()
+        page.route('**/*',lambda route:route.abort())
+        page.set_content('<template data-visualizer-model>'+compact+'</template><p id="after">after</p>')
+        assert page.locator('template').count()==1 and page.locator('script,img').count()==0
+        assert page.locator('#after').inner_text()=='after'
+        decoded=page.locator('template').evaluate('t=>({model:JSON.parse(t.content.textContent),elements:t.content.querySelectorAll("*").length})')
+        assert decoded=={'model':model,'elements':0}
+        assert page.evaluate('() => typeof window.templateProbe')=='undefined'
+        page.close()
+        print('VISUALIZER_TEMPLATE_JSON=PASS exact text transport, hostile labels, entities, Unicode, decimal strings, inert DOM')
         for width in (1200,390,360):
             page=browser.new_page(viewport={'width':width,'height':900})
             page.route('**/*',lambda route:route.abort())

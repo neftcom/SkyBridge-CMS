@@ -32,8 +32,8 @@ function cms_visualizer_spatial_sky_ecef(array $vectors,array $observer,?CmsCore
 function cms_visualizer_spatial_sky(array $track,?array $profile,array $options,array $labels,string $radius,
     ?CmsCoreApiContext $context=null,?array &$fallbackOut=null,bool $includeReference=false,?array $terrain=null,?array $section=null): array {
     // Reuse full typed validation, horizon identity and existing SVG fallback.
-    $fallback=cms_visualizer_sky_timeline($track,$profile,$options,$labels,$context);
-    $fallbackOut=$fallback;
+    $composition=cms_visualizer_sky_timeline_build($track,$profile,$options,$labels,$context,true);
+    $fallback=$fallbackOut=$composition['fallback'];
     $sphereRadius=cms_visualizer_sky_number($radius,1000,10000000);
     $radius=sprintf('%.17H',$sphereRadius);$observer=$track['observer'];
     $rows=[];$pointStyles=[];$paths=[];$pathStyles=[];$samples=[];$groups=[];
@@ -183,12 +183,11 @@ function cms_visualizer_spatial_sky(array $track,?array $profile,array $options,
         $surfaces['surfaces']['WGS84-ECEF-m']??null,$appearance,$layerSet+['frame'=>'WGS84-ECEF-m']);
     $t=cms_visualizer_spatial_spatial($local,'local-ENU-m',$camera,$paths,
         $surfaces['surfaces']['local-ENU-m']??null,$appearance,$layerSet+['frame'=>'local-ENU-m']);
-    $projection=cms_visualizer_sky_altitude_input($track,$options['series'],$labels);
-    $chart=cms_visualizer_spatial_chart($projection['input']);
+    $chart=$composition['chart'];
     $models=[$c,$t,$chart];$panels=cms_visualizer_spatial_panels($models);
     $digests=array_column($panels,'scene_sha256');$groups=[];$time=[];
     $chartIds=[];foreach($fallback['altitude']['links'] as $l)$chartIds[$l['column']][$l['row']]=$l['object_id'];
-    $epochs=array_flip($projection['epochs']);
+    $epochs=array_flip($composition['epochs']);
     foreach($samples as $sample) {
         $epoch=$sample['epoch'];$id=$sample['object_id'];$members=[];
         $ids=[$id,$id,$chartIds[$sample['body']][$epochs[$epoch]]??null];
@@ -204,5 +203,5 @@ function cms_visualizer_spatial_sky(array $track,?array $profile,array $options,
     return ['earth'=>$c,'local'=>$t,'chart'=>$chart,'observation'=>$observation,'samples'=>$samples,
         'legend'=>$options['series'],'terrain_points'=>$terrainCount,
         'binding'=>cms_visualizer_browser_selection_group($panels,$groups)['binding']+['observation_sha256'=>$observationHash],
-        'timeline'=>cms_visualizer_timeline_model($panels,$projection['epochs'],$time)];
+        'timeline'=>cms_visualizer_timeline_model($panels,$composition['epochs'],$time)];
 }

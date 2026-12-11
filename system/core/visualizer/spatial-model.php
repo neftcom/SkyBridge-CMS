@@ -76,20 +76,7 @@ function cms_visualizer_spatial_spatial(array $data,string $frame,array $camera,
     return $model+['model_sha256'=>hash('sha256',cms_visualizer_dataset_bytes($model))];
 }
 function cms_visualizer_spatial_chart(array $input): array {
-    // The existing chart validator and object IDs remain authoritative.
-    $r=cms_visualizer_chart_scene($input,true);$data=cms_visualizer_dataset($input['dataset']);
-    if(!in_array($input['kind'],['line','scatter'],true)) throw new InvalidArgumentException('visualizer_spatial_chart_kind');
-    $x=cms_visualizer_dataset_index($data,$input['x_column']);$series=cms_visualizer_chart_series($data,$input['series'],$x);
-    $links=[];foreach($r['links'] as $link) $links[$link['column']][$link['row']]=$link['object_id'];
-    $out=[];
-    foreach($series as $s) {
-        $column=$data['columns'][$s['index']]['id'];$points=[];
-        foreach($data['rows'] as $i=>$row) $points[]=['x'=>$row[$x],'y'=>$row[$s['index']],'object_id'=>$links[$column][$i]??null];
-        $out[]=['label'=>$s['label'],'color'=>$s['color'],'points'=>$points];
-    }
-    return ['format'=>1,'kind'=>$input['kind'],'title'=>$r['scene']['title'],'scene_sha256'=>$r['scene_sha256'],
-        'dataset_sha256'=>$r['dataset_sha256'],'x_label'=>$data['columns'][$x]['label'],
-        'x_bounds'=>$input['x_bounds'],'y_bounds'=>$input['y_bounds'],'series'=>$out];
+    return cms_visualizer_chart_scene($input,true,true)['spatial'];
 }
 
 // A display surface consumes reviewed, already projected vertices. Neither

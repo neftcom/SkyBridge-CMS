@@ -7,10 +7,17 @@ require_once __DIR__.'/timeline.php';
 // no browser interpolation and no reconstruction of missing sky points.
 function cms_visualizer_sky_timeline(array $track,?array $profile,array $options,array $labels,
     ?CmsCoreApiContext $context=null): array {
+    return cms_visualizer_sky_timeline_build($track,$profile,$options,$labels,$context,false)['fallback'];
+}
+// Compose both chart presentations without revalidating and reprojecting the
+// same sampled altitude dataset. Internal companion metadata is not serialized.
+function cms_visualizer_sky_timeline_build(array $track,?array $profile,array $options,array $labels,
+    ?CmsCoreApiContext $context,bool $withSpatial): array {
     cms_visualizer_keys($labels,['altitude_title','elapsed_seconds','description']);
     $sky=cms_visualizer_sky_preview($track,$profile,$options,$context);
     $projection=cms_visualizer_sky_altitude_input($track,$options['series'],$labels);
-    $epochs=$projection['epochs'];$altitude=cms_visualizer_chart_scene($projection['input'],true);
+    $epochs=$projection['epochs'];$altitude=cms_visualizer_chart_scene($projection['input'],true,$withSpatial);
+    $spatial=$altitude['spatial']??null;unset($altitude['spatial']);
     $a=$sky['scene'];$b=$altitude['scene'];$aHash=$sky['scene_sha256'];$bHash=$altitude['scene_sha256'];
     $binding=['source_sha256'=>$aHash,'target_sha256'=>$bHash,'links'=>[]];$time=[];$lookup=[];
     foreach($sky['links'] as $link) {
@@ -34,8 +41,8 @@ function cms_visualizer_sky_timeline(array $track,?array $profile,array $options
     $pair['source']=cms_visualizer_browser_labels($pair['source'],$sourceLabels);
     $pair['target']=cms_visualizer_browser_labels($pair['target'],$targetLabels);
     $timeline=cms_visualizer_timeline_model([$pair['source'],$pair['target']],$epochs,$time);
-    return ['pair'=>$pair,'timeline'=>$timeline,'sky'=>$sky,'altitude'=>$altitude,
-        'coverage'=>'sampled-epochs-only','engine'=>$track['engine']];
+    return ['fallback'=>['pair'=>$pair,'timeline'=>$timeline,'sky'=>$sky,'altitude'=>$altitude,
+        'coverage'=>'sampled-epochs-only','engine'=>$track['engine']], 'chart'=>$spatial,'epochs'=>$epochs];
 }
 
 function cms_visualizer_sky_altitude_input(array $track,array $series,array $labels): array {
