@@ -60,6 +60,20 @@ astro_check(count($scene['layers'][1]['objects'])===3&&count($scene['layers'][2]
 $style=json_decode(file_get_contents(dirname(__DIR__).'/templates/admin/assets/astrology/chart-style.json'),true,512,JSON_THROW_ON_ERROR);
 $atlas=$style['diagram']+array_map(static fn($v)=>$v['paper'],$style['elements']);
 $styled=mod_astro_calculations__wheel_scene($a,$f,'Atlas',$atlas);
+foreach([[359,1,0,359],[1,359,0,1],[310,8,60,10],[50,348,60,350],
+         [30,212,180,210],[0,180,180,180],[0,269,90,270],[0,121,120,120]] as [$left,$right,$angle,$exact]) {
+    foreach([0,179,357] as $asc) {
+        [$arc,$target,$actual]=cms_visualizer_astro_orb_marks('test',$left,$right,$angle,$asc,$atlas);
+        $expected=cms_visualizer_astro_wheel_point($exact,$asc,139);
+        $observed=cms_visualizer_astro_wheel_point($right,$asc,139);
+        $last=$arc['points'][array_key_last($arc['points'])];
+        astro_check([(float)$last['x'],(float)$last['y']]===$expected&&
+            [(float)$actual['cx'],(float)$actual['cy']]===$observed&&
+            abs((float)$target['points'][0]['x']-$expected[0])<1e-6&&
+            abs((float)$target['points'][0]['y']+5-$expected[1])<1e-6,'Arc endpoints and diamond in wheel coordinates');
+    }
+}
+echo "ASTRO_ORB_GEOMETRY=PASS direct, reverse, zero crossing, conjunction and opposition at three rotations\n";
 $bands=array_slice($styled['layers'][0]['objects'],1);
 astro_check(count($bands)===12&&count(array_unique(array_map(static fn($b)=>$b['style']['fill'],$bands)))===4
     &&$bands[0]['style']['fill']===$bands[4]['style']['fill'],'Twelve sign bands share four element inks');

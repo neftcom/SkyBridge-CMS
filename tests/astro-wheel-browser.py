@@ -1,12 +1,13 @@
 """Exercise the aspect inspection on a real, authorized chart in Chromium."""
 
-def check(page):
+def check(page, *, has_preferred=False):
     root = page.locator('[data-astro-wheel]').first
     select = root.locator('[data-wheel-select]')
     select.wait_for()
     rows = root.locator('[data-wheel-key]')
     assert rows.count() == select.locator('option').count() - 1 and rows.count() >= 2
     preferred = root.locator('[data-preferred]')
+    assert preferred.count() == int(has_preferred)
     assert select.input_value() == (preferred.get_attribute('data-wheel-key') if preferred.count() else '')
     row = rows.nth(1)
     key = row.get_attribute('data-wheel-key')
@@ -22,9 +23,16 @@ def check(page):
     for attr in ('data-first', 'data-second'):
         number = row.get_attribute(attr)
         assert root.locator(f'[data-object-id="body-{number}-marker"].wheel-picked').count() == 1
-    assert root.locator('circle.wheel-picked').count() == 2
+    assert root.locator('[data-layer-id="wheel-bodies"] circle.wheel-picked').count() == 2
+    orb = root.locator('[data-layer-id="wheel-orbs"]')
+    assert orb.locator('.wheel-picked:visible').count() == 3
+    assert orb.locator('[data-object-id$="-target"]:visible').get_attribute('data-object-id') == key + '-target'
+    meter = root.locator('[data-wheel-meter]')
+    assert meter.is_visible()
+    assert meter.evaluate('el => [el.value, el.max]') == [float(row.get_attribute(k)) for k in ('data-orb', 'data-limit')]
     select.select_option('')
     assert root.locator('.wheel-picked').count() == 0 and not root.locator('[data-wheel-reading]').inner_text()
+    assert not meter.is_visible() and not orb.is_visible()
     # Click a point on a physical chord using the SVG transform at this viewport.
     line = root.locator('[data-layer-id="wheel-aspects"] line').first
     line.scroll_into_view_if_needed()

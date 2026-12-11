@@ -1904,3 +1904,5 @@ Aspect partners
 Exact angle
 Chart separation
 Aspect orb
+The dot marks the second planet in the pair. The diamond marks the exact aspect with the first planet held fixed. The arc between them is the orb.
+Orb within its allowed range

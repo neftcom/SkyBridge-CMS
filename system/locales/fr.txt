@@ -1904,3 +1904,5 @@ Astres en aspect
 Angle exact
 Écart sur la carte
 Orbe de l’aspect
+Le point marque la seconde planète du couple. Le losange situe l’aspect exact pour la position actuelle de la première planète. L’arc entre les deux représente l’orbe.
+Orbe dans la plage admise

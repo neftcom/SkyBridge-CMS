@@ -30,10 +30,16 @@ $diagramTitle=static fn(string $key):string=>cms_mt('astro-calculations',$key,$k
 <p><?=$h($chart['engine']['provider'])?> <?=$h($chart['engine']['version'])?> · TT <?=$h($chart['engine']['jd_tt'])?> · UT1 <?=$h($chart['engine']['jd_ut1'])?></p>
 
 <h3 data-astro-stage="chart"><?=$t('wheel')?></h3>
-<?php $wheelScene=mod_astro_calculations__wheel_scene($chart,$facts,$diagramTitle('wheel'),$diagramPalette,$wheel); ?>
-<div data-astro-wheel><?=cms_visualizer_svg($wheelScene)['svg']?>
+<?php
+$wheelScene=mod_astro_calculations__wheel_scene($chart,$facts,$diagramTitle('wheel'),$diagramPalette,$wheel);
+$wheelSvg=function_exists('cms_visualizer_astro_wheel_inspect_svg')
+    ?cms_visualizer_astro_wheel_inspect_svg($wheelScene,$chart,$facts['aspects'],$diagramPalette)
+    :cms_visualizer_svg($wheelScene);
+?>
+<div data-astro-wheel><?=$wheelSvg['svg']?>
 <?php
 $wheelPositions=$chart['positions'];$wheelPairs=$facts['aspects'];$wheelBody=static fn(string $id): string=>$t('body_'.$id);$wheelRulers=null;
+$wheelHasSeparateTable=true;
 $component='components/astrology-aspect-picker.php';
 $picker=(isset($block['theme_root'])?cms_theme_file($block['theme_root'],$component):null)??dirname(__DIR__,4).'/templates/base-minimal/'.$component;
 if(is_file($picker)) require $picker;

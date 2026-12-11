@@ -33,12 +33,16 @@ $style=json_decode(file_get_contents(dirname(__DIR__,3).'/admin/assets/astrology
 $palette=$style['diagram']+array_map(static fn(array $v): string=>$v['paper'],$style['elements']);
 $wheel=cms_visualizer_astro_wheel($f['chart'],$f['frame']);
 $scene=cms_visualizer_astro_wheel_scene($f['chart'],$f['aspects'],cms_mt('astro-horary','title'),$palette,$wheel);
+$wheelSvg=function_exists('cms_visualizer_astro_wheel_inspect_svg')
+    ?cms_visualizer_astro_wheel_inspect_svg($scene,$f['chart'],$f['aspects'],$palette)
+    :cms_visualizer_svg($scene);
 ?>
-<div data-astro-wheel><figure data-horary-chart><?=cms_visualizer_svg($scene)['svg']?>
+<div data-astro-wheel><figure data-horary-chart><?=$wheelSvg['svg']?>
 <figcaption><?=$t('convention')?> · <?=$h($f['instant']['utc'])?> · <?=$h($f['provider'])?> <?=$h($f['version'])?></figcaption></figure>
 <?php
 $wheelPositions=$f['chart']['positions'];$wheelPairs=$f['aspects'];$wheelBody=$planet;
 $wheelRulers=$m['judgment']?[$m['judgment']['querent'],$m['judgment']['subject']]:null;
+$wheelHasSeparateTable=false;
 $component='components/astrology-aspect-picker.php';
 $picker=(isset($block['theme_root'])?cms_theme_file($block['theme_root'],$component):null)??dirname(__DIR__,4).'/templates/base-minimal/'.$component;
 if(is_file($picker)) require $picker;

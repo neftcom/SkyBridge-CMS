@@ -1905,7 +1905,9 @@
     "visualizer_wheel_pair",
     "visualizer_wheel_angle",
     "visualizer_wheel_distance",
-    "visualizer_wheel_orb"
+    "visualizer_wheel_orb",
+    "visualizer_wheel_arc_legend",
+    "visualizer_wheel_orb_scale"
   ],
   "aliases": {
     "content_files": "files",

@@ -1904,3 +1904,5 @@ Beteiligte Himmelskörper
 Exakter Winkel
 Winkelabstand im Rad
 Orbis des Aspekts
+Der Punkt markiert den zweiten Planeten des Paars. Die Raute zeigt den exakten Aspekt bei festgehaltener Position des ersten Planeten. Der Bogen dazwischen entspricht dem Orbis.
+Orbis innerhalb des zulässigen Bereichs

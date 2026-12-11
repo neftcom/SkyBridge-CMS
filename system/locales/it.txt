@@ -1904,3 +1904,5 @@ Corpi in aspetto
 Angolo esatto
 Distanza angolare sulla carta
 Orbe dell’aspetto
+Il punto indica il secondo pianeta della coppia. Il rombo indica l’aspetto esatto mantenendo fisso il primo pianeta. L’arco tra i due rappresenta l’orbe.
+Orbe nell’intervallo ammesso

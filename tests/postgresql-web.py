@@ -130,7 +130,7 @@ def verify(php, work, site, env, receipt, password, login_password, origin, brow
                         form.locator('[name=latitude]').fill('51.4779')
                         form.locator('[name=longitude]').fill('0')
                         form.locator('[name=local_time]').fill('2000-01-01T12:00:01')
-                        form.locator('[name=horary_topic]').select_option('career')
+                        form.locator('[name=horary_topic]').select_option('partnership')
                         form.locator('[name=horary_days]').select_option('30')
                         form.locator('button[value=rules]').click()
                         page.locator('[data-horary-rules]').wait_for()
@@ -143,7 +143,7 @@ def verify(php, work, site, env, receipt, password, login_password, origin, brow
                         assert lunar.locator('svg [data-object-id^="contact-"]').count() == rows.count()
                         assert lunar.locator('svg [data-object-id^="lane-"]').count() == 6
                         page.set_viewport_size({'width': 360, 'height': 780})
-                        wheel_check(page)
+                        wheel_check(page, has_preferred=True)
                         for graphic in ('[data-horary-chart] svg', '[data-horary-lunar] svg'):
                             bounds = page.locator(graphic).bounding_box()
                             assert 0 < bounds['width'] and bounds['x'] + bounds['width'] <= 361, bounds

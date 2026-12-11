@@ -7,6 +7,9 @@ function bindWheel(root) {
     const reading = picker.querySelector('[data-wheel-reading]');
     const headers = Array.from(picker.querySelectorAll('thead th'), cell => cell.textContent.trim());
     const objects = new Map(Array.from(svg.querySelectorAll('[data-object-id]'), el => [el.dataset.objectId, el]));
+    const orbLayer = svg.querySelector('[data-layer-id="wheel-orbs"]');
+    const guide = picker.querySelector('[data-wheel-orb-guide]');
+    const meter = picker.querySelector('[data-wheel-meter]');
     const aspects = new Map();
     for (const row of picker.querySelectorAll('tr[data-wheel-key]')) {
         const key = row.dataset.wheelKey;
@@ -17,7 +20,8 @@ function bindWheel(root) {
         select.add(option);
         const members = [row.dataset.first, row.dataset.second].flatMap(number =>
             ['marker', 'label', 'leader', 'tick'].map(part => objects.get('body-' + number + '-' + part)));
-        aspects.set(key, {line, row, members, values});
+        const marks = ['arc', 'actual', 'target'].map(part => objects.get(key + '-' + part));
+        aspects.set(key, {line, row, members, marks, values});
         if (row.hasAttribute('data-preferred')) select.value = key;
     }
     if (!aspects.size) return;
@@ -25,8 +29,16 @@ function bindWheel(root) {
         for (const el of root.querySelectorAll('.wheel-picked')) el.classList.remove('wheel-picked');
         const aspect = aspects.get(select.value);
         root.classList.toggle('wheel-has-selection', Boolean(aspect));
+        const showOrb = Boolean(aspect && orbLayer && guide && aspect.marks.every(Boolean));
+        if (orbLayer) orbLayer.setAttribute('display', showOrb ? 'inline' : 'none');
+        if (guide) guide.hidden = !showOrb;
+        if (showOrb) {
+            meter.max = Number(aspect.row.dataset.limit);
+            meter.value = Number(aspect.row.dataset.orb);
+            picker.querySelector('[data-wheel-limit]').textContent = '0° – ' + meter.max + '°';
+        }
         if (aspect) {
-            for (const el of [aspect.line, aspect.row, ...aspect.members]) el?.classList.add('wheel-picked');
+            for (const el of [aspect.line, aspect.row, ...aspect.members, ...aspect.marks]) el?.classList.add('wheel-picked');
             reading.textContent = aspect.values.map((value, i) => i ? headers[i] + ' ' + value : value).join(' · ');
         } else {
             reading.textContent = '';

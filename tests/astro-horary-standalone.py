@@ -52,4 +52,9 @@ with tempfile.TemporaryDirectory(prefix='cms-horary-standalone-') as name:
         response=client.open(urllib.request.Request(url,data=data,headers={'Origin':origin})).read().decode()
         assert 'data-horary-chart' in response and '<svg' in response and '280.3689209233' in response
         assert 'data-horary-rules' not in response
+        # The HTTP client never executes JavaScript. The same aspect data stays readable in the table.
+        assert 'data-wheel-key="aspect-0"' in response and 'data-layer-id="wheel-orbs" display="none"' in response
+        for asset in ('wheel-selection.css', 'wheel-selection.js'):
+            path = '/templates/admin/assets/astrology/' + asset
+            assert client.open(origin + path).read() == (source / path.lstrip('/')).read_bytes()
     print('HORARY_STANDALONE=PASS base-minimal, one installed method, public wheel, J2000 ephemeris')

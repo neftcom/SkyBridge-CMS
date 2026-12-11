@@ -1929,5 +1929,7 @@
   "visualizer_wheel_pair": 1903,
   "visualizer_wheel_angle": 1904,
   "visualizer_wheel_distance": 1905,
-  "visualizer_wheel_orb": 1906
+  "visualizer_wheel_orb": 1906,
+  "visualizer_wheel_arc_legend": 1907,
+  "visualizer_wheel_orb_scale": 1908
 }

@@ -125,3 +125,42 @@ function cms_visualizer_astro_wheel_scene(array $chart,array $aspectedPairs,stri
             ['id'=>'wheel-houses-signs','visible'=>true,'objects'=>$labels],
             ['id'=>'wheel-bodies','visible'=>true,'objects'=>$bodies]]]);
 }
+
+// Place the second body and the nearest exact ray on the same wheel radius.
+// The first body's longitude is fixed in this construction.
+function cms_visualizer_astro_orb_marks(string $id,float $first,float $second,int $angle,float $asc,array $p): array {
+    $forward=cms_geometry_signed_angle($first+$angle-$second);
+    $reverse=cms_geometry_signed_angle($first-$angle-$second);
+    $arc=abs($forward)<=abs($reverse)?$forward:$reverse;
+    $steps=max(1,(int)ceil(abs($arc)/2.0));
+    $points=[];
+    for($i=0;$i<=$steps;++$i) {
+        [$x,$y]=cms_visualizer_astro_wheel_point($second+$arc*$i/$steps,$asc,139);
+        $points[]=['x'=>cms_visualizer_chart_coordinate($x),'y'=>cms_visualizer_chart_coordinate($y)];
+    }
+    $origin=cms_visualizer_astro_wheel_point($second,$asc,139);
+    [$x,$y]=cms_visualizer_astro_wheel_point($second+$arc,$asc,139);
+    $diamond=[];
+    foreach([[0,-5],[5,0],[0,5],[-5,0]] as [$dx,$dy]) {
+        $diamond[]=['x'=>cms_visualizer_chart_coordinate($x+$dx),'y'=>cms_visualizer_chart_coordinate($y+$dy)];
+    }
+    $color=cms_visualizer_astro_aspect_ink($angle,$p);
+    return [
+        ['id'=>$id.'-arc','type'=>'polyline','points'=>$points,'style'=>cms_visualizer_chart_style('none',$color,'3')],
+        ['id'=>$id.'-target','type'=>'polygon','points'=>$diamond,'style'=>cms_visualizer_chart_style('none',$p['foreground'],'1.5')],
+        cms_visualizer_astro_diagram_circle($id.'-actual',$origin,2.4,$color,$p['foreground'],'0.7')
+    ];
+}
+
+function cms_visualizer_astro_wheel_inspect_svg(array $scene,array $chart,array $pairs,array $palette): array {
+    $longitudes=array_column($chart['positions'],'longitude','body');
+    $p=cms_visualizer_astro_diagram_palette($palette);
+    $objects=[];
+    foreach($pairs as $i=>$pair) {
+        if(!isset($longitudes[$pair['a']],$longitudes[$pair['b']])) continue;
+        array_push($objects,...cms_visualizer_astro_orb_marks('aspect-'.$i,(float)$longitudes[$pair['a']],
+            (float)$longitudes[$pair['b']],(int)$pair['aspect'],(float)$chart['ascendant'],$p));
+    }
+    $scene['layers'][]=['id'=>'wheel-orbs','visible'=>false,'objects'=>$objects];
+    return cms_visualizer_svg_render($scene,null,true);
+}
