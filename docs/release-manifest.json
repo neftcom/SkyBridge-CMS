@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "69f899a86251d06fe38782da08a951c9e6c1e0b9",
-  "local_candidate": "Operator: prepare the approved visualizer patch for the existing test-site owner update button",
-  "inventory_sha256": "3371c32a77b6154424e2dfde26044bed73cbc9af1a03e62fb86c0aaa50e96b22",
+  "base_code_commit": "0370c0d28bb73baba9a4e0133d04b211b995ba92",
+  "local_candidate": "Operator: resume prepared 057 web update with existing managed socket and previous checkout",
+  "inventory_sha256": "05a1295dd165313dd5c24c6a87b79bece9392c79e4b4552cbb6e0f674bcb4197",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -508,13 +508,13 @@
     },
     {
       "path": "docs/tools/candidate-host-config.py",
-      "bytes": 7508,
-      "git_blob_sha1": "74a2abec5f137a014305939674cd678ad146e26f"
+      "bytes": 10833,
+      "git_blob_sha1": "9e1193fe8eb24e7dcef1fec3b16854d0cb201204"
     },
     {
       "path": "docs/tools/candidate-host.py",
-      "bytes": 11851,
-      "git_blob_sha1": "f5cb79a154c5208f8c107b1fd17fef2dbaef6470"
+      "bytes": 12046,
+      "git_blob_sha1": "79c1e5d148fffb3a7e2ff70e6746c6d79939e0c0"
     },
     {
       "path": "docs/tools/check-clean-site.php",
@@ -773,8 +773,8 @@
     },
     {
       "path": "docs/tools/visualizer-test-offer.py",
-      "bytes": 8306,
-      "git_blob_sha1": "3b9b5aa1fa4335993c07a7841f523ee982be3b55"
+      "bytes": 9465,
+      "git_blob_sha1": "c9f6d52406487d4bae707ef7180b36fa4fc93c8e"
     },
     {
       "path": "docs/tools/visualizer-vendor-integrity.py",
@@ -893,8 +893,8 @@
     },
     {
       "path": "docs/veda/test-installation.md",
-      "bytes": 13512,
-      "git_blob_sha1": "92201fc0646a779f5baf4aa03b73f1028ab5ca2b"
+      "bytes": 14397,
+      "git_blob_sha1": "51a307c29bfe6b8bbd104fee687b2260b89e969f"
     },
     {
       "path": "docs/veda/test-update-release.json",
@@ -10398,8 +10398,8 @@
     },
     {
       "path": "tests/candidate-host.py",
-      "bytes": 2839,
-      "git_blob_sha1": "9d9284a445683f2bb5d87e22fac4a325fa9aa45f"
+      "bytes": 7098,
+      "git_blob_sha1": "824e3304c8654ab1de824b96524108da9ed0b181"
     },
     {
       "path": "tests/catalog-batch.php",

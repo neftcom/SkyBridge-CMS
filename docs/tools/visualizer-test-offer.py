@@ -99,6 +99,46 @@ def apply_reviewed(state, config, site, approval):
     require(HOST['current'](site)==(offer['version'],offer['build']), 'Installed version differs')
 
 
+def check_prior_offer(state, prior, approval):
+    if not prior or prior==approval:
+        return
+    phase=HOST['read'](state/'status.json')['phase']
+    if phase=='accepted':
+        return
+    if (phase in ('available','prepared','failed') and 'visualizer_test' in prior and
+            prior['offer']==approval['offer'] and prior['baseline']==approval['baseline'] and
+            all(prior['visualizer_test'].get(k)==approval['visualizer_test'][k]
+                for k in ('baseline_sha256','vendor_sha256'))):
+        return
+    previous=HOST['offer_record'](prior['offer'])
+    installed=approval['baseline'][1]
+    build_order=HOST['IDENTITY']['build_key']
+    require(phase in ('available','prepared','failed') and build_order(previous['build'])<=build_order(installed)
+            and tuple(prior['baseline'])!=tuple(approval['baseline']),
+            'Another candidate is already approved: '+str(previous['build'])+' ('+phase+')')
+    HOST['save'](state/('superseded-'+previous['sha256']+'.json'),prior)
+    print(f"Archived obsolete approval for {previous['build']}; installed build {installed}",flush=True)
+
+
+def publish_approval(state,site,work,approval):
+    with (state/'control.lock').open('a+b') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX|fcntl.LOCK_NB)
+        require(not HOST['pending'](site) and HOST['current'](site)==tuple(approval['baseline']),
+                'Deployment changed during review')
+        prior=HOST['approval'](state)
+        check_prior_offer(state,prior,approval)
+        # Invalidate the prior selection before replacing files across filesystems.
+        (state/'approval.json').unlink(missing_ok=True)
+        for name in ('baseline', 'folder'):
+            with tempfile.NamedTemporaryFile(dir=state,delete=False) as out, (work/(name+'.zip')).open('rb') as src:
+                shutil.copyfileobj(src,out)
+                out.flush()
+                os.fsync(out.fileno())
+            Path(out.name).replace(state/('visualizer-'+name+'.zip'))
+        HOST['save'](state/'approval.json',approval)
+        HOST['set_phase'](state,'prepared')
+
+
 def stage(site):
     require(os.geteuid()==0,'Use the test host operator')
     os.umask(0o077)
@@ -120,32 +160,17 @@ def stage(site):
         group=subprocess.check_output(['id','-gn',WEBUSER],text=True).strip()
         subprocess.run([sys.executable,'-I','-B',ROOT/'docs/tools/candidate-host-config.py','configure',
             '--site',site,'--php',PHP,'--service',UNIT,'--web-user',WEBUSER,'--web-group',group,
-            '--no-external-writers'], check=True)
+            '--no-external-writers','--relocate-operator'], check=True)
         state=HOST['state_path'](site)
-        with (state/'control.lock').open('a+b') as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX|fcntl.LOCK_NB)
-            require(not HOST['pending'](site) and HOST['current'](site)==tuple(approval['baseline']),
-                    'Deployment changed during review')
-            prior=HOST['approval'](state)
-            require(not prior or HOST['report'](state,prior,site)['phase']=='accepted' or prior==approval,
-                    'Another candidate is already approved')
-            # Invalidate the prior selection before replacing files across filesystems.
-            (state/'approval.json').unlink(missing_ok=True)
-            for name in ('baseline', 'folder'):
-                with tempfile.NamedTemporaryFile(dir=state,delete=False) as out, (work/(name+'.zip')).open('rb') as src:
-                    shutil.copyfileobj(src,out)
-                    out.flush()
-                    os.fsync(out.fileno())
-                Path(out.name).replace(state/('visualizer-'+name+'.zip'))
-            HOST['save'](state,'approval.json',approval)
-            HOST['set_phase'](state,'prepared')
+        publish_approval(state,site,work,approval)
     # Verify the real socket and peer credentials using the site's PHP account.
     php_probe = """require $argv[1].'/system/admin-candidate-host.php';
 $r=sps_candidate_host_request($argv[1], ['operation'=>'status']);
-exit(($r['phase']??null)==='prepared' && ($r['offer']['build']??null)===(int)$argv[2] ? 0 : 1);"""
+exit(($r['phase']??null)==='prepared' && ($r['offer']['build']??null)===(int)$argv[2]
+    && ($r['visualizer_operator']??null)===$argv[3] ? 0 : 1);"""
     subprocess.run(['/usr/sbin/runuser','-u',WEBUSER,'--','env',
         'LD_LIBRARY_PATH='+str(PREFIX/'sqlite-3.54.1/lib'),PHP,'-r',php_probe,'--',site,
-        str(approval['offer']['build'])],cwd=site,check=True)
+        str(approval['offer']['build']),approval['visualizer_test']['operator']],cwd=site,check=True)
     print('WEB_UPDATE_READY='+str(approval['offer']['build']), flush=True)
     print('https://'+site.name+'/vid/update.php', flush=True)
 

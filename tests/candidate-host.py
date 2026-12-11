@@ -59,3 +59,83 @@ with tempfile.TemporaryDirectory() as name:
         else:
             raise AssertionError('Unverified schema contract accepted')
 print('PASS: enrolled channel isolation and exact local installed schema contract.')
+
+# Compare the actual socket and service templates. The file-switch cases below
+# use a private directory and can also run as root in an isolated user namespace.
+import os
+C=runpy.run_path(str(ROOT/'docs/tools/candidate-host-config.py'))
+V=runpy.run_path(str(ROOT/'docs/tools/visualizer-test-offer.py'))
+with tempfile.TemporaryDirectory() as name:
+    path=Path(name)
+    state=path/'state'
+    state.mkdir(mode=0o700)
+    unit='skybridge-cms-candidate-example'
+    templates=C['unit_templates'](unit,'/run/test/candidate.sock','www-data',state)
+    service=path/(unit+'@.service')
+    socket=path/(unit+'.socket')
+    script=ROOT/'docs/tools/candidate-host.py'
+    old='/opt/skybridge-cms/previous/docs/tools/candidate-host.py'
+    expected=templates[service.name].encode()
+    prior=expected.replace(os.fsencode(script),old.encode())
+    assert C['prior_operator'](prior,expected,script)==old
+    for changed in (prior.replace(b'User=root',b'User=local'),prior+b'Environment=X=1\n',
+                    prior.replace(b' --state ',b' --another-state '),prior.replace(b'/previous/',b'/../')):
+        assert C['prior_operator'](changed,expected,script) is None
+    if os.geteuid()==0:
+        socket.write_text(templates[socket.name])
+        service.write_bytes(prior)
+        def configure(activate=lambda:None,allow=True):
+            C['install_units'](templates,path,state,allow,activate)
+        def reject_unit(activate=lambda:None,allow=True):
+            before=service.read_bytes(),socket.read_bytes()
+            try:
+                configure(activate,allow)
+            except (ValueError,OSError):
+                pass
+            else:
+                raise AssertionError('Conflicting configuration was accepted')
+            assert (service.read_bytes(),socket.read_bytes())==before
+        reject_unit(allow=False)
+        def fail_reload():
+            raise OSError('fixture: systemd reload failed')
+        reject_unit(fail_reload)
+        configure()
+        assert service.read_bytes()==expected
+        backup,=state.glob('unit-before-*.json')
+        assert json.loads(backup.read_bytes())['text'].encode()==prior
+        configure()
+        service.write_bytes(prior+b'PrivateTmp=yes\n')
+        reject_unit()
+        service.write_bytes(prior)
+        socket.write_bytes(socket.read_bytes().replace(b'0660',b'0666'))
+        reject_unit()
+        before={'offer':offer,'baseline':[offer['version'],20261210012]}
+        next_offer=dict(before,baseline=[offer['version'],20261211056],offer=dict(offer,build=20261211057))
+        G['set_phase'](state,'prepared')
+        V['check_prior_offer'](state,before,next_offer)
+        assert G['read'](state/('superseded-'+offer['sha256']+'.json'))==before
+        for phase,build in [('recovery_required',20261210016),('prepared',20261211058)]:
+            G['set_phase'](state,phase)
+            try:
+                V['check_prior_offer'](state,dict(before,offer=dict(offer,build=build)),next_offer)
+            except ValueError:
+                pass
+            else:
+                raise AssertionError('Conflicting candidate approval replaced')
+        site=path/'site'
+        site.mkdir(mode=0o755)
+        (site/'VERSION').write_text(offer['version']+'\n20261211056\n')
+        (path/'folder.zip').write_bytes(b'target archive')
+        (path/'baseline.zip').write_bytes(b'baseline archive')
+        G['set_phase'](state,'prepared')
+        G['save'](state/'approval.json',before)
+        next_offer['visualizer_test']={'operator':V['git']('rev-parse','HEAD')}
+        V['publish_approval'](state,site,path,next_offer)
+        reply=G['report'](state,G['approval'](state),site)
+        assert reply['phase']=='prepared' and reply['offer']['build']==20261211057
+        assert reply['visualizer_operator']==next_offer['visualizer_test']['operator']
+        for member in ('baseline','folder'):
+            assert (state/('visualizer-'+member+'.zip')).read_bytes()==(path/(member+'.zip')).read_bytes()
+        print('PASS: publish both private archives, durable approval, prepared phase and handler identity.')
+        print('PASS: relocation, retained socket and prior unit, failed reload rollback, local edits, obsolete offers.')
+print('PASS: exact managed unit path comparison.')

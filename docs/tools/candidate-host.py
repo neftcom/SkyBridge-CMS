@@ -165,7 +165,11 @@ def report(state,a,site,active=False):
         p='recovery_required'
     elif not active and p in ('preparing','applying'):
         p='failed'
-    return {'ok':True,'phase':p,'offer':a['offer'] if a else None}
+    result={'ok':True,'phase':p,'offer':a['offer'] if a else None}
+    if a and 'visualizer_test' in a:
+        result['visualizer_operator']=subprocess.check_output(
+            ['/usr/bin/git','-C',ROOT,'rev-parse','HEAD'],text=True).strip()
+    return result
 
 
 def prepare(state,a):
