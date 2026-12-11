@@ -1351,3 +1351,36 @@ proposal SHA and review receipt, never advances main or changes the live
 checkout/index, signs a package, pushes or activates a service. Review
 and explicitly approve the actual proposal before any ref update. Tests
 use an isolated repository, synthetic gate evidence and disposable keys.
+
+### Protocol 2 — separate protected agent slot construction and intake
+
+The ordinary package catalogue uses release trust and does not include
+the privileged updater source. sign-agent-slot.py constructs a separate
+deterministic ZIP containing the exact independently reviewed
+protocol-2 transitive slot inventory from an immutable Git source
+commit. Verify the complete source manifest and pinned successful
+development gate evidence before signing. An independently reviewed
+current trust record (including generation) and its explicit digest
+are required; the external private key must match the enrolled agent
+key, never the release key. The stable supervisor is not included in
+the v2 slot. Newly introduced updater sources must be explicitly
+classified by the reviewed privileged manifest before signing.
+
+The resulting bundle.json uses the existing protected host configuration
+receipt shape (build, ZIP SHA-256, full system/cli member digest map).
+The separately signed v2 manifest binds the same bundle, generation and
+exact flat file inventory. The archive, manifest, signature and signing
+receipt are external to the checkout; no publication is performed.
+
+stage-agent-slot.py independently verifies the bundle record pin, the
+actual archive and each member, and the signature with the existing
+root-owned host trust before materializing a new private root-owned
+slot outside the site, protected state and reviewed operator checkout.
+It uses the actual authorize_slot verifier employed by the bootstrap.
+No downloaded code executes during intake. The receipt gives the exact
+slot/manifest/signature/bundle inputs for subsequent independently
+reviewed host configuration; existing slots, keys, services and
+enrollment records remain untouched. Host qualification and explicit
+operator admission are still required. Test signing with disposable
+keys and exact Git fixture objects, and root intake under /run in the
+Linux contract job. Neither test fixture is a real site qualification.

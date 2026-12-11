@@ -23,6 +23,9 @@ on:
       - 'docs/tools/sign-update-channel.py'
       - 'docs/tools/build-update-package.py'
       - 'docs/tools/sign-package-catalog.py'
+      - 'docs/tools/sign-agent-slot.py'
+      - 'docs/tools/stage-agent-slot.py'
+      - 'tests/update-agent-slot-signing.py'
       - 'docs/tools/prepare-package-publication.py'
       - 'tests/update-package-publication-gate.py'
       - 'tests/update-package-publication.py'
@@ -73,6 +76,7 @@ jobs:
           python3 -B tests/update-agent-package-contract.py
           python3 -B tests/update-package-publication.py
           python3 -B tests/update-package-publication-gate.py
+          python3 -B tests/update-agent-slot-signing.py
           python3 -B tests/update-agent-package-stage.py
           python3 -B tests/update-agent-package-core.py
           python3 -B tests/update-agent-package-native.py
@@ -126,3 +130,4 @@ jobs:
           set -euo pipefail
           sudo python3 -I -B tests/update-agent-package-host.py --host
           sudo python3 -I -B tests/update-agent-package-daemon.py --host
+          sudo python3 -I -B tests/update-agent-slot-signing.py --root
