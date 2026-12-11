@@ -15,26 +15,19 @@ function mod_astro_prashna__sections(array $reading): array {
     ],$lookup,cms_locale());
 }
 
-function mod_astro_prashna__rights(PDO $db): array {
-    return cms_interactive_placement_grants($db,'astro-prashna',['chart','interpret','explain'],['chart']);
-}
-function mod_astro_prashna__allowed(array $rights,string $mode): bool {
-    $a=$rights['allowed'];
-    return $a['chart']&&match($mode) {'chart'=>true,'rules'=>$a['interpret'],'ai'=>$a['interpret']&&$a['explain'],default=>false};
-}
 function mod_astro_prashna__workspace(array $block,object $page): array {
     $db=cms_db();
     $scope='astro-prashna/'.$block['id'].'/'.$block['revision'];
-    $rights=mod_astro_prashna__rights($db);
+    $rights=cms_interactive_reading_grants($db,'astro-prashna');
     $m=['title'=>$block['config']['title']?:cms_mt('astro-prashna','title'),'inputs'=>['local_time'=>gmdate('Y-m-d\TH:i:s'),
         'zone'=>'UTC','offset'=>'','latitude'=>'','longitude'=>''],'csrf'=>null,'rules'=>false,'ai'=>false,'error'=>null,
         'figure'=>null,'timeline'=>null,'reading'=>null,'explanation'=>null];
-    if(!defined('HTTPS')||!HTTPS||!mod_astro_prashna__allowed($rights,'chart')||
+    if(!defined('HTTPS')||!HTTPS||!cms_interactive_reading_allowed($rights,'chart')||
         !cms_module_output_allowed(cms_section_output_modes($db,$page->uid),'astro-prashna','figure')) return $m;
     header('Cache-Control: private, no-store');header('Referrer-Policy: same-origin');
     $m['csrf']=cms_form_csrf_issue($scope);
-    $m['rules']=mod_astro_prashna__allowed($rights,'rules');
-    $m['ai']=mod_astro_prashna__allowed($rights,'ai')&&cms_ai_allowed('astro-prashna','explain-prashna');
+    $m['rules']=cms_interactive_reading_allowed($rights,'rules');
+    $m['ai']=cms_interactive_reading_allowed($rights,'ai')&&cms_ai_allowed('astro-prashna','explain-prashna');
     if(($_SERVER['REQUEST_METHOD']??'GET')!=='POST') return $m;
     if(($_POST['astro_observer']??null)==='1'&&sps_same_origin()) {
         foreach(['local_time','latitude','longitude'] as $key) {
@@ -52,11 +45,11 @@ function mod_astro_prashna__submitted(array $m): array {
     if($p===null) return $m;
     $db=cms_db();
     if($db->inTransaction()) throw new LogicException('Submission inside a read transaction.');
-    $rights=mod_astro_prashna__rights($db);$mode=$_POST['prashna_mode']??null;
+    $rights=cms_interactive_reading_grants($db,'astro-prashna');$mode=$_POST['prashna_mode']??null;
     $extended=$mode==='extended';
     if($extended) $mode='ai';
     if(!is_string($mode)||!sps_same_origin()||!cms_form_csrf_valid('astro-prashna/'.$p['id'].'/'.$p['revision'],$_POST['csrf']??null)
-        ||!mod_astro_prashna__allowed($rights,$mode)||($mode==='ai'&&!$m['ai'])
+        ||!cms_interactive_reading_allowed($rights,$mode)||($mode==='ai'&&!$m['ai'])
         ||!cms_interactive_placement_current($db,'astro-prashna','figure',$p)) {
         $m['error']='request_rejected';return $m;
     }
@@ -67,8 +60,8 @@ function mod_astro_prashna__submitted(array $m): array {
     }
     if(!cms_interactive_placement_rate('astro-prashna-chart',$rights)) {$m['error']='block_limit';return $m;}
     $guard=static function()use($db,$p,$rights,$mode):void {
-        $current=mod_astro_prashna__rights($db);
-        if($current['actor']!==$rights['actor']||$current['owner']!==$rights['owner']||!mod_astro_prashna__allowed($current,$mode)
+        $current=cms_interactive_reading_grants($db,'astro-prashna');
+        if($current['actor']!==$rights['actor']||$current['owner']!==$rights['owner']||!cms_interactive_reading_allowed($current,$mode)
             ||!cms_interactive_placement_current($db,'astro-prashna','figure',$p)) throw new DomainException('Grant changed.');
     };
     try {

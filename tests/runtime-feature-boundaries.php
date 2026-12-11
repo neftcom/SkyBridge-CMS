@@ -6,6 +6,7 @@ require $root.'/system/editor-html.php';
 require $root.'/system/admin-release.php';
 require $root.'/system/core/module-attach.php';
 require $root.'/modules/sitemap/providers.php';
+require_once $root.'/system/core/interactive-placement.php';
 define('SPS_FOLDER_PACKAGE',str_repeat('a',64));
 require $root.'/install/folder.php';
 $count=0;
@@ -53,6 +54,16 @@ try {
     try {mod_sitemap__execute('indexnow','https://example.test','',['key'=>$indexnowKey],'notify',null,'https://foreign.example/');throw new LogicException('Foreign URL accepted');}
     catch(InvalidArgumentException $e) {boundary_check(true,'Foreign URL rejected before transport');}
     if (sps_runtime_feature_missing('transport')) boundary_check(mod_sitemap__execute('indexnow','https://example.test','',['key'=>$indexnowKey],'notify',null,'https://example.test/')['state']==='unknown','missing transport fails closed');
+    // Every chart/interpretation/AI grant combination must retain the same
+    // fail-closed authorization hierarchy.
+    foreach([false,true] as $chart) foreach([false,true] as $interpret) foreach([false,true] as $explain) {
+        $rights=['allowed'=>compact('chart','interpret','explain')];
+        foreach(['chart'=>$chart,'rules'=>$chart&&$interpret,'ai'=>$chart&&$interpret&&$explain,'unknown'=>false] as $mode=>$expected) {
+            boundary_check(cms_interactive_reading_allowed($rights,$mode)===$expected,'Common reading mode');
+        }
+    }
+    foreach([[],['allowed'=>null],['allowed'=>['chart'=>1]],['allowed'=>['chart'=>true,'interpret'=>'yes']]] as $rights)
+        boundary_check(!cms_interactive_reading_allowed($rights,'ai'),'Malformed grants fail closed');
     // HTML validation may be unavailable, but must never become an accept-all
     // fallback or permit active markup when DOM is installed.
     boundary_reject(static fn()=>sps_editor_html_validate('<script>alert(1)</script>'),class_exists('DOMDocument')?'HTML':'DOM');

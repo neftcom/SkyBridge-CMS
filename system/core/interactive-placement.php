@@ -16,6 +16,21 @@ function cms_interactive_placement_grants(PDO $db,string $module,array $keys,arr
     return ['actor'=>$actor,'owner'=>$owner,'allowed'=>$allowed];
 }
 
+// Shared mode hierarchy. Individual methods may add a narrower grant.
+function cms_interactive_reading_grants(PDO $db,string $module,array $extra=[]): array {
+    return cms_interactive_placement_grants($db,$module,['chart','interpret','explain',...$extra],['chart']);
+}
+function cms_interactive_reading_allowed(array $rights,string $mode): bool {
+    $a=$rights['allowed']??null;
+    if(!is_array($a)||($a['chart']??false)!==true) return false;
+    return match($mode) {
+        'chart'=>true,
+        'rules'=>($a['interpret']??false)===true,
+        'ai'=>($a['interpret']??false)===true&&($a['explain']??false)===true,
+        default=>false
+    };
+}
+
 function cms_interactive_placement_current(PDO $db,string $module,string $feature,array $p): bool {
     return cms_module_output_allowed(cms_section_output_modes($db,$p['page_uid']),$module,$feature)
         &&cms_content_page_scope_allowed($db,$p['page_uid'],cms_account_session_actor($db),cms_site_section_host_key())

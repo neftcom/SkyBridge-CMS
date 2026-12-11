@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "13d2c2f82660ce3537ea78df4a17f4a44edf54b5",
-  "local_candidate": "Unpublished work-branch audit checkpoint; locale validation, read snapshots and empty-page queries; full qualification pending.",
-  "inventory_sha256": "3eda80a162f1c875c400ebe2cbabf75cd51fcd64d51f0e536279a266d005ff3a",
+  "base_code_commit": "56188e47c10766c383cc0c7328efe6caf0e6dd89",
+  "local_candidate": "Unpublished work-branch audit checkpoint; common reading access policy and regression checks; full qualification pending.",
+  "inventory_sha256": "9a75bcba3fa84106562d94f87454ba7fdd9221dcd461206cd61909c2fd4b43b4",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -1443,8 +1443,8 @@
     },
     {
       "path": "modules/astro-horary/workspace.php",
-      "bytes": 8379,
-      "git_blob_sha1": "8fa9d8fcb37cdfe6ef3ab1463a6648e8511bc674"
+      "bytes": 8210,
+      "git_blob_sha1": "32a6c5b87a0f99cd3fed09945302700f417ef0a9"
     },
     {
       "path": "modules/astro-interpretation/README.md",
@@ -1768,8 +1768,8 @@
     },
     {
       "path": "modules/astro-prashna/workspace.php",
-      "bytes": 5812,
-      "git_blob_sha1": "4bd52e2576d4a14ea75697754fb65f470719a618"
+      "bytes": 5505,
+      "git_blob_sha1": "2c003cdd1b738267b4faf57ac06c3c2b83de8082"
     },
     {
       "path": "modules/avatars/admin.php",
@@ -3488,8 +3488,8 @@
     },
     {
       "path": "system/core/account-birth-chart-workspace.php",
-      "bytes": 10003,
-      "git_blob_sha1": "f25234fe7eb7201b6b70295f2892f1d8ca8fed83"
+      "bytes": 9671,
+      "git_blob_sha1": "d4a9b50c27262e691648cf544fc766ca98fd2f91"
     },
     {
       "path": "system/core/account-challenges.php",
@@ -4558,8 +4558,8 @@
     },
     {
       "path": "system/core/interactive-placement.php",
-      "bytes": 1543,
-      "git_blob_sha1": "a1d8cd0023a3eb658d03afb53a372b61906dc4b3"
+      "bytes": 2200,
+      "git_blob_sha1": "6fb3c18b123616395bcd6aaca37fc2c897375788"
     },
     {
       "path": "system/core/locale.php",
@@ -10033,8 +10033,8 @@
     },
     {
       "path": "tests/astro-horary.php",
-      "bytes": 8057,
-      "git_blob_sha1": "e2e0ac71cba57c40eb02da93a41902903ba692f9"
+      "bytes": 8714,
+      "git_blob_sha1": "c8b5cfa7e575bba4e34e9f5680f9f7a69587ded8"
     },
     {
       "path": "tests/astro-interpretation.php",
@@ -12293,8 +12293,8 @@
     },
     {
       "path": "tests/runtime-feature-boundaries.php",
-      "bytes": 5091,
-      "git_blob_sha1": "cd72bd87e303ec9d06803ada2407e3cce217b882"
+      "bytes": 5936,
+      "git_blob_sha1": "c3ac09345356c98c7c7b98a53628f4b67b713f3e"
     },
     {
       "path": "tests/runtime-utilities.php",

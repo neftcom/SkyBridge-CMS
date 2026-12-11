@@ -16,17 +16,13 @@ function mod_astro_horary__sections(array $reading): array {
 }
 
 function mod_astro_horary__rights(PDO $db): array {
-    $keys=['chart','interpret','explain'];
+    $keys=[];
     foreach(mod_astro_horary__topics() as $topic=>$house) $keys[]='topic_'.$topic;
-    return cms_interactive_placement_grants($db,'astro-horary',$keys,['chart']);
+    return cms_interactive_reading_grants($db,'astro-horary',$keys);
 }
 
 function mod_astro_horary__allowed(array $rights,string $mode,string $topic): bool {
-    $allows=$rights['allowed'];
-    if(!$allows['chart']) return false;
-    if($mode==='chart') return true;
-    return in_array($mode,['rules','ai'],true)&&$allows['interpret']&&($allows['topic_'.$topic]??false)
-        &&($mode!=='ai'||$allows['explain']);
+    return cms_interactive_reading_allowed($rights,$mode)&&($mode==='chart'||($rights['allowed']['topic_'.$topic]??false)===true);
 }
 
 function mod_astro_horary__messages(array $judgment,string $language): array {

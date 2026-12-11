@@ -5,27 +5,20 @@ require_once __DIR__.'/interactive-placement.php';
 require_once dirname(__DIR__).'/ai/client.php';
 require_once dirname(__DIR__).'/ai/prompts.php';
 
-function cms_birth_chart_rights(PDO $db,string $module): array {
-    return cms_interactive_placement_grants($db,$module,['chart','interpret','explain'],['chart']);
-}
-function cms_birth_chart_allowed(array $rights,string $mode): bool {
-    $a=$rights['allowed'];
-    return $a['chart']&&match($mode) {'chart'=>true,'rules'=>$a['interpret'],'ai'=>$a['interpret']&&$a['explain'],default=>false};
-}
 function cms_birth_chart_workspace(array $block,object $page,array $method): array {
     $module=$method['id'];
-    $db=cms_db();$rights=cms_birth_chart_rights($db,$module);
+    $db=cms_db();$rights=cms_interactive_reading_grants($db,$module);
     $inputs=cms_birth_chart_empty_inputs();
     $m=['title'=>$block['config']['title']?:cms_mt($module,'title'),'inputs'=>$inputs,'figure'=>null,'reading'=>null,
         'private'=>false,'tab'=>'chart','personal'=>null,'history'=>null,'reference'=>null,'comparison'=>null,'saved'=>false,
         'path'=>sps_site_page_path($page->id),'explanation'=>null,'error'=>null,'csrf'=>null,'rules'=>false,'ai'=>false];
-    if(!defined('HTTPS')||!HTTPS||!cms_birth_chart_allowed($rights,'chart')||
+    if(!defined('HTTPS')||!HTTPS||!cms_interactive_reading_allowed($rights,'chart')||
         !cms_module_output_allowed(cms_section_output_modes($db,$page->uid),$module,'figure')) return $m;
     header('Referrer-Policy: same-origin');
     header('Cache-Control: private, no-store');
     $m['csrf']=cms_form_csrf_issue($module.'/'.$block['id'].'/'.$block['revision']);
-    $m['rules']=cms_birth_chart_allowed($rights,'rules');
-    $m['ai']=cms_birth_chart_allowed($rights,'ai')&&cms_ai_allowed($module,$method['ai_task']);
+    $m['rules']=cms_interactive_reading_allowed($rights,'rules');
+    $m['ai']=cms_interactive_reading_allowed($rights,'ai')&&cms_ai_allowed($module,$method['ai_task']);
     $actor=$rights['actor'];
     $m['private']=$actor!==null&&!$rights['owner'];
     if($m['private']) {
@@ -68,7 +61,7 @@ function cms_birth_chart_submitted(array $m,array $method): array {
     if($p===null) return $m;
     $db=cms_db();
     if($db->inTransaction()) throw new LogicException('Natal calculation inside page read transaction.');
-    $rights=cms_birth_chart_rights($db,$module);
+    $rights=cms_interactive_reading_grants($db,$module);
     $mode=$_POST['natal_mode']??null;
     $extended=$mode==='extended';
     $compare=$mode==='compare';
@@ -78,7 +71,7 @@ function cms_birth_chart_submitted(array $m,array $method): array {
     $current=static fn(): bool=>cms_interactive_placement_current($db,$module,'figure',$p);
     $personalMode=in_array($mode,['use','store','remember'],true);
     if(!is_string($mode)||($personalMode&&(!$m['private']||$rights['actor']===null||$rights['owner']))||!sps_same_origin()||!cms_form_csrf_valid($module.'/'.$p['id'].'/'.$p['revision'],$_POST['csrf']??null)||
-        !$current()||!cms_birth_chart_allowed($rights,$personalMode?'chart':$mode)||($mode==='ai'&&!$m['ai'])) {
+        !$current()||!cms_interactive_reading_allowed($rights,$personalMode?'chart':$mode)||($mode==='ai'&&!$m['ai'])) {
         $m['error']='request_rejected';return $m;
     }
     if($savedForm||$compare||$m['reference']!==null) {
@@ -89,8 +82,8 @@ function cms_birth_chart_submitted(array $m,array $method): array {
         }
     }
     $stillAllowed=static function(string $mode)use($db,$current,$rights,$module): bool {
-        $now=cms_birth_chart_rights($db,$module);
-        return $now['actor']===$rights['actor']&&$now['owner']===$rights['owner']&&$current()&&cms_birth_chart_allowed($now,$mode);
+        $now=cms_interactive_reading_grants($db,$module);
+        return $now['actor']===$rights['actor']&&$now['owner']===$rights['owner']&&$current()&&cms_interactive_reading_allowed($now,$mode);
     };
     try {
         if($mode==='use') {

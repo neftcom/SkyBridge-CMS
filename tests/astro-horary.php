@@ -76,7 +76,17 @@ foreach(['{"extra":1}','{"explanation":""}','{"explanation":"<script>test</scrip
     try {mod_astro_horary__ai_text($bad);} catch(RuntimeException|InvalidArgumentException $expected) {continue;}
     throw new LogicException('Invalid AI response accepted');
 }
-echo "HORARY_METHOD=PASS seven planets, four topics, reception, phase, isolated AI input\n";
+// The shared reading gate must never replace a method-specific topic grant.
+foreach([false,true] as $chart) foreach([false,true] as $interpret) foreach([false,true] as $explain) {
+    $rights=['allowed'=>compact('chart','interpret','explain')];
+    foreach(['chart'=>$chart,'rules'=>$chart&&$interpret,'ai'=>$chart&&$interpret&&$explain,'unknown'=>false] as $mode=>$expected) {
+        foreach([false,true] as $topic) {
+            $rights['allowed']['topic_fixture']=$topic;
+            horary_check(mod_astro_horary__allowed($rights,$mode,'fixture')===($expected&&($mode==='chart'||$topic)),'Horary topic mode');
+        }
+    }
+}
+echo "HORARY_METHOD=PASS seven planets, four topics, reception, phase, isolated AI input, 64 topic grant checks\n";
 
 if(isset($argv[1])) {
     require_once dirname(__DIR__).'/modules/astro-calculations/provider.php';
