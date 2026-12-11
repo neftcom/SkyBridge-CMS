@@ -1895,3 +1895,5 @@ Prepare the signed package first, then confirm application separately. Interrupt
 Request processed. See the operation history for the result.
 Request interrupted and will not be replayed automatically.
 The request outcome could not be confirmed. Refresh the status before taking another action.
+Database owner password for PostgreSQL setup
+Check the database owner password and the modules in the reviewed PostgreSQL plan.

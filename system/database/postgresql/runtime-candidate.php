@@ -49,7 +49,7 @@ final class CmsPostgresqlRuntimeCandidate {
         });
     }
     public static function configureFreshInside(PDO $db,CmsPostgresqlSchemaPlan $plan,CmsPostgresqlRoles $roles,
-        array $reference,array $composition,array $site,string $password): array {
+        array $reference,array $composition,array $site,string $password,?array $sections=null): array {
         cms_pg_schema_transaction($db);
         if(PHP_SAPI!=='cli'||isset(self::$active[$db])||$plan->version!==CMS_DB_SCHEMA)
             throw new DomainException('Fresh PostgreSQL configuration requires a dedicated CLI transaction.');
@@ -62,10 +62,10 @@ final class CmsPostgresqlRuntimeCandidate {
             UNION ALL SELECT 1 FROM core_named_roles UNION ALL SELECT 1 FROM core_content_types
             UNION ALL SELECT 1 FROM core_navigation_groups LIMIT 1')->fetchColumn()!==false)
             throw new DomainException('Site content is already present.');
-        return self::withStateInside($db,$plan,$roles,$state,static function(PDO $db) use($composition,$site,$password): array {
+        return self::withStateInside($db,$plan,$roles,$state,static function(PDO $db) use($composition,$site,$password,$sections): array {
             if(self::$setup!==null) throw new LogicException('Installation transaction already active.');
             self::$setup=$db;
-            try {return sps_install_pg_configure_inside($db,$composition,$site,$password);}
+            try {return sps_install_pg_configure_inside($db,$composition,$site,$password,$sections);}
             finally {self::$setup=null;}
         });
     }

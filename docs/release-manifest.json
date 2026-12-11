@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "cbb55fe45a990c82e91b6e634933c3907f134032",
-  "local_candidate": "Build 20261211011: orient chart wheels and separate overlapping planet labels on either hemisphere",
-  "inventory_sha256": "d5c73f4db190558ef07e7ac75e7002166b5c70d4ca30f2b1b5dfa65cfb0500f3",
+  "base_code_commit": "44715c616aeae9e37e1d74ff28417a16155bd44a",
+  "local_candidate": "Build 20261211012: select SQLite or a reviewed empty PostgreSQL database in the web installer and resume interrupted setup",
+  "inventory_sha256": "5a9f7329ae44aab00ec2e5608b37b248da621561a91091ad66d97ca148631826",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -48,13 +48,13 @@
     },
     {
       "path": "README.md",
-      "bytes": 1370,
-      "git_blob_sha1": "5457772cb09720f9a85843d83a6bf9d59725a7bc"
+      "bytes": 1400,
+      "git_blob_sha1": "978acd6b39658f6a3ad7e31fbd8d22d8deb63298"
     },
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "4e3a4f4b245c51c05e237e1a74aed7a0762bee3b"
+      "git_blob_sha1": "95ba148538505ed04e6c67d13b34b3a2594e6b49"
     },
     {
       "path": "account.php",
@@ -204,7 +204,7 @@
     {
       "path": "docs/be/modules.md",
       "bytes": 6040,
-      "git_blob_sha1": "9b03be7ba05daa9531954e096403b13ca0bbe05c"
+      "git_blob_sha1": "a558f2ea8dedf31863f53c84416edd880d4cc9bc"
     },
     {
       "path": "docs/be/templates.md",
@@ -238,8 +238,8 @@
     },
     {
       "path": "docs/database-scaling.md",
-      "bytes": 78772,
-      "git_blob_sha1": "f42d6b6fb2f75f6572b23c0dd718a41ebe147001"
+      "bytes": 80476,
+      "git_blob_sha1": "c240b39b7f91da8b05ae1efff3d1329ac5db7100"
     },
     {
       "path": "docs/de/README.md",
@@ -259,7 +259,7 @@
     {
       "path": "docs/de/modules.md",
       "bytes": 4449,
-      "git_blob_sha1": "4357746f42b34df5129d1478d4c55cb658056aa4"
+      "git_blob_sha1": "572de13e2444fcd7a13c07010db4a78a02e1fc0c"
     },
     {
       "path": "docs/de/templates.md",
@@ -289,7 +289,7 @@
     {
       "path": "docs/en/modules.md",
       "bytes": 13135,
-      "git_blob_sha1": "2b840c9c554d70ea9dc85a5496571ae5390f8bdc"
+      "git_blob_sha1": "0c9348a3d1e8918f8050753165dcadb518a4d55c"
     },
     {
       "path": "docs/en/templates.md",
@@ -364,7 +364,7 @@
     {
       "path": "docs/fr/modules.md",
       "bytes": 4451,
-      "git_blob_sha1": "c7d02a6a04711523619d4deb366658785c473582"
+      "git_blob_sha1": "62b362140899e9df70c9592b06e99c07726de2f2"
     },
     {
       "path": "docs/fr/templates.md",
@@ -394,7 +394,7 @@
     {
       "path": "docs/it/modules.md",
       "bytes": 4304,
-      "git_blob_sha1": "64bfbb19174ce3f4e3cf96fc8456c31a9d7f69cc"
+      "git_blob_sha1": "a7c6c1e2eb9923f1cd015ab0c99087882da3e426"
     },
     {
       "path": "docs/it/templates.md",
@@ -408,8 +408,8 @@
     },
     {
       "path": "docs/locale-core-slots.json",
-      "bytes": 50260,
-      "git_blob_sha1": "45b75ede61c895a5e3fa48f777abbc95ea3a64bb"
+      "bytes": 50321,
+      "git_blob_sha1": "9620ec5b25da421cb8848b8ad19cd566e2cba4b4"
     },
     {
       "path": "docs/locale-module-slots.json",
@@ -429,7 +429,7 @@
     {
       "path": "docs/modules-reference.md",
       "bytes": 23759,
-      "git_blob_sha1": "07567746a49e4891e64505849016cdfde5a3bf38"
+      "git_blob_sha1": "eaae76d037b9ed8833b4e691fdf759848129fb1b"
     },
     {
       "path": "docs/paid-access.md",
@@ -469,7 +469,7 @@
     {
       "path": "docs/ru/modules.md",
       "bytes": 14669,
-      "git_blob_sha1": "6c2823139b0d14282eb6c397a608632c629ab400"
+      "git_blob_sha1": "dadae1ac7a8c4a5b564da1413fe1b8af3f777bbd"
     },
     {
       "path": "docs/ru/templates.md",
@@ -779,7 +779,7 @@
     {
       "path": "docs/veda-integration.md",
       "bytes": 17398,
-      "git_blob_sha1": "cc4b8d64cb66715d5dfbbfe067cde8ac5aeb4341"
+      "git_blob_sha1": "c4c0565ceccea8a7c9b6be9e17df17d333f8b8f3"
     },
     {
       "path": "docs/veda-observer-workspace.md",
@@ -828,8 +828,8 @@
     },
     {
       "path": "docs/veda/development-roadmap.md",
-      "bytes": 18841,
-      "git_blob_sha1": "3d987b45cd7358d7564a11f5e33d1b0ab4c3dc04"
+      "bytes": 19041,
+      "git_blob_sha1": "62cf0c39be6749de0eb458a4592a1767f1113599"
     },
     {
       "path": "docs/veda/interpretation-implementation.md",
@@ -1078,8 +1078,8 @@
     },
     {
       "path": "install/index.php",
-      "bytes": 9288,
-      "git_blob_sha1": "6ee35c2f7939cdcbaf50fbe97edb1c0fb1117800"
+      "bytes": 10299,
+      "git_blob_sha1": "29e4208994bf92aaad49b8f2113e266a35b5bbc6"
     },
     {
       "path": "install/template.php",
@@ -2902,6 +2902,11 @@
       "git_blob_sha1": "2227403da925e760485fe36e729d1a45af32f877"
     },
     {
+      "path": "system/cli/install-postgresql-web.php",
+      "bytes": 4995,
+      "git_blob_sha1": "0881e0833215eca9ce1d1ed3add27b845bf672cb"
+    },
+    {
       "path": "system/cli/media-trash.php",
       "bytes": 2877,
       "git_blob_sha1": "bebad5e16d1b7473706f0e33ff495088a6a98b3c"
@@ -3788,8 +3793,8 @@
     },
     {
       "path": "system/core/db.php",
-      "bytes": 14347,
-      "git_blob_sha1": "dc11b23489a866139137fe9db3957067ced9984d"
+      "bytes": 14825,
+      "git_blob_sha1": "10561b158beb95264b82fb746a52ed03a2d328ec"
     },
     {
       "path": "system/core/delivery-scheduler.php",
@@ -5818,8 +5823,8 @@
     },
     {
       "path": "system/database/adapter.php",
-      "bytes": 9932,
-      "git_blob_sha1": "3e05a683f002d615fdf40bd550eb6e2eb8b5026e"
+      "bytes": 10683,
+      "git_blob_sha1": "16bad71df125c761a4d28d26a73f27368a2c8dba"
     },
     {
       "path": "system/database/baseline-receipts.php",
@@ -5948,8 +5953,8 @@
     },
     {
       "path": "system/database/postgresql/install-cli.php",
-      "bytes": 9305,
-      "git_blob_sha1": "56b556a1ab0211e2f0f1b3e2a7a78f8142c89a6a"
+      "bytes": 9728,
+      "git_blob_sha1": "81f7da5035401160ff352e91ac77507699d979bc"
     },
     {
       "path": "system/database/postgresql/json.sql",
@@ -5988,8 +5993,8 @@
     },
     {
       "path": "system/database/postgresql/runtime-candidate.php",
-      "bytes": 8002,
-      "git_blob_sha1": "2620d475c4a11ef7bb29703732c3f140fa8eeda1"
+      "bytes": 8044,
+      "git_blob_sha1": "ae7f1df507b7b3da67b8f5168c00aff5d516fcbb"
     },
     {
       "path": "system/database/postgresql/runtime-migration.php",
@@ -6008,8 +6013,8 @@
     },
     {
       "path": "system/database/postgresql/site.php",
-      "bytes": 5269,
-      "git_blob_sha1": "ce63581db1c474a2199194e79172aa75c475e066"
+      "bytes": 5273,
+      "git_blob_sha1": "11c3fa0b63b98fec7976ae371c66d9df859a2e96"
     },
     {
       "path": "system/database/postgresql/update-archive.php",
@@ -6097,6 +6102,11 @@
       "git_blob_sha1": "8633a9528add162cd292e5bc575d80bf6910fe39"
     },
     {
+      "path": "system/install-database.php",
+      "bytes": 2377,
+      "git_blob_sha1": "8272d9f2f3fcd43fc69d4cfb9d2adaa280987920"
+    },
+    {
       "path": "system/install-localization.php",
       "bytes": 3160,
       "git_blob_sha1": "b99b8fe6e23c77fa542fff661d568787cad43d10"
@@ -6108,48 +6118,48 @@
     },
     {
       "path": "system/install-preflight.php",
-      "bytes": 2405,
-      "git_blob_sha1": "38b482ecdb511f75fbff8c01ecd4da71b592b6be"
+      "bytes": 2726,
+      "git_blob_sha1": "86fea25af84dad6a9df5981d09341d3b225e26cf"
     },
     {
       "path": "system/install-site.php",
-      "bytes": 16103,
-      "git_blob_sha1": "973165491bd712773a474c33035e60e7ec961696"
+      "bytes": 16287,
+      "git_blob_sha1": "daa79dd100d2b1a7f7003e4b5cc82b28c6b49861"
     },
     {
       "path": "system/locales/be.txt",
-      "bytes": 113023,
-      "git_blob_sha1": "e304ddab17035819126cfc46dd17a9db7a67b9cc"
+      "bytes": 113256,
+      "git_blob_sha1": "7de96bfe260b7f9063594868ec26ec2bf251cb29"
     },
     {
       "path": "system/locales/de.txt",
-      "bytes": 69105,
-      "git_blob_sha1": "05d1ce192fc83dc4a8b1483a3afdb47c5f625cf5"
+      "bytes": 69270,
+      "git_blob_sha1": "c10b2915f20b6922147242937253fb1f3ed3d348"
     },
     {
       "path": "system/locales/en.txt",
-      "bytes": 59593,
-      "git_blob_sha1": "76a092e90cc2208c7af1e6a8b80e1db4161665f4"
+      "bytes": 59721,
+      "git_blob_sha1": "a9601db5886ff34c376975fb1c56a7d01684b4ea"
     },
     {
       "path": "system/locales/fr.txt",
-      "bytes": 73162,
-      "git_blob_sha1": "216e032f850421f96804223b303ce5c8e13fd639"
+      "bytes": 73337,
+      "git_blob_sha1": "a8bfb9c2a61412ea80330b337170fa2aa4da3115"
     },
     {
       "path": "system/locales/ids.json",
-      "bytes": 56385,
-      "git_blob_sha1": "636c64b5138250310b78acba3414d2d9066c9a3d"
+      "bytes": 56454,
+      "git_blob_sha1": "6e5d994a2b61e33dccb7ce018b8345f07c35ebf7"
     },
     {
       "path": "system/locales/it.txt",
-      "bytes": 68815,
-      "git_blob_sha1": "9a4826a95e014d666a062809fe7634ce46841a8d"
+      "bytes": 68986,
+      "git_blob_sha1": "5ceac22f99854929d0a38f8f3ebe3131f1f1411f"
     },
     {
       "path": "system/locales/ru.txt",
-      "bytes": 118416,
-      "git_blob_sha1": "b25e41069beb6e6137d6bb926f9f6601d641179e"
+      "bytes": 118641,
+      "git_blob_sha1": "140f8b3790d81bfa9258249dd8bd3fe1d53ef48c"
     },
     {
       "path": "system/login-limit.php",
@@ -7683,8 +7693,8 @@
     },
     {
       "path": "templates/admin/setup.php",
-      "bytes": 6848,
-      "git_blob_sha1": "b3dcff3268625e2bc63c9626875636dcd749b73d"
+      "bytes": 7311,
+      "git_blob_sha1": "a0484456ad290c2d08b4da814e0684d46952edd1"
     },
     {
       "path": "templates/admin/start.php",
@@ -10842,6 +10852,16 @@
       "git_blob_sha1": "af82b638cf46cd624ea4ff6ca9c4c44b60992e97"
     },
     {
+      "path": "tests/install_database_web.py",
+      "bytes": 4843,
+      "git_blob_sha1": "555e17418381f312d13252640531da86d88e24d7"
+    },
+    {
+      "path": "tests/installation_https.py",
+      "bytes": 3431,
+      "git_blob_sha1": "f5a93facaa445227c28c1c689fbf2a88894ebe25"
+    },
+    {
       "path": "tests/language-switch-browser.py",
       "bytes": 2678,
       "git_blob_sha1": "8986d3f59b0c9f138f3897be385785214d83edfe"
@@ -11403,8 +11423,8 @@
     },
     {
       "path": "tests/postgresql-clean-install.py",
-      "bytes": 18232,
-      "git_blob_sha1": "7334c13389aada78b874b5a059d720bd6877e4ff"
+      "bytes": 19878,
+      "git_blob_sha1": "08f41f1b5ed8082aa3f1b9831438a578389fa9b8"
     },
     {
       "path": "tests/postgresql-ddl-source.py",
@@ -11483,8 +11503,8 @@
     },
     {
       "path": "tests/postgresql-web.py",
-      "bytes": 9635,
-      "git_blob_sha1": "fe61b5e15a9ff3732800e0c7ea233ece68f883d5"
+      "bytes": 6602,
+      "git_blob_sha1": "3b5f846bedfb599991c255f99657d15a10a0da10"
     },
     {
       "path": "tests/presentation-extension.php",

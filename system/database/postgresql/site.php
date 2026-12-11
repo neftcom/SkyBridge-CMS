@@ -8,8 +8,7 @@ final class CmsPostgresqlSiteDatabase {
     private static array $connections=[];
     private static ?WeakMap $verified=null;
 
-    private static function receipt(): array {
-        $path=cms_database_site_receipt();
+    public static function readReceipt(?string $path): array {
         $root=realpath(defined('DR')?DR:dirname(__DIR__,3));
         $docRoot=($_SERVER['DOCUMENT_ROOT']??'')!==''?realpath($_SERVER['DOCUMENT_ROOT']):false;
         if($path===null||$path===''||realpath($path)!==$path||!is_file($path)||$root===false||
@@ -31,7 +30,7 @@ final class CmsPostgresqlSiteDatabase {
     public static function connection(bool $readOnly=false): PDO {
         $key=(int)$readOnly;
         if(isset(self::$connections[$key])) return self::$connections[$key];
-        $receipt=self::receipt();$ctx=$receipt['context'];
+        $receipt=self::readReceipt(cms_database_site_receipt());$ctx=$receipt['context'];
         $roles=new CmsPostgresqlRoles($ctx['roles']['owner'],$ctx['roles']['runtime']);
         $plan=CmsPostgresqlSchemaPlan::create($ctx['modules']);
         if(($ctx['plan_sha256']??null)!==$plan->sha256||array_keys($plan->modules)!==$ctx['modules'])

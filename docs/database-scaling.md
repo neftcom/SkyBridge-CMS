@@ -569,12 +569,35 @@ reserve write access to the deployment account. Configure the web worker process
 
 The site obtains the host, database and runtime role from the receipt. Each request checks the selected
 database identity, schema, module receipts, privileges and initial site content when it opens a connection.
-Read-only readers open a separate connection. A failed check makes the site unavailable. Removing the
-site receipt **setting** selects the regular SQLite configuration on the next request.
+Read-only readers open a separate connection. A failed check makes the site unavailable. A site installed by CLI uses the explicit receipt setting. A site installed in the browser can
+locate the receipt through its protected binding. An unbound site defaults to SQLite.
 
 The native web test covers the guest home and sky page, owner login, the dashboard, runtime diagnostics,
 and a round trip through the access administration form. With the staged renderers and the pinned test
 ephemeris, Chromium also checks the opening sky, denied geolocation, retry and manual positioning on
-the same chart. The browser installer and SQLite snapshot
-maintenance commands still require SQLite. PostgreSQL package updates and recovery have their own
+the same chart. SQLite snapshot
+maintenance commands require SQLite. PostgreSQL package updates and recovery have their own
 qualification paths.
+
+### Selecting the database in the web installer
+
+For an empty dedicated PostgreSQL database, use the schema `preview` command above and save its
+output in the private deployment directory. Preview rolls back all database changes. Set
+`SKYBRIDGE_PG_INSTALL_RECEIPT` on the web worker to the canonical path of that reviewed file,
+and supply the runtime login through libpq (`PGPASSFILE`, and `PGSSLROOTCERT` for TCP).
+Leave `SKYBRIDGE_PG_SITE_RECEIPT` unset for a fresh web installation. Use the normal HTTPS setup
+key and primary origin. The setup worker uses the PHP CLI in PHP_BINDIR by default. An absolute
+`SKYBRIDGE_INSTALL_PHP_CLI` may select another PHP CLI with PDO_PGSQL.
+
+Open `/install/`, choose the template or manual composition, select PostgreSQL and enter the
+database owner's password for this operation. The selected storage modules must match the preview.
+The installer creates schema 70 on the empty database, verifies it using the restricted runtime
+login, then initializes the owner, settings and pages. On success it saves the reviewed receipt
+path in the protected site data directory. Keep that receipt available after setup. Credentials
+are passed to the fixed installer via stdin. A retry can finish an interrupted installation using
+the same reviewed target. Once the site data is committed, recovery verifies the original request
+and website owner password before publishing the binding.
+
+SQLite remains available on clean hosts with the supported PDO_SQLITE runtime. It uses the same
+site setup form and composition rules. A database already associated with the site prevents the
+installer from selecting a different backend.

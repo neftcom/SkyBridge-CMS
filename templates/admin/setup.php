@@ -17,6 +17,9 @@
 <?php if(!empty($vm['component_error'])): ?><p role="alert"><?=cms_h($vm['component_error'])?></p><?php endif; ?>
 <form method="post" action="/install/<?=$vm['thematic']?'?theme='.cms_h(rawurlencode($vm['theme'])):''?>">
 <input type="hidden" name="setup_mode" value="<?=$vm['thematic']?'theme':'manual'?>">
+<label><?=cms_h(cms_t('admin_database'))?><select name="database_engine"><?php foreach($vm['databases'] as $engine=>$name): ?>
+<option value="<?=cms_h($engine)?>" <?=$engine===$vm['engine']?'selected':''?>><?=cms_h($name)?></option><?php endforeach; ?></select></label>
+<?php if(isset($vm['databases']['postgresql'])): ?><label><?=cms_h(cms_t('setup_pg_owner_password'))?><input type="password" name="pg_owner_password" autocomplete="off"></label><?php endif; ?>
 <label><?=cms_h(cms_t('primary_origin'))?><input type="url" name="primary_origin" value="<?=cms_h($vm['origin'])?>" readonly></label>
 <label><?=cms_h(cms_t('j0454'))?><input name="title" value="<?=cms_h($vm['title'])?>" required></label>
 <label><?=cms_h(cms_t('setup_language'))?><select name="site_language"><?php foreach(cms_ui_languages() as $code=>$name): ?><option value="<?=cms_h($code)?>" <?=$code===$vm['language']?'selected':''?>><?=cms_h($name)?></option><?php endforeach; ?></select></label>

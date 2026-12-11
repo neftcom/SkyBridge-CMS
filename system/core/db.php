@@ -111,6 +111,7 @@ function cms_db(): PDO {
         require_once dirname(__DIR__).'/database/postgresql/site.php';
         return CmsPostgresqlSiteDatabase::connection();
     }
+    if(file_exists(cms_database_binding_path().'.pending')) throw new DomainException('PostgreSQL installation in progress.');
     static $db=null;
     if ($db!==null) return $db;
     $dir=sps_private_area('core');$path=cms_db_path();
@@ -126,6 +127,12 @@ function cms_db(): PDO {
     }
     $lock=sps_storage_lock($dir.'/schema.lock',true);
     try {
+        clearstatcache();
+        if(cms_database_site_receipt()!==null) {
+            require_once dirname(__DIR__).'/database/postgresql/site.php';
+            return CmsPostgresqlSiteDatabase::connection();
+        }
+        if(file_exists(cms_database_binding_path().'.pending')) throw new DomainException('PostgreSQL installation in progress.');
         if (cms_db_exists()) {
             $candidate=cms_db_open_existing();
         } else {

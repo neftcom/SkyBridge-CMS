@@ -235,6 +235,8 @@ function sps_install_site(string $site,string $title,string $email,string $origi
     sps_storage_assert_layout();
     $lock=sps_storage_lock(sps_data_path('config/setup.lock'),true);
     try {
+        if(cms_database_site_receipt()!==null||file_exists(cms_database_binding_path().'.pending'))
+            throw new DomainException('PostgreSQL installation already selected.');
         $checked=sps_install_choice($choice);
         if($checked!==$plan) throw new DomainException('Installation composition changed. Review again.');
         cms_core_distribution_block_preflight($checked['packages']);

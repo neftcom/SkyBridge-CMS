@@ -1896,7 +1896,9 @@
     "up_centre_actions_help",
     "up_centre_command_completed",
     "up_centre_command_interrupted",
-    "up_centre_command_unknown"
+    "up_centre_command_unknown",
+    "setup_pg_owner_password",
+    "setup_pg_review_failed"
   ],
   "aliases": {
     "content_files": "files",

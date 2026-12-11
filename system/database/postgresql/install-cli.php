@@ -1,7 +1,6 @@
 <?php
 // SPDX-License-Identifier: MIT
-// CLI phase of fresh installation. The existing site connection stays in use
-// until the application bootstrap for the chosen backend is installed.
+// Shared native installation phases for the CLI and the web installer worker.
 if(PHP_SAPI!=='cli') {http_response_code(404);exit;}
 require_once __DIR__.'/plan.php';
 require_once dirname(__DIR__).'/baseline-receipts.php';
@@ -51,7 +50,7 @@ function sps_install_pg_pending_owner(PDO $db,array $composition,string $title,s
     return true;
 }
 
-function sps_install_pg_configure_inside(PDO $db,array $composition,array $site,string $password): array {
+function sps_install_pg_configure_inside(PDO $db,array $composition,array $site,string $password,?array $sections=null): array {
     if(array_diff(array_keys($site),['title','email','origin','language'])||
         !is_string($site['title']??null)||!is_string($site['email']??null)||!is_string($site['origin']??null))
         throw new InvalidArgumentException('Site title, email and HTTPS origin are required.');
@@ -61,7 +60,7 @@ function sps_install_pg_configure_inside(PDO $db,array $composition,array $site,
     if(!in_array($language,CMS_LOCALE_IDS,true)) throw new InvalidArgumentException('Unsupported installation language.');
     $setup=$composition['setup'];
     $builder=sps_install_profile_model(cms_site_builder_model(null,$origin),$language,true,$setup);
-    $sections=['sections'=>$builder['rows'],'sections_complete'=>'1','site_language'=>$language];
+    $sections??=['sections'=>$builder['rows'],'sections_complete'=>'1','site_language'=>$language];
     $placements=sps_install_module_plan(cms_origin_normalize($origin),$language,$setup,$composition['selection']);
     $pending=sps_install_pg_pending_owner($db,$composition,$title,$email,$origin,$language,$password);
     cms_db_seed_site_inside($db);
@@ -88,6 +87,17 @@ function sps_install_pg_schema(array $args,bool $configure=false): array {
     }
     if($configure&&cms_db_exists()) throw new DomainException('A clean site directory is required for PostgreSQL setup.');
     $target=sps_install_pg_input($targetPath);
+    $approved=$receiptPath===null?null:sps_install_pg_input($receiptPath);
+    $databasePassword=sps_install_pg_password();
+    $site=$configure?sps_install_pg_input($sitePath):null;
+    $ownerPassword=$configure?sps_install_pg_password():null;
+    return sps_install_pg_run($mode,$target,$approved,$databasePassword,$site,$ownerPassword);
+}
+
+// Called by the two fixed CLI entry points. Web requests never supply connection coordinates.
+function sps_install_pg_run(string $mode,array $target,?array $approved,string $databasePassword,
+    ?array $site=null,?string $ownerPassword=null,?array $sections=null): array {
+    $configure=$mode==='configure';
     if(array_diff(array_keys($target),['host','port','database','owner','runtime','choice'])||
         !is_string($target['database']??null)||!is_string($target['owner']??null)||
         !is_string($target['runtime']??null)||!is_array($target['choice']??null))
@@ -98,15 +108,12 @@ function sps_install_pg_schema(array $args,bool $configure=false): array {
     $roles=new CmsPostgresqlRoles($target['owner'],$target['runtime']);
     $runtime=$configure||$mode==='verify';
     $spec=['host'=>$target['host']??null,'port'=>$target['port']??5432,'database'=>$target['database'],
-        'user'=>$runtime?$roles->runtime:$roles->owner,'password'=>sps_install_pg_password()];
+        'user'=>$runtime?$roles->runtime:$roles->owner,'password'=>$databasePassword];
     $db=cms_database_adapter('postgresql')->connect($spec,$mode==='verify');
     unset($spec['password']);
-    $site=$configure?sps_install_pg_input($sitePath):null;
-    $ownerPassword=$configure?sps_install_pg_password():null;
     $identity=['format'=>'skybridge.cms.fresh-postgresql/1','host'=>$spec['host'],'port'=>$spec['port'],
         'database'=>$spec['database'],'roles'=>$roles->identity(),'modules'=>array_keys($plan->modules),'schema'=>$plan->version,'plan_sha256'=>$plan->sha256];
-    $approved=$receiptPath===null?null:sps_install_pg_input($receiptPath);
-    return cms_transaction($db,static function(PDO $db) use($mode,$identity,$plan,$roles,$approved,$site,$ownerPassword,$composition): array {
+    return cms_transaction($db,static function(PDO $db) use($mode,$identity,$plan,$roles,$approved,$site,$ownerPassword,$composition,$sections): array {
         $oid=cms_query($db,'SELECT oid::bigint FROM pg_catalog.pg_database WHERE datname=current_database() AND datname=?',
             [$identity['database']])->fetchColumn();
         if($oid===false) throw new DomainException('PostgreSQL target differs.');
@@ -117,7 +124,7 @@ function sps_install_pg_schema(array $args,bool $configure=false): array {
             if(array_keys($approved)!==['context','reference']||!is_array($approved['reference']))
                 throw new DomainException('Invalid reviewed schema receipt.');
             require_once __DIR__.'/runtime-candidate.php';
-            return CmsPostgresqlRuntimeCandidate::configureFreshInside($db,$plan,$roles,$approved['reference'],$composition,$site,$ownerPassword);
+            return CmsPostgresqlRuntimeCandidate::configureFreshInside($db,$plan,$roles,$approved['reference'],$composition,$site,$ownerPassword,$sections);
         }
         if($mode==='verify') {
             $db->exec('SET LOCAL search_path TO pg_catalog,cms_site,pg_temp');

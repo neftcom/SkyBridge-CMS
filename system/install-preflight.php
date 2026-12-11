@@ -15,7 +15,11 @@ function sps_install_preflight(string $site): void {
         http_response_code(503);exit('SkyBridge CMS · PHP 8.4+');
     }
     require_once __DIR__.'/runtime-check.php';
-    $caps=sps_runtime_capabilities();$report=sps_runtime_report($caps);
+    require_once __DIR__.'/install-database.php';
+    if(cms_database_site_receipt()!==null) return;
+    $options=sps_install_database_options();
+    $database=!isset($options['sqlite'])&&isset($options['postgresql'])?sps_install_pg_requirement():null;
+    $caps=sps_runtime_capabilities($database===null);$report=sps_runtime_report($caps,database:$database);
     $directories=[];
     foreach (['data/config','data/private','data/private/core','data/temp'] as $name) {
         $dir=$site.'/'.$name;
@@ -24,7 +28,7 @@ function sps_install_preflight(string $site): void {
     }
     if ($report['ready']&&!$directories) return;
     $requirements=[
-        'extensions'=>['PHP',implode(', ',array_diff(sps_runtime_required_extensions(),$caps['extensions']))],
+        'extensions'=>['PHP',implode(', ',array_diff(sps_runtime_required_extensions($database['driver']??'pdo_sqlite'),$caps['extensions']))],
         'sqlite'=>['PDO_SQLITE',($caps['sqlite_version']??'—').' → SQLite ≥ '.CMS_SQLITE_TARGET],
         'sessions'=>['PHP session','session.save_handler=files · session.use_cookies=1 · session.use_only_cookies=1 · session.use_trans_sid=0 · session.auto_start=0'],
     ];

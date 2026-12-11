@@ -1920,5 +1920,7 @@
   "ui_context_site": 372,
   "native_confirm": 1347,
   "thematic_blocks": 1497,
-  "document_prepare_apply": 306
+  "document_prepare_apply": 306,
+  "setup_pg_owner_password": 1898,
+  "setup_pg_review_failed": 1899
 }

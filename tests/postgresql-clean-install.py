@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ADMIN, OWNER, RUNTIME = 'qa_admin', 'site_owner', 'site_runtime'
 
 
-def run(php, bindir, work, browser=False):
+def run(php, bindir, work, browser=False, sqlite_php=None):
     web = runpy.run_path(str(ROOT / 'tests/postgresql-web.py'))
     env = {k: v for k, v in os.environ.items() if not k.startswith('PG')}
     pg_env = {k: v for k, v in env.items() if k != 'LD_LIBRARY_PATH'}
@@ -251,6 +251,23 @@ def run(php, bindir, work, browser=False):
                 print('clean_pending existing owner and settings preserved; pages initialized once PASS', flush=True)
             print(f'{dbname} owner=1 theme={template_id} active_modules={len(enabled)} retry=protected PASS', flush=True)
             print(f"{dbname} schema=70 tables={tables} modules={modules} update_history=0 PASS", flush=True)
+        # The web wizard starts at an empty database. A reviewed preview rolls back all DDL.
+        from install_database_web import exercise_installer
+        sql(f'CREATE DATABASE clean_wizard OWNER {OWNER} TEMPLATE template0')
+        sql(f'REVOKE ALL ON DATABASE clean_wizard FROM PUBLIC; GRANT CONNECT ON DATABASE clean_wizard TO {OWNER},{RUNTIME}')
+        sql('REVOKE ALL ON SCHEMA public FROM PUBLIC', 'clean_wizard')
+        target = work / 'wizard-target.json'
+        target.write_text(json.dumps(dict(host='127.0.0.1', port=port, database='clean_wizard', owner=OWNER,
+                                          runtime=RUNTIME, choice={'mode':'theme','theme':'veda'})))
+        approved = work / 'wizard-review.json'
+        approved.write_text(json.dumps(install('preview', target)))
+        assert sql("SELECT to_regnamespace('cms_site') IS NULL", 'clean_wizard') == 't'
+        exercise_installer(php, work, ROOT, env, approved, passwords, OWNER, RUNTIME, browser)
+        assert sql('SELECT count(*) FROM cms_site.core_site_owner', 'clean_wizard') == '1'
+        assert sql('SELECT count(*) FROM cms_site.core_pages', 'clean_wizard') == '7'
+        assert sql('SELECT count(*) FROM cms_site.core_database_updates', 'clean_wizard') == '0'
+        if sqlite_php is not None or command([php,'-r',"echo (int)in_array('sqlite',PDO::getAvailableDrivers());"],environ=env).stdout=='1':
+            exercise_installer(sqlite_php or php, work, ROOT, env, None, passwords, OWNER, RUNTIME, browser)
     finally:
         if (work / 'data/postmaster.pid').exists():
             pg('pg_ctl', '-D', 'data', '-m', 'immediate', '-w', 'stop')
@@ -261,6 +278,7 @@ if __name__ == '__main__':
     parser.add_argument('--php', required=True, type=Path)
     parser.add_argument('--bindir', required=True, type=Path)
     parser.add_argument('--browser', action='store_true', help='Exercise Chromium with the pinned provider under CMS_TEST_SPATIAL_SKY_ROOT')
+    parser.add_argument('--sqlite-php', type=Path, help='Additional PHP runtime for the SQLite web wizard')
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix='cms-clean-pg-', dir='/tmp') as tmp:
-        run(args.php.resolve(strict=True), args.bindir.resolve(strict=True), Path(tmp), args.browser)
+        run(args.php.resolve(strict=True), args.bindir.resolve(strict=True), Path(tmp), args.browser, args.sqlite_php)

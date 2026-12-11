@@ -17,7 +17,7 @@ The module manager installs and enables the components through normal CMS contra
 | Module | Minimum version | Recipe activation |
 |---|---|---|
 | `text-library` | 0.1.0-dev.15 | yes |
-| `astro-calculations` | 0.1.0-dev.37 | yes |
+| `astro-calculations` | 0.1.0-dev.38 | yes |
 | `astro-calendar` | 0.1.0-dev.4 | yes |
 | `astro-interpretation` | 0.1.0-dev.6 | yes |
 | `sitemap` | 0.2.0-dev.11 | yes |

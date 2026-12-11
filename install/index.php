@@ -36,6 +36,7 @@ if ($secure&&is_file($site.'/system/install-preflight.php')) {
 }
 require $site.'/system/global.dat';
 require_once DR.'/system/install-site.php';
+require_once DR.'/system/install-database.php';
 header('Cache-Control: no-store, private');
 header('Referrer-Policy: strict-origin');
 if (!HTTPS || cms_current_origin()!==cms_primary_origin()) {
@@ -76,7 +77,11 @@ if (!$ready) {
 }
 if ($ready) {
     require_once DR.'/system/runtime-check.php';
-    $runtime=sps_runtime_report();$vm['runtime_ready']=$runtime['core_ready'];
+    $vm['databases']=sps_install_database_options();
+    $engine=$_POST['database_engine']??array_key_first($vm['databases']);
+    $vm['engine']=is_string($engine)?$engine:'';
+    $runtime=sps_runtime_report(database:isset($vm['databases']['postgresql'])&&$vm['engine']==='postgresql'?sps_install_pg_requirement():null);
+    $vm['runtime_ready']=$runtime['core_ready'];
     $vm['runtime_features']=array_values(array_filter($runtime['checks'],static fn($c)=>$c['scope']==='feature'&&$c['status']!=='ok'));
     $vm['builder']=sps_install_profile_model(cms_site_builder_model(null,$origin),$vm['language'],$thematic,$setup);
     $vm['available_blocks']=cms_core_service_blocks();
@@ -99,6 +104,7 @@ if ($method==='POST') {
             $authorized=true;
             sps_login_window($rateDirectory,IP,time(),true);
             foreach (['title','email'] as $name) $vm[$name]=is_string($_POST[$name]??null)?$_POST[$name]:'';
+            if(!isset($vm['databases'][$vm['engine']])) throw new InvalidArgumentException('Unavailable database.');
             $vm['language']=cms_ui_language($_POST['site_language']??$vm['language']);
             if(($_POST['setup_mode']??null)!==($thematic?'theme':'manual')||isset($_FILES['demo_package']))
                 throw new InvalidArgumentException('Installation mode changed.');
@@ -143,7 +149,14 @@ if ($method==='POST') {
                 http_response_code(422);$vm['notice']=cms_t('setup_password_match');
             } else {
                 $plan['site_language']=$vm['language'];
-                sps_install_site(DR,$vm['title'],$vm['email'],$origin,$password,$plan,$choice);
+                if($vm['engine']==='postgresql') {
+                    $dbPassword=$_POST['pg_owner_password']??'';
+                    if(!is_string($dbPassword)) throw new InvalidArgumentException();
+                    try {
+                        sps_install_pg_submit($choice,['title'=>$vm['title'],'email'=>$vm['email'],'origin'=>$origin,
+                            'language'=>$vm['language']],$plan,$password,$dbPassword);
+                    } catch(DomainException $e) {$vm['component_error']=cms_t('setup_pg_review_failed');throw $e;}
+                } else sps_install_site(DR,$vm['title'],$vm['email'],$origin,$password,$plan,$choice);
                 if (defined('SPS_FOLDER_PACKAGE')) {
                     $dir=folder_dir(DR,true);
                     $control=folder_lock($dir,'control');

@@ -55,7 +55,20 @@ function cms_database_adapter(string $engine): CmsDatabaseAdapter {
 // A server-process setting selects an installed site; HTTP input is never consulted.
 function cms_database_site_receipt(): ?string {
     $path=getenv('SKYBRIDGE_PG_SITE_RECEIPT',true);
-    return $path===false?null:$path;
+    if($path!==false) return $path;
+    static $selected=null;
+    if($selected!==null) return $selected;
+    $marker=cms_database_binding_path();
+    if(!file_exists($marker)&&!is_link($marker)) return null;
+    if(realpath($marker)!==$marker||!is_file($marker)||filesize($marker)>8192||(fileperms($marker)&0077)!==0)
+        throw new RuntimeException('Invalid site database binding.');
+    $binding=json_decode(file_get_contents($marker),true,4,JSON_THROW_ON_ERROR);
+    $receipt=$binding['receipt']??null;
+    if(!is_string($receipt)||$receipt==='') throw new RuntimeException('Missing site database binding.');
+    return $selected=$receipt;
+}
+function cms_database_binding_path(): string {
+    return (defined('DR')?DR:dirname(__DIR__,2)).'/data/private/core/postgresql-site.json';
 }
 function cms_database_site_adapter(): CmsDatabaseAdapter {
     return cms_database_adapter(cms_database_site_receipt()===null?'sqlite':'postgresql');
