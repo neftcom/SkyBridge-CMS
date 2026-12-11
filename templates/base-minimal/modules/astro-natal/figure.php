@@ -20,7 +20,6 @@ $component='components/astrology-aspect-picker.php';
 require (isset($block['theme_root'])?cms_theme_file($block['theme_root'],$component):null)??dirname(__DIR__,4).'/templates/base-minimal/'.$component;
 require __DIR__.'/matrix.php';
 require __DIR__.'/house-groups.php'; ?>
-<ol><?php foreach($wheelPositions as $p): ?><li><?=$planet($p['body'])?> · <?=cms_h(cms_t('zodiac_sign_'.$p['sign']))?> · <?=cms_h($p['longitude'])?>° · <?=$t('house')?> <?=cms_h($p['house'])?></li><?php endforeach; ?></ol>
 <?php if($r=$m['reading']): ?><section data-natal-rules><h3><?=$t('rules')?></h3>
 <?php foreach(['elements'=>'element_count','modalities'=>'modality_count'] as $group=>$count): foreach($r[$group] as $key): ?>
 <p><?=$t('rule_'.$key)?> (<?=cms_h($r[$count].'/'.$r['body_count'])?>)</p>

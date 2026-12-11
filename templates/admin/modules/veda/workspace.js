@@ -117,7 +117,7 @@ function attachTimeline(root,models,panels,select,signal){
         play.setAttribute('aria-label',play.dataset.playLabel);play.title=play.dataset.playLabel;play.setAttribute('aria-pressed','false');
     }
     const timeDisplay=attachObservationTime(root,models,clock,locale,signal,stop);
-    const astrology=mountAstrologyLayer(root,models,panels,names,locale,signal);
+    const astrology=mountAstrologyLayer(root,models,panels,names,locale,signal,id=>{stop();select(0,panels[0].scene_sha256,id);});
     const solarToggle=root.querySelector('input[data-solar-display]');
     let currentSun=null;
     const syncSolar=()=>{

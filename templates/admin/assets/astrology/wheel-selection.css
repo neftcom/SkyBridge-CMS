@@ -41,3 +41,7 @@
 [data-horary-roles] :is(th,td){text-align:start;vertical-align:top;padding:.35rem;overflow-wrap:anywhere}
 [data-horary-roles] button{display:block;max-width:100%}
 [data-horary-roles] button[hidden]{display:none}
+
+.astro-wheel-positions button{min-height:2.75rem;text-align:start;max-width:100%;overflow-wrap:anywhere}
+.astro-wheel-positions button[aria-pressed=true]{border-inline-start:3px solid currentColor;font-weight:bold}
+[data-astro-wheel] [data-layer-id="wheel-bodies"] :is(text,circle){cursor:pointer}

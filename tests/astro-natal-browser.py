@@ -114,6 +114,15 @@ def check(chromium, origin, site, php, env, prashna=False):
     fields(guest, **sample)
     submit(guest, 'chart')
     chart(guest)
+    wheel = guest.locator('[data-astro-wheel]')
+    wheel.locator('[data-object-id="body-1-label"]').click()
+    assert wheel.locator('[data-wheel-select]').input_value() == 'body-1'
+    assert '280.3689209233' in wheel.locator('[data-wheel-reading]').inner_text()
+    wheel.locator('.astro-wheel-positions summary').click()
+    point = wheel.locator('[data-wheel-point="2"] button')
+    point.click()
+    assert point.get_attribute('aria-pressed') == 'true'
+    assert wheel.locator('[data-object-id="body-2-marker"]').get_attribute('class').find('wheel-picked') >= 0
     check_house_selection(guest)
     check_pattern_selection(guest)
     assert '280.3689209233' in guest.locator('main').inner_text()

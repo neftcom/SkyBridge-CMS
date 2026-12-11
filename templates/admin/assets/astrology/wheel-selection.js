@@ -57,7 +57,23 @@ function bindWheel(root) {
         select.add(new Option(label, row.dataset.wheelGroup));
         groups.set(row.dataset.wheelGroup, {row, marks: [...bodies, ...houses], label});
     }
-    if (!aspects.size && !groups.size) return;
+    const points = new Map();
+    for (const row of picker.querySelectorAll('[data-wheel-point]')) {
+        const number = row.dataset.wheelPoint;
+        const key = 'body-' + number;
+        const marks = ['marker','tick','leader','label'].map(part => objects.get(key + '-' + part));
+        if (!marks.every(Boolean)) continue;
+        const span = row.querySelector('span');
+        const label = span.textContent.trim();
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = label;
+        span.replaceWith(button);
+        select.add(new Option(number + ' · ' + label, key));
+        points.set(key, {row, marks, label, button});
+        button.addEventListener('click', () => { select.value = key; update(); });
+    }
+    if (!aspects.size && !groups.size && !points.size) return;
     const configs = new Map();
     for (const item of root.querySelectorAll('[data-wheel-config]')) {
         const edges = item.dataset.wheelEdges.split(' ').map(key => aspects.get(key));
@@ -96,10 +112,16 @@ function bindWheel(root) {
         const aspect = aspects.get(select.value);
         const config = configs.get(select.value);
         const group = groups.get(select.value);
+        const point = points.get(select.value);
         const selected = aspect ? [aspect] : (config?.edges ?? []);
-        root.classList.toggle('wheel-has-selection', selected.length > 0 || Boolean(group));
-        root.classList.toggle('wheel-house-selection', Boolean(group));
+        root.classList.toggle('wheel-has-selection', selected.length > 0 || Boolean(group || point));
+        root.classList.toggle('wheel-house-selection', Boolean(group || point));
         for (const [link, key] of links) link.setAttribute('aria-pressed', String(key === select.value));
+        for (const data of points.values()) data.button.setAttribute('aria-pressed', String(data === point));
+        if (point) {
+            point.row.classList.add('wheel-picked');
+            for (const mark of point.marks) mark.classList.add('wheel-picked');
+        }
         if (group) {
             group.row.classList.add('wheel-picked');
             for (const mark of group.marks) mark?.classList.add('wheel-picked');
@@ -119,6 +141,8 @@ function bindWheel(root) {
         if (aspect) {
             for (const el of aspect.marks) el?.classList.add('wheel-picked');
             reading.textContent = aspect.values.map((value, i) => i ? headers[i] + ' ' + value : value).join(' · ');
+        } else if (point) {
+            reading.textContent = point.label;
         } else if (config) {
             config.item.classList.add('wheel-picked');
             config.focal?.classList.add('wheel-focal');
@@ -135,6 +159,13 @@ function bindWheel(root) {
     // Compare finite chords in screen pixels so short conjunctions can be
     // selected by touch as well. The native picker disambiguates intersections.
     svg.addEventListener('click', event => {
+        const target = event.target.closest('[data-object-id]')?.dataset.objectId ?? '';
+        const match = /^(body-[0-9]+)-(?:marker|label|tick|leader)$/.exec(target);
+        if (match && points.has(match[1])) {
+            select.value = match[1];
+            update();
+            return;
+        }
         if (aspectLayer?.getAttribute('display') === 'none') return;
         const matrix = svg.getScreenCTM();
         if (!matrix) return;

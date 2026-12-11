@@ -134,6 +134,13 @@ def check(page, url):
     assert positions.all_text_contents()!=tropical
     zodiac.select_option('tropical')
     assert positions.all_text_contents()==tropical
+    # The positions tab may be collapsed; selecting it uses the public navigation.
+    chart_settings.click()
+    stage.locator('[aria-controls="veda-result-positions"]').click()
+    body = positions.first.locator('button')
+    body.click()
+    assert body.get_attribute('aria-pressed')=='true'
+    assert stage.locator('[data-astrology-positions] [aria-pressed=true]').count()==1
     print('ASTROLOGY_DISPLAY_OPTIONS=PASS tropical zodiac and whole-sign houses after moving observer, derived positions redrawn')
     assert sum(kind == 'document' for kind, _, _ in requests) == 1
     assert sum(kind == 'xhr' and method == 'POST' for kind, method, _ in requests) == 2

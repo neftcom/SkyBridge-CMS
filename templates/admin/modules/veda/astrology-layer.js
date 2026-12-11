@@ -30,7 +30,7 @@ export function astrologyFrames(models){
         return f;
     });
 }
-export function mountAstrologyLayer(root,models,panels,names,locale,signal){
+export function mountAstrologyLayer(root,models,panels,names,locale,signal,selectObject){
     const section=root.matches?.('[data-astrology-layer]')?root:root.querySelector('[data-astrology-layer]');
     if(!section)return ()=>{};
     const toggle=section.querySelector('[data-astrology-toggle]'),mode=section.querySelector('[data-astrology-zodiac]'),
@@ -49,16 +49,37 @@ export function mountAstrologyLayer(root,models,panels,names,locale,signal){
     toggle.disabled=mode.disabled=false;status.hidden=true;
     attachChartOptions(root,mode,houseSystem,signal);
     const formatter=new Intl.NumberFormat(locale,{maximumFractionDigits:3,useGrouping:false});
+    const syncSelection=()=>{
+        const selected=spatial[0]?.selected?.();
+        for(const button of output.querySelectorAll('button[data-astro-object]'))
+            button.setAttribute('aria-pressed',String(button.dataset.astroObject===selected));
+    };
+    if(selectObject){
+        output.addEventListener('click',event=>{
+            const button=event.target.closest('button[data-astro-object]');
+            if(button&&output.contains(button))selectObject(button.dataset.astroObject);
+        },{signal});
+        root.addEventListener('veda:selection',syncSelection,{signal});
+    }
     let index=0;
     function draw(){
         const frame=frames[index],active=toggle.checked,zodiac=mode.value==='tropical'?'tropical':'lahiri';
+        const focusBody=selectObject&&output.contains(document.activeElement)?document.activeElement?.dataset.astroBody:null;
         output.replaceChildren();aspects.replaceChildren();
         // Visibility controls only affect geometry, not computed results.
         const labels=new Map();
         for(const p of frame.positions){
             const label=names.get(p.body)??p.body,z=p[zodiac];labels.set(p.object_id,label);
-            const li=document.createElement('li');li.textContent=label+' · '+signLabels[z.sign-1]+' · λ '+formatter.format(Number(z.longitude))+'°';output.append(li);
+            const li=document.createElement('li');
+            const title=label+' · '+signLabels[z.sign-1]+' · λ '+formatter.format(Number(z.longitude))+'°';
+            if(selectObject){
+                const button=document.createElement('button');button.type='button';button.textContent=title;
+                button.dataset.astroObject=p.object_id;button.dataset.astroBody=p.body;
+                li.append(button);output.append(li);
+                if(focusBody===p.body)button.focus({preventScroll:true});
+            }else{li.textContent=title;output.append(li);}
         }
+        if(selectObject)syncSelection();
         for(const a of frame.aspects){
             const li=document.createElement('li');li.textContent=labels.get(a.a)+' — '+labels.get(a.b)+' · '+a.aspect+'° (Δ '+formatter.format(Number(a.orb))+'°)';aspects.append(li);
         }

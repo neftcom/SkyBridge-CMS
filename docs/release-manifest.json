@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "e6b242653a9f1a0339a48e62dd588a27bc37658c",
-  "local_candidate": "Build 051: localize zodiac legends and Sanskrit chart controls",
-  "inventory_sha256": "bdc4fecf37e7a51f761bb7e201ce7dec5d9d5b40ae41337a57e390265b81f2af",
+  "base_code_commit": "78fb9f96df38ca4461ed2572b1cf9b50629cce19",
+  "local_candidate": "Build 052: inspect planetary positions on interactive wheels and the 3D sky",
+  "inventory_sha256": "8c7fcc7b1600db87f3d69475ef3803ab76d745406af9a4a301abb83a1baab34d",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -54,7 +54,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "23e4cb19468f3baf1c29cbfa1e761a169f6215d0"
+      "git_blob_sha1": "b5bd6b74f9006f3e8c288ace682a58aeb4fb3b84"
     },
     {
       "path": "account.php",
@@ -204,7 +204,7 @@
     {
       "path": "docs/be/modules.md",
       "bytes": 6736,
-      "git_blob_sha1": "efa478fd2c88f97fc50a0ab99c55d584795b30b7"
+      "git_blob_sha1": "62f942e6bb22001088bf637384553233f47c4b63"
     },
     {
       "path": "docs/be/templates.md",
@@ -259,7 +259,7 @@
     {
       "path": "docs/de/modules.md",
       "bytes": 4960,
-      "git_blob_sha1": "85cc63ad24293b458a06e29f647d4cace15cdb01"
+      "git_blob_sha1": "89f57b01bf6cb950d59751c0d92676fb8cdcf735"
     },
     {
       "path": "docs/de/templates.md",
@@ -289,7 +289,7 @@
     {
       "path": "docs/en/modules.md",
       "bytes": 13637,
-      "git_blob_sha1": "e7c67fd79bb6590bbbbb8b3ef56e7a2545df2211"
+      "git_blob_sha1": "827ddfd4d6a5948ba94a9e1f9bc4cfb133db56ea"
     },
     {
       "path": "docs/en/templates.md",
@@ -364,7 +364,7 @@
     {
       "path": "docs/fr/modules.md",
       "bytes": 4990,
-      "git_blob_sha1": "2bf2cf69d75104d938df87452f5270ff5e71ba1a"
+      "git_blob_sha1": "8f097cd54720028c3ef777d6f3cf4cc6cf8f5739"
     },
     {
       "path": "docs/fr/templates.md",
@@ -394,7 +394,7 @@
     {
       "path": "docs/it/modules.md",
       "bytes": 4820,
-      "git_blob_sha1": "ab9ef7a111bae291330cfacf25cf5215245b97c6"
+      "git_blob_sha1": "59192fc14b85aa2b386d12694351d77ab5d9a02c"
     },
     {
       "path": "docs/it/templates.md",
@@ -429,7 +429,7 @@
     {
       "path": "docs/modules-reference.md",
       "bytes": 25720,
-      "git_blob_sha1": "aad517ead7ded4fe9298ddf54fbdd2bc64604a3d"
+      "git_blob_sha1": "d133ecf85b3b8fbe0d1b1d9bc9f5ef6d9b13bedd"
     },
     {
       "path": "docs/paid-access.md",
@@ -469,7 +469,7 @@
     {
       "path": "docs/ru/modules.md",
       "bytes": 17044,
-      "git_blob_sha1": "deb6adb5026d7b791ed63cf2d32c3b1aad4a5f32"
+      "git_blob_sha1": "eb196cd99cfc609326d5e88e47c6fa1b3ce92365"
     },
     {
       "path": "docs/ru/templates.md",
@@ -779,7 +779,7 @@
     {
       "path": "docs/veda-integration.md",
       "bytes": 20226,
-      "git_blob_sha1": "c27ec4b0317b94ff07dc4399ca3094cbaea72530"
+      "git_blob_sha1": "82cd3a064fb41e41c98eb5e8c9bbe7fe6cdb51dd"
     },
     {
       "path": "docs/veda-observer-workspace.md",
@@ -2894,7 +2894,7 @@
     {
       "path": "modules/veda/module.json",
       "bytes": 5661,
-      "git_blob_sha1": "c5885a6f55663b2c3fbda493ed1499b1bd8ace6a"
+      "git_blob_sha1": "1c82044ba9c6933b9f67f7ef2d681d36b1c1590a"
     },
     {
       "path": "modules/veda/renderer.php",
@@ -6983,13 +6983,13 @@
     },
     {
       "path": "templates/admin/assets/astrology/wheel-selection.css",
-      "bytes": 2987,
-      "git_blob_sha1": "24f2f41689d9f2edb0fbe534ce44deb6ed8c7b9b"
+      "bytes": 3286,
+      "git_blob_sha1": "6220411f950e01585555db445cdb52057bb0f4fc"
     },
     {
       "path": "templates/admin/assets/astrology/wheel-selection.js",
-      "bytes": 8866,
-      "git_blob_sha1": "a210ba58f0333333219fb6c7e5825b6b7192d2b3"
+      "bytes": 10394,
+      "git_blob_sha1": "8d499c31b797d79120dcb3133e671450a343980b"
     },
     {
       "path": "templates/admin/assets/astrology/zodiac-renderer.js",
@@ -7853,8 +7853,8 @@
     },
     {
       "path": "templates/admin/modules/veda/astrology-layer.js",
-      "bytes": 6945,
-      "git_blob_sha1": "9393c7706c8e195d266cd75a69b2f671e56d81b8"
+      "bytes": 8128,
+      "git_blob_sha1": "f8083ff80208877f76fdc848690b0ac7ad046da7"
     },
     {
       "path": "templates/admin/modules/veda/camera-overlay.php",
@@ -8163,13 +8163,13 @@
     },
     {
       "path": "templates/admin/modules/veda/workspace.css",
-      "bytes": 28500,
-      "git_blob_sha1": "84d1505029914fc4502f1e31d7ab5dbac9b45879"
+      "bytes": 28724,
+      "git_blob_sha1": "c173469e6349182a8cf2a4bb6631b90382727010"
     },
     {
       "path": "templates/admin/modules/veda/workspace.js",
-      "bytes": 25704,
-      "git_blob_sha1": "acad015bca6309049dbc871de4052e80b2dd953f"
+      "bytes": 25754,
+      "git_blob_sha1": "ca80b9cf1d958ecb858981224cb15e6a28a9bd7d"
     },
     {
       "path": "templates/admin/modules/veda/workspace.php",
@@ -8498,8 +8498,8 @@
     },
     {
       "path": "templates/base-minimal/components/astrology-aspect-picker.php",
-      "bytes": 2391,
-      "git_blob_sha1": "b1ed1e64cc93f25d3795747dc484957995066575"
+      "bytes": 2833,
+      "git_blob_sha1": "ce6eec541945a71504189ee15f6f2b160f4fe9f2"
     },
     {
       "path": "templates/base-minimal/components/birth-chart-form.php",
@@ -8693,8 +8693,8 @@
     },
     {
       "path": "templates/base-minimal/modules/astro-natal/figure.php",
-      "bytes": 3162,
-      "git_blob_sha1": "d99796f8e71daf6b679b8c4067bc796b3a410e44"
+      "bytes": 2934,
+      "git_blob_sha1": "a83d7b5efae178f25e71bf05dbf297e91f5dc895"
     },
     {
       "path": "templates/base-minimal/modules/astro-natal/history.php",
@@ -8984,7 +8984,7 @@
     {
       "path": "templates/base-minimal/template.json",
       "bytes": 12807,
-      "git_blob_sha1": "5673587a3e1b014101d3fcd7fb9f9e3d1d1e8e97"
+      "git_blob_sha1": "a01f3e3450135186aa76a5bb0a97c0124492f040"
     },
     {
       "path": "templates/ipban.php",
@@ -9689,7 +9689,7 @@
     {
       "path": "templates/veda/template.json",
       "bytes": 26755,
-      "git_blob_sha1": "b980433643f2518201f16fb400ca65774f59e899"
+      "git_blob_sha1": "54288ef61f872acbbea4e6c376e9e04de1e33da9"
     },
     {
       "path": "tests/acceptance-generic.py",
@@ -10123,8 +10123,8 @@
     },
     {
       "path": "tests/astro-natal-browser.py",
-      "bytes": 12244,
-      "git_blob_sha1": "101ea3550867147479a96ecee4ad4ec1c6182425"
+      "bytes": 12813,
+      "git_blob_sha1": "0c7e6bd7ad282c7b4ce01f22aebac40c37921c40"
     },
     {
       "path": "tests/astro-natal-house-groups.php",
@@ -12973,8 +12973,8 @@
     },
     {
       "path": "tests/veda-opening-sky-browser.py",
-      "bytes": 8316,
-      "git_blob_sha1": "47b17c786af3cf544bccfc0efadaf53c62c8c360"
+      "bytes": 8697,
+      "git_blob_sha1": "13b27d1cc2c56f3063a924194e04c57f786ae413"
     },
     {
       "path": "tests/veda-renderer-browser.py",

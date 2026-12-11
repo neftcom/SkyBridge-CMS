@@ -20,7 +20,7 @@
 | `sitemap` | `0.2.0-dev.11` | `sql` | 1 | `indexing` | HTML/XML-Sitemap, Suchmaschinenübermittlung und -beobachtung, IndexNow; keine Gesamtberichte. |
 | `telegram` | `0.2.0-dev.5` | `records` | 1 | `services` | Telegram-Zustellung und Assistent über gemeinsame Verbindungen/Belege. |
 | `text-library` | `0.1.0-dev.16` | `sql` | 6 | `materials` | Werke, Handschriften, Abschnittsbäume, Editionen und Parallellektüre. |
-| `veda` | `0.1.0-dev.48` | `none` | 1 | `services` | Beobachtungsort, Renderer-Komposition und Geländeprofile. |
+| `veda` | `0.1.0-dev.49` | `none` | 1 | `services` | Beobachtungsort, Renderer-Komposition und Geländeprofile. |
 
 ## Installation und Bedienung
 
