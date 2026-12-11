@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "6e93248ec8c555f4332f7cbc87fd79917a136410",
-  "local_candidate": "Build 056: verify the current 23 managed renderer assertions",
-  "inventory_sha256": "3ad879deb1f3520d4e31fa155bbb91fbf12141cc42ff0767be0f632985dff843",
+  "base_code_commit": "dbb8c5c9044abac2899388f054ba9b4ad686e09b",
+  "local_candidate": "Pin clean test release 056 after native schema-70 qualification",
+  "inventory_sha256": "e43aab59d2819647b6265acdf892abff1da1c61c2417311287be679a7317284f",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -869,7 +869,7 @@
     {
       "path": "docs/veda/test-install-release.json",
       "bytes": 337,
-      "git_blob_sha1": "301399e07ca06dce827bfd006d366bcd6b8cc60c"
+      "git_blob_sha1": "86128a6a67bef791e36998cd8e9126937cde9c8f"
     },
     {
       "path": "docs/veda/third-party/CesiumJS-LICENSE.md",
