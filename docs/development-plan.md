@@ -354,18 +354,12 @@ runtime and browser operation. Review external source licenses and do not
 publish credentials or private deployment data. Use the
 [verification procedures](acceptance-stand.md) and [version policy](versioning.md).
 
-### Integrated update centre — 2026-12-10
+### Integrated installer and astrology roadmap — 2026-12-11
 
-Development continues on main from build 20261210038, logical schema
-70 (forward base 69). Keep the separate work branch as the historical
-schema-69 source and recovery reference; do not install it as a new site.
-The existing candidate 20261210016 remains the previously published
-schema-69 test package, not the integrated development source.
+The integration on `work/cms-20261210` combines the sky-first workspace with
+the main-branch installer at logical schema 70. The previously published
+schema-69 candidate is retained as a migration reference. Production
+PostgreSQL admission, signed publication and an actual test-site upgrade
+have their own acceptance results.
 
-Priorities: qualify the combined SQLite update centre against the real
-69-to-70 migration and schema-70 component lifecycle; finish PostgreSQL
-generation switching and the reviewed schema-70 forward migration,
-then the protected host admission, signed package publication and
-combined installation/rollback qualification. Do not mark the new
-database backend or components production-ready based on fixture
-results alone.
+[Порядок работ, интерфейсы сайта и админки, рельеф и обязательные карты методов](veda/development-roadmap.md)

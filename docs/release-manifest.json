@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "0e7fa133c1272a5495cfef2f84cbfff61acc4122",
-  "local_candidate": "Sky and paper astrology palette, zodiac sectors and diagram styles. Build 20261211003, schema 70.",
-  "inventory_sha256": "e20dac96d6d46b960e36af67b801a050b65cf7977cb0c2e2b6f1ba9f253430b0",
+  "base_code_commit": "b08f96b1f50c19e24f8cc385ae182a5fa165f037",
+  "local_candidate": "Astrology and installer roadmap and illustrated visual atlas. Build 20261211003, schema 70.",
+  "inventory_sha256": "e37f0abe6f9bc6a7af3ee1b9d6b47cdde04aa19cc61266dcb376e7c2745122fd",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -268,8 +268,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 24376,
-      "git_blob_sha1": "e9a133298ceede9b17c1d44cbbc6e543cd91f852"
+      "bytes": 24131,
+      "git_blob_sha1": "bd32f0dc07beba03cb31099e92c6b40d2ab4e7b5"
     },
     {
       "path": "docs/en/README.md",
@@ -803,8 +803,13 @@
     },
     {
       "path": "docs/veda/astrology.md",
-      "bytes": 10200,
-      "git_blob_sha1": "1903e4a7b62dbca7b6ab44c33753cac36d4d4d3b"
+      "bytes": 10328,
+      "git_blob_sha1": "55eff5fb3a9300a5a5b1749abb5b24d6358e5c3a"
+    },
+    {
+      "path": "docs/veda/chart-style.svg",
+      "bytes": 56302,
+      "git_blob_sha1": "d07cd273d8cd84e1b1975c35974bb0b321e7f101"
     },
     {
       "path": "docs/veda/data/README.md",
@@ -820,6 +825,11 @@
       "path": "docs/veda/data/ne_110m_populated_places.geojson",
       "bytes": 654324,
       "git_blob_sha1": "7e6a4ef960d752f810a1365b73d4283b8eb6f0b9"
+    },
+    {
+      "path": "docs/veda/development-roadmap.md",
+      "bytes": 17528,
+      "git_blob_sha1": "c1ebb3ba4d2da60f5f1350c86e8159f2472318a4"
     },
     {
       "path": "docs/veda/interpretation-implementation.md",
