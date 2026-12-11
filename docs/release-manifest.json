@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "d612f259862522b51b5bb6fdcc2a75b55f50c633",
-  "local_candidate": "Bind the PostgreSQL maintenance transport to verified site generation evidence. Build 20261211004, schema 70.",
-  "inventory_sha256": "9019e6e811f0df1c3fdcaf51219e6b047743397b8c5f3145bd16217bbd184c02",
+  "base_code_commit": "ecb6c1020307b64c54a7b544c822482e3cb04354",
+  "local_candidate": "Qualify schema-70 service trials against the canonical site-owner identity. Build 20261211004, schema 70.",
+  "inventory_sha256": "70526e5a918452aa37a28e0003f5d93b9f6bea766cbe4a5733aa7c64643ea7f2",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -11248,8 +11248,8 @@
     },
     {
       "path": "tests/paid-entitlements.php",
-      "bytes": 12159,
-      "git_blob_sha1": "e227568add8496c3079053bdcd8d012c87f4410a"
+      "bytes": 12265,
+      "git_blob_sha1": "fb8ea2aa72010af0f263afd1fffd95fc3a513066"
     },
     {
       "path": "tests/paid-query-plan.py",
