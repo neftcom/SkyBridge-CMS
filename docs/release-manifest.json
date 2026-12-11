@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "3ea39d64574d6dd7fa37231100efbad52ecc1e25",
-  "local_candidate": "Build 20261211031 preserve chosen scene layers across positioning and recalculation",
-  "inventory_sha256": "006871acc8ae71acd8de614fe9798dbd5461bd2b81c44ad2cf5f3816c28ac36a",
+  "base_code_commit": "20773ba4bee7df025165fe0e2627c8cbfa86a083",
+  "local_candidate": "Build 20261211031 verify scene layer continuity with the shipped elevation grid",
+  "inventory_sha256": "cafc1f04fbaf5cda586423292cecbd108ea610f59a1d6a1a8c600ce292382cc8",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -11388,8 +11388,8 @@
     },
     {
       "path": "tests/installation_https.py",
-      "bytes": 3431,
-      "git_blob_sha1": "f5a93facaa445227c28c1c689fbf2a88894ebe25"
+      "bytes": 3534,
+      "git_blob_sha1": "7f390e0ad3b0ae8761024e7d0ed68f770c7cd853"
     },
     {
       "path": "tests/language-switch-browser.py",
@@ -12753,8 +12753,8 @@
     },
     {
       "path": "tests/veda-opening-sky-browser.py",
-      "bytes": 5702,
-      "git_blob_sha1": "ccaaaa8aea74017628001c8295d726a02355706c"
+      "bytes": 7310,
+      "git_blob_sha1": "35e08dcfe01d6261ba59f92ef84dbf1dfc74eba5"
     },
     {
       "path": "tests/veda-renderer-browser.py",

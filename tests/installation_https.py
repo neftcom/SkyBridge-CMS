@@ -28,6 +28,7 @@ if ($path==='/vid/') $path='/vid/index.php';
 if (in_array($path,['/install/index.php','/vid/index.php','/vid/in.php','/vid/core.php','/account.php'],true)) {
     $_SERVER['PHP_SELF']=$_SERVER['SCRIPT_NAME']=$path;$_SERVER['SCRIPT_FILENAME']=$root.$path;require $root.$path;return true;
 }
+if ($path==='/templates/admin/assets/position/gebco-2025-10m.bin'&&is_file($root.$path)) return false;
 if (is_file($root.$path)&&preg_match('~\\.(css|js|png|svg|jpg|gif|webp|json|wasm|woff2?)$~D',$path)) return false;
 $_SERVER['PHP_SELF']=$_SERVER['SCRIPT_NAME']='/index.php';$_SERVER['SCRIPT_FILENAME']=$root.'/index.php';require $root.'/index.php';
 """)

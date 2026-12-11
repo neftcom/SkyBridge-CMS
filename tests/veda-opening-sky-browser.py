@@ -29,7 +29,14 @@ def check(page, url):
     layers=controls.locator('[data-display-menu] > summary')
     gear=controls.locator('[data-veda-observer-settings] > summary')
     layers.click()
-    assert controls.locator('[data-earth-relief]').is_visible()
+    places=controls.locator('[data-earth-places]')
+    relief=controls.locator('[data-earth-relief]')
+    globe=stage.locator('[data-observer-location-globe]')
+    assert globe.get_attribute('data-relief-source')=='overview',globe.get_attribute('data-relief-source')
+    assert places.is_enabled() and places.is_checked(), 'Initial city catalogue'
+    assert relief.is_enabled() and relief.is_checked(), 'Initial overview relief'
+    places.uncheck()
+    relief.uncheck()
     gear.click()
     controls.locator('[data-earth-relief]').wait_for(state='hidden')
     gear.press('Escape')
@@ -48,6 +55,19 @@ def check(page, url):
     assert page.evaluate("originalStage===document.querySelector('[data-observer-stage]')")
     assert stage.locator('[data-renderer="cesium"] canvas').count() == 1
     sphere=stage.locator('[data-view-tab="sphere"]')
+    layers.click()
+    terrain=controls.locator('[data-spatial-layer="terrain"]')
+    bodies=controls.locator('[data-spatial-layer="bodies"]')
+    tracks=controls.locator('[data-spatial-layer="tracks"]')
+    planet=controls.locator('[data-earth-globe]')
+    assert terrain.is_enabled() and not terrain.is_checked()
+    assert places.is_enabled() and not places.is_checked()
+    terrain.check()
+    bodies.uncheck()
+    tracks.check()
+    planet.uncheck()
+    assert places.is_disabled()
+    layers.click()
     chart=stage.locator('[data-result-tab="chart"]')
     chart.click()
     sphere.focus()
@@ -70,6 +90,10 @@ def check(page, url):
     assert stage.locator('[data-earth-zoom]').is_enabled()
     assert stage.locator('.veda-camera-field [data-observer-position]').is_visible()
     horizontal.click()
+    layers.click()
+    rays=controls.locator('[data-plane-rays]')
+    rays.check()
+    layers.click()
     settings.locator('summary').first.click()
     latitude = page.locator('input[name=sky_latitude]')
     latitude.fill('48.86')
@@ -80,10 +104,22 @@ def check(page, url):
     assert horizontal.get_attribute('aria-selected')=='true'
     assert diagram.input_value()=='5' and area.evaluate('el=>el.scrollWidth>el.clientWidth*2')
     assert abs(workspace.evaluate('el=>Number(el.dataset.cameraHeight)')-height)<1
+    layers.click()
+    assert rays.is_checked() and tracks.is_checked() and not bodies.is_checked()
+    assert stage.locator('[data-plane-ray]').count()==0
+    bodies.check()
+    assert stage.locator('[data-plane-ray]').count()>0
+    layers.click()
     sphere.click()
+    layers.click()
+    assert terrain.is_checked() and not planet.is_checked() and places.is_disabled()
+    planet.check()
+    assert places.is_enabled() and not places.is_checked()
+    layers.click()
     assert sum(kind == 'document' for kind, _, _ in requests) == 1
     assert sum(kind == 'xhr' and method == 'POST' for kind, method, _ in requests) == 2
     assert not errors, errors
+    print('OBSERVATION_LAYER_CHOICES=PASS preview cities and relief, globe dependencies, tracks and projected body rays after recalculation')
     print('OPENING_SKY_POSITION=PASS initial celestial bodies, denied GPS, retry, manual update, same guest document and stage')
 
 
