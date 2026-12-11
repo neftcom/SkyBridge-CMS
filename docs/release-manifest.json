@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "1a3af77e7757059f90a15ffc9cd3e79c57286ec9",
-  "local_candidate": "Build 20261211023 — manifest-defined account sections, payment history and private AI chat analytics",
-  "inventory_sha256": "82273398f16a951cf8e6abe9638f12ab3ac44d0c12371d555f931000927c202e",
+  "base_code_commit": "2bab660b4626cb96796741848276c1753a6b02f3",
+  "local_candidate": "Build 20261211024 shared divisional maps and clean calculation results",
+  "inventory_sha256": "883acbdba8b9f5155231be878ca5495b73d4621752483da4886ad3cf3a595801",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -54,7 +54,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "5e5193f8c9e7ddd4f81738b1200153a31a62ee8f"
+      "git_blob_sha1": "c81421d670f73e0f435406c06d6947acb1fb412a"
     },
     {
       "path": "account.php",
@@ -888,8 +888,8 @@
     },
     {
       "path": "docs/visualizer.md",
-      "bytes": 42115,
-      "git_blob_sha1": "7842077bfc2febc4dfe59c7f1f5aab39455f063c"
+      "bytes": 42430,
+      "git_blob_sha1": "dd33c7aeff93b1330cd9bf4b4af17a2b9f33212d"
     },
     {
       "path": "downloads/README.md",
@@ -1238,8 +1238,8 @@
     },
     {
       "path": "modules/astro-calculations/charts.php",
-      "bytes": 5810,
-      "git_blob_sha1": "a9261aaa42e4ffc0e093477fcbf99b1572095bb8"
+      "bytes": 1582,
+      "git_blob_sha1": "2f3e88fec33acaebb96a0e3de6a13438d39b4cce"
     },
     {
       "path": "modules/astro-calculations/comparison.php",
@@ -4958,8 +4958,8 @@
     },
     {
       "path": "system/core/service-blocks/astrology/api.php",
-      "bytes": 6825,
-      "git_blob_sha1": "f47708be84eb3be8b5c3d22be60fbcce4fa077bb"
+      "bytes": 6282,
+      "git_blob_sha1": "9f1ea8f449ea631f9f4ff8973659cb9a93835811"
     },
     {
       "path": "system/core/service-blocks/astrology/ashtakavarga.php",
@@ -5705,6 +5705,11 @@
       "path": "system/core/visualizer/astrocartography-preview.php",
       "bytes": 5370,
       "git_blob_sha1": "f1c1a5a2de0ce7acff2b4ab0d33b9d0aeeee6f86"
+    },
+    {
+      "path": "system/core/visualizer/astrology-divisions.php",
+      "bytes": 4859,
+      "git_blob_sha1": "ebc04c86b7789ee91394641374d6719c92f62c5d"
     },
     {
       "path": "system/core/visualizer/astrology-wheel.php",
@@ -9628,8 +9633,8 @@
     },
     {
       "path": "tests/astro-calculations-facts.php",
-      "bytes": 14379,
-      "git_blob_sha1": "a9da559d40035b3f079ac20968a01f7c5c81328b"
+      "bytes": 14997,
+      "git_blob_sha1": "5732dbd05baa8dd7374e28be76761302f3c14cfc"
     },
     {
       "path": "tests/astro-calculations-model.php",

@@ -7,6 +7,16 @@ require __DIR__.'/astro-calculations-model.php';
 $f=mod_astro_calculations__facts($a);$g=mod_astro_calculations__facts($b);
 astro_check($f['divisions']['D1']['asc_sign']===2&&$f['divisions']['D9']['asc_sign']===1,'D1 and D9 ascendant');
 astro_check($g['divisions']['D9']===null&&$g['vimshottari']===null,'Tropical does not inherit sidereal divisions or dashas');
+$operations=require dirname(__DIR__).'/system/core/service-blocks/astrology/api.php';
+foreach([
+    'varga_table'=>[['longitudes'=>['30.0000000000']],['divisions','rows']],
+    'domicile_positions'=>[['longitudes'=>['30.0000000000']],['rows']],
+    'aspect_directions'=>[['profile'=>'major'],['targets']]
+] as $operation=>[$operationInput,$keys]) {
+    $result=$operations[$operation]($operationInput);
+    astro_check(array_keys($result)===$keys&&$result===mod_astro_calculations__traditional_call($operation,$operationInput),
+        'Native and dispatched responses match the declared contract for '.$operation);
+}
 foreach($f['divisions'] as $d) {
     $n=mod_astro_calculations__north_cells($d);$s=mod_astro_calculations__south_cells($d);
     astro_check(count($n)===12&&count($s)===12&&$n[0]['asc']&&$s[0]['x']===150&&$s[0]['y']===50,'Chart topology');
