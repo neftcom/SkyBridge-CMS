@@ -930,7 +930,7 @@ enrollment are still required. No web route or live service is changed.
 ### UPDATE-WEB-07 — registered thematic block and theme transaction candidate
 
 The common protected transaction now has block and template strategies.
-Both are strictly files-only and require the current core-owned catalogue.
+Both use files-only transactions. Themes require a registered catalogue entry. A thematic block can supply its own versioned contract in its signed `block.json`. The enrolled distribution catalogue supplies the fallback for bundled blocks.
 The native code-only candidate is reviewed using component-package-review.php;
 validate exact files, pinned API/version, dependencies, locale inventory and
 setup recipe shape without applying the setup or activating components.

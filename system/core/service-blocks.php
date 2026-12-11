@@ -50,7 +50,7 @@ function cms_core_service_block_validate(array $m): array {
             $assets=$row['assets'];
             if(!is_array($assets)||!array_is_list($assets)||!$assets||count($assets)>64)
                 throw new InvalidArgumentException('Invalid thematic block assets.');
-            foreach($assets as $asset) if(!is_string($asset)||!preg_match('/^[a-z][a-z0-9_-]*\.json$/D',$asset))
+            foreach($assets as $asset) if(!is_string($asset)||$asset==='block.json'||!preg_match('/^[a-z][a-z0-9_-]*\.json$/D',$asset))
                 throw new InvalidArgumentException('Invalid thematic block asset path.');
             if(count(array_unique($assets))!==count($assets)) throw new InvalidArgumentException('Duplicate thematic block asset.');
         }
@@ -90,6 +90,27 @@ function cms_core_service_block_catalogue(): array {
     if($raw===false) throw new RuntimeException('Core service block catalogue unavailable.');
     $m=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
     if(!is_array($m)) throw new RuntimeException('Invalid core service block catalogue.');
+    if (($m['format']??null)!==2 || !is_array($m['blocks']??null) || !is_array($m['selected']??null))
+        throw new RuntimeException('Invalid core service block catalogue.');
+    $folder=__DIR__.'/service-blocks';
+    $paths=glob($folder.'/*/block.json');
+    if ($paths===false) throw new RuntimeException('Cannot enumerate thematic block manifests.');
+    foreach ($paths as $manifest) {
+        $id=basename(dirname($manifest));
+        if (realpath($manifest)!==$manifest || !is_file($manifest) || !is_readable($manifest))
+            throw new RuntimeException('Invalid thematic block manifest path.');
+        $row=json_decode(file_get_contents($manifest),true,32,JSON_THROW_ON_ERROR);
+        if (!is_array($row) || ($row['format']??null)!==1 || ($row['id']??null)!==$id ||
+            !cms_core_block_release_valid($row['version']??null))
+            throw new RuntimeException('Invalid thematic block manifest identity.');
+        unset($row['id'],$row['format']);
+        $base=$m['blocks'][$id]??null;
+        if ($base===null) $m['selected'][]=$id;
+        elseif (version_compare($row['version'],$base['version'],'<') ||
+            ($row['version']===$base['version'] && $row!=$base))
+            throw new RuntimeException('Conflicting thematic block release: '.$id);
+        $m['blocks'][$id]=$row;
+    }
     return $catalogue=cms_core_service_block_validate($m);
 }
 function cms_core_service_blocks(): array {return cms_core_service_block_catalogue()['blocks'];}
@@ -124,6 +145,8 @@ function cms_core_service_block_member(string $id): string {
 function cms_core_service_block_files(string $id): array {
     $entry=cms_core_service_block_member($id);
     $block=cms_core_service_blocks()[$id];$files=$block['operations']?[$entry,dirname($entry).'/api.php']:[$entry];
+    $manifest=dirname($entry).'/block.json';
+    if (is_file(dirname(__DIR__,2).'/'.$manifest)) $files[]=$manifest;
     foreach($block['sources']??[] as $source) $files[]=dirname($entry).'/'.$source;
     foreach($block['assets']??[] as $asset) $files[]=dirname($entry).'/'.$asset;
     return $files;

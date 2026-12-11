@@ -19,6 +19,36 @@ The libraries accept typed values and return typed data, not HTML. Geometry is i
 
 Deployment selection and site selection must both admit the requested block and its transitive dependencies. The release manifest specifies trusted physical members. Missing code, unavailable data, incompatible API, disabled selection or an undeclared dependency fails closed. Versions use three numeric components; exact operation versions are independent of library versions. The module manifest declares minimum library versions; a theme setup declares exact library versions. All dependency calls go through the core dispatcher, without peer module access.
 
+### Installing an independently shipped block
+
+Place the signed package under `system/core/service-blocks/<id>/`. The package owns this directory. Its `block.json` supplies the contract and lists every additional source and asset. For example, a block that offers one operation ships these three members.
+
+| Member | Contents |
+| --- | --- |
+| `block.json` | Identity, release, operation schema and dependencies |
+| `service.php` | Block implementation |
+| `api.php` | Handler map indexed by operation name |
+
+```json
+{
+  "format": 1,
+  "id": "sample-block",
+  "api": 1,
+  "version": "1.0.0",
+  "dependencies": {},
+  "operations": {
+    "value": {
+      "version": 1, "description": "Return a sample value.",
+      "fields": {}, "required": [], "result": {"value": "integer"}
+    }
+  }
+}
+```
+
+A module lists `sample-block` in `uses`, pins its API and minimum release in `core_blocks`, and declares `block.sample-block.value` in `api_operations`. The site administrator or template selects the block and its dependencies before activating the module. Discovery preserves the site's existing selection.
+
+The distribution catalogue supplies baseline contracts for bundled blocks, including compact distributions where their code is absent. A packaged release can also update a bundled block. At the baseline version its contract must match exactly. A higher release supplies its own contract and retains the deployment selection of the bundled block. Independent installation and update leave the catalogue untouched. The signed reviewer checks the package identity, version, member inventory, dependency closure and operation schemas.
+
 ## Typed operations and dependencies
 
 Use `cms_core_api_call('block.<id>.<operation>', $input, $context, $version)` or the supported typed batch/graph APIs. No generic HTTP, AI, scheduler or account access follows from registration. Only explicitly marked calculation operations are eligible for the common calculation service. Decimal strings preserve precision, units and conventions. Unsupported or uncertain evidence must not be presented as a verified result.

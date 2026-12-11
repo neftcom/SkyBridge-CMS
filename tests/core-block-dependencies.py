@@ -49,6 +49,7 @@ for mode in ("ready","disabled","missing","missing-source"):
         prepare(base)
         path=base/"system/core/service-blocks.json"
         m=json.loads(path.read_text())
+        baseline=path.read_bytes()
         m["blocks"].update({
             "dep-left":block(["run"],{"geometry":pin(["normalize"],"0.1.0")}),
             "dep-right":block(["run"],{"geometry":pin(["normalize"],"0.1.0")}),
@@ -63,18 +64,32 @@ for mode in ("ready","disabled","missing","missing-source"):
             (base/"system/core/service-blocks/geometry/api.php").unlink()
         if mode=="missing-source":
             (base/"system/core/service-blocks/geometry/polygon.php").unlink()
-        path.write_text(json.dumps(m))
+        if mode=="disabled":
+            baseline_catalog=json.loads(baseline)
+            baseline_catalog["selected"].remove("geometry")
+            path.write_text(json.dumps(baseline_catalog))
+        expected_core=path.read_bytes()
+        consumer=base/"modules/geometry-consumer-fixture/module.json"
+        package=json.loads(consumer.read_text())
+        package.update(uses=["dep-top"],core_blocks={"dep-top":{"api":1,"min_version":"1.0.0"}},
+                       api_operations={"block.dep-top.run":1})
+        consumer.write_text(json.dumps(package))
+        (consumer.parent/"model.php").write_text("<?php return cms_core_api_call('block.dep-top.run',['degrees'=>'-30'],null,1);")
         for name,provider in providers.items():
             folder=path.parent/"service-blocks"/name
             folder.mkdir()
+            (folder/"block.json").write_text(json.dumps(dict(m["blocks"][name],format=1,id=name)))
             (folder/"service.php").write_text("<?php function "+name.replace("-","_")+"_fixture_marker(): void {}\n")
             (folder/"api.php").write_text(provider)
         theme=base/"templates/fixture-theme/template.json"
         recipe=json.loads(theme.read_text())
+        recipe["setup"]["modules"]["geometry-consumer-fixture"]["activate"]=True
         recipe["setup"]["core_blocks"]={name:{"api":1,"version":m["blocks"][name]["version"]} for name in ["dep-top","dep-right","dep-left","geometry"]}
         theme.write_text(json.dumps(recipe,ensure_ascii=False))
         subprocess.run(["php",str(base/"tests/core-block-dependencies.php"),mode],check=True)
+        assert path.read_bytes()==expected_core
         if mode=="ready":
+            assert expected_core==baseline
             recipe["setup"]["component_settings"]={
                 "core:language":{"version":1,"values":{"digest":"fr"}},
                 "block:dep-left":{"version":1,"values":{"shift":15,"invert":True}},

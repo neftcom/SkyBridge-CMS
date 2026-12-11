@@ -45,6 +45,9 @@ try {
             cms_theme_setup_validate($manifest['setup'],$id);$setup=true;
         }
     } else {
+        require_once DR.'/system/core/services.php';
+        cms_core_services();
+        cms_core_block_api_definitions();
         $spec=cms_core_service_blocks()[$id]??throw new DomainException('Unknown thematic block.');
         $version=$spec['version'];$api=$spec['api'];
         $root=DR.'/system/core/service-blocks/'.$id;

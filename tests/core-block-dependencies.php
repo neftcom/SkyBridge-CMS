@@ -22,6 +22,7 @@ $expectedMembers=[];
 foreach($closure as $id) {
     $dir='system/core/service-blocks/'.$id.'/';
     $expectedMembers[]=$dir.'service.php';$expectedMembers[]=$dir.'api.php';
+    if (is_file(DR.'/'.$dir.'block.json')) $expectedMembers[]=$dir.'block.json';
     foreach($known[$id]['sources']??[] as $source) $expectedMembers[]=$dir.$source;
     foreach($known[$id]['assets']??[] as $asset) $expectedMembers[]=$dir.$asset;
 }
@@ -56,7 +57,7 @@ $bad=$catalog;$bad['blocks']['geometry']['dependencies']['geometry']=$known['dep
 $bad=$catalog;$bad['blocks']['geometry']['dependencies']['dep-top']=['api'=>1,'min_version'=>'1.0.0','operations'=>['run'=>1]];dep_reject(fn()=>cms_core_service_block_validate($bad),'Cycle across multiple blocks');
 $bad=$catalog;$bad['selected'][]='geometry';dep_reject(fn()=>cms_core_service_block_validate($bad),'Duplicate selection');
 $plan=cms_core_distribution_block_preflight([$package['id']=>$package]);
-dep_check(count($plan['blocks'])===4&&isset($plan['blocks']['geometry']['files']['system/core/service-blocks/geometry/api.php']),'Deployment binds complete dependency bytes');
+dep_check(!array_diff($closure,array_keys($plan['blocks']))&&isset($plan['blocks']['geometry']['files']['system/core/service-blocks/geometry/api.php']),'Deployment binds complete dependency bytes');
 foreach($expectedMembers as $member) {
     $owner=explode('/',$member)[3];
     dep_check(($plan['blocks'][$owner]['files'][$member]??null)===hash_file('sha256',DR.'/'.$member),
@@ -80,6 +81,14 @@ $applied=cms_transaction($db,static fn(PDO $db)=>cms_theme_reconfigure_inside($d
 dep_check($applied===array_map(static fn($id)=>'block:'.$id,$closure),'Atomic dependency-first recipe apply');
 dep_check(cms_core_site_block_selection($db)===$closure,'Persisted closure');
 dep_check(!function_exists('dep_top_fixture_marker')&&!function_exists('cms_geometry_angle'),'Setup and preflight never execute providers');
+$reviewAfterBlocks=$review();
+$action='module:geometry-consumer-fixture';
+cms_transaction($db,static fn(PDO $db)=>cms_theme_reconfigure_inside($db,'fixture-theme',$origin,'en',$reviewAfterBlocks['stamp'],[$action]));
+dep_check(cms_module_installed($db,'geometry-consumer-fixture')!==null,'Dependent module installed');
+dep_check((require DR.'/modules/geometry-consumer-fixture/model.php')===['unsigned'=>'330.0000000000','signed'=>'-30.0000000000'],'Installed module calls packaged block');
+$future=$package;
+$future['core_blocks']['dep-top']['min_version']='2.0.0';
+dep_check(!cms_core_module_blocks_ready($future,$selected),'Unsatisfied minimum version refused');
 $ans=cms_core_api_call('block.dep-top.run',['degrees'=>'-30'],null,1);
 dep_check($ans===['unsigned'=>'330.0000000000','signed'=>'-30.0000000000'],'Nested scalar, batch and read graph share core API');
 $rows=cms_core_api_read_many('block.dep-top.run',[['degrees'=>'180'],['degrees'=>'0']]);

@@ -149,6 +149,23 @@ def contracts():
         ck(de['family']=='block' and de['backend']=='postgresql')
         verify(dw,de['native'],next_block,{**retained,**old,**core})
         f.bad(f.stage('block','geometry',next_block,[(bsource,block)],'1.1.0'),bsource)
+        upgrade={**next_block,BLOCK+'block.json':M['canonical'](dict(spec,format=1,id='geometry',version='1.1.0'))}
+        w,e=f.prepare(f.stage('block','geometry',upgrade,[(bsource,block)],'1.1.0'),bsource)
+        verify(w,e,upgrade,{**retained,**old,**core})
+        prefix='system/core/service-blocks/independent-fixture/'
+        package={k.replace(BLOCK,prefix):v for k,v in block.items()}
+        descriptor=dict(spec,format=1,id='independent-fixture')
+        package[prefix+'block.json']=M['canonical'](descriptor)
+        fresh=f.stage('block','independent-fixture',package,[(None,{})],'1.0.0')
+        w,e=f.prepare(fresh,None)
+        verify(w,e,package,{**retained,**old,**block,**core})
+        ck(e['contract']['deployed'])
+        for key,value in [('id','geometry'),('version','1.0.1'),('sources',[])]:
+            bad=dict(package)
+            bad[prefix+'block.json']=M['canonical'](dict(descriptor,**{key:value}))
+            f.bad(f.stage('block','independent-fixture',bad,[(None,{})],'1.0.0'),None)
+        del package[prefix+'block.json']
+        f.bad(f.stage('block','independent-fixture',package,[(None,{})],'1.0.0'),None)
         extra=dict(next_block,**{BLOCK+'unknown.php':b'<?php'});f.bad(f.stage('block','geometry',extra,[(bsource,block)],'1.0.0'),bsource)
         missing={p:b for p,b in next_block.items() if p!=BLOCK+'api.php'}
         f.bad(f.stage('block','geometry',missing,[(bsource,block)],'1.0.0'),bsource)
@@ -178,7 +195,7 @@ def native():
         snapshot={'path':snap.name,'bytes':snap.stat().st_size,'sha256':M['sha'](snap.read_bytes())}
         def run(family,ident,old,target,version):
             source=F['receipt'](version if family=='block' else json.loads(old[THEME+'template.json'])['version'],
-                                20261209023,old)
+                                20261209023,old) if old else None
             stage=f.stage(family,ident,target,[(source,old)],version)
             work,e=f.prepare(stage,source);before=files(f.site)
             trial=work/'candidate'
@@ -192,7 +209,7 @@ def native():
                 ck((kind,name)==(family,ident))
                 return json.loads(subprocess.check_output(['php','-d','opcache.enable_cli=0',
                     str(candidate/'system/cli/component-package-review.php'),kind,name],cwd=candidate,timeout=120))
-            trial,proof=Q['rehearsal'](f.root,stage.name,f.site,f.role,f.core,'sqlite',{(family,ident):source},
+            trial,proof=Q['rehearsal'](f.root,stage.name,f.site,f.role,f.core,'sqlite',{(family,ident):source} if source else {},
                 F['rows'](independent),snapshot,f.der,f.openssl,runner,
                 expected_offer_sha256=M['sha']((stage/'offer.json').read_bytes()))
             ck(proof['state']=='ISOLATED_COMPOSITION_REHEARSAL_PASSED' and
@@ -208,6 +225,15 @@ def native():
         old={p:b for p,b in independent.items() if p.startswith(BLOCK)}
         version=json.loads(core['system/core/service-blocks.json'])['blocks']['geometry']['version']
         run('block','geometry',old,old,version)
+        ident='independent-fixture'
+        prefix='system/core/service-blocks/'+ident+'/'
+        descriptor={'id':ident,'format':1,'api':1,'version':'1.0.0','dependencies':{},
+            'operations':{'value':{'version':1,'description':'Return a fixture value.',
+                                   'required':[],'fields':{},'result':{'value':'integer'}}}}
+        run('block',ident,{},{
+            prefix+'block.json':M['canonical'](descriptor),prefix+'service.php':b'<?php\n',
+            prefix+'api.php':b"<?php return ['value'=>static fn(array $in):array=>['value'=>42]];\n"
+        },'1.0.0')
     print(f'PASS: {n} actual native theme/block catalogue, file, locale and setup review assertions.')
 
 

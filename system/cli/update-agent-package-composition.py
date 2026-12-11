@@ -2,9 +2,8 @@
 """Signed template/thematic-block preparation with common composition review.
 
 No database access, activation, registration mutation or live switch.
-The deployed catalogues remain core-owned; only an already declared
-contract is admitted. A change to that contract needs a coordinated
-catalogue transition, not an implicit write by the component installer.
+The core catalogue holds distribution defaults. Signed block manifests can
+supply their own contracts without claiming ownership of a core file.
 """
 import os
 from pathlib import Path
@@ -56,6 +55,21 @@ def verify_source(site,role,family,ident,expected):
     for n,row in expected.items(): K['transfer'](site,n,role,row)
 
 
+def packaged_block_contract(catalog, path, descriptor):
+    ident=path.split('/')[-2]
+    need(type(descriptor) is dict and descriptor.get('format')==1 and descriptor.get('id')==ident and
+         path==owned_root('block',ident)+'/block.json','Invalid packaged block identity')
+    spec={k:v for k,v in descriptor.items() if k not in ('format','id')}
+    version=P['version_key']('block',spec.get('version'))
+    baseline=catalog['blocks'].get(ident)
+    if baseline is None:
+        catalog['selected'].append(ident)
+    else:
+        need(version>P['version_key']('block',baseline['version']) or spec==baseline,
+             'Conflicting packaged block release')
+    catalog['blocks'][ident]=spec
+
+
 def catalogue_contract(offer,catalog,after,components):
     family,ident=offer['family'],offer['id'];target=offer['target'];root=owned_root(family,ident)
     need(target['schema'] is None and offer['database']['effect']=='files-only',
@@ -75,6 +89,7 @@ def catalogue_contract(offer,catalog,after,components):
     need(type(operations) is dict and (type(deps) is dict or deps==[]),'Invalid block catalogue contract')
     deps=deps or {}
     members=['service.php']+(['api.php'] if operations else [])+spec.get('sources',[])+spec.get('assets',[])
+    if root+'/block.json' in after: members.append('block.json')
     need(len(members)==len(set(members)) and
          set(after)=={root+'/'+n for n in members},'Block files differ from native catalogue')
     signed={r['id']:r for r in offer['requires'] if r['family']=='block'}
@@ -126,6 +141,16 @@ def prepare_composition(root,stage_id,site,role,installed,core,backend,component
         if installed is None:
             need(not any(n.startswith(owned+'/') for n in independent),
                  'Unregistered or fragment-only theme root requires explicit adoption')
+    retained={n:r for n,r in independent.items() if n not in before}
+    if family=='block':
+        # Read only files in the enrolled inventory or the verified target.
+        for inventory,source,source_role,staged in ((retained,site,role,False),(after,stage/'tree',owner,True)):
+            for name,row in inventory.items():
+                if not re.fullmatch(r'system/core/service-blocks/[^/]+/block\.json',name): continue
+                member='payload/'+name if staged else name
+                descriptor=C['decode'](K['transfer'](source,member,source_role,row,private=staged,
+                                                     limit=limits['manifest_bytes']))
+                packaged_block_contract(catalog,name,descriptor)
     spec=catalogue_contract(offer,catalog,after,components)
     setup_declared=False
     if family=='template':
@@ -133,7 +158,6 @@ def prepare_composition(root,stage_id,site,role,installed,core,backend,component
         meta=C['decode'](K['transfer'](stage/'tree','payload/'+member,owner,after[member],
                                       private=True,limit=1048576))
         setup_declared='setup' in meta
-    retained={n:r for n,r in independent.items() if n not in before}
     need(not set(after)&(set(retained)|set(core_rows)),'Overlapping component ownership')
     candidate={**core_rows,**retained,**after}
     M['collision_check'](candidate)

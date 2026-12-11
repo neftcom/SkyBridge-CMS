@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "fdcba732161f07ff14a6fbed14c19cb5bc96b3ad",
-  "local_candidate": "Build 040: versioned panchang phase and boundary contracts",
-  "inventory_sha256": "5bd661f8eb692ae4c3fda099d897d0512fc5f3d157defd0ecb0c15594cc466d3",
+  "base_code_commit": "c29bef35707d69847603977577df59dc9413aef5",
+  "local_candidate": "Build 041: independent signed thematic block contracts and discovery",
+  "inventory_sha256": "84ca41e083b2ec7e3c2685ebb8e2651697905a165f2c20f300e098957e66ec1f",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -54,7 +54,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "5fdd91f552aa87eed3552c8ad0c1c90abd4df04a"
+      "git_blob_sha1": "654eb30e592329818f73e405f122ca689ca09b33"
     },
     {
       "path": "account.php",
@@ -163,8 +163,8 @@
     },
     {
       "path": "docs/admin-updates.md",
-      "bytes": 98179,
-      "git_blob_sha1": "88103c7a20822e47519b42a71265107a7d536110"
+      "bytes": 98344,
+      "git_blob_sha1": "7f1abee04ab440f70133f11f95bd4e6a38697b9b"
     },
     {
       "path": "docs/ai-core-api.md",
@@ -233,8 +233,8 @@
     },
     {
       "path": "docs/core-service-blocks.md",
-      "bytes": 30305,
-      "git_blob_sha1": "59df753bf104946318056811c5448397390e1812"
+      "bytes": 31939,
+      "git_blob_sha1": "32c1ea320da0c0d3468dd83bc3d48bac85e65296"
     },
     {
       "path": "docs/database-scaling.md",
@@ -3143,8 +3143,8 @@
     },
     {
       "path": "system/cli/component-package-review.php",
-      "bytes": 3804,
-      "git_blob_sha1": "68d0dfbf2069c039b53efd1ece3e60d2cdae2ff5"
+      "bytes": 3928,
+      "git_blob_sha1": "d83d834d449114ed9ae005d72108fbe3c623c881"
     },
     {
       "path": "system/cli/composition-profile.php",
@@ -3283,8 +3283,8 @@
     },
     {
       "path": "system/cli/update-agent-package-composition.py",
-      "bytes": 11328,
-      "git_blob_sha1": "e01b894cc66f008530a9685b2f7184da44a305de"
+      "bytes": 12700,
+      "git_blob_sha1": "69a0691bc8f3536df7c18aaa59eb9e7bad089f7b"
     },
     {
       "path": "system/cli/update-agent-package-contract.py",
@@ -5103,8 +5103,8 @@
     },
     {
       "path": "system/core/service-blocks.php",
-      "bytes": 12582,
-      "git_blob_sha1": "7481b18fe481252c74d4a8e9800e16f16dc17d5b"
+      "bytes": 14046,
+      "git_blob_sha1": "d3a54b6214f5c5c24e83107336fa34a392eaa121"
     },
     {
       "path": "system/core/service-blocks/astrology/api.php",
@@ -10578,13 +10578,13 @@
     },
     {
       "path": "tests/core-block-dependencies.php",
-      "bytes": 8107,
-      "git_blob_sha1": "901771ef2f0136e8e850f60523083391cba60427"
+      "bytes": 8877,
+      "git_blob_sha1": "aa14b126834cb6cd164ea82f6c77de7dda681456"
     },
     {
       "path": "tests/core-block-dependencies.py",
-      "bytes": 4911,
-      "git_blob_sha1": "4414b353ac893d792e392db5999cc90d8b3f5682"
+      "bytes": 5874,
+      "git_blob_sha1": "76c5f5c6a3f9baa7a8bf21ffe718c08e4ba6fd9e"
     },
     {
       "path": "tests/core-block-installation.php",
@@ -12543,8 +12543,8 @@
     },
     {
       "path": "tests/update-agent-package-composition.py",
-      "bytes": 12370,
-      "git_blob_sha1": "2e360cdafa2ee668e837fab2b49158e8483d43fc"
+      "bytes": 14157,
+      "git_blob_sha1": "9a66ab123ce05cc8f2c1a77291e271cd1c60b1bd"
     },
     {
       "path": "tests/update-agent-package-contract.py",
