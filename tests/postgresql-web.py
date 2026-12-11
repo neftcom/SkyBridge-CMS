@@ -124,12 +124,13 @@ def verify(php, work, site, env, receipt, password, login_password, origin, brow
                         form.locator('[name=local_time]').fill('2000-01-01T12:00:01')
                         form.locator('button[value=chart]').click()
                         page.locator('[data-horary-chart] svg').wait_for()
-                        assert not page.locator('[data-horary-rules]').count()
-                        wheel_check = runpy.run_path(str(source / 'tests/astro-wheel-browser.py'))['check']
+                        assert not page.locator('[data-horary-rules], [data-horary-roles], [data-wheel-preferred-link]').count()
+                        wheel_tests = runpy.run_path(str(source / 'tests/astro-wheel-browser.py'))
+                        wheel_check = wheel_tests['check']
                         wheel_check(page)
                         form.evaluate('f=>{f.querySelector("button").value="rules";f.requestSubmit(f.querySelector("button"))}')
                         page.locator('[role=status]').first.wait_for()
-                        assert not page.locator('[data-horary-rules]').count()
+                        assert not page.locator('[data-horary-rules], [data-horary-roles], [data-wheel-preferred-link]').count()
                         page.goto(origin + '/vid/')
                         page.locator('input[name=login]').fill('owner')
                         page.locator('input[name=password]').fill(login_password)
@@ -153,12 +154,20 @@ def verify(php, work, site, env, receipt, password, login_password, origin, brow
                         assert lunar.locator('svg [data-object-id^="lane-"]').count() == 6
                         page.set_viewport_size({'width': 360, 'height': 780})
                         wheel_check(page, has_preferred=True)
+                        wheel_tests['check_horary_roles'](page, 'aspect')
                         for graphic in ('[data-horary-chart] svg', '[data-horary-lunar] svg'):
                             bounds = page.locator(graphic).bounding_box()
                             assert 0 < bounds['width'] and bounds['x'] + bounds['width'] <= 361, bounds
                         page.set_viewport_size({'width': 1280, 'height': 720})
                         assert form.locator('[name=horary_days]').input_value() == '30'
                         assert form.locator('button[value=ai]').count() == 0
+                        form.locator('[name=local_time]').fill('2000-01-01T00:00:01')
+                        form.locator('[name=horary_days]').select_option('1')
+                        for topic, phase in [('career', 'none'), ('journey', 'shared')]:
+                            form.locator('[name=horary_topic]').select_option(topic)
+                            form.locator('button[value=rules]').click()
+                            wheel_tests['check_horary_roles'](page, phase)
+                        print('HORARY_ROLE_LINKS=PASS chart aspect, no aspect and two houses sharing one ruler', flush=True)
                         print('HORARY_WEB=PASS observer transfer, guest chart, denied guest rules, owner local reading, six-lane lunar timeline at 360px', flush=True)
                         page.goto(origin + '/natal')
                         form = page.locator('[data-natal-form]')

@@ -46,3 +46,12 @@ Pianeta in aspetto con la Luna
 In questo intervallo non sono stati rilevati aspetti lunari esatti.
 Gli intervalli dell’aspetto e del cambio di segno si sovrappongono.
 Non è stato possibile calcolare la sequenza degli aspetti lunari.
+Significatori della domanda
+Ruolo nella domanda
+Casa governata e segno sulla cuspide
+Pianeta, segno e casa occupata
+Chi pone la domanda
+Oggetto della domanda
+Governatore del segno del pianeta
+Mostra il pianeta e la casa governata
+Evidenzia l’aspetto tra i significatori

@@ -67,10 +67,11 @@ function bindWheel(root) {
         configs.set(item.dataset.wheelConfig, {item, edges, label, focal});
         select.add(new Option(label, item.dataset.wheelConfig));
     }
+    const preferred = picker.querySelector('tr[data-preferred]')?.dataset.wheelKey;
     const links = new Map();
-    for (const link of root.querySelectorAll('[data-wheel-group-link], [data-wheel-config-link]')) {
-        const key = link.dataset.wheelGroupLink ?? link.dataset.wheelConfigLink;
-        if (!groups.has(key) && !configs.has(key)) continue;
+    for (const link of root.querySelectorAll('[data-wheel-group-link], [data-wheel-config-link], [data-wheel-preferred-link]')) {
+        const key = link.dataset.wheelGroupLink ?? link.dataset.wheelConfigLink ?? preferred;
+        if (!groups.has(key) && !configs.has(key) && !aspects.has(key)) continue;
         links.set(link, key);
         link.hidden = false;
         link.addEventListener('click', () => {

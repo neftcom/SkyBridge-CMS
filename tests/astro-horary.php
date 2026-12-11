@@ -26,12 +26,23 @@ $f=mod_astro_horary__figure($sample);
 $r=mod_astro_horary__judgment($f,'partnership');
 horary_check($r['house']===7&&$r['querent']==='mars'&&$r['subject']==='venus'&&$r['aspect']===180&&$r['phase']==='applying'
     &&$r['mutual_domicile']&&$r['orb']==='4.000000','Domicile rulers, reciprocal domiciles, applying opposition across zero');
+horary_check($r['roles']===['querent'=>['body'=>'mars','ruled_house'=>1,'cusp_sign'=>1,'occupied_house'=>7,'sign'=>7,'sign_ruler'=>'venus'],
+    'subject'=>['body'=>'venus','ruled_house'=>7,'cusp_sign'=>7,'occupied_house'=>1,'sign'=>1,'sign_ruler'=>'mars']],
+    'The two domicile chains explain the mutual reception and distinguish ruled and occupied houses');
 foreach(['career'=>['saturn',10],'journey'=>['jupiter',9],'home'=>['moon',4]] as $topic=>[$body,$house]) {
     $other=mod_astro_horary__judgment($f,$topic);
     horary_check($other['subject']===$body&&$other['house']===$house,'Topic ruler '.$topic);
 }
-$same=$f;$same['rulers'][7]=$same['rulers'][1];
-horary_check(mod_astro_horary__judgment($same,'partnership')['phase']==='shared','One ruler for both houses');
+$none=mod_astro_horary__judgment($f,'home');
+horary_check($none['phase']==='none'&&$none['aspect']===null&&count($none['roles'])===2,'Two roles without a major aspect');
+$sharedSample=$sample;
+// Capricorn and Aquarius share Saturn: use adjacent cusp signs for the IX and I houses.
+$sharedSample['cusps']=[];
+foreach([310,340,15,45,75,105,135,165,280,290,300,305] as $i=>$lon)$sharedSample['cusps'][]=['house'=>$i+1,'longitude'=>(string)$lon];
+$shared=mod_astro_horary__judgment(mod_astro_horary__figure($sharedSample),'journey');
+horary_check($shared['phase']==='shared'&&$shared['aspect']===null&&$shared['roles']['querent']['body']==='saturn'&&
+    $shared['roles']['subject']['body']==='saturn'&&array_column($shared['roles'],'ruled_house')===[1,9],
+    'One planet rules two distinct house cusps');
 $rights=['allowed'=>['chart'=>true,'interpret'=>true,'explain'=>false,'topic_career'=>true]];
 horary_check(mod_astro_horary__allowed($rights,'chart','')&&mod_astro_horary__allowed($rights,'rules','career')&&
     !mod_astro_horary__allowed($rights,'rules','partnership')&&!mod_astro_horary__allowed($rights,'ai','career')&&
@@ -47,6 +58,11 @@ $profile='ai-'.str_repeat('a',24);
 $connection=['provider'=>'openai','url'=>'https://api.openai.com/v1/chat/completions','model'=>'fixture','key'=>'fixture','ready'=>true];
 $grant=['profile'=>$profile,'declaration'=>cms_ai_declaration_hash('astro-horary',$task,$declaration),
     'destination'=>sps_ai_fingerprint($connection),'generation'=>str_repeat('b',32)];
+$previous=$declaration;
+$previous['description']='Explain only the selected significators, aspect phase and mutual domicile from the local horary rules.';
+$oldGrant=array_replace($grant,['declaration'=>cms_ai_declaration_hash('astro-horary',$task,$previous)]);
+horary_check(cms_ai_binding('astro-horary',$task,$declaration,$oldGrant,[$profile=>$connection],true)===null,
+    'An older task grant cannot authorize the expanded evidence');
 $resolve=static fn()=>cms_ai_binding('astro-horary',$task,$declaration,$grant,[$profile=>$connection],true);
 $messages=mod_astro_horary__messages($r,'ru');
 $send=static function($c,$url,$payload) use($messages): array {

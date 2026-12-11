@@ -1,7 +1,7 @@
 {
   "id": "astro-horary",
   "api": 1,
-  "version": "0.1.0-dev.9",
+  "version": "0.1.0-dev.10",
   "schema_version": 1,
   "storage": "none",
   "requires": [],
@@ -72,7 +72,8 @@
   "template_files": [
     "templates/base-minimal/modules/astro-horary/block.php",
     "templates/base-minimal/modules/astro-horary/figure.php",
-    "templates/base-minimal/modules/astro-horary/lunar.php"
+    "templates/base-minimal/modules/astro-horary/lunar.php",
+    "templates/base-minimal/modules/astro-horary/significators.php"
   ],
   "capabilities": {
     "presentation": {
@@ -99,7 +100,7 @@
       "tasks": {
         "explain-figure": {
           "data": "private-own",
-          "description": "Explain only the selected significators, aspect phase and mutual domicile from the local horary rules."
+          "description": "Explain the two significators, their ruled and occupied houses, signs, sign rulers, aspect phase and mutual domicile."
         }
       }
     }

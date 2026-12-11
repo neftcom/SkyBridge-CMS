@@ -32,7 +32,12 @@
 .wheel-house-selection [data-layer-id="wheel-bodies"]>:not(.wheel-picked){opacity:.28}
 .wheel-house-selection [data-layer-id="wheel-houses"] line.wheel-picked{stroke-width:2.4}
 .wheel-house-selection [data-layer-id="wheel-houses"] text.wheel-picked{font-weight:bold}
-[data-natal-house-groups] tr.wheel-picked>th{border-inline-start:3px solid currentColor}
+[data-wheel-group].wheel-picked>th{border-inline-start:3px solid currentColor}
 
 [data-astro-wheel] [data-layer-id="wheel-bodies"] circle.wheel-focal{stroke-width:6;stroke-dasharray:4 2;paint-order:stroke fill}
 [data-wheel-config].wheel-picked{border-inline-start:3px solid currentColor;padding-inline-start:.5rem}
+
+[data-horary-roles]{max-width:100%;border-collapse:collapse}
+[data-horary-roles] :is(th,td){text-align:start;vertical-align:top;padding:.35rem;overflow-wrap:anywhere}
+[data-horary-roles] button{display:block;max-width:100%}
+[data-horary-roles] button[hidden]{display:none}

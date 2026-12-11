@@ -46,13 +46,10 @@ $wheelHasSeparateTable=false;
 $component='components/astrology-aspect-picker.php';
 $picker=(isset($block['theme_root'])?cms_theme_file($block['theme_root'],$component):null)??dirname(__DIR__,4).'/templates/base-minimal/'.$component;
 if(is_file($picker)) require $picker;
+if($r=$m['judgment']) require __DIR__.'/significators.php';
 ?></div>
 <ol><?php foreach($f['chart']['positions'] as $p): ?><li><?=$planet($p['body'])?> · <?=$h($p['longitude'])?>° · <?=$t('house')?> <?=$h($p['house'])?></li><?php endforeach; ?></ol>
-<?php if($r=$m['judgment']): ?>
-<section data-horary-rules><h3><?=$t('topic_'.$r['topic'])?></h3>
-<p><?=$t('querent')?> · <?=$planet($r['querent'])?><br><?=$t('subject')?> · <?=$planet($r['subject'])?> (<?=$t('house')?> <?=$h($r['house'])?>)</p>
-<p><?=$t('phase_'.$r['phase'])?><?php if($r['aspect']!==null): ?> · <?=$h($r['aspect'])?>° (<?=$t('orb')?> <?=$h($r['orb'])?>°)<?php endif; ?></p>
-<?php if($r['mutual_domicile']): ?><p><?=$t('reception')?></p><?php endif; ?>
+<?php if($r!==null): ?>
 <?php if($m['timing_error']): ?><p role="status"><?=$t('timing_unavailable')?></p><?php endif; ?>
 <?php if(($timing=$m['timing'])!==null&&!$timing['shared']): ?>
 <section data-horary-timing><h4><?=$t('contacts')?></h4>
@@ -64,5 +61,5 @@ if(is_file($picker)) require $picker;
 <?php endif; ?></section>
 <?php endif; if($m['lunar_error']): ?><p role="status"><?=$t('lunar_unavailable')?></p><?php endif;
 if(($lunar=$m['lunar'])!==null) require __DIR__.'/lunar.php'; ?>
-<?php if($lunar!==null||($timing!==null&&!$timing['shared'])): ?><p><?=$t('sample_limit')?></p><?php endif; ?></section>
+<?php if($lunar!==null||($timing!==null&&!$timing['shared'])): ?><p><?=$t('sample_limit')?></p><?php endif; ?>
 <?php endif; if($m['explanation']!==null): ?><p class="cms-preserve" data-horary-ai><?=$h($m['explanation'])?></p><?php endif; ?>

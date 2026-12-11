@@ -100,7 +100,7 @@ VEDA = [
     ('node', 'visualizer-vendor-links.mjs'),
     *[('php', name+'.php') for name in (
         'veda-module-astrology', 'veda-astrology-layer', 'veda-setup-contract', 'veda-avatars', 'veda-native-metrics', 'veda-section-solar-timeline', 'veda-solar-windows', 'veda-solar-cache',
-        'astro-calculations-archive', 'astro-natal-house-groups', 'astro-calendar', 'astro-panchang',
+        'astro-calculations-archive', 'astro-horary', 'astro-natal-house-groups', 'astro-calendar', 'astro-panchang',
         'astro-months', 'astro-interpretation', 'astro-ai-evidence')],
 ]
 SUITES = {'core': CORE, 'spatial': SPATIAL, 'veda': VEDA}

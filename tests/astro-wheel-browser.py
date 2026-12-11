@@ -5,7 +5,7 @@ def check(page, *, has_preferred=False):
     select = root.locator('[data-wheel-select]')
     select.wait_for()
     rows = root.locator('[data-wheel-key]')
-    assert rows.count() == select.locator('option').count() - 1 and rows.count() >= 2
+    assert rows.count() == select.locator('option[value^="aspect-"]').count() and rows.count() >= 2
     preferred = root.locator('[data-preferred]')
     assert preferred.count() == int(has_preferred)
     assert select.input_value() == (preferred.get_attribute('data-wheel-key') if preferred.count() else '')
@@ -71,3 +71,33 @@ def check(page, *, has_preferred=False):
     page.mouse.click(*point)
     assert select.input_value() == line.get_attribute('data-object-id')
     print('ASTRO_WHEEL_INSPECTION=PASS native keyboard picker, pointer hit, both markers, angles and reset', flush=True)
+
+
+def check_horary_roles(page, phase):
+    root = page.locator('[data-astro-wheel]')
+    rows = root.locator('[data-horary-roles] [data-wheel-group]')
+    assert rows.count() == 2
+    table = root.locator('[data-horary-roles]').bounding_box()
+    assert table['x'] >= 0 and table['x'] + table['width'] <= page.viewport_size['width'] + 1
+    bodies, houses = [], []
+    for row in rows.all():
+        body = row.get_attribute('data-wheel-members')
+        house = row.get_attribute('data-wheel-houses')
+        bodies.append(body)
+        houses.append(house)
+        row.get_by_role('button').click()
+        assert root.locator('[data-wheel-select]').input_value() == row.get_attribute('data-wheel-group')
+        assert root.locator('[data-layer-id="wheel-bodies"] circle.wheel-picked').get_attribute('data-object-id') == f'body-{body}-marker'
+        assert root.locator('[data-layer-id="wheel-houses"] line.wheel-picked').get_attribute('data-object-id') == f'house-{house}-edge'
+        assert not root.locator('[data-layer-id="wheel-aspects"] .wheel-picked').count()
+    assert houses[0] == '1' and houses[0] != houses[1]
+    assert (bodies[0] == bodies[1]) == (phase == 'shared')
+    link = root.locator('[data-wheel-preferred-link]')
+    assert link.count() == int(phase == 'aspect')
+    if phase == 'aspect':
+        link.click()
+        key = root.locator('tr[data-preferred]').get_attribute('data-wheel-key')
+        assert root.locator('[data-wheel-select]').input_value() == key
+        assert root.locator('[data-layer-id="wheel-aspects"] .wheel-picked').get_attribute('data-object-id') == key
+        assert not root.locator('[data-layer-id="wheel-houses"] .wheel-picked').count()
+        assert root.locator('[data-wheel-orb-guide]').is_visible()

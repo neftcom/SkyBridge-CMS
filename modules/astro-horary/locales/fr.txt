@@ -46,3 +46,12 @@ Planète en aspect avec la Lune
 Aucun aspect lunaire exact n’a été détecté dans cet intervalle.
 Les intervalles de l’aspect et du changement de signe se recouvrent.
 Le calcul de la chronologie des aspects lunaires a échoué.
+Significateurs de la question
+Rôle dans la question
+Maison gouvernée et signe de la cuspide
+Planète, signe et maison occupée
+Personne qui pose la question
+Objet de la question
+Maître du signe de la planète
+Afficher la planète et la maison gouvernée
+Mettre en évidence l’aspect entre les significateurs

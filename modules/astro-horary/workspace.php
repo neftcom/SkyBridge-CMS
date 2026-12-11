@@ -21,7 +21,7 @@ function mod_astro_horary__allowed(array $rights,string $mode,string $topic): bo
 
 function mod_astro_horary__messages(array $judgment,string $language): array {
     return [
-        ['role'=>'system','content'=>'Explain the given traditional horary reading in the requested language. Describe only the supplied house, significators, aspect phase and mutual domicile. A phase describes instantaneous motion. Do not infer future perfection, outcomes or dates. Return one JSON object with the single string field "explanation".'],
+        ['role'=>'system','content'=>'Explain the given traditional horary reading in the requested language. Explain how the rising and topical cusp signs identify their rulers. For each role distinguish the ruled house from the occupied house and use its supplied sign ruler. Describe the given aspect phase and mutual domicile. A phase describes instantaneous motion. Do not infer future perfection, outcomes or dates. Return one JSON object with the single string field "explanation".'],
         ['role'=>'user','content'=>json_encode(['language'=>$language,'judgment'=>$judgment],JSON_THROW_ON_ERROR)]
     ];
 }

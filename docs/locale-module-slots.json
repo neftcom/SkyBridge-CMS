@@ -2644,7 +2644,16 @@
       "lunar_partner",
       "lunar_empty",
       "lunar_overlap",
-      "lunar_unavailable"
+      "lunar_unavailable",
+      "significators",
+      "role",
+      "ruled_house",
+      "placement",
+      "role_querent",
+      "role_subject",
+      "sign_ruler",
+      "show_ruler",
+      "show_aspect"
     ],
     "shared": {
       "chart_access": -1909,

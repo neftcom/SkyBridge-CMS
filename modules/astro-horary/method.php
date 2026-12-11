@@ -28,11 +28,19 @@ function mod_astro_horary__figure(array $sample): array {
         'ascendant'=>$sample['ascendant'],'midheaven'=>$sample['midheaven'],'cusps'=>$sample['cusps'],'positions'=>$positions
     ],null,1);
     $cusps=$figure['chart']['cusps'];
-    $domiciles=cms_core_api_call('block.astrology.domicile_positions',['longitudes'=>array_column($cusps,'longitude')],null,1)['rows'];
+    $positions=$figure['chart']['positions'];
+    $longitudes=array_merge(array_column($cusps,'longitude'),array_column($positions,'longitude'));
+    $domiciles=cms_core_api_call('block.astrology.domicile_positions',['longitudes'=>$longitudes],null,1)['rows'];
+    $cuspRows=array_slice($domiciles,0,count($cusps));
+    $planetRows=array_slice($domiciles,count($cusps));
     $members=[];
-    foreach($figure['chart']['positions'] as $body) $members[]=['body'=>$body['body'],'sign'=>$body['sign']];
+    foreach($positions as $body) $members[]=['body'=>$body['body'],'sign'=>$body['sign']];
     $receptions=cms_core_api_call('block.astrology.mutual_domicile',['positions'=>$members],null,1)['pairs'];
-    return $figure+['rulers'=>array_combine(array_column($cusps,'house'),array_column($domiciles,'ruler')),'receptions'=>$receptions];
+    $houses=array_column($cusps,'house');
+    return $figure+['rulers'=>array_combine($houses,array_column($cuspRows,'ruler')),
+        'cusp_signs'=>array_combine($houses,array_column($cuspRows,'sign')),
+        'sign_rulers'=>array_combine(array_column($positions,'body'),array_column($planetRows,'ruler')),
+        'receptions'=>$receptions];
 }
 
 function mod_astro_horary__judgment(array $figure,string $topic): array {
@@ -43,7 +51,15 @@ function mod_astro_horary__judgment(array $figure,string $topic): array {
     $aspect=current(array_filter($figure['aspects'],$pair))?:null;
     $reception=(bool)array_filter($figure['receptions'],$pair);
     $phase=$querent===$subject?'shared':($aspect['phase']??'none');
-    return ['ruleset'=>'western-horary-significators/1','topic'=>$topic,'house'=>$house,
+    $positions=array_column($figure['chart']['positions'],null,'body');
+    $roles=[];
+    foreach(['querent'=>1,'subject'=>$house] as $role=>$ruledHouse) {
+        $body=$figure['rulers'][$ruledHouse];
+        $point=$positions[$body];
+        $roles[$role]=['body'=>$body,'ruled_house'=>$ruledHouse,'cusp_sign'=>$figure['cusp_signs'][$ruledHouse],
+            'occupied_house'=>$point['house'],'sign'=>$point['sign'],'sign_ruler'=>$figure['sign_rulers'][$body]];
+    }
+    return ['ruleset'=>'western-horary-significators/2','roles'=>$roles,'topic'=>$topic,'house'=>$house,
         'querent'=>$querent,'subject'=>$subject,'phase'=>$phase,'aspect'=>$aspect['aspect']??null,
         'orb'=>$aspect['orb']??null,'mutual_domicile'=>$reception];
 }

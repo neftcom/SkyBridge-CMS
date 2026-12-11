@@ -46,3 +46,12 @@ Planet aspecting the Moon
 No exact lunar aspects were detected in this interval.
 The aspect and ingress brackets overlap.
 The lunar aspect timeline could not be calculated.
+Significators of the question
+Role in the question
+Ruled house and cusp sign
+Planet, sign and occupied house
+Person asking
+Subject of the question
+Ruler of the planet’s sign
+Show planet and ruled house
+Highlight the significators’ aspect

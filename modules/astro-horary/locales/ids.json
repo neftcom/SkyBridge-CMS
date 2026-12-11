@@ -51,5 +51,14 @@
   "moment": -1910,
   "zone": -1911,
   "offset": -1912,
-  "ai": -1913
+  "ai": -1913,
+  "significators": 49,
+  "role": 50,
+  "ruled_house": 51,
+  "placement": 52,
+  "role_querent": 53,
+  "role_subject": 54,
+  "sign_ruler": 55,
+  "show_ruler": 56,
+  "show_aspect": 57
 }
