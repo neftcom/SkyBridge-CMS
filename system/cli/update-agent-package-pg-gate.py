@@ -52,7 +52,15 @@ def admission_sql(plan,action):
     closed=f"""NOT EXISTS(SELECT 1 FROM pg_catalog.pg_database
         WHERE datname IN {namespace} AND (datallowconn OR datconnlimit<>0))"""
     if action=='close':
-        change=f"""EXECUTE 'ALTER DATABASE {a} CONNECTION LIMIT 0 ALLOW_CONNECTIONS false';
+        # The scoped policy is independently reviewed. A changed active
+        # limit must not be overwritten silently. Recovery can see the
+        # same canonical DB already closed after a durable interruption.
+        policy='' if plan['format']==I['LEGACY'] else f"""IF NOT EXISTS(
+        SELECT 1 FROM pg_catalog.pg_database WHERE datname='{active}'
+          AND ((datallowconn AND datconnlimit={limit}) OR (NOT datallowconn AND datconnlimit=0)))
+    THEN RAISE EXCEPTION 'Canonical connection policy changed'; END IF;
+    """
+        change=f"""{policy}EXECUTE 'ALTER DATABASE {a} CONNECTION LIMIT 0 ALLOW_CONNECTIONS false';
     IF EXISTS(SELECT 1 FROM pg_catalog.pg_database WHERE datname='{candidate}') THEN
         EXECUTE 'ALTER DATABASE {c} CONNECTION LIMIT 0 ALLOW_CONNECTIONS false';
     ELSE
