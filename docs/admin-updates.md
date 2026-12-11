@@ -1400,3 +1400,31 @@ new endpoint, widened backend admission, private journal access or change to
 protected slot trust is introduced. PostgreSQL remains read-only in protocol 2
 until the separately qualified real service admits it. Tests cover identity
 matching, uncertain and confirmed states, unrelated commands and pagination.
+
+### Protocol 2 — independently pinned local PostgreSQL maintenance transport
+
+The protected slot includes update-agent-package-pg-maintenance.py. It
+opens an explicit private root-owned endpoint receipt only with a reviewed
+SHA-256 pin. The receipt contains format skybridge.cms.postgresql-maintenance/1,
+cluster_id, socket_dir, socket_uid, port, admin, psql, psql_sha256, uid and gid.
+No password, external host, shell, URL or arbitrary SQL is accepted. Require
+a canonical trusted root-owned client, pinned executable bytes, a protected
+local socket directory and socket owner, and an independent non-root OS UID
+and GID for the maintenance process. The operator must arrange local peer
+authentication and a dedicated directory; no pg_hba.conf or role changes
+are performed automatically. The child has a minimal environment, no
+supplementary groups, bounded connection/statement/lock timeouts and a
+bounded returned status. Validate local primary cluster and current role in
+the same session as every operation. Callbacks accept only the exact
+connection gate, rename and readiness SQL derived from an independently
+verified generation plan; the native transaction retains its own checks.
+
+The native PostgreSQL matrix now uses this transport for both common host
+commit and rollback cases, including recovery after interruption. It checks
+refusal of wrong cluster, binary pin, socket owner, port, role, plan and SQL.
+The test uses the disposable cluster's unprivileged owner, not the root
+admission path. The current native plan still names fixture databases and
+roles; the new adapter is not wired into the production LinuxHost or its
+systemd guard. Do not remove any PostgreSQL admission restriction until
+site-specific native identities, protected enrollment and full host tests
+are complete. No module, thematic implementation or live site is changed.

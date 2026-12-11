@@ -23,7 +23,7 @@ class Interrupted(BaseException):
     pass
 
 
-def exercise(job,execute,query,connection_probe,schema,verify_native,mode):
+def exercise(job,controller,query,connection_probe,schema,verify_native,mode):
     job=Path(job);state=job.parent;top=state.parent
     assert mode in ('host-rollback','host-commit') and top.name==mode
     site=top/'site';site.mkdir(mode=0o755)
@@ -63,7 +63,9 @@ def exercise(job,execute,query,connection_probe,schema,verify_native,mode):
         def admit_postgresql_generation(self,j):
             return self.admission and j['id']==OP and j['offer_sha256']==PIN and j['source']==source and j['target']==target
         def postgresql_generation_context(self,j):
-            return {'cluster':cluster,'verify_native':verify_native,'migration_contract':None,'execute':execute,'query':query}
+            execute,observe=controller.callbacks(j['database_generation'])
+            return {'cluster':cluster,'verify_native':verify_native,'migration_contract':None,
+                    'execute':execute,'query':observe}
         def guard(self,unit):
             return T['package_guard'](state,site,unit,'fpm.service',postgresql=lambda j,u,f:H['guard'](tx,j,u,f))
         def stop_units(self,active):
@@ -108,6 +110,8 @@ def exercise(job,execute,query,connection_probe,schema,verify_native,mode):
        'entries':[[r,E['node'](site/r),E['node'](stage/r)] for r in roots],
        'services':['fpm.service','writer.service']}
     j['database_generation']=D['generation_plan'](job,j,cluster,old_oid,new_oid,K['opened'],verify_native=verify_native)
+    runpy.run_path(str(ROOT/'tests/postgresql-maintenance-controller.py'))['bound'](
+        controller,j['database_generation'])
     E['atomic'](tx.pending,j)
     assert not T['package_guard'](state,site,'fpm.service','fpm.service')
     host.admission=False
@@ -151,4 +155,4 @@ def exercise(job,execute,query,connection_probe,schema,verify_native,mode):
     assert host.baseline==(target if commit else source)
     tx.recover()
     assert T['protected_record'](job/'receipt.json')==receipt
-    print('POSTGRESQL_COMMON_HOST_'+('COMMIT' if commit else 'ROLLBACK')+'=PASS native DB + code exchange; simulated services',flush=True)
+    print('POSTGRESQL_COMMON_HOST_'+('COMMIT' if commit else 'ROLLBACK')+'=PASS native DB + code exchange; protected local maintenance; simulated services',flush=True)

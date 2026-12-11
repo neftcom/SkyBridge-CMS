@@ -209,8 +209,11 @@ def run_matrix(php,bindir):
                                     process.kill();process.wait(timeout=10)
                             process.stdin.close()
                     if not forward and args:
+                        cluster=query('SELECT system_identifier::text FROM pg_catalog.pg_control_system()')
+                        controller=runpy.run_path(str(ROOT/'tests/postgresql-maintenance-controller.py'))['isolated'](
+                            bindir,socket,port,ADMIN,cluster)
                         runpy.run_path(str(ROOT/'tests/postgresql-host-transaction.py'))['exercise'](
-                            generation,sql,query,probe,schema,verify_native,args[0])
+                            generation,controller,query,probe,schema,verify_native,args[0])
                     else:
                         runpy.run_path(str(ROOT/'tests/postgresql-generation-switch.py'))['exercise'](
                             generation,sql,query,probe,69 if forward else schema,

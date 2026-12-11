@@ -57,6 +57,7 @@ jobs:
           python3 -B tests/source-file-size.py --previous "$(git rev-parse HEAD^)"
           python3 -B tests/locale-dictionaries.py
           python3 -B tests/postgresql-ddl-source.py
+          python3 -B tests/postgresql-maintenance-controller.py
           php -l tests/postgresql-paid-entitlements.php
           php -l system/database/postgresql/history69.php
           php -l system/database/postgresql/plan.php
