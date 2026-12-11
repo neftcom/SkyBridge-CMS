@@ -64,18 +64,39 @@ void main(){
     #include <colorspace_fragment>
 }`;
 const corners=[0,-1,0,1,1,-1,1,-1,0,1,1,1];
-function strokeGeometry(T,segments){
-    const starts=[],ends=[],sides=[];
+// Keep exact-sized GPU buffers while the non-degenerate segment count is
+// unchanged. Picking still uses the original (double precision) endpoints.
+function strokeGeometry(T,segments,previous=null){
+    let count=0;
+    for(const [a,b] of segments)if(!a.equals(b))++count;
+    const reuse=previous?.getAttribute('position').count===count*6;
+    const g=reuse?previous:new T.BufferGeometry();
+    if(!reuse){
+        g.setAttribute('position',new T.BufferAttribute(new Float32Array(count*18),3).setUsage(T.DynamicDrawUsage));
+        g.setAttribute('strokeEnd',new T.BufferAttribute(new Float32Array(count*18),3).setUsage(T.DynamicDrawUsage));
+        const sides=new Float32Array(count*12);
+        for(let i=0;i<count;i++)sides.set(corners,i*12);
+        g.setAttribute('strokeCorner',new T.BufferAttribute(sides,2));
+    }
+    const start=g.getAttribute('position'),end=g.getAttribute('strokeEnd');
+    let offset=0,startChanged=false,endChanged=false;
     for(const [a,b] of segments){
         if(a.equals(b))continue;
-        for(let i=0;i<6;i++){
-            starts.push(a.x,a.y,a.z);ends.push(b.x,b.y,b.z);sides.push(corners[2*i],corners[2*i+1]);
+        const ax=Math.fround(a.x),ay=Math.fround(a.y),az=Math.fround(a.z),bx=Math.fround(b.x),by=Math.fround(b.y),bz=Math.fround(b.z);
+        for(let i=0;i<6;i++,offset+=3){
+            if(!Object.is(start.array[offset],ax)||!Object.is(start.array[offset+1],ay)||!Object.is(start.array[offset+2],az)){
+                start.setXYZ(offset/3,ax,ay,az);startChanged=true;
+            }
+            if(!Object.is(end.array[offset],bx)||!Object.is(end.array[offset+1],by)||!Object.is(end.array[offset+2],bz)){
+                end.setXYZ(offset/3,bx,by,bz);endChanged=true;
+            }
         }
     }
-    const g=new T.BufferGeometry();
-    g.setAttribute('position',new T.Float32BufferAttribute(starts,3));
-    g.setAttribute('strokeEnd',new T.Float32BufferAttribute(ends,3));
-    g.setAttribute('strokeCorner',new T.Float32BufferAttribute(sides,2));
+    if(reuse){
+        if(startChanged)start.needsUpdate=true;
+        if(endChanged)end.needsUpdate=true;
+        if(startChanged||endChanged){g.boundingBox=null;g.boundingSphere=null;}
+    }
     return g;
 }
 // The same homogeneous frustum inequalities as the shader. Clipping is
@@ -131,7 +152,8 @@ export function createThreeStrokes(T,camera){
             const mesh=new T.Mesh(strokeGeometry(T,segments),material);
             mesh.frustumCulled=false;mesh.raycast=()=>{};
             return {mesh,width:()=>material.uniforms.strokeWidth.value,count:()=>segments.length,
-                replace(next){const geometry=strokeGeometry(T,next);mesh.geometry.dispose();mesh.geometry=geometry;segments=next;},
+                replace(next){const geometry=strokeGeometry(T,next,mesh.geometry);
+                    if(geometry!==mesh.geometry){mesh.geometry.dispose();mesh.geometry=geometry;}segments=next;},
                 style(color,value){material.uniforms.strokeColor.value.set(color);material.uniforms.strokeWidth.value=value;},
                 hit(x,y,ray){return mesh.visible?hitDistance(T,segments,camera,viewport,material.uniforms.strokeWidth.value,x,y,ray):Infinity;},
                 dispose(){mesh.removeFromParent();mesh.geometry.dispose();material.dispose();segments=[];}};

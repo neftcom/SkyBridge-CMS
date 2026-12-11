@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import assert from 'node:assert/strict';
-import {solarUnit,solarDirection,globalSolarGeometry,localSolarGeometry,createCesiumSolarDisplay} from '../templates/admin/modules/veda/solar-display.js';
+import {solarUnit,solarDirection,globalSolarGeometry,localSolarGeometry,createCesiumSolarDisplay,createCesiumLocalSolarDisplay} from '../templates/admin/modules/veda/solar-display.js';
 const eq=(a,b)=>assert.ok(a.every((v,i)=>Math.abs(v-b[i])<1e-10),a+' != '+b);
 const sample={body:'sun',object_id:'p',epoch:123,distance_km:'10'};
 const earth=new Map([['observer',[1000,0,0]],['p',[1000,5,0]]]);
@@ -30,7 +30,7 @@ for(const raw of [[1,0,0],[0,0,1],[0,0,-1],[2,4,8]]){
 }
 assert.equal(globalSolarGeometry([0,0,0],100),null);
 class Cartesian3{constructor(...v){this.v=v;}static fromRadians(...v){return v;}}
-class PolylineCollection{constructor(){this.lines=[];this.show=true;}add(v){this.lines.push(v);}removeAll(){this.lines=[];}}
+class PolylineCollection{constructor(){this.lines=[];this.show=true;}add(v){this.lines.push(v);return v;}removeAll(){this.lines=[];}}
 class DirectionalLight{constructor(v){Object.assign(this,v);}}
 const C={Cartesian3,PolylineCollection,DirectionalLight,Material:{fromType:(...v)=>v},Color:{fromCssColorString:v=>v}};
 const original={},collections=[],scene={light:original,globe:{show:true},primitives:{add:v=>(collections.push(v),v)},requestRender(){}};
@@ -119,3 +119,51 @@ console.log('VEDA_SOLAR_SURFACE=PASS exact native face pairs, ECEF/ENU identity,
 }
 
 await import('./veda-solar-windows.mjs');
+
+// Independent scenes own their lines. Repeated epochs, visibility toggles,
+// direction changes, night and disabled states cannot grow the collection.
+{
+    let allocations=0,renders=0;
+    class Collection extends PolylineCollection{add(v){++allocations;return super.add(v);}}
+    const runtime={...C,PolylineCollection:Collection};
+    const groups=[],originalLight={},s={light:originalLight,globe:{show:true,enableLighting:false},
+        primitives:{add:v=>(groups.push(v),v)},requestRender(){++renders;}};
+    const p=new Map([['observer',[0,0,0]],['a',[1,0,0]],['b',[0,1,0]]]);
+    const global=createCesiumSolarDisplay(runtime,s,p,'geocentric',100);
+    const a={...sample,object_id:'a'},b={...sample,object_id:'b'};
+    global.set(a);assert.equal(allocations,10);const first=groups[0].lines.slice(),materials=first.map(l=>l.material),light=s.light;
+    const before=renders;global.set({...a,epoch:sample.epoch+1});
+    assert.equal(renders,before);assert.equal(s.light,light);assert.equal(global.state().epoch,sample.epoch+1);
+    for(let i=0;i<1000;i++){
+        const next=i%2===0?b:a;global.set({...next,epoch:200+i});
+        const unit=next===a?[1,0,0]:[0,1,0],g=globalSolarGeometry(unit,100);
+        eq(s.light.direction.v,unit.map(v=>-v));
+        assert.deepEqual(groups[0].lines[0].positions,g.normals.map(n=>Cartesian3.fromRadians(Math.atan2(n[1],n[0]),Math.atan2(n[2],Math.hypot(n[0],n[1])),.1)));
+        assert.deepEqual(groups[0].lines.slice(1).map(l=>l.positions.map(p=>p.v)),g.segments);
+        assert.ok(first.every((l,j)=>l===groups[0].lines[j]&&l.material===materials[j]));
+    }
+    assert.equal(allocations,10);assert.equal(groups.length,1);
+    s.globe.show=false;global.refresh();assert.equal(groups[0].show,false);assert.equal(s.light,originalLight);
+    global.set(b);assert.equal(allocations,10);s.globe.show=true;global.refresh();eq(s.light.direction.v,[0,-1,0]);
+    assert.equal(groups[0].show,true);global.set(null);assert.equal(groups[0].show,false);
+    const local=createCesiumLocalSolarDisplay(runtime,s,[0,0,0],100,v=>v);
+    assert.equal(local.set(null),false);assert.equal(local.set([0,0,1]),true);assert.equal(local.count(),1);
+    const rays=groups[1].lines.slice();assert.equal(allocations,13);
+    assert.equal(local.set([0,0,1]),false);
+    for(let i=0;i<1000;i++){
+        const unit=i%3===0?[0,0,-1]:i%3===1?[0,0,1]:[0,1,1];
+        local.set(unit);const geometry=localSolarGeometry(unit,[0,0,0],100);
+        assert.equal(local.count(),geometry.length/3);
+        assert.equal(groups[1].show,geometry.length>0);
+        if(geometry.length)assert.deepEqual(groups[1].lines.map(l=>l.positions),geometry);
+        assert.ok(rays.every((l,j)=>l===groups[1].lines[j]));
+    }
+    assert.equal(local.set(null),true);assert.equal(local.count(),0);assert.equal(groups[1].show,false);
+    assert.equal(allocations,13);
+    // New widget must never receive the old scene's polylines.
+    const independent=createCesiumSolarDisplay(runtime,s,p,'geocentric',100,{independent:true});
+    independent.set(a);assert.equal(allocations,23);assert.notEqual(groups[2].lines[0],first[0]);
+    s.globe.show=false;independent.refresh();assert.equal(independent.state().active,true);assert.equal(s.globe.enableLighting,false);
+    independent.set(null);
+}
+console.log('CORE_SOLAR_RESOURCE_REUSE=PASS 1000 global and 1000 local updates, exact positions, epochs, night, isolation');

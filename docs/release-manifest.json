@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "334486a1083e5ab8edb4aa0dfdc98cb31762e781",
-  "local_candidate": "Unpublished work-branch visualizer audit checkpoint; reuse native observer origins and solar vectors across terrain lighting samples; full qualification pending.",
-  "inventory_sha256": "63ffd6b6217aac16bc330922cbbd10532d9edc80cf96ef79f7c23a29cb3e6da2",
+  "base_code_commit": "fd3204fdce30b90a1344e511802018c9ed139df8",
+  "local_candidate": "Unpublished work-branch visualizer audit checkpoint; reuse scene-owned solar lines and same-topology Three.js stroke buffers; full qualification pending.",
+  "inventory_sha256": "3b676e3917894994f3815279d37d1e7f3d882edba01bf4df4ac773c2db40db5f",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -938,8 +938,8 @@
     },
     {
       "path": "docs/visualizer.md",
-      "bytes": 44593,
-      "git_blob_sha1": "e834d4346b29a3ec7af4d271d9c33dbffa5b7e05"
+      "bytes": 45099,
+      "git_blob_sha1": "d57c04885d482c313b9ab18b3f2a7d8778cfe126"
     },
     {
       "path": "downloads/README.md",
@@ -6918,8 +6918,8 @@
     },
     {
       "path": "templates/admin/assets/astronomy/solar-display.js",
-      "bytes": 4818,
-      "git_blob_sha1": "6326340232d004e8c92bd76c6f85a076e72abda3"
+      "bytes": 6333,
+      "git_blob_sha1": "5560696a92937f3f600a508aff292fc6ec4330f7"
     },
     {
       "path": "templates/admin/assets/backup-selection.js",
@@ -7283,8 +7283,8 @@
     },
     {
       "path": "templates/admin/assets/spatial/renderer-cesium.js",
-      "bytes": 29844,
-      "git_blob_sha1": "6734bf407482bbecee622c943c18d40861a0ff01"
+      "bytes": 29610,
+      "git_blob_sha1": "526b9e2f12e1ab79a4f462af149c12440ade7c5e"
     },
     {
       "path": "templates/admin/assets/spatial/renderer-echarts.js",
@@ -7303,13 +7303,13 @@
     },
     {
       "path": "templates/admin/assets/spatial/renderer-strokes.js",
-      "bytes": 6744,
-      "git_blob_sha1": "16635f297c782d819a89eea3ca1733d8109204e5"
+      "bytes": 8085,
+      "git_blob_sha1": "78686771bbb9dfa802c234d695846327126f2266"
     },
     {
       "path": "templates/admin/assets/spatial/renderer-three.js",
-      "bytes": 19011,
-      "git_blob_sha1": "d9eafd45a7d12e0733508f3ce1bb424c55cea1dc"
+      "bytes": 19171,
+      "git_blob_sha1": "a66c16801f0fde6e1e0880ac4651e3c2c6634faf"
     },
     {
       "path": "templates/admin/assets/style.min.css",
@@ -12953,8 +12953,8 @@
     },
     {
       "path": "tests/veda-screen-strokes.mjs",
-      "bytes": 3709,
-      "git_blob_sha1": "ee8c4c1c1ef25aba4a810a9832195578191e4ee0"
+      "bytes": 5459,
+      "git_blob_sha1": "eab43930ee9c6c7f11e3e396da80592cc0454c64"
     },
     {
       "path": "tests/veda-section-overlay.mjs",
@@ -12993,8 +12993,8 @@
     },
     {
       "path": "tests/veda-solar-display.mjs",
-      "bytes": 9453,
-      "git_blob_sha1": "7186542d7e64afa2e60af0ebef9d4034a081f031"
+      "bytes": 12907,
+      "git_blob_sha1": "d7aac108820207a69083c59a6f3cb1ea4e6b747a"
     },
     {
       "path": "tests/veda-solar-windows.mjs",

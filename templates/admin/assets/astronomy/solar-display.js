@@ -63,29 +63,54 @@ export function localSolarGeometry(direction,origin,radius){
     // Incoming arrow stops short of the observer marker; length is schematic.
     return arrow(add(origin,scale(unit,.92*radius)),add(origin,scale(unit,.12*radius)),unit,u,.10*radius);
 }
+// Direction equality is exact; epoch identity is retained separately.
+export const sameSolarDirection=(a,b)=>a===b||!!(a&&b&&a.every((v,i)=>v===b[i]));
+// Each scene owns a bounded pool of presentation lines. Updating a frame
+// changes only positions; hiding a layer does not discard its materials.
+function cesiumSolarLines(C,scene){
+    let layer=null;const lines=[];
+    return {set(segments){
+        if(!segments.length){if(layer)layer.show=false;return;}
+        if(!layer)layer=scene.primitives.add(new C.PolylineCollection());
+        for(const [i,{positions,width}] of segments.entries()){
+            if(lines[i]){lines[i].positions=positions;lines[i].show=true;}
+            else lines[i]=layer.add({id:'solar-display',positions,width,
+                material:C.Material.fromType('Color',{color:C.Color.fromCssColorString('#efaa43')})});
+        }
+        for(let i=segments.length;i<lines.length;i++)lines[i].show=false;
+        layer.show=true;
+    },show(value){if(layer)layer.show=value;}};
+}
+export function createCesiumLocalSolarDisplay(C,scene,origin,radius,transform){
+    const lines=cesiumSolarLines(C,scene);let direction=null,count=0;
+    return {set(next){
+        if(sameSolarDirection(direction,next))return false;
+        const segments=next?localSolarGeometry(next,origin,radius):[];
+        lines.set(segments.map(segment=>({positions:segment.map(transform),width:2.5})));
+        direction=next;count=segments.length/3;return true;
+    },count:()=>count};
+}
 export function createCesiumSolarDisplay(C,scene,points,mode,radius,{independent=false}={}){
     const originalLight=scene.light;
-    let layer=null,direction=null,epoch=null,active=false;
+    const lines=cesiumSolarLines(C,scene);
+    let direction=null,epoch=null,active=false,painted=null,light=null;
     const refresh=()=>{
-        active=!!direction&&(independent||scene.globe.show);
-        scene.globe.enableLighting=active&&scene.globe.show;
-        if(!active){
-            scene.light=originalLight;
-            if(layer)layer.show=false;
-            scene.requestRender();return;
-        }
-        const {normals,segments}=globalSolarGeometry(direction,radius);
-        scene.light=new C.DirectionalLight({direction:new C.Cartesian3(...scale(direction,-1))});
-        if(!layer)layer=scene.primitives.add(new C.PolylineCollection());
-        layer.removeAll();layer.show=true;
-        const line=(positions,color,width)=>layer.add({id:'solar-display',positions,width,
-            material:C.Material.fromType('Color',{color:C.Color.fromCssColorString(color)})});
-        // Normals on the WGS84 ellipsoid define the approximate geometric
-        // day/night boundary. Raise it slightly for display depth precision.
-        line(normals.map(n=>C.Cartesian3.fromRadians(Math.atan2(n[1],n[0]),
-            Math.atan2(n[2],Math.hypot(n[0],n[1])),radius*.001)),'#efaa43',2);
-        for(const segment of segments)line(segment.map(p=>new C.Cartesian3(...p)),'#efaa43',2.5);
-        scene.requestRender();
+        const nextActive=!!direction&&(independent||scene.globe.show),lighting=nextActive&&scene.globe.show;
+        let changed=active!==nextActive||scene.globe.enableLighting!==lighting;
+        active=nextActive;scene.globe.enableLighting=lighting;
+        if(!active)lines.show(false);
+        else if(!sameSolarDirection(painted,direction)){
+            const {normals,segments}=globalSolarGeometry(direction,radius);
+            light=new C.DirectionalLight({direction:new C.Cartesian3(...scale(direction,-1))});
+            // Approximate geometric day/night boundary, raised slightly for depth precision.
+            const boundary=normals.map(n=>C.Cartesian3.fromRadians(Math.atan2(n[1],n[0]),
+                Math.atan2(n[2],Math.hypot(n[0],n[1])),radius*.001));
+            lines.set([{positions:boundary,width:2},...segments.map(segment=>({positions:segment.map(p=>new C.Cartesian3(...p)),width:2.5}))]);
+            painted=direction;changed=true;
+        }else lines.show(true);
+        const wanted=active?light:originalLight;
+        if(scene.light!==wanted){scene.light=wanted;changed=true;}
+        if(changed)scene.requestRender();
     };
     return {set(sample){
         direction=solarDirection(sample,points,mode,'WGS84-ECEF-m');

@@ -8,7 +8,7 @@ import {houseGeometry} from '../astrology/house-renderer.js';
 import {spatialStrokeWidth,aspectStrokeWidth} from './renderer-strokes.js';
 import {prepareEarthBasemap} from '../position/earth-basemap.js';
 import {prepareEarthPlaces} from '../position/earth-places.js';
-import {createCesiumSolarDisplay,solarDirection,localSolarGeometry} from '../astronomy/solar-display.js';
+import {createCesiumSolarDisplay,createCesiumLocalSolarDisplay,solarDirection} from '../astronomy/solar-display.js';
 import {prepareGlobeOverview} from '../core/visualizer-globe-relief.js';
 import {regionalCameraOrbit} from '../core/terrain-region-selection.js';
 export async function visualizerCesium(C,host,model,{locationPreview=false,openingSky=[],creditContainer,reliefOverview=null,observationMode=null,observerLabel='Observer',localModel=null,observerCoordinates=null}={}){
@@ -118,7 +118,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,openi
         const zodiac=zodiacRadius?createCesiumZodiac(C,s,zodiacOrigin,zodiacRadius,undefined,labelStyle):null;
         const houses=zodiacRadius?createCesiumZodiac(C,s,zodiacOrigin,zodiacRadius,houseGeometry,labelStyle):null;
         let terrain=null,flatAppearance=null,litAppearance=null;
-        const faceBounds=new Map(),localRays=unified?s.primitives.add(new C.PolylineCollection()):null;
+        const faceBounds=new Map(),localRays=unified?createCesiumLocalSolarDisplay(C,s,local.points.get('observer'),localRadius,p=>cart(enu.worldPoint(p))):null;
         let localSun=null;
         if(surface?.faces.length){
             const instances=surface.faces.map(f=>{
@@ -156,11 +156,9 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,openi
         const setSolarSample=sample=>{
             solarDisplay?.set(sample);
             if(!unified)return;
-            localSun=solarDirection(sample,local.points,observationMode,'local-ENU-m');
-            localRays.removeAll();
-            if(localSun)for(const segment of localSolarGeometry(localSun,local.points.get('observer'),localRadius))
-                localRays.add({id:'solar-display',positions:segment.map(p=>cart(enu.worldPoint(p))),width:2.5,
-                    material:C.Material.fromType('Color',{color:C.Color.fromCssColorString('#efaa43')})});
+            const next=solarDirection(sample,local.points,observationMode,'local-ENU-m');
+            if(!localRays.set(next))return;
+            localSun=next;
             syncTerrainLight();s.requestRender();
         };
         const paint=(id,active)=>{
@@ -346,7 +344,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,openi
                 restoreZoomHeight(height){cancelReset();return earthNavigation.restoreZoomHeight(height);},
                 setZoom(value){cancelReset();return earthNavigation.setZoom(value);}}:{}),
             ...(unified?{cameraPose,restoreCameraPose,cameraOrbit,restoreOrbit,visibleSurfaceFaces,
-                localSolarRayCount:()=>localRays.length/3,terrainShadowDisplay:()=>!!terrain&&s.shadowMap.enabled}:{}),
+                localSolarRayCount:localRays.count,terrainShadowDisplay:()=>!!terrain&&s.shadowMap.enabled}:{}),
             celestialShellVisible:()=>!!skyShell?.show,observerVisible:()=>!!(previewMarker??markById.get('observer'))?.show,
             observerIcon:()=>!!(previewMarker??markById.get('observer'))?.image,
             overviewFit:()=>globalSky&&!closeup,

@@ -14,6 +14,8 @@ Retain the deterministic SVG/table fallback and one neutral rendering contract. 
 
 Linked panes share authorized source revision, stable object identity, time cursor and applicable coordinate frame. A camera change never changes a source record. A spatial pane uses one rendering backend for projection and depth; independent panes can use different adapters. Generic operation must work without any optional block or module. A future geographic provider must supply its own authoritative frame and data; the renderer never substitutes a physical calculation.
 
+The spatial renderers retain scene-owned solar line resources and update only their positions. The same direction may have a different exact epoch; the epoch is still updated without rebuilding unchanged geometry. Three.js screen-space strokes update their existing vertex buffers if the number of non-degenerate segments is unchanged, and release the old buffers on a topology change. Picking continues to use the original coordinates. These are rendering optimizations, not new physical approximations.
+
 ## Scene model
 
 - Format 1 neutral scene: title and description, width/height, ordered layers with stable IDs and visibility, ordered objects with stable IDs. Coordinates are bounded decimal strings in an already projected display coordinate system.

@@ -5,7 +5,7 @@ import {createThreeZodiac} from '../astrology/zodiac-renderer.js';
 import {houseGeometry} from '../astrology/house-renderer.js';
 import {observerIconCanvas,observerIconHit,earthLabelLayout,earthResolutionScale,spatialFontFamily,spatialLabelInk,referenceSphereLines,sphereGridStyle} from './renderer-location.js';
 import {createThreeStrokes,polylineSegments,spatialStrokeWidth,aspectStrokeWidth} from './renderer-strokes.js';
-import {solarDirection,localSolarGeometry} from '../astronomy/solar-display.js';
+import {solarDirection,localSolarGeometry,sameSolarDirection} from '../astronomy/solar-display.js';
 export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observer'){
     const {points,ids,camera,surface,appearance,layerOf}=spatial(model,'local-ENU-m');
     if(T?.REVISION!=='187'||typeof OrbitControls!=='function') throw new Error('Unexpected Three/OrbitControls runtime');
@@ -207,6 +207,9 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
         houseMarkerCount:()=>houses?.count()??0,
         setSolarSample(sample,mode,enabled){
             const unit=enabled===true?solarDirection(sample,points,mode,'local-ENU-m'):null;
+            if(sameSolarDirection(unit,solarState.direction)){
+                solarState.epoch=unit?sample.epoch:null;return;
+            }
             const above=!!unit&&unit[2]>1e-10;
             const segments=unit?localSolarGeometry(unit,sphereOrigin,radius):[];
             if(solarRay){
