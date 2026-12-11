@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "ecb6c1020307b64c54a7b544c822482e3cb04354",
-  "local_candidate": "Qualify schema-70 service trials against the canonical site-owner identity. Build 20261211004, schema 70.",
-  "inventory_sha256": "70526e5a918452aa37a28e0003f5d93b9f6bea766cbe4a5733aa7c64643ea7f2",
+  "base_code_commit": "9d61453f5d0b4b76cd691c1ac3f0f74198c13659",
+  "local_candidate": "Render elemental fields in both Indian divisional chart layouts. Build 20261211005, schema 70.",
+  "inventory_sha256": "4da557579d5fa05eb822ec33207ac54ae0f2755ed3e773ce1736e52007e3034d",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -54,7 +54,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "06435e9e4d8d42dbee6e1cea01dedfa5f7c53ebe"
+      "git_blob_sha1": "da3a57f5469d038052f2846b142df9e294363a67"
     },
     {
       "path": "account.php",
@@ -1233,8 +1233,8 @@
     },
     {
       "path": "modules/astro-calculations/charts.php",
-      "bytes": 12114,
-      "git_blob_sha1": "0cf05eb4bd02ba8581dfea0639c8505f4e7d51ab"
+      "bytes": 13023,
+      "git_blob_sha1": "b5927925838381acf4655d0f9204bee9145ce1f6"
     },
     {
       "path": "modules/astro-calculations/comparison.php",
@@ -9353,8 +9353,8 @@
     },
     {
       "path": "tests/astro-calculations-facts.php",
-      "bytes": 10018,
-      "git_blob_sha1": "6548dcf3034fe4f9a7f2616c5a415f2f1c028375"
+      "bytes": 10571,
+      "git_blob_sha1": "1156295333251b95e75d12e4dcb4f34d79bdf99b"
     },
     {
       "path": "tests/astro-calculations-model.php",

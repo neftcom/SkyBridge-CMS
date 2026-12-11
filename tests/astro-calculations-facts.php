@@ -29,7 +29,18 @@ $bands=array_slice($styled['layers'][0]['objects'],1);
 astro_check(count($bands)===12&&count(array_unique(array_map(static fn($b)=>$b['style']['fill'],$bands)))===4
     &&$bands[0]['style']['fill']===$bands[4]['style']['fill'],'Twelve sign bands share four element inks');
 foreach(['north','south'] as $layout) {
-    $scene=mod_astro_calculations__division_scene('D1',$f['divisions']['D1'],$layout,'Division '.$layout,$palette);
+    $scene=mod_astro_calculations__division_scene('D1',$f['divisions']['D1'],$layout,'Division '.$layout,$atlas);
+    $tints=array_slice($scene['layers'][0]['objects'],1);$area=0;
+    foreach($tints as $tint) {
+        $points=$tint['points'];$twiceArea=0;
+        foreach($points as $i=>$v) {
+            $next=$points[($i+1)%count($points)];
+            $twiceArea+=$v['x']*$next['y']-$v['y']*$next['x'];
+        }
+        $area+=abs($twiceArea)/2;
+    }
+    astro_check(count($tints)===12&&count(array_unique(array_column(array_column($tints,'style'),'fill')))===4
+        &&$area==($layout==='north'?160000:120000),'Divisional sign tints cover the correct cells');
     $labels=$scene['layers'][2]['objects'];$signLabels=array_filter($labels,static fn($o)=>str_ends_with($o['id'],'-sign'));
     $bodyLabels=array_filter($labels,static fn($o)=>str_contains($o['id'],'-bodies-'));
     astro_check(count($signLabels)===12&&array_sum(array_map(static fn($o)=>count(explode(' ',$o['text'])),$bodyLabels))===12&&
