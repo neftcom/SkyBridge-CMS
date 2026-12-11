@@ -51,7 +51,7 @@ The distribution catalogue supplies baseline contracts for bundled blocks, inclu
 
 ## Typed operations and dependencies
 
-Use `cms_core_api_call('block.<id>.<operation>', $input, $context, $version)` or the supported typed batch/graph APIs. No generic HTTP, AI, scheduler or account access follows from registration. Only explicitly marked calculation operations are eligible for the common calculation service. Decimal strings preserve precision, units and conventions. Unsupported or uncertain evidence must not be presented as a verified result.
+Use `cms_core_api_call('block.<id>.<operation>', $input, $context, $version)` or the supported typed batch/graph APIs. No generic HTTP, AI, scheduler or account access follows from registration. Only explicitly marked calculation operations are eligible for the common calculation service. Decimal strings preserve precision, units and conventions. A root pure block dispatch and its nested dependency reads share one transaction-local admission memo: the site selection is read once and the validated dependency readiness is reused only for that dispatch. The memo is discarded on exit, including errors; separate dispatches and direct installation/health checks re-read current state. Operation pins, input/result validation, and actor boundaries are unchanged. Unsupported or uncertain evidence must not be presented as a verified result.
 
 ### geometry
 

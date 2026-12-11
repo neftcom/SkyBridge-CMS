@@ -46,7 +46,12 @@ function cms_core_block_read_scope(?callable $run=null,?PDO $db=null): mixed {
     cms_module_api_assert_internal(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS,1)[0]['file']??'');
     static $stack=[];
     if($run===null) return $stack?end($stack):null;
-    $stack[]=['db'=>$db];
+    $parent=$stack?end($stack):null;
+    if(($parent!==null&&$parent['db']!==$db)||($db!==null&&!$db->inTransaction()))
+        throw new LogicException('Thematic read snapshot mismatch.');
+    // Only the root pure dispatch owns this admission memo. Descendants
+    // inherit it; finally discards it on success and on every failure.
+    $stack[]=$parent??['db'=>$db,'admission'=>(object)['selected'=>null,'states'=>[]]];
     try {return $run();} finally {array_pop($stack);}
 }
 function cms_core_block_api_assert_caller(string $operation,string $file,?int $version=null): void {
@@ -78,24 +83,24 @@ function cms_core_block_api_batch(array $definition,array $inputs,?PDO $db=null)
     $id=$definition['block_owner']??'';$name=$definition['block_operation']??'';
     $canonical=cms_core_block_api_definitions()['block.'.$id.'.'.$name]??null;
     if($canonical===null||$canonical!==$definition) throw new DomainException('Invalid core block operation.');
-    if(cms_core_service_block_state($id,$db)!=='ready') throw new DomainException('Core service block unavailable: '.$id);
-    cms_core_service_block_load($id,$db);
     static $providers=[];
-    if(!isset($providers[$id])) {
-        $path=dirname(__DIR__,2).'/'.dirname(cms_core_service_block_member($id)).'/api.php';
-        $handlers=require $path;
-        $expected=cms_core_service_blocks()[$id]['operations'];
-        if(!is_array($handlers)||array_diff_key($handlers,$expected)||array_diff_key($expected,$handlers))
-            throw new RuntimeException('Invalid core block provider.');
-        foreach($handlers as $handler) if(!$handler instanceof Closure) throw new RuntimeException('Invalid core block handler.');
-        $providers[$id]=$handlers;
-    }
-    $settings=[];
-    if(isset(cms_core_service_blocks()[$id]['settings'])) {
-        require_once __DIR__.'/component-settings.php';
-        $settings=cms_component_block_values($id,$db);
-    }
-    return cms_core_block_read_scope(static function()use($providers,$id,$name,$inputs,$settings): array {
+    return cms_core_block_read_scope(static function()use($id,$name,$inputs,$db,&$providers): array {
+        if(cms_core_service_block_state($id,$db)!=='ready') throw new DomainException('Core service block unavailable: '.$id);
+        cms_core_service_block_load($id,$db);
+        if(!isset($providers[$id])) {
+            $path=dirname(__DIR__,2).'/'.dirname(cms_core_service_block_member($id)).'/api.php';
+            $handlers=require $path;
+            $expected=cms_core_service_blocks()[$id]['operations'];
+            if(!is_array($handlers)||array_diff_key($handlers,$expected)||array_diff_key($expected,$handlers))
+                throw new RuntimeException('Invalid core block provider.');
+            foreach($handlers as $handler) if(!$handler instanceof Closure) throw new RuntimeException('Invalid core block handler.');
+            $providers[$id]=$handlers;
+        }
+        $settings=[];
+        if(isset(cms_core_service_blocks()[$id]['settings'])) {
+            require_once __DIR__.'/component-settings.php';
+            $settings=cms_component_block_values($id,$db);
+        }
         $out=[];
         foreach($inputs as $input) $out[]=$providers[$id][$name]($input,$settings);
         return $out;

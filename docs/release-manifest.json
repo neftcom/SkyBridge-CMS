@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "99b6cff9209f18a74c724c56c64d675ea6cf6ffe",
-  "local_candidate": "Unpublished work-branch visualizer audit checkpoint; batched Position local frame conversion and scene identity parity; full qualification pending.",
-  "inventory_sha256": "8191a316e1aa4543d4c938e741687ce87fa57d0cc57c252b299588e5ab914731",
+  "base_code_commit": "c0cac7ec714d6d79865cc96ce8a1014151fa68f2",
+  "local_candidate": "Unpublished work-branch visualizer audit checkpoint; scoped thematic block admission and terrain SQL budget; full qualification pending.",
+  "inventory_sha256": "cb0266ea25f4012494e439178d20f4aeef8cb1aea0e43ad3d8560e50884f6213",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -233,8 +233,8 @@
     },
     {
       "path": "docs/core-service-blocks.md",
-      "bytes": 32496,
-      "git_blob_sha1": "543d77b5ad36e61013adadb10914b13b73c197e4"
+      "bytes": 32911,
+      "git_blob_sha1": "fb98bdab082f1ac57e89788ff98843cb099cc96f"
     },
     {
       "path": "docs/database-scaling.md",
@@ -938,8 +938,8 @@
     },
     {
       "path": "docs/visualizer.md",
-      "bytes": 43992,
-      "git_blob_sha1": "562eaee7273f6c32f4c4212953286f9a698238fd"
+      "bytes": 44243,
+      "git_blob_sha1": "cd9cc3443f69965e5662b5848c8840c5f65bdf39"
     },
     {
       "path": "downloads/README.md",
@@ -5068,8 +5068,8 @@
     },
     {
       "path": "system/core/service-block-api.php",
-      "bytes": 6058,
-      "git_blob_sha1": "47bde7491f6580ec3096d3144d87f93955432a59"
+      "bytes": 6514,
+      "git_blob_sha1": "ae865832c6a2f50b2372a29b3909895468674ed9"
     },
     {
       "path": "system/core/service-block-modules.php",
@@ -5083,8 +5083,8 @@
     },
     {
       "path": "system/core/service-blocks.php",
-      "bytes": 14046,
-      "git_blob_sha1": "d3a54b6214f5c5c24e83107336fa34a392eaa121"
+      "bytes": 14715,
+      "git_blob_sha1": "fd7776d545fd5a944681e67b19e13c7dbe05e5da"
     },
     {
       "path": "system/core/service-blocks/astrology/api.php",
@@ -10398,8 +10398,8 @@
     },
     {
       "path": "tests/common-spatial-qualification.py",
-      "bytes": 1653,
-      "git_blob_sha1": "1e5284f76024b25915abe9b97f73c34275da2d4f"
+      "bytes": 1685,
+      "git_blob_sha1": "70a787acac922e6ff44e90233e5bd37a17dea857"
     },
     {
       "path": "tests/component-editor.mjs",
@@ -10705,6 +10705,11 @@
       "path": "tests/core-block-installation.php",
       "bytes": 6952,
       "git_blob_sha1": "85a60e1a837344a1a89d5a2b16d83772654ccc52"
+    },
+    {
+      "path": "tests/core-block-read-snapshot.php",
+      "bytes": 5671,
+      "git_blob_sha1": "4099f0dfdc1f640092420cbeb0bfe315b8dcce0d"
     },
     {
       "path": "tests/core-composition-profiles.php",

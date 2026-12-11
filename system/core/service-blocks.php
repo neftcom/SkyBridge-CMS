@@ -186,8 +186,20 @@ function cms_core_service_block_require_selection(array $selected,?array $ceilin
     return $ordered;
 }
 function cms_core_service_block_state(string $id,?PDO $db=null): string {
-    $selected=array_values(array_intersect(cms_core_service_block_selection(),cms_core_site_block_selection($db)));
-    return cms_core_service_block_report([$id],$selected)[$id]['state'];
+    // Pure nested API calls share one deployment/site admission snapshot.
+    // Direct health/installation reads and independent dispatches stay live.
+    $scope=function_exists('cms_core_block_read_scope')?cms_core_block_read_scope():null;
+    if($scope===null||$scope['db']!==$db) {
+        $selected=array_values(array_intersect(cms_core_service_block_selection(),cms_core_site_block_selection($db)));
+        return cms_core_service_block_report([$id],$selected)[$id]['state'];
+    }
+    $memo=$scope['admission'];
+    if(!isset($memo->states[$id])) {
+        $memo->selected??=array_values(array_intersect(cms_core_service_block_selection(),cms_core_site_block_selection($db)));
+        foreach(cms_core_service_block_report([$id],$memo->selected) as $block=>$row)
+            $memo->states[$block]=$row['state'];
+    }
+    return $memo->states[$id];
 }
 function cms_core_service_block_required_states(array $uses): array {
     $ids=array_values(array_intersect($uses,array_keys(cms_core_service_blocks())));
