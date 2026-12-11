@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "c52020f16635bd57e9e947baaf7f938117d63716",
-  "local_candidate": "Stage the 057 to 059 test-site owner offer for the mobile globe",
-  "inventory_sha256": "8b7d41198c2be7c2e3cf85982941157ed93dde4053cce4d3392d534845c8426e",
+  "base_code_commit": "2d31dad0133de5f2d89d1b4c66f0f27ad4196796",
+  "local_candidate": "Withdraw all core release archives and offers from downloads",
+  "inventory_sha256": "a4caad3086fef03a0b9a25c76e47d96388eb64a36e2bd5388a858f74fd13e65c",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -163,8 +163,8 @@
     },
     {
       "path": "docs/admin-updates.md",
-      "bytes": 98344,
-      "git_blob_sha1": "7f1abee04ab440f70133f11f95bd4e6a38697b9b"
+      "bytes": 98499,
+      "git_blob_sha1": "f593eb8ea909722f6e2265a5a1db7013ecb2a1c0"
     },
     {
       "path": "docs/ai-core-api.md",
@@ -218,8 +218,8 @@
     },
     {
       "path": "docs/candidate-history.md",
-      "bytes": 1980,
-      "git_blob_sha1": "699b5c427b7bdf9cd8da515338c52a9c0db55181"
+      "bytes": 2244,
+      "git_blob_sha1": "f0077db7830cca76daf0a3255c1a2ef16b6ecc4f"
     },
     {
       "path": "docs/component-settings.md",
@@ -452,6 +452,11 @@
       "git_blob_sha1": "571de8c4506e340550e336e1295bec812e57f822"
     },
     {
+      "path": "docs/retired-folder-baseline.json",
+      "bytes": 173772,
+      "git_blob_sha1": "ec095f46739dcc87dc940c3fc373c7e9911aa6de"
+    },
+    {
       "path": "docs/ru/README.md",
       "bytes": 1016,
       "git_blob_sha1": "13906bf4b5be55446ece706908b99eb781264b38"
@@ -523,8 +528,8 @@
     },
     {
       "path": "docs/tools/check-main-release.py",
-      "bytes": 5712,
-      "git_blob_sha1": "e74acccc002db16b801f237370ba0e1681c774d4"
+      "bytes": 6186,
+      "git_blob_sha1": "497fda0862847c84dde02b310c480ec4b4679848"
     },
     {
       "path": "docs/tools/check-source-version.py",
@@ -533,8 +538,8 @@
     },
     {
       "path": "docs/tools/clean-schema70-package.py",
-      "bytes": 10329,
-      "git_blob_sha1": "60085102ad8df876df990dabac4cd9c7dbf61c42"
+      "bytes": 10392,
+      "git_blob_sha1": "2621c6fafb5354753dfcde852c89df2f4c0746c1"
     },
     {
       "path": "docs/tools/clean-site-candidate.py",
@@ -563,8 +568,8 @@
     },
     {
       "path": "docs/tools/folder-package.py",
-      "bytes": 10045,
-      "git_blob_sha1": "a2628e43c65381125886903a3011bc62bc182313"
+      "bytes": 11459,
+      "git_blob_sha1": "1da7151b1c4177f487cdacae3c8a8e04c32f2b97"
     },
     {
       "path": "docs/tools/import-veda-vendors.py",
@@ -688,8 +693,8 @@
     },
     {
       "path": "docs/tools/publish-qualified-candidate.py",
-      "bytes": 7231,
-      "git_blob_sha1": "6156c47685b9f7d200f8ce87c25480926dc8f3f2"
+      "bytes": 7082,
+      "git_blob_sha1": "fbdfe73e463b68e6132c89da8497655ec8733263"
     },
     {
       "path": "docs/tools/replace-clean-site.sh",
@@ -768,13 +773,13 @@
     },
     {
       "path": "docs/tools/verify-published-folder.py",
-      "bytes": 4730,
-      "git_blob_sha1": "ff011648d9f4863d264cb809893a3f864b1b6158"
+      "bytes": 4703,
+      "git_blob_sha1": "8862be4e293d2686b14987de0dd9909445717fa4"
     },
     {
       "path": "docs/tools/visualizer-test-offer.py",
-      "bytes": 9736,
-      "git_blob_sha1": "115bb9dd270ce2cbe451b574748add450b91b746"
+      "bytes": 9762,
+      "git_blob_sha1": "d68c167b642f35f5c8b70038d7330fd2ea3b22f9"
     },
     {
       "path": "docs/tools/visualizer-vendor-integrity.py",
@@ -938,88 +943,8 @@
     },
     {
       "path": "downloads/README.md",
-      "bytes": 3010,
-      "git_blob_sha1": "f312361edc6a808067f573281d500e1e305248db"
-    },
-    {
-      "path": "downloads/SHA256SUMS",
-      "bytes": 114,
-      "git_blob_sha1": "062a33809b37a71dbdb4e74c05833e3b5b8dfd1d"
-    },
-    {
-      "path": "downloads/SkyBridge-CMS-0.1b.24-dev.2026120310-folder.zip",
-      "bytes": 1203876,
-      "git_blob_sha1": "9fa36e7280405565934ab6b01f5d1da661d84daf"
-    },
-    {
-      "path": "downloads/SkyBridge-CMS-0.2a.3-dev.20261210006-folder.zip",
-      "bytes": 3053954,
-      "git_blob_sha1": "204f0961454697bda04f17e2f2f55b5a524ce727"
-    },
-    {
-      "path": "downloads/SkyBridge-CMS-0.2a.3-dev.20261210008-folder.zip",
-      "bytes": 3056412,
-      "git_blob_sha1": "1cbbd0ca7d3e3f1eedd4c0a791183d83f0ecabfa"
-    },
-    {
-      "path": "downloads/SkyBridge-CMS-0.2a.3-dev.20261210009-folder.zip",
-      "bytes": 3059332,
-      "git_blob_sha1": "37c424d36a6edd8fd078e315aa78cae4cdb60b9b"
-    },
-    {
-      "path": "downloads/SkyBridge-CMS-0.2a.3-dev.20261210012-folder.zip",
-      "bytes": 3068430,
-      "git_blob_sha1": "a1a112c20cf6738657bdaed0fe00a8f3f9e2ba7d"
-    },
-    {
-      "path": "downloads/SkyBridge-CMS-0.2a.3-dev.20261210016-folder.zip",
-      "bytes": 3079925,
-      "git_blob_sha1": "1248fbad9c78ed101f348cc505bf32a9273505d2"
-    },
-    {
-      "path": "downloads/SkyBridge-CMS-0.2a.3-dev.20261210041-clean.zip",
-      "bytes": 16750132,
-      "git_blob_sha1": "8f4ad5603435c8a0b51700e546cbb1326be8a1d3"
-    },
-    {
-      "path": "downloads/SkyBridge-CMS-20261210006-folder.sha256",
-      "bytes": 114,
-      "git_blob_sha1": "7318a15a7c1f2077f2fe8b95e0b12d5793c22cbe"
-    },
-    {
-      "path": "downloads/SkyBridge-CMS-20261210008-folder.sha256",
-      "bytes": 114,
-      "git_blob_sha1": "05ecba2abecd560f543ef052ec53d189e627922e"
-    },
-    {
-      "path": "downloads/SkyBridge-CMS-20261210009-folder.sha256",
-      "bytes": 114,
-      "git_blob_sha1": "81ab6259ccb051db9539e0ca99c06c8fe6cbed0d"
-    },
-    {
-      "path": "downloads/SkyBridge-CMS-20261210012-folder.sha256",
-      "bytes": 114,
-      "git_blob_sha1": "a95693d1cd89b049c93ad853e19d5735644e5195"
-    },
-    {
-      "path": "downloads/SkyBridge-CMS-20261210016-folder.sha256",
-      "bytes": 114,
-      "git_blob_sha1": "998ca633355307335c47ec48c6f7bd8f0801108b"
-    },
-    {
-      "path": "downloads/SkyBridge-CMS-20261210041-clean.sha256",
-      "bytes": 113,
-      "git_blob_sha1": "6891d1c0f306db656b76f46679b2aec9b8c86aa9"
-    },
-    {
-      "path": "downloads/agent-upgrade.2026120310.json",
-      "bytes": 629,
-      "git_blob_sha1": "df156395d4634db0004aec7bf05b334432e9daeb"
-    },
-    {
-      "path": "downloads/agent-upgrade.2026120310.json.sig",
-      "bytes": 64,
-      "git_blob_sha1": "ae2090b31f3da099faa2242faea2866815faf983"
+      "bytes": 1970,
+      "git_blob_sha1": "5ea3dfbf3bd94d34d49a6785165b59a4b25eefac"
     },
     {
       "path": "downloads/agent.pub",
@@ -1030,51 +955,6 @@
       "path": "downloads/blocks/manifest.json",
       "bytes": 56,
       "git_blob_sha1": "ad9245d6538ff91dc658219e82a452004d4956c2"
-    },
-    {
-      "path": "downloads/candidate.20261210006.json",
-      "bytes": 467,
-      "git_blob_sha1": "e062e70ced4114be3023f05535d124dd0e1a1567"
-    },
-    {
-      "path": "downloads/candidate.20261210008.json",
-      "bytes": 465,
-      "git_blob_sha1": "130f2b61d7bd66ec7213d9769e398d41ab8c48ef"
-    },
-    {
-      "path": "downloads/candidate.20261210009.json",
-      "bytes": 512,
-      "git_blob_sha1": "e746ade454fcac22f2eb68b764a08eb3075e45b7"
-    },
-    {
-      "path": "downloads/candidate.20261210012.json",
-      "bytes": 555,
-      "git_blob_sha1": "45723b8d193aa576963932c6b3f589e41d8bf1b1"
-    },
-    {
-      "path": "downloads/candidate.20261210016.json",
-      "bytes": 619,
-      "git_blob_sha1": "64c6e659e68e450883f5b8089196c46cfdda713d"
-    },
-    {
-      "path": "downloads/candidate.json",
-      "bytes": 619,
-      "git_blob_sha1": "64c6e659e68e450883f5b8089196c46cfdda713d"
-    },
-    {
-      "path": "downloads/channel.json",
-      "bytes": 454,
-      "git_blob_sha1": "599fd230f2056f9f0166e7843970ce3ee930137c"
-    },
-    {
-      "path": "downloads/channel.json.sig",
-      "bytes": 64,
-      "git_blob_sha1": "7088596d4131d770d2db0a11b80ed176d000ebaf"
-    },
-    {
-      "path": "downloads/clean-install.20261210041.json",
-      "bytes": 463,
-      "git_blob_sha1": "c59bb5af21436f6ce1f085dcd19bccfc8d23fc92"
     },
     {
       "path": "downloads/modules/manifest.json",
@@ -10408,8 +10288,13 @@
     },
     {
       "path": "tests/candidate-host.py",
-      "bytes": 7757,
-      "git_blob_sha1": "2055d02c5bdcac4e596cb7581de8e406bf5f8728"
+      "bytes": 7748,
+      "git_blob_sha1": "bcb8553af95ca90e49d102095969bbceeac7a420"
+    },
+    {
+      "path": "tests/candidate_fixture.py",
+      "bytes": 1183,
+      "git_blob_sha1": "6480f2c98de0e67ed3d6cf81ea502bbc41a803d0"
     },
     {
       "path": "tests/catalog-batch.php",
@@ -11488,8 +11373,8 @@
     },
     {
       "path": "tests/folder-candidate-baseline.py",
-      "bytes": 4707,
-      "git_blob_sha1": "94184e1b7fa0d1af9933abdc0e11946fa831b045"
+      "bytes": 4693,
+      "git_blob_sha1": "d115a38dd8de2169fe4ba2b910d9d43b78c9829f"
     },
     {
       "path": "tests/folder-package.py",
@@ -12588,8 +12473,8 @@
     },
     {
       "path": "tests/test-visualizer-update.py",
-      "bytes": 6137,
-      "git_blob_sha1": "5cc081ed7402fbe63df33c21d6b7c2191f902c66"
+      "bytes": 6145,
+      "git_blob_sha1": "0deac3ffff4686ffe8206f581ec261b2c69ae2c1"
     },
     {
       "path": "tests/text-library-ai-evidence.php",

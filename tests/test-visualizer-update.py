@@ -3,6 +3,7 @@
 The actual root operator, service restart and live site are never invoked.
 """
 import hashlib
+from candidate_fixture import candidate_fixture
 import io
 import json
 from pathlib import Path
@@ -66,7 +67,7 @@ def alter(entries,*,payload=False,prior=False,launcher=False):
 
 with tempfile.TemporaryDirectory(prefix='cms-published-folder-test-') as name:
     work=Path(name).resolve()
-    old=json.loads((ROOT/'downloads/candidate.json').read_bytes())
+    old,previous_folder=candidate_fixture(ROOT,work)
     current=builder['pkg']['IDENTITY']['release_identity']((ROOT/'VERSION').read_bytes())
     key=builder['pkg']['IDENTITY']['build_key']
     pinned=work/'verified.zip'
@@ -76,7 +77,7 @@ with tempfile.TemporaryDirectory(prefix='cms-published-folder-test-') as name:
         builder['build'](migration,include_candidate_baseline=True)
         reject(lambda:gate['review'](migration,digest(migration),old['sha256'],work/'wrong-type.zip'))
         ck(not (work/'wrong-type.zip').exists())
-        original=ROOT/'downloads'/old['file']
+        original=previous_folder
         identity=(old['version'],old['build'])
         ck(digest(original)==old['sha256'])
     elif key(old['build'])<key(current[1]):
@@ -89,7 +90,7 @@ with tempfile.TemporaryDirectory(prefix='cms-published-folder-test-') as name:
     else:
         # A publication commit already advertises the current build. It
         # must not rebuild a candidate using itself as its earlier baseline.
-        original=ROOT/'downloads'/old['file']
+        original=previous_folder
         identity=(old['version'],old['build'])
         ck(digest(original)==old['sha256'])
     reject(lambda:gate['review'](original,'0'*64,old['sha256'],work/'bad-pin.zip'))

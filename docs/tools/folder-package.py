@@ -75,8 +75,36 @@ def folder_launcher_source(root):
     return launcher.replace(marker, operations[len(header):], 1)
 
 
+RETIRED_BASELINE = 'docs/retired-folder-baseline.json'
+DEFAULT_OFFER = 'downloads/candidate.json'
+
+
+def baseline_offer(root):
+    active = root / DEFAULT_OFFER
+    if active.is_file():
+        return json.loads(active.read_bytes())
+    return json.loads((root / RETIRED_BASELINE).read_bytes())['offer']
+
+
 def candidate_baseline(root, records, base, target, version, build, offer_path='downloads/candidate.json'):
     """Use only the exact, earlier same-schema development candidate in source."""
+    if offer_path == DEFAULT_OFFER and offer_path not in records:
+        # The source manifest authenticates this inventory exactly like
+        # docs/published-folder.json. It contains hashes, never installer bytes.
+        size, digest = records[RETIRED_BASELINE]
+        raw = (root / RETIRED_BASELINE).read_bytes()
+        pkg['check_bytes'](io.BytesIO(raw), size, digest, RETIRED_BASELINE)
+        archived = json.loads(raw)
+        offer, files = archived['offer'], archived['files']
+        identity = pkg['IDENTITY']
+        if (offer['status'] != 'candidate' or archived['base'] > archived['target']
+                or not base <= archived['target'] <= target
+                or identity['version_key'](offer['version']) > identity['version_key'](version)
+                or identity['build_key'](offer['build']) >= identity['build_key'](build)
+                or not files or any(not pkg['safe'](p) or not re.fullmatch('[0-9a-f]{64}', h)
+                                    for p, h in files.items())):
+            raise ValueError('Incompatible retired candidate inventory')
+        return files
     if not re.fullmatch(r'downloads/candidate(?:\.[0-9]{10,11})?\.json', offer_path) or offer_path not in records:
         raise ValueError('Missing reviewed candidate metadata')
     offer = json.loads((root / offer_path).read_bytes())

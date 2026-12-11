@@ -44,8 +44,8 @@ def build(expected, build_id, changes, artifact):
     require(str(actual_build) == build_id, 'Unexpected candidate build')
     downloads = ROOT / 'downloads'
     old_path = downloads / 'candidate.json'
-    old_raw = old_path.read_bytes()
-    old = host['offer_record'](json.loads(old_raw))
+    old_raw = old_path.read_bytes() if old_path.is_file() else None
+    old = host['offer_record'](folder['baseline_offer'](ROOT))
     require(pkg['IDENTITY']['build_key'](old['build']) < pkg['IDENTITY']['build_key'](actual_build),
             'Candidate must be newer than the existing reviewed baseline')
     require(0 < len(changes.encode('utf-8')) <= 8192, 'Invalid candidate description')
@@ -56,7 +56,10 @@ def build(expected, build_id, changes, artifact):
     previous_offer = f'candidate.{old["build"]}.json'
     artifact = artifact.resolve()
     require(not artifact.is_relative_to(ROOT) and not artifact.exists(), 'Choose a new private artifact directory outside checkout')
-    signed = {n: (downloads/n).read_bytes() for n in ('channel.json','channel.json.sig','SHA256SUMS','release.pub','agent.pub')}
+    def signed_state():
+        return {n: (downloads/n).read_bytes() if (downloads/n).exists() else None
+                for n in ('channel.json','channel.json.sig','SHA256SUMS','release.pub','agent.pub')}
+    signed = signed_state()
     with tempfile.TemporaryDirectory(prefix='cms-qualified-candidate-') as tmp:
         temp = Path(tmp)
         first = temp/name
@@ -81,10 +84,11 @@ def build(expected, build_id, changes, artifact):
                             ('candidate.json',compact(offer)+b'\n')]:
             (artifact/dest).write_bytes(value)
     previous = downloads/previous_offer
-    if previous.exists():
-        require(json.loads(previous.read_bytes())==json.loads(old_raw), 'Archived baseline offer differs')
-    else:
-        previous.write_bytes(old_raw)
+    if old_raw is not None:
+        if previous.exists():
+            require(json.loads(previous.read_bytes())==old, 'Archived baseline offer differs')
+        else:
+            previous.write_bytes(old_raw)
     for n in (name,checksum,'candidate.json'):
         shutil.copyfile(artifact/n,downloads/n)
     (downloads/archive_offer).write_bytes((artifact/'candidate.json').read_bytes())
@@ -95,13 +99,11 @@ def build(expected, build_id, changes, artifact):
     guide = guide[:start]+(
         f'## Development candidate\n\n[Build {actual_build}]({name}), [SHA-256]({checksum}) and '
         f'[candidate.json](candidate.json) are a qualified, unsigned folder-update candidate for schema 69, '
-        f'built from exact source commit {expected}. The previous [build {old["build"]}]({old["file"]}) '
-        f'and its [archived offer]({previous_offer}) remain available as the reviewed baseline. '
-        'The signed channel is unchanged. Independent operator approval, exact baseline checks and '
-        'restaging browser assets are required; this is not an authorized automatic update.\n'
-    )+guide[end:]
+        f'built from source commit {expected}.\n\n')+guide[end+1:]
     readme.write_text(guide,encoding='utf-8')
-    paths = ['downloads/'+n for n in (name,checksum,'candidate.json',archive_offer,previous_offer,'README.md')]
+    paths = ['downloads/'+n for n in (name,checksum,'candidate.json',archive_offer,'README.md')]
+    if old_raw is not None:
+        paths.append('downloads/'+previous_offer)
     manifest = json.loads(MANIFEST.read_bytes())
     by_path = {r['path']:r for r in manifest['files']}
     for path in paths:
@@ -113,7 +115,7 @@ def build(expected, build_id, changes, artifact):
     manifest['local_candidate'] = (f'Qualified unsigned folder candidate {actual_build}; source {expected}; '
         'schema 69, reproducible exact reviewed baseline and independent intake verification. Signed channel unchanged.')
     MANIFEST.write_bytes(json.dumps(manifest,ensure_ascii=False,indent=2).encode()+b'\n')
-    require(all((downloads/n).read_bytes()==v for n,v in signed.items()), 'Signed publication changed')
+    require(signed_state()==signed, 'Signed publication changed')
     pkg['verify_tree'](ROOT,check_install=True)
     subprocess.run(['git','-C',str(ROOT),'add','--',*paths,pkg['MANIFEST']],check=True)
     allowed=set(paths)|{pkg['MANIFEST']}

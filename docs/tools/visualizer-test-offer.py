@@ -36,7 +36,7 @@ def build_pair(work, recipe):
         subprocess.run(['git', '-C', ROOT, 'archive', recipe['baseline']], stdout=archive, check=True)
         archive.seek(0)
         subprocess.run(['tar', '-x', '-C', old], stdin=archive, check=True)
-    require(not git('diff', '--name-only', recipe['source'], 'HEAD', '--', '.', ':(exclude)docs/**',
+    require(not git('diff', '--name-only', recipe['source'], 'HEAD', '--', '.', ':(exclude)docs/**', ':(exclude)downloads/**',
                     ':(exclude)tests/**'), 'Operator and approved application source differ')
     files = []
     for source, name in ((old, 'baseline'), (ROOT, 'folder')):

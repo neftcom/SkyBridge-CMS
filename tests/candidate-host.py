@@ -6,10 +6,10 @@ import runpy
 import tempfile
 ROOT=Path(__file__).resolve().parents[1]
 G=runpy.run_path(str(ROOT/'docs/tools/candidate-host.py'))
-offer=json.loads((ROOT/'downloads/candidate.json').read_bytes())
-folder=ROOT/'downloads'/offer['file']
+from candidate_fixture import candidate_fixture
 with tempfile.TemporaryDirectory() as name:
     path=Path(name)
+    offer,folder=candidate_fixture(ROOT,path)
     assert G['extract_folder'](folder,offer['sha256'],path/'good.zip',offer)==(offer['version'],offer['build'])
     for pin,record in [('0'*64,offer),(offer['sha256'],dict(offer,build=offer['build']+1))]:
         try:

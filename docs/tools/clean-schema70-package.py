@@ -154,8 +154,10 @@ def publish(sha, prepared, output, php):
     verify_zip(output/filename, expected, version, build)
     require((output/checksum).read_text() == offer['sha256'] + '  ' + filename + '\n',
             'Published checksum differs')
-    signed = {n: (DOWNLOADS/n).read_bytes() for n in ('channel.json', 'channel.json.sig',
-              'SHA256SUMS', 'candidate.json', 'release.pub', 'agent.pub')}
+    def publication_state():
+        return {n: (DOWNLOADS/n).read_bytes() if (DOWNLOADS/n).exists() else None
+                for n in ('channel.json','channel.json.sig','SHA256SUMS','candidate.json','release.pub','agent.pub')}
+    signed = publication_state()
     paths = ['downloads/' + n for n in (filename, record, checksum)]
     require(not any((ROOT/p).exists() or (ROOT/p).is_symlink() for p in paths),
             'Do not replace an existing package')
@@ -173,7 +175,7 @@ def publish(sha, prepared, output, php):
         f'source {sha}; manual and Veda native fresh-install smoke tests passed. '
         'No migration payload, live deployment, production admission or signed channel change.')
     MANIFEST.write_bytes(json.dumps(manifest, ensure_ascii=False, indent=2).encode() + b'\n')
-    require(all((DOWNLOADS/n).read_bytes() == v for n, v in signed.items()),
+    require(publication_state() == signed,
             'Existing signed channel or update candidate changed')
     P['verify_tree'](ROOT, check_install=True)
     subprocess.run(['git', '-C', str(ROOT), 'add', '--', *paths, P['MANIFEST']], check=True)

@@ -1,6 +1,6 @@
-# Published SkyBridge CMS packages
+# SkyBridge CMS downloads
 
-The authoritative published core offer is [channel.json](channel.json), its Ed25519 signature and the matching [SHA256SUMS](SHA256SUMS). The currently published package is [SkyBridge-CMS-0.1b.24-dev.2026120310-folder.zip](SkyBridge-CMS-0.1b.24-dev.2026120310-folder.zip). This package is independent of the development source version and schema described in [docs](../docs/README.md). Do not apply a different development generation over an existing incompatible database. Follow the [protected update contract](../docs/update-agent.md) and [version policy](../docs/versioning.md).
+This directory contains the release and component catalogues. The public verification keys remain available for release verification. See the [package history](../docs/candidate-history.md) and [test-site instructions](../docs/veda/test-installation.md).
 
 ## Independent packages
 
@@ -10,7 +10,7 @@ The authoritative published core offer is [channel.json](channel.json), its Ed25
 
 ## Development candidate
 
-[Build 20261210016](SkyBridge-CMS-0.2a.3-dev.20261210016-folder.zip), [SHA-256](SkyBridge-CMS-20261210016-folder.sha256) and [candidate.json](candidate.json) are a qualified, unsigned folder-update candidate for schema 69, built from exact source commit 2ecadd675043db0374ce4759fa9fd21d2fc5b107. The previous [build 20261210012](SkyBridge-CMS-0.2a.3-dev.20261210012-folder.zip) and its [archived offer](candidate.20261210012.json) remain available as the reviewed baseline. The signed channel is unchanged. Independent operator approval, exact baseline checks and restaging browser assets are required; this is not an authorized automatic update.
+No core installation or update archive is currently published here.
 
 ## Central update catalogue
 
@@ -18,4 +18,4 @@ The administration update centre also reads `blocks/manifest.json` and `template
 
 ## Typed signed offers
 
-After qualification, an authorized publisher can prepare individually signed `release.<build>.json` offers for the existing ZIP format, then prepare and sign `catalog.json` and `catalog.json.sig` in this same directory. The enrolled updater chooses the maximum compatible signed build rather than guessing package names. See [the protected update contract](../docs/update-agent.md#signed-downloads-catalog). The current historical signed channel is unchanged; unsigned development candidates are not entered into the signed catalog.
+After qualification, an authorized publisher can prepare individually signed `release.<build>.json` offers for the existing ZIP format, then prepare and sign `catalog.json` and `catalog.json.sig` in this same directory. The enrolled updater chooses the maximum compatible signed build rather than guessing package names. See [the protected update contract](../docs/update-agent.md#signed-downloads-catalog).

@@ -5,6 +5,7 @@ Published candidate bytes are reproduced in their immutable qualified source,
 not by bringing retired archives back into current downloads.
 """
 import hashlib
+from candidate_fixture import candidate_fixture
 import io
 import json
 from pathlib import Path
@@ -19,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 tool = runpy.run_path(str(ROOT/'docs/tools/folder-package.py'))
 pkg = tool['pkg']
 version, build = pkg['IDENTITY']['release_identity']((ROOT/'VERSION').read_bytes())
-current = json.loads((ROOT/'downloads/candidate.json').read_bytes())
+current = tool['baseline_offer'](ROOT)
 with tempfile.TemporaryDirectory(prefix='cms-candidate-plan-') as name:
     temp = Path(name).resolve()
     source = ROOT
@@ -40,8 +41,8 @@ with tempfile.TemporaryDirectory(prefix='cms-candidate-plan-') as name:
     records = pkg['manifest_records']((source/pkg['MANIFEST']).read_bytes())
     pkg['verify_tree'](source,check_install=True)
     assert pkg['IDENTITY']['release_identity']((source/'VERSION').read_bytes()) == (version,build)
-    previous = json.loads((source/'downloads/candidate.json').read_bytes())
-    with zipfile.ZipFile(source/'downloads'/previous['file']) as outer:
+    previous, previous_folder = candidate_fixture(source, temp)
+    with zipfile.ZipFile(previous_folder) as outer:
         old_meta = json.loads(outer.read('release.json'))
         old_payload = outer.read('release.zip')
     base,target = old_meta['base'],old_meta['target']

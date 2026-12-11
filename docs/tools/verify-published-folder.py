@@ -59,7 +59,7 @@ def review(source, pin, baseline_pin, output):
     mode=output.parent.stat()
     require(mode.st_uid==os.geteuid() and stat.S_IMODE(mode.st_mode)&0o077==0,
             'Private operator work directory required')
-    old = host['offer_record'](json.loads((ROOT/'downloads/candidate.json').read_bytes()))
+    old = host['offer_record'](builder['baseline_offer'](ROOT))
     require(old['sha256']==baseline_pin, 'Installed baseline pin differs from source candidate')
     with tempfile.TemporaryDirectory(prefix='cms-published-review-',dir=output.parent) as name:
         work=Path(name)

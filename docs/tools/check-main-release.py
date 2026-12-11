@@ -39,6 +39,13 @@ def validate_publication(old, version, raw_build, offer):
 
 def check(previous, public_key=None, openssl="/usr/bin/openssl", agent_public_key=None, generation=None):
     base = git("rev-parse", "--verify", "--end-of-options", previous + "^{commit}").decode().strip()
+    if not git("ls-tree", base, "--", CHANNEL).strip():
+        # A withdrawal removes the offer. Keep the last published version as
+        # the comparison point for the next release in this branch.
+        withdrawal = git("log", "-1", "--first-parent", "--diff-filter=D", "--format=%H",
+                         base, "--", CHANNEL).decode().strip()
+        require(withdrawal, "Previous published channel unavailable in local history")
+        base = withdrawal + "^1"
     old = json.loads(git("show", f"{base}:{CHANNEL}"))
     downloads = ROOT / "downloads"
     offer = json.loads((ROOT / CHANNEL).read_bytes())
