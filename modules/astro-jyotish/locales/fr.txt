@@ -1,0 +1,16 @@
+Thème natal en jyotish
+Cartes divisionnaires de naissance, périodes des dashas et forces planétaires.
+Disposition des maisons
+Carte divisionnaire à côté du rashi
+Afficher les cartes choisies
+Limites des périodes et sous-périodes (UTC)
+Force de position des sept planètes en virupas. Les barres ont la même échelle.
+Composantes calculées du shadbala en virupas
+Lecture natale jyotish
+La maison du maître du lagna situe traditionnellement le domaine des thèmes de la première maison.
+Le nakshatra de la Lune détermine le maître de la première période vimshottari.
+Force de position maximale dans cette carte
+Tracer les cartes natales jyotish
+Accès à la lecture natale jyotish
+Explication par IA du thème natal jyotish
+Longitude à une limite de signe. Les divisions utilisent dix décimales.

@@ -1928,3 +1928,41 @@ North node
 South node
 North Indian chart
 South Indian chart
+Draw a chart
+My birth details
+My calculation history
+Compare chart changes
+Birth date for the chart
+Local time of birth
+Birthplace name
+Birthplace time zone (IANA)
+UTC offset for ambiguous birth time
+Only you can see these details. Leave unknown values blank. Birth time and coordinates are needed to calculate houses.
+Use my profile birth details
+Draw birth chart
+Save calculation to my history
+Explain natal indicators with AI
+You have not saved any charts yet.
+Choose the reference chart.
+Choose the second chart to compare.
+Longitude change (±180°)
+Drawing a birth chart is disabled in access settings.
+Sidereal zodiac · Lahiri · whole signs · mean nodes
+Lagna
+Sthana subtotal
+Dig
+Naisargika
+Drig (candidate)
+Virupas
+Vimshottari major and subperiods
+Balance at birth, years
+Stored lunar nakshatra disagrees with rounded longitude; the initial Yogini is not assigned.
+Mangala
+Pingala
+Dhanya
+Bhramari
+Bhadrika
+Ulka
+Siddha
+Sankata
+Yogini Dasha

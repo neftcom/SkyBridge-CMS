@@ -1,29 +1,29 @@
 Thème natal occidental
 Thème de naissance, matrice des aspects et calculs personnels.
-Le calcul du thème natal est désactivé dans les droits d’accès.
-Tracer le thème
-Mes données de naissance
-Historique de mes calculs
-Évolution des thèmes
-Date de naissance du thème
-Heure locale de naissance
-Nom du lieu de naissance
-Fuseau du lieu de naissance (IANA)
-Décalage UTC si l’heure de naissance est ambiguë
-Ces données ne sont visibles que par vous. Laissez les valeurs inconnues vides. Les maisons demandent l’heure et les coordonnées de naissance.
-Utiliser mes données de naissance
-Tracer le thème natal
-Enregistrer le calcul dans mon historique
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 Interpréter le thème natal
-Expliquer les indicateurs natals avec l’IA
+
 Zodiaque tropical · maisons Placidus
 Maison natale
 Matrice des aspects des dix planètes
 Figures des aspects natals
-Vous n’avez pas encore enregistré de thème.
-Choisissez le thème de référence.
-Choisissez le second thème à comparer.
-Variation de longitude (±180°)
+
+
+
+
 Le feu domine ou codomine et symbolise traditionnellement l’initiative.
 La terre domine ou codomine et symbolise traditionnellement le sens pratique.
 L’air domine ou codomine et symbolise traditionnellement les échanges d’idées.

@@ -1928,3 +1928,41 @@ North node
 South node
 North Indian chart
 South Indian chart
+Traccia la carta
+I miei dati di nascita
+Cronologia dei miei calcoli
+Variazioni delle carte
+Data di nascita per la carta
+Ora locale di nascita
+Nome del luogo di nascita
+Fuso del luogo di nascita (IANA)
+Scarto UTC per un’ora di nascita ambigua
+Solo tu puoi vedere questi dati. Lascia vuoti i valori sconosciuti. Per le case servono ora e coordinate di nascita.
+Usa i miei dati di nascita
+Calcola la carta natale
+Salva il calcolo nella mia cronologia
+Spiega gli indicatori natali con IA
+Non hai ancora salvato carte.
+Seleziona la carta di riferimento.
+Seleziona la seconda carta da confrontare.
+Variazione di longitudine (±180°)
+Il calcolo della carta natale è disattivato nei permessi.
+Zodiaco siderale · Lahiri · segni interi · nodi medi
+Lagna
+Sthana subtotal
+Dig
+Naisargika
+Drig (candidate)
+Virupas
+Vimshottari major and subperiods
+Balance at birth, years
+Stored lunar nakshatra disagrees with rounded longitude; the initial Yogini is not assigned.
+Mangala
+Pingala
+Dhanya
+Bhramari
+Bhadrika
+Ulka
+Siddha
+Sankata
+Yogini Dasha

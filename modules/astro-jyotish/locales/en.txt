@@ -1,0 +1,16 @@
+Jyotish birth chart
+Divisional birth charts, dasha periods and planetary strength.
+Chart layout
+Divisional chart alongside Rashi
+Show selected charts
+Period and subperiod boundaries (UTC)
+Positional strength of the seven planets in virupas. All bars share one scale.
+Calculated Shadbala components in virupas
+Jyotish natal reading
+The Lagna lord’s house traditionally locates a sphere in which first-house themes appear.
+The Moon’s nakshatra determines the first Vimshottari period ruler.
+Highest positional strength in this chart
+Draw Jyotish birth charts
+Access Jyotish natal readings
+AI explanation of Jyotish birth charts
+Longitude at a sign boundary. Divisions use longitude rounded to ten decimal places.

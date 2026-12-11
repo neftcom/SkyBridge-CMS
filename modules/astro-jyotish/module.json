@@ -1,0 +1,141 @@
+{
+  "id": "astro-jyotish",
+  "api": 1,
+  "version": "0.1.0-dev.1",
+  "schema_version": 1,
+  "storage": "sql",
+  "requires": [],
+  "uses": [
+    "database",
+    "modules",
+    "security",
+    "access",
+    "locale",
+    "ai",
+    "visualizer",
+    "geometry",
+    "position",
+    "astronomy",
+    "astrology",
+    "users",
+    "backups"
+  ],
+  "core_blocks": {
+    "geometry": {
+      "api": 1,
+      "min_version": "0.1.13"
+    },
+    "position": {
+      "api": 1,
+      "min_version": "0.1.2"
+    },
+    "astronomy": {
+      "api": 1,
+      "min_version": "0.1.14"
+    },
+    "astrology": {
+      "api": 1,
+      "min_version": "0.1.19"
+    }
+  },
+  "api_operations": {
+    "block.position.instant": 1,
+    "block.astronomy.ephemeris_sample": 1,
+    "block.astrology.sidereal_figure": 1,
+    "block.astrology.vimshottari": 1,
+    "block.astrology.yogini": 1,
+    "block.astrology.shadbala_partial": 1,
+    "block.geometry.normalize": 1
+  },
+  "title": "Jyotish birth chart",
+  "description": "Divisional birth charts, dasha periods and planetary strength.",
+  "group": "services",
+  "purpose": "standalone",
+  "block": true,
+  "permissions": [
+    "chart",
+    "interpret",
+    "explain"
+  ],
+  "public_permissions": [
+    "chart"
+  ],
+  "package_files": [
+    "method.php",
+    "workspace.php",
+    "private.php",
+    "README.md",
+    "schema.sql",
+    "schema-postgresql.sql"
+  ],
+  "template_files": [
+    "templates/base-minimal/modules/astro-jyotish/block.php",
+    "templates/base-minimal/modules/astro-jyotish/figure.php",
+    "templates/base-minimal/modules/astro-jyotish/periods.php",
+    "templates/base-minimal/modules/astro-jyotish/strength.php",
+    "templates/base-minimal/modules/astro-jyotish/history.php"
+  ],
+  "capabilities": {
+    "presentation": {
+      "api": 1,
+      "partials": [
+        "figure"
+      ],
+      "functions": {
+        "title": [
+          "title",
+          "text",
+          "title"
+        ],
+        "figure": [
+          "draw",
+          "partial",
+          "figure"
+        ]
+      },
+      "bundled": true
+    },
+    "ai": {
+      "api": 1,
+      "tasks": {
+        "explain-jyotish": {
+          "data": "private-own",
+          "description": "Explain the Lagna lord, birth-period ruler and positional strength using local method indicators."
+        }
+      }
+    }
+  },
+  "database_candidates": {
+    "postgresql": {
+      "schema_version": 1,
+      "logical_git_blob_sha1": "fdc6dbbb0c3d13f7fce3b06e7a73e404e042ee6d",
+      "tables": [
+        "mod_astro_jyotish__history",
+        "mod_astro_jyotish__inputs"
+      ]
+    }
+  },
+  "account_tab": {
+    "api": 1,
+    "permission": "chart",
+    "layout": "tabs",
+    "sections": {
+      "data": {
+        "label": "tab_data",
+        "function": "figure"
+      },
+      "chart": {
+        "label": "tab_chart",
+        "function": "figure"
+      },
+      "history": {
+        "label": "tab_history",
+        "function": "figure"
+      },
+      "analysis": {
+        "label": "tab_analysis",
+        "function": "figure"
+      }
+    }
+  }
+}

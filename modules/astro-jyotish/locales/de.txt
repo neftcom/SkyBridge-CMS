@@ -1,0 +1,16 @@
+Jyotish-Geburtshoroskop
+Geburtsteilungskarten, Dasha-Perioden und Planetenstärken.
+Anordnung der Häuser
+Teilungskarte neben Rashi
+Gewählte Karten anzeigen
+Grenzen der Haupt- und Unterperioden (UTC)
+Positionsstärke der sieben Planeten in Virupas. Alle Balken haben dieselbe Skala.
+Berechnete Shadbala-Komponenten in Virupas
+Jyotish-Geburtsdeutung
+Das Haus des Lagna-Herrschers zeigt traditionell, in welchem Bereich Themen des ersten Hauses auftreten.
+Das Mond-Nakshatra bestimmt den Herrscher der ersten Vimshottari-Periode.
+Höchste Positionsstärke in dieser Karte
+Jyotish-Geburtskarten erstellen
+Zugang zur Jyotish-Geburtsdeutung
+KI-Erklärung der Jyotish-Geburtskarte
+Länge an einer Zeichengrenze. Die Teilungen verwenden zehn Nachkommastellen.

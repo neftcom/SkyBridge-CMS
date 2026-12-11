@@ -1,0 +1,15 @@
+# Natal Jyotish
+
+The Veda template registers the public figure at `/jyotish`. A standalone installation can place the same module in the base theme. The sky menu supplies the selected observer coordinates. Enter the birth date, time and IANA zone independently, with the offset for an ambiguous local hour.
+
+## Calculations and diagrams
+
+The Astronomy block supplies the tropical apparent ephemeris and Lahiri ayanamsa. The Astrology block produces the sidereal frame and the sixteen supported Parashari sign maps. D1 appears beside a selectable division in northern or southern layout. Whole-sign houses, the seven classical planets and both mean lunar nodes use one numbered legend.
+
+Vimshottari and Yogini use a 365.25-day year. The first displayed period starts at birth. Expand a period to see its UTC subperiod boundaries. Yogini withholds periods when rounding changes the source nakshatra. The Shadbala chart compares positional strength (Sthana Bala) on a common virupa scale. A table includes directional, natural and aspect strengths. The module uses a partial calculation and issues no six-part total.
+
+## Profile, permissions and storage
+
+The manifest declares one account tab with input data, calculation, history and comparison. An account holder can use their profile birthday, save their private birth details, recall a stored calculation and compare two snapshots. History records the method result and the source ephemeris version. Saved records belong to the account and method on both supported database engines.
+
+The guest grant is `chart`. Traditional interpretation requires `interpret`. The AI task `explain-jyotish` also requires `explain` and a configured provider. Only the local indicators and language are sent to that task.

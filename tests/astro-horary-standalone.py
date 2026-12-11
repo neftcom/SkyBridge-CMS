@@ -16,8 +16,8 @@ from installation_https import local_port, serve
 source = Path(__file__).resolve().parents[1]
 ephemeris = Path(sys.argv[1]).resolve(strict=True)
 method = sys.argv[2] if len(sys.argv) > 2 else 'horary'
-if method not in ('horary', 'prashna'):
-    raise SystemExit('Expected horary or prashna')
+if method not in ('horary', 'prashna', 'jyotish'):
+    raise SystemExit('Expected horary, prashna or jyotish')
 module = 'astro-' + method
 php = shutil.which('php')
 with tempfile.TemporaryDirectory(prefix='cms-horary-standalone-') as name:
@@ -53,8 +53,14 @@ with tempfile.TemporaryDirectory(prefix='cms-horary-standalone-') as name:
         form = client.open(url).read().decode()
         def field(name):
             return re.search(fr'name="{name}" value="([^"]+)"',form)[1]
-        data = urllib.parse.urlencode(dict(csrf=field('csrf'), **{method+'_block':field(method+'_block'), method+'_mode':'chart'},
-            local_time='2000-01-01T12:00:00',zone='UTC',offset='',latitude='51.4779',longitude='0')).encode()
+        prefix = 'natal' if method == 'jyotish' else method
+        values = {prefix+'_block':field(prefix+'_block'), prefix+'_mode':'chart', 'csrf':field('csrf'),
+                  'zone':'UTC', 'offset':'', 'latitude':'51.4779', 'longitude':'0'}
+        if method == 'jyotish':
+            values.update(birth_date='2000-01-01', birth_time='12:00:00', jy_varga='60', jy_layout='south')
+        else:
+            values['local_time'] = '2000-01-01T12:00:00'
+        data = urllib.parse.urlencode(values).encode()
         response=client.open(urllib.request.Request(url,data=data,headers={'Origin':origin})).read().decode()
         if method == 'horary':
             assert 'data-horary-chart' in response and '<svg' in response and '280.3689209233' in response
@@ -64,8 +70,12 @@ with tempfile.TemporaryDirectory(prefix='cms-horary-standalone-') as name:
             for asset in ('wheel-selection.css', 'wheel-selection.js'):
                 path = '/templates/admin/assets/astrology/' + asset
                 assert client.open(origin + path).read() == (source / path.lstrip('/')).read_bytes()
-        else:
+        elif method == 'prashna':
             assert 'data-prashna-division="D1"' in response and 'data-prashna-division="D9"' in response
             assert 'data-prashna-panchang' in response and 'data-object-id="boundary-0"' in response
             assert 'data-prashna-rules' not in response
+        else:
+            assert 'data-jyotish-map="60" data-layout="south"' in response, response[-600:]
+            assert 'data-jyotish-periods="vimshottari"' in response and 'data-jyotish-periods="yogini"' in response
+            assert 'data-jyotish-strength' in response and 'data-jyotish-reading' not in response
     print(method.upper() + '_STANDALONE=PASS base-minimal, one installed method, public chart, J2000 ephemeris')

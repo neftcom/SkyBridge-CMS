@@ -1928,3 +1928,41 @@ North node
 South node
 North Indian chart
 South Indian chart
+Tracer le thème
+Mes données de naissance
+Historique de mes calculs
+Évolution des thèmes
+Date de naissance du thème
+Heure locale de naissance
+Nom du lieu de naissance
+Fuseau du lieu de naissance (IANA)
+Décalage UTC si l’heure de naissance est ambiguë
+Ces données ne sont visibles que par vous. Laissez les valeurs inconnues vides. Les maisons demandent l’heure et les coordonnées de naissance.
+Utiliser mes données de naissance
+Tracer le thème natal
+Enregistrer le calcul dans mon historique
+Expliquer les indicateurs natals avec l’IA
+Vous n’avez pas encore enregistré de thème.
+Choisissez le thème de référence.
+Choisissez le second thème à comparer.
+Variation de longitude (±180°)
+Le calcul du thème natal est désactivé dans les droits d’accès.
+Zodiaque sidéral · Lahiri · signes entiers · nœuds moyens
+Lagna
+Sthana subtotal
+Dig
+Naisargika
+Drig (candidate)
+Virupas
+Vimshottari major and subperiods
+Balance at birth, years
+Stored lunar nakshatra disagrees with rounded longitude; the initial Yogini is not assigned.
+Mangala
+Pingala
+Dhanya
+Bhramari
+Bhadrika
+Ulka
+Siddha
+Sankata
+Yogini Dasha

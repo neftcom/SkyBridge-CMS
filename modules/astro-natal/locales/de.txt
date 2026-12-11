@@ -1,29 +1,29 @@
 Westliches Geburtshoroskop
 Geburtshoroskop, Aspektmatrix und persönliche Berechnungen.
-Das Geburtshoroskop ist in den Zugriffsrechten deaktiviert.
-Horoskop erstellen
-Meine Geburtsdaten
-Meine bisherigen Berechnungen
-Veränderungen im Horoskop
-Geburtsdatum für das Horoskop
-Ortszeit der Geburt
-Name des Geburtsorts
-Zeitzone des Geburtsorts (IANA)
-UTC-Abstand bei mehrdeutiger Geburtszeit
-Nur Sie sehen diese Angaben. Unbekannte Werte dürfen leer bleiben. Die Häuser erfordern Geburtszeit und Koordinaten.
-Meine Geburtsdaten übernehmen
-Geburtshoroskop zeichnen
-Berechnung in meinem Verlauf speichern
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 Geburtshoroskop deuten
-Geburtsindikatoren mit KI erläutern
+
 Tropischer Tierkreis · Placidus-Häuser
 Geburtshaus im Horoskop
 Aspektmatrix der zehn Planeten
 Aspektfiguren im Geburtshoroskop
-Sie haben noch kein Horoskop gespeichert.
-Wählen Sie das Ausgangshoroskop.
-Wählen Sie das zweite Horoskop zum Vergleich.
-Längenänderung (±180°)
+
+
+
+
 Feuer gehört zu den stärksten Elementen und steht traditionell für Initiative.
 Erde gehört zu den stärksten Elementen und steht traditionell für praktische Dinge.
 Luft gehört zu den stärksten Elementen und steht traditionell für Gedankenaustausch.

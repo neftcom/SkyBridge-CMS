@@ -1,6 +1,6 @@
 {
   "schema": "sps.theme",
-  "version": "0.1.0-dev.24",
+  "version": "0.1.0-dev.25",
   "files": {
     "common/chrome.php": [
       "theme_file_common_chrome_php",
@@ -905,6 +905,27 @@
           "it": {},
           "be": {}
         }
+      },
+      {
+        "module": "astro-jyotish",
+        "slug": "jyotish",
+        "titles": {
+          "ru": "Натальный джйотиш",
+          "en": "Jyotish birth chart",
+          "de": "Jyotish-Geburtshoroskop",
+          "fr": "Thème natal en jyotish",
+          "it": "Tema natale jyotish",
+          "be": "Натальны джйотыш"
+        },
+        "config": {},
+        "localized_config": {
+          "ru": {},
+          "en": {},
+          "de": {},
+          "fr": {},
+          "it": {},
+          "be": {}
+        }
       }
     ],
     "core_api": 1,
@@ -934,7 +955,7 @@
       },
       "astro-calculations": {
         "api": 1,
-        "min_version": "0.1.0-dev.45",
+        "min_version": "0.1.0-dev.46",
         "activate": true
       },
       "astro-calendar": {
@@ -989,12 +1010,17 @@
       },
       "astro-natal": {
         "api": 1,
-        "min_version": "0.1.0-dev.2",
+        "min_version": "0.1.0-dev.3",
         "activate": true
       },
       "astro-prashna": {
         "api": 1,
-        "min_version": "0.1.0-dev.2",
+        "min_version": "0.1.0-dev.3",
+        "activate": true
+      },
+      "astro-jyotish": {
+        "api": 1,
+        "min_version": "0.1.0-dev.1",
         "activate": true
       }
     },
@@ -1004,7 +1030,8 @@
       "module.veda.calculate_astrology",
       "module.astro-horary.chart",
       "module.astro-natal.chart",
-      "module.astro-prashna.chart"
+      "module.astro-prashna.chart",
+      "module.astro-jyotish.chart"
     ],
     "component_settings": {}
   }

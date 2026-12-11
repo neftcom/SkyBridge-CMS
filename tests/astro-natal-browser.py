@@ -78,6 +78,29 @@ def check(chromium, origin, site, php, env, prashna=False):
         assert question.locator('[name=longitude]').input_value() == ''
         assert question.locator('button[value=rules]').count() == 0
         alice.locator('[data-account-module=astro-natal]').click()
+    if prashna:
+        tab = alice.locator('[data-account-module=astro-jyotish]')
+        assert tab.count() == 1
+        tab.click()
+        assert form(alice).locator('[name=birth_date]').input_value() == '2000-01-01'
+        fields(alice, place='Private Jyotish fixture', **sample)
+        submit(alice, 'store')
+        switch_jy = lambda section: alice.locator(f'[data-module-sections] a[href*="section={section}"]').click()
+        switch_jy('chart')
+        submit(alice, 'use')
+        submit(alice, 'remember')
+        alice.locator('[data-jyotish-map="9"]').wait_for()
+        assert alice.locator('[data-jyotish-strength] svg [data-object-id^="strength-"]').count() == 7
+        switch_jy('history')
+        entry = alice.locator('[data-saved-chart]')
+        assert entry.count() == 1
+        entry.click()
+        alice.locator('[name=jy_varga]').select_option('30')
+        alice.locator('[name=jy_layout]').select_option('south')
+        alice.locator('form:has([name=jy_varga]) button').click()
+        assert alice.locator('[data-jyotish-map="30"][data-layout="south"]').count() == 1
+        private_url = alice.url
+        alice.locator('[data-account-module=astro-natal]').click()
     assert form(alice).locator('[name=birth_date]').input_value() == '2000-01-01'
     assert all(not form(alice).locator(f'[name={key}]').input_value() for key in ('birth_time','place','zone'))
     submit(alice, 'store')
@@ -125,6 +148,11 @@ def check(chromium, origin, site, php, env, prashna=False):
     assert 'Private birthplace' not in bob.content()
     guest.goto(origin+'/natal?natal_tab=history&natal_id='+first)
     assert not guest.locator('[data-natal-chart], [data-natal-tabs], [data-saved-chart]').count()
+    if prashna:
+        bob.goto(private_url)
+        assert not bob.locator('[data-jyotish-map], [data-saved-chart]').count()
+        assert 'Private Jyotish fixture' not in bob.content()
+        print('JYOTISH_ACCOUNT=PASS personal birthday, opt-in save, divisional selection on recall and account isolation')
     for page in (alice, bob, guest):
         page.context.close()
     print('NATAL_ACCOUNT=PASS guest wheel/matrix, one module tab, two accounts, private inputs, deduplicated history and ten-body comparison', flush=True)

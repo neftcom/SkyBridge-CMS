@@ -93,9 +93,9 @@ Exact
 Relative stationary
 Applying
 Separating
-Vimshottari major and subperiods
+
 Natal sidereal only; provisional Julian-year convention (365.25 days), UTC boundaries, first period clipped to birth, nine major periods. Traditional convention, not a validated forecast.
-Balance at birth, years
+
 Ruler
 Start UTC
 End UTC
@@ -249,15 +249,15 @@ Arithmetic total
 Calculation details (JSON)
 Partial Shadbala — four components and partial Kala/Cheshta
 Sthana, Dig, Naisargika, candidate Drig; Kala: mean solar Nathonatha and Paksha; Cheshta only for the Moon. No full total or thresholds. Traditional conventions require qualification.
-Virupas
+
 Uchcha
 Saptavargaja
 Ojayugma
 Kendradi
 Drekkana
-Sthana subtotal
-Dig
-Naisargika
+
+
+
 Traditional condition
 Moolatrikona sign
 Own sign
@@ -282,18 +282,18 @@ Kemadruma (base)
 Vesi
 Vasi
 Ubhayachari
-Yogini Dasha
+
 Eight-lord, 36-year cycle; degree-based birth balance; 365.25-day years; proportional subperiods. Four display cycles, not a lifespan or future event forecast.
 Major and subperiods (four cycles)
-Mangala
-Pingala
-Dhanya
-Bhramari
-Bhadrika
-Ulka
-Siddha
-Sankata
-Stored lunar nakshatra disagrees with rounded longitude; the initial Yogini is not assigned.
+
+
+
+
+
+
+
+
+
 Ashtakavarga
 Raw sign-based points from seven classical planets and the ascendant. Candidate convention; no reductions, thresholds or prediction.
 Sarvashtakavarga
@@ -312,7 +312,7 @@ Elements
 Modalities
 Minor aspects
 Aspects to angles
-Drig (candidate)
+
 Nathonatha (mean solar)
 Paksha
 Cheshta (partial)

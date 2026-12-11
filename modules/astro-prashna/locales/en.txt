@@ -2,10 +2,10 @@ Prashna · question chart
 Indian question chart, Navamsa and lunar panchang elements.
 Draw Prashna chart
 Read Lagna and Moon
-Sidereal zodiac · Lahiri · whole signs · mean nodes
+
 Rashi (D1)
 Navamsa (D9)
-Lagna
+
 Four lunar panchang elements · 24 hours
 Panchang element
 The Lagna lord represents the person asking. Its house points to a sphere of life linked to the question.

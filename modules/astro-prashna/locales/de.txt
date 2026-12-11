@@ -2,10 +2,10 @@ Prashna · Fragenhoroskop
 Indisches Fragenhoroskop, Navamsa und lunare Panchanga-Elemente.
 Prashna-Karte erstellen
 Lagna und Mond deuten
-Siderischer Tierkreis · Lahiri · Ganzzeichenhäuser · mittlere Knoten
+
 Rashi (D1)
 Navamsa (D9)
-Lagna
+
 Vier lunare Panchanga-Elemente · 24 Stunden
 Panchanga-Element
 Der Herrscher des Lagna steht für die fragende Person. Sein Haus verweist auf einen Lebensbereich der Frage.

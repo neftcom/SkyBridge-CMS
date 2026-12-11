@@ -1928,3 +1928,41 @@ North node
 South node
 North Indian chart
 South Indian chart
+Horoskop erstellen
+Meine Geburtsdaten
+Meine bisherigen Berechnungen
+Veränderungen im Horoskop
+Geburtsdatum für das Horoskop
+Ortszeit der Geburt
+Name des Geburtsorts
+Zeitzone des Geburtsorts (IANA)
+UTC-Abstand bei mehrdeutiger Geburtszeit
+Nur Sie sehen diese Angaben. Unbekannte Werte dürfen leer bleiben. Die Häuser erfordern Geburtszeit und Koordinaten.
+Meine Geburtsdaten übernehmen
+Geburtshoroskop zeichnen
+Berechnung in meinem Verlauf speichern
+Geburtsindikatoren mit KI erläutern
+Sie haben noch kein Horoskop gespeichert.
+Wählen Sie das Ausgangshoroskop.
+Wählen Sie das zweite Horoskop zum Vergleich.
+Längenänderung (±180°)
+Das Geburtshoroskop ist in den Zugriffsrechten deaktiviert.
+Siderischer Tierkreis · Lahiri · Ganzzeichenhäuser · mittlere Knoten
+Lagna
+Sthana subtotal
+Dig
+Naisargika
+Drig (candidate)
+Virupas
+Vimshottari major and subperiods
+Balance at birth, years
+Stored lunar nakshatra disagrees with rounded longitude; the initial Yogini is not assigned.
+Mangala
+Pingala
+Dhanya
+Bhramari
+Bhadrika
+Ulka
+Siddha
+Sankata
+Yogini Dasha

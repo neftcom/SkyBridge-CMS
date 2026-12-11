@@ -1928,3 +1928,41 @@ North node
 South node
 North Indian chart
 South Indian chart
+Пабудова карты
+Мае зыходныя даныя
+Гісторыя маіх разлікаў
+Аналіз змен карт
+Дата нараджэння для карты
+Мясцовы час нараджэння
+Назва месца нараджэння
+Часавы пояс месца нараджэння (IANA)
+Зрух UTC для неадназначнага часу нараджэння
+Гэтыя даныя бачыце толькі вы. Невядомыя значэнні можна пакінуць пустымі. Для дамоў патрэбны час і каардынаты нараджэння.
+Выкарыстаць мае даныя з профілю
+Пабудаваць натальную карту
+Захаваць разлік у маю гісторыю
+Патлумачыць натальныя паказчыкі з ШІ
+Вы яшчэ не захавалі ніводнай карты.
+Выберыце зыходную карту для параўнання.
+Выберыце другую карту для параўнання.
+Змена даўгаты (±180°)
+Пабудова натальнай карты адключана ў правах доступу.
+Сідэрычны задыяк · Лахіры · цэлыя знакі · сярэднія вузлы
+Лагна
+Sthana subtotal
+Dig
+Naisargika
+Drig (candidate)
+Virupas
+Vimshottari major and subperiods
+Balance at birth, years
+Stored lunar nakshatra disagrees with rounded longitude; the initial Yogini is not assigned.
+Mangala
+Pingala
+Dhanya
+Bhramari
+Bhadrika
+Ulka
+Siddha
+Sankata
+Yogini Dasha
