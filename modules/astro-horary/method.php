@@ -18,51 +18,21 @@ function mod_astro_horary__chart(array $input): array {
 }
 
 function mod_astro_horary__figure(array $sample): array {
-    // Match the ten-decimal snapshot convention used by the legacy private archive.
-    $longitude=static function(string $value): string {
-        $rounded=round((float)$value,10);
-        return number_format($rounded>=360.0?0.0:$rounded,10,'.','');
-    };
-    $chart=['ascendant'=>$longitude($sample['ascendant']),'midheaven'=>$longitude($sample['midheaven']),'cusps'=>[]];
-    foreach($sample['cusps'] as $cusp) {
-        $chart['cusps'][]=['house'=>$cusp['house'],'longitude'=>$longitude($cusp['longitude'])];
-    }
-    $frame=cms_core_api_call('block.astrology.house_frame',$chart,null,1);
-    $ordered=['sun','moon','mercury','venus','mars','jupiter','saturn'];
     $all=array_column($sample['positions'],null,'body');
-    $bodies=[];
-    foreach($ordered as $id) {
+    $positions=[];
+    foreach(['sun','moon','mercury','venus','mars','jupiter','saturn'] as $id) {
         $row=$all[$id]??throw new UnexpectedValueException('Missing classical planet.');
-        $bodies[]=['body'=>$id,'longitude'=>$longitude($row['longitude']),'speed'=>$row['speed']];
+        $positions[]=['body'=>$id,'longitude'=>$row['longitude'],'speed'=>$row['speed']];
     }
-    $starts=array_column($chart['cusps'],'longitude');
-    $angles=array_column($bodies,'longitude');
-    $sectors=cms_core_api_call('block.geometry.circular_partition',[
-        'starts'=>$starts,'angles'=>$angles,'minimum_width'=>'0.00000001'
-    ],null,1)['sectors'];
-    $domiciles=cms_core_api_call('block.astrology.domicile_positions',['longitudes'=>[...$starts,...$angles]],null,1)['rows'];
-    $houseRulers=array_combine(array_column($chart['cusps'],'house'),array_column(array_slice($domiciles,0,12),'ruler'));
-    $members=$pairs=$names=[];
-    foreach($bodies as $i=>&$body) {
-        $body['house']=$sectors[$i];
-        $body['sign']=$domiciles[12+$i]['sign'];
-        $members[]=['body'=>$body['body'],'sign'=>$body['sign']];
-    }
-    unset($body);
-    foreach($bodies as $i=>$left) {
-        foreach(array_slice($bodies,$i+1) as $right) {
-            $pairs[]=['left'=>$left['longitude'],'right'=>$right['longitude'],
-                'relative_speed'=>sprintf('%.17H',(float)$right['speed']-(float)$left['speed'])];
-            $names[]=['a'=>$left['body'],'b'=>$right['body']];
-        }
-    }
-    $aspects=[];
-    foreach(cms_core_api_call('block.astrology.longitude_aspect_pairs',['profile'=>'major','pairs'=>$pairs],null,1)['rows'] as $row) {
-        $aspects[]=$names[$row['index']]+$row;
-    }
+    $figure=cms_core_api_call('block.astrology.western_figure',[
+        'ascendant'=>$sample['ascendant'],'midheaven'=>$sample['midheaven'],'cusps'=>$sample['cusps'],'positions'=>$positions
+    ],null,1);
+    $cusps=$figure['chart']['cusps'];
+    $domiciles=cms_core_api_call('block.astrology.domicile_positions',['longitudes'=>array_column($cusps,'longitude')],null,1)['rows'];
+    $members=[];
+    foreach($figure['chart']['positions'] as $body) $members[]=['body'=>$body['body'],'sign'=>$body['sign']];
     $receptions=cms_core_api_call('block.astrology.mutual_domicile',['positions'=>$members],null,1)['pairs'];
-    return ['chart'=>$chart+['positions'=>$bodies],'frame'=>$frame,'rulers'=>$houseRulers,
-        'aspects'=>$aspects,'receptions'=>$receptions];
+    return $figure+['rulers'=>array_combine(array_column($cusps,'house'),array_column($domiciles,'ruler')),'receptions'=>$receptions];
 }
 
 function mod_astro_horary__judgment(array $figure,string $topic): array {

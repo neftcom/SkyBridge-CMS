@@ -137,7 +137,7 @@ $figure=static function(array $longitudes,int $shift=0,bool $reverse=false):arra
         $b=$bodies[$j];$e=astro_test_aspect_pair((float)$a['longitude'],(float)$b['longitude'],0.0,'minor',150);
         if($e!==null) $minor[]=['a'=>$a['body'],'b'=>$b['body']]+$e;
     }
-    return mod_astro_calculations__aspect_patterns($bodies,array_merge($major,$minor));
+    return cms_astrology_aspect_patterns($bodies,array_merge($major,$minor));
 };
 foreach(['grand-trine'=>[0,120,240],'t-square'=>[0,180,90],'yod'=>[0,60,210],
     'minor-trine'=>[0,60,120],'grand-cross'=>[0,90,180,270],

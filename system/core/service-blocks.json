@@ -7272,7 +7272,7 @@
     },
     "astrology": {
       "api": 1,
-      "version": "0.1.16",
+      "version": "0.1.17",
       "operations": {
         "divisions": {
           "version": 1,
@@ -9030,6 +9030,167 @@
               }
             }
           }
+        },
+        "western_figure": {
+          "version": 1,
+          "description": "Build a western wheel from supplied angles, cusps and planet samples, with house membership and major aspects.",
+          "fields": {
+            "ascendant": "string",
+            "midheaven": "string",
+            "cusps": {
+              "$list": {
+                "house": "positive",
+                "longitude": "string"
+              }
+            },
+            "positions": {
+              "$list": {
+                "body": "string",
+                "longitude": "string",
+                "speed": "string"
+              }
+            }
+          },
+          "required": [
+            "ascendant",
+            "midheaven",
+            "cusps",
+            "positions"
+          ],
+          "result": {
+            "chart": {
+              "ascendant": "string",
+              "midheaven": "string",
+              "cusps": {
+                "$list": {
+                  "house": "positive",
+                  "longitude": "string"
+                }
+              },
+              "positions": {
+                "$list": {
+                  "body": "string",
+                  "longitude": "string",
+                  "speed": "string",
+                  "sign": "positive",
+                  "house": "positive"
+                }
+              }
+            },
+            "frame": {
+              "axes": {
+                "asc": "string",
+                "dsc": "string",
+                "mc": "string",
+                "ic": "string"
+              },
+              "houses": {
+                "$list": {
+                  "house": "positive",
+                  "longitude": "string",
+                  "width": "string",
+                  "midpoint": "string",
+                  "kind": "string"
+                }
+              }
+            },
+            "aspects": {
+              "$list": {
+                "a": "string",
+                "b": "string",
+                "aspect": "integer",
+                "separation": "string",
+                "orb": "string",
+                "limit": "string",
+                "phase": "string"
+              }
+            }
+          }
+        },
+        "western_natal_indicators": {
+          "version": 1,
+          "description": "Calculate natal element and modality counts, minor and axis aspects and complete aspect patterns from a tropical snapshot.",
+          "fields": {
+            "ascendant": "string",
+            "midheaven": "string",
+            "positions": {
+              "$list": {
+                "body": "string",
+                "longitude": "string",
+                "speed": "string"
+              }
+            }
+          },
+          "required": [
+            "ascendant",
+            "midheaven",
+            "positions"
+          ],
+          "result": {
+            "version": "positive",
+            "convention": "string",
+            "state": "string",
+            "body_count": "positive",
+            "elements": {
+              "fire": "integer",
+              "earth": "integer",
+              "air": "integer",
+              "water": "integer"
+            },
+            "modalities": {
+              "cardinal": "integer",
+              "fixed": "integer",
+              "mutable": "integer"
+            },
+            "rows": {
+              "$list": {
+                "body": "string",
+                "element": "string",
+                "modality": "string"
+              }
+            },
+            "minor_aspects": {
+              "$list": {
+                "a": "string",
+                "b": "string",
+                "aspect": "integer",
+                "separation": "string",
+                "orb": "string",
+                "limit": "string",
+                "phase": "string"
+              }
+            },
+            "angle_aspects": {
+              "$list": {
+                "a": "string",
+                "b": "string",
+                "aspect": "integer",
+                "separation": "string",
+                "orb": "string",
+                "limit": "string",
+                "phase": "string"
+              }
+            },
+            "pattern_convention": "string",
+            "patterns": {
+              "$list": {
+                "id": "string",
+                "bodies": {
+                  "$list": "string"
+                },
+                "focal": "nullable_string",
+                "max_orb": "string",
+                "edges": {
+                  "$list": {
+                    "a": "string",
+                    "b": "string",
+                    "aspect": "integer",
+                    "orb": "string"
+                  }
+                }
+              }
+            }
+          }
         }
       },
       "dependencies": {
@@ -9065,7 +9226,9 @@
         "calendar-strength.php",
         "yuddha.php",
         "neecha-bhanga.php",
-        "scene-layers.php"
+        "scene-layers.php",
+        "western-figure.php",
+        "western-natal.php"
       ]
     }
   },

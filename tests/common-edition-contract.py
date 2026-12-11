@@ -67,9 +67,9 @@ astrology = catalog["blocks"]["astrology"]
 consumer = modules["astro-calculations"]
 assert consumer["core_blocks"]["astrology"] == {"api": 1, "min_version": astrology["version"]}
 assert "astrology" in consumer["uses"]
-assert len(astrology["operations"]) == 40
+assert len(astrology["operations"]) == 42
 assert {op: ver for op, ver in consumer["api_operations"].items() if op.startswith("block.astrology.")} == {
-    "block.astrology." + op: spec["version"] for op, spec in astrology["operations"].items() if op not in {"scene_frame", "scene_houses"}}
+    "block.astrology." + op: spec["version"] for op, spec in astrology["operations"].items() if op not in {"scene_frame", "scene_houses", "western_figure"}}
 assert not (ROOT / "modules/astro-calculations/astrology").exists()
 assert modules["veda"]["core_blocks"]["astrology"] == {"api": 1, "min_version": "0.1.13"}
 assert {op for op in modules["veda"]["api_operations"] if op.startswith("block.astrology.")} == {

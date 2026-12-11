@@ -126,7 +126,7 @@ function mod_astro_calculations__facts(array $chart): array {
         'traditional'=>$traditional,
         'strength'=>$traditional['vargas']!==null?mod_astro_calculations__strength($chart,$traditional['vargas'],$rules):null,
         'ashtakavarga'=>mod_astro_calculations__ashtakavarga($chart,$rules),
-        'western_natal'=>mod_astro_calculations__western_natal($chart,$major),
+        'western_natal'=>mod_astro_calculations__western_natal($chart),
         'graha_drishti'=>mod_astro_calculations__graha_drishti($chart,$rules),
         'yoga_conditions'=>mod_astro_calculations__yoga_conditions($chart,$rules),'yogini'=>mod_astro_calculations__yogini($chart)];
 }

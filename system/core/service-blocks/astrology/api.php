@@ -1,6 +1,8 @@
 <?php
 // SPDX-License-Identifier: MIT
 return [
+    'western_figure'=>static fn(array $in): array=>cms_astrology_western_figure($in),
+    'western_natal_indicators'=>static fn(array $in): array=>cms_astrology_western_natal($in),
     'domicile_positions'=>static function(array $in): array {
         if(count($in['longitudes'])>128) throw new InvalidArgumentException('astrology_position_budget');
         $rows=[];
@@ -8,7 +10,9 @@ return [
             $sign=cms_astrology_varga_sign($longitude,1);
             $rows[]=['sign'=>$sign,'ruler'=>cms_astrology_classical_ruler($sign)];
         }
-        return ['rows'=>$rows];
+        return [
+    'western_figure'=>static fn(array $in): array=>cms_astrology_western_figure($in),
+    'western_natal_indicators'=>static fn(array $in): array=>cms_astrology_western_natal($in),'rows'=>$rows];
     },
     'aspect_directions'=>static function(array $in): array {
         $targets=[];
@@ -16,7 +20,9 @@ return [
             $targets[]=['aspect'=>$aspect,'degrees'=>$aspect,'branch'=>'direct'];
             if($aspect>0&&$aspect<180) $targets[]=['aspect'=>$aspect,'degrees'=>360-$aspect,'branch'=>'reverse'];
         }
-        return ['targets'=>$targets];
+        return [
+    'western_figure'=>static fn(array $in): array=>cms_astrology_western_figure($in),
+    'western_natal_indicators'=>static fn(array $in): array=>cms_astrology_western_natal($in),'targets'=>$targets];
     },
     'house_frame'=>static fn(array $in):array=>cms_astrology_house_frame($in),
     'scene_frame'=>static fn(array $in):array=>cms_astrology_scene_frame($in),
@@ -33,7 +39,9 @@ return [
             $signs=[];foreach($ids as $n) $signs[]=['division'=>$n,'sign'=>cms_astrology_varga_sign($longitude,$n)];
             $rows[]=['longitude'=>$longitude,'signs'=>$signs];
         }
-        return ['divisions'=>$ids,'rows'=>$rows];
+        return [
+    'western_figure'=>static fn(array $in): array=>cms_astrology_western_figure($in),
+    'western_natal_indicators'=>static fn(array $in): array=>cms_astrology_western_natal($in),'divisions'=>$ids,'rows'=>$rows];
     },
     'classical_rules'=>static fn(array $in):array=>cms_astrology_classical_rules(),
     'compound_relation'=>static fn(array $in):array=>cms_astrology_compound_relation($in['a'],$in['b'],$in['sign_a'],$in['sign_b']),
