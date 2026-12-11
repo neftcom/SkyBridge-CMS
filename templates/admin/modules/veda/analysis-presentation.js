@@ -3,9 +3,42 @@
 const planeViews=['horizontal','meridian','vertical','custom'];
 const sphereLayers=['panels','planet','sky-grid','local-hud','cities','astrology','bodies','tracks','horizon','equator','ecliptic','terrain','zodiac','aspects','houses','solar-display','solar-surface'];
 const planeLayers=['astrology','bodies','tracks','horizon','equator','ecliptic','aspects','plane-rays'];
-const controls=[['data-spatial-panel-toggle','panels'],['data-earth-globe','planet'],['data-sky-grid','sky-grid'],['data-local-hud-toggle','local-hud'],['data-earth-places','cities'],['data-astrology-toggle','astrology'],
+const controls=[['data-spatial-panel-toggle','panels'],['data-earth-globe','planet'],['data-sky-grid','sky-grid'],['data-local-hud-toggle','local-hud'],['data-earth-places','cities'],['data-earth-relief','terrain'],['data-astrology-toggle','astrology'],
     ['data-zodiac-toggle','zodiac'],['data-aspect-toggle','aspects'],['data-house-toggle','houses'],
     ['data-solar-display','solar-display'],['data-solar-surface','solar-surface'],['data-plane-rays','plane-rays'],['data-section-ray-toggle','section-rays'],['data-section-shadow-toggle','section-shadow'],['data-terrain-contours','contours'],['data-native-gradient-arrows','gradient-arrows']];
+
+// The site keeps the observation stage when replacing a preview or a result.
+const stageLayerChoices=new WeakMap();
+
+function layerKey(input){
+    return input?.dataset.spatialLayer??controls.find(([attr])=>input?.hasAttribute(attr))?.[1];
+}
+
+export function attachLayerChoices(root,signal){
+    const menu=root?.querySelector('[data-display-menu]');
+    if(!menu)return;
+    const stage=root.closest('[data-observer-stage]')??root;
+    if(!stageLayerChoices.has(stage))stageLayerChoices.set(stage,new Map());
+    const choices=stageLayerChoices.get(stage),inputs=new Map();
+    for(const input of menu.querySelectorAll('input[type="checkbox"]')){
+        const key=layerKey(input);
+        if(key&&key!=='panels')inputs.set(key,input);
+    }
+    const restore=key=>{
+        const input=inputs.get(key);
+        if(!input||input.disabled||!choices.has(key)||input.checked===choices.get(key))return;
+        input.checked=choices.get(key);
+        // Apply through the renderer's own listener, without recording a user edit.
+        input.dispatchEvent(new Event('change'));
+    };
+    for(const key of choices.keys())restore(key);
+    menu.addEventListener('change',event=>{
+        const input=event.target,key=layerKey(input);
+        if(signal.aborted||inputs.get(key)!==input||input.disabled)return;
+        choices.set(key,input.checked);
+        if(key==='planet'&&input.checked)restore('cities');
+    },{signal});
+}
 
 export function analysisLayerVisible(view,key,sectionReady=false,sphereMode='both'){
     if(view==='gradients')return key==='gradient-arrows';
@@ -19,7 +52,7 @@ export function syncAnalysisLayerToolbar(toolbar,view,sectionReady,sphereMode){
     toolbar.hidden=view==='solar'||view==='terrain'&&!sectionReady;
     for(const label of toolbar.querySelectorAll('label')){
         const input=label.querySelector('input');
-        const key=input?.dataset.spatialLayer??controls.find(([attr])=>input?.hasAttribute(attr))?.[1];
+        const key=layerKey(input);
         label.hidden=!analysisLayerVisible(view,key,sectionReady,sphereMode);
     }
 }

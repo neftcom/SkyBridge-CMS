@@ -6,6 +6,7 @@ import {mountAstrologyLayer} from './astrology-layer.js';
 import {localAnalysisAdapter,visualizerVendorController,visualizerVendorTimeline} from './renderer-shared.js';
 import {attachResultTabs} from './result-tabs.js';
 import {attachDiagramControls} from './diagram-controls.js';
+import {attachLayerChoices} from './analysis-presentation.js';
 import {attachAnalysisViews} from './analysis-views.js';
 import {attachSectionOverlay} from './section-overlay.js';
 import {attachTerrainPlan} from './terrain-plan.js';
@@ -32,6 +33,7 @@ export async function mountObserverGlobe(host,model,creditContainer){
     try{
         resize=new ResizeObserver(()=>adapter.resize());resize.observe(host);
         sync=attachEarthControls(view,adapter,abort.signal);
+        attachLayerChoices(view,abort.signal);
     }catch(e){abort.abort();resize?.disconnect();adapter.dispose();throw e;}
     return {...adapter,setPreviewLocation(point){
             const height=Number(view?.dataset.cameraHeight);
@@ -363,6 +365,7 @@ export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/s
         state.terrainDetail=attachTerrainDetail(root,models,panels[1],state.terrainPlan,signal);
         state.terrainEvidence=attachTerrainEvidence(root,models,timeline,solarLink,signal);
         attachDiagramControls(root,state.terrainPlan,signal);
+        attachLayerChoices(root,signal);
         state.ready=true;root.dataset.rendererState='ready';
         return state;
     }catch(e){state.error=String(e);root.dataset.rendererState='error';dispose();throw e;}
