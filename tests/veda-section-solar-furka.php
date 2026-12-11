@@ -5,14 +5,14 @@
 if(PHP_SAPI!=='cli'||!isset($root))exit(2);
 require_once $root.'/system/core/geodata-observer-normalize.php';
 require_once $root.'/modules/veda/model.php';
-function veda_check_furka_section(string $root): void {
+function veda_check_furka_section(string $root,string $fixture,string $digest,int $side): array {
     $db=cms_db_connect(':memory:');
     cms_transaction($db,static fn(PDO $db)=>cms_core_install_inside($db));
-    $dem=file_get_contents($root.'/tests/fixtures/furka-terrain.json');
+    $dem=file_get_contents($root.'/tests/fixtures/'.$fixture);
     $geoid=file_get_contents($root.'/tests/fixtures/furka-geoid.json');
-    $normalized=cms_geodata_observer_normalize($db,$dem,'58e7367a4d117656a53f85b3796d0ec6a35379a165330a8cc34b8a33348f17a0',
+    $normalized=cms_geodata_observer_normalize($db,$dem,$digest,
         $geoid,'91ee8b3d8d79efef326a31f0220e6e683e35ae00e6e1bbf658176f999590fc43');
-    section_check($normalized['receipt']['counts']['converted']===33*33,'All Furka stations use WGS84 ellipsoidal heights');
+    section_check($normalized['receipt']['counts']['converted']===$side*$side,'All Furka stations use WGS84 ellipsoidal heights');
     $raw=$normalized['envelope_bytes'];$dataset=hash('sha256',$raw);
     cms_block_dataset_install($db,$raw,$dataset);
     $catalogue=['format'=>1,'sources'=>[['id'=>'furka','kind'=>'terrain-heights','valid_until'=>2000,'allow_display'=>true,
@@ -56,6 +56,16 @@ function veda_check_furka_section(string $root): void {
         $sun['available_samples']===count($packet['distances_m']),'Same station illuminated after the Sun exceeds its terrain horizon');
     section_check($early['boundaries']===[[3,4],[14,15]]&&$late['boundaries']===[[1,2],[14,15]],
         'The western light-shadow bracket moves along the same geographic profile');
-    echo "FURKA_SOLAR_SECTION=PASS 17 terrain stations, 13 epochs, west station -500 m obstructed at 05:40 UTC and clear at 06:20 UTC\n";
+    return ['height'=>$ground,'early_horizon'=>(float)$shade['maximum_sampled_altitude_degrees'],
+        'at_six'=>$packet['frames'][3]['boundaries']];
 }
-veda_check_furka_section($root);
+$coarse=veda_check_furka_section($root,'furka-terrain.json',
+    '58e7367a4d117656a53f85b3796d0ec6a35379a165330a8cc34b8a33348f17a0',33);
+$fine=veda_check_furka_section($root,'furka-terrain-90m.json',
+    'bec98a94a588317086a161c2759a1a59972f5959c31aff04b10c54d36c8d4dc8',65);
+section_check(abs($fine['height']-$coarse['height'])<0.001,'Coincident observer on both source lattices');
+section_check(abs($coarse['early_horizon']-6.33)<0.02&&abs($fine['early_horizon']-6.49)<0.02,
+    'Native 90 m samples change the computed terrain horizon');
+section_check($coarse['at_six']===[[1,2],[2,3],[3,4],[14,15]]&&$fine['at_six']===[[1,2],[14,15]],
+    'At 06:00 UTC a short shadow interval depends on source resolution');
+echo "FURKA_SOLAR_SECTION=PASS 33x33 and 65x65 source samples, 17 stations, 13 epochs, resolution-dependent shadow at 06:00 UTC\n";

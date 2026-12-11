@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "0ec0c603a3fc33305e564200e1efaae1b27116e8",
-  "local_candidate": "Build 20261211036 show the calculated natal house balance and link rules to their chart bodies",
-  "inventory_sha256": "e37620c25ad2378d4f1668b5e674e869d1a64a46c437605ca81eb6a92f16839e",
+  "base_code_commit": "afe550af180f0990b6513737802a110e88fa27c7",
+  "local_candidate": "Build 20261211037 compare terrain shadows at two native sampling intervals on Furka Pass",
+  "inventory_sha256": "fcc2b4efe0294388070c978c1272b91f257698fb40b9faf3bd21bdec3dbded59",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -54,7 +54,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "0fd27b90fb4b6e234c71789ab14e33524fef7f77"
+      "git_blob_sha1": "fcf10a48b6513fd3595152ba243a27d825ea378a"
     },
     {
       "path": "account.php",
@@ -813,8 +813,8 @@
     },
     {
       "path": "docs/veda/data/README.md",
-      "bytes": 6444,
-      "git_blob_sha1": "280d6ed6a09f279cab6763659eb77ec54d7c860b"
+      "bytes": 7112,
+      "git_blob_sha1": "3b295aa8ce9e8bb73c32d5380e1ff21397260f5e"
     },
     {
       "path": "docs/veda/data/furka-section.svg",
@@ -11237,6 +11237,11 @@
       "git_blob_sha1": "e4461858d65df887d8379431b03144644757b56f"
     },
     {
+      "path": "tests/fixtures/furka-terrain-90m.json",
+      "bytes": 38881,
+      "git_blob_sha1": "3d26e1b3bbb687e1712b3d42681731c84bdb135f"
+    },
+    {
       "path": "tests/fixtures/furka-terrain.json",
       "bytes": 10591,
       "git_blob_sha1": "1bcb1d97ceca6e7f77abf5e682ced44836bffa0f"
@@ -12813,8 +12818,8 @@
     },
     {
       "path": "tests/veda-section-solar-furka.php",
-      "bytes": 4927,
-      "git_blob_sha1": "032ab9610185c17c28344099da6e75b66a028cab"
+      "bytes": 5734,
+      "git_blob_sha1": "8fd06d4caf13c50d87967f2f1c6b45c3ad1606db"
     },
     {
       "path": "tests/veda-section-solar-timeline.mjs",
