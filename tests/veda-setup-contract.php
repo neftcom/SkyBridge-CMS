@@ -38,7 +38,7 @@ setup_reject(fn()=>sps_install_choice(['mode'=>'manual','module_pages'=>[['modul
 $builder=cms_site_builder_model(null,$origin);
 foreach(['ru','en','de','fr','it','be'] as $locale) {
     $library=sps_install_module_plan($origin,$locale,$config,$plan['selection']);
-    veda_check(count($library)===3&&$library[0]['module']==='text-library'&&$library[0]['slug']==='library','Library configured');
+    veda_check(array_column($library,'slug')===['library','astrology','horary','natal','prashna','jyotish']&&$library[0]['module']==='text-library'&&$library[0]['slug']==='library','Library configured');
     veda_check(str_contains($library[0]['config']['collection_labels'],'vedas|'),'Localized collections');
     veda_check($library[1]['module']==='astro-calculations'&&$library[1]['slug']==='astrology'&&
         $library[1]['config']['candidate_mode']==='off'&&$library[1]['title']===$config['module_pages'][1]['titles'][$locale],

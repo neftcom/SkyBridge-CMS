@@ -1,0 +1,163 @@
+/* SPDX-License-Identifier: MIT */
+.veda-observer-layout[data-veda-inline-observation] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "scene";
+}
+.veda-view-frame {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+}
+.veda-view-frame:has(> nav:not([hidden])) {
+    grid-template-columns: 44px minmax(0, 1fr);
+    column-gap: .25rem;
+}
+.veda-view-frame .veda-view-tablist {
+    position: relative;
+    flex-direction: column;
+    align-items: center;
+    align-self: stretch;
+    gap: 2px;
+    height: 0;
+    min-height: 100%;
+    overflow: hidden auto;
+    border: 0;
+    padding: 0;
+}
+.veda-view-body, .veda-observer-coordinate-pane, .veda-view-fallback {
+    position: relative;
+    min-width: 0;
+    isolation: isolate;
+}
+.veda-view-fallback { min-height: 12rem }
+.veda-observer-coordinate-pane {
+    width: 100%;
+    height: clamp(20rem, 80dvh, 64rem);
+    aspect-ratio: auto;
+}
+.veda-view-body [data-view-panel]:not([data-view-panel="sphere"]) { padding-block-start: 52px }
+.veda-scene-tools {
+    position: absolute;
+    inset: 4px 4px auto;
+    z-index: 6;
+    display: flex;
+    align-items: flex-start;
+    gap: 2px;
+    pointer-events: none;
+}
+.veda-scene-tools .veda-scene-controls { gap: 2px; padding: 0 }
+.veda-scene-tools details {
+    position: static;
+    width: auto;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+.veda-scene-tools .veda-observer-settings { margin-inline-start: auto }
+.veda-scene-tools summary, .veda-scene-tools .veda-popup-panel,
+.veda-scene-tools [data-map-menu] .veda-earth-controls { pointer-events: auto }
+.veda-scene-tools .veda-popup-panel, .veda-scene-tools [data-map-menu] .veda-earth-controls {
+    position: absolute;
+    inset: 46px auto auto 0;
+    z-index: 1;
+    display: grid;
+    gap: .35rem;
+    box-sizing: border-box;
+    width: min(22rem, 100%);
+    max-height: min(54dvh, 28rem);
+    overflow: auto;
+    overscroll-behavior: contain;
+    margin: 0;
+    padding: .65rem;
+    border: 1px solid var(--line, #abb6bd);
+    border-radius: .5rem;
+    color: var(--text, #203037);
+    background: var(--surface, #fff);
+    box-shadow: 0 .25rem 1rem #101c2433;
+}
+.veda-scene-tools .veda-observer-settings > .veda-popup-panel { inset-inline: auto 0 }
+.veda-scene-tools .veda-workspace-form { grid-template-columns: minmax(0, 1fr); padding: 0; border: 0 }
+.veda-scene-tools .veda-observer-help { margin: 0 }
+.veda-camera-overlay:not([hidden]) {
+    position: absolute;
+    inset: auto 4px 4px auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0;
+    width: max-content;
+    max-width: calc(100% - 54px);
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+    pointer-events: none;
+}
+.veda-camera-overlay[hidden] { display: none }
+.veda-camera-overlay .veda-camera-presets, .veda-camera-overlay .veda-camera-zoom { gap: 0 }
+.veda-camera-overlay .veda-camera-zoom { width: min(13rem, 100%) }
+.veda-camera-overlay .veda-camera-zoom input {
+    min-height: 44px;
+    cursor: pointer;
+    accent-color: #8ab7ce;
+    filter: drop-shadow(0 1px 1px #172532b3);
+}
+.veda-camera-overlay :is(button,input) { pointer-events: auto }
+.veda-camera-overlay [data-earth-basemap-missing] { order: -1; flex-basis: 100%; text-align: end }
+:is(.veda-camera-field,.veda-observer-coordinate-pane,.veda-view-fallback) > [data-observer-position] {
+    position: absolute;
+    z-index: 3;
+    inset: auto auto 4px 4px;
+}
+.veda-camera-field > .veda-map-attribution { inset-block-end: 50px }
+:is(.veda-scene-tools,.veda-camera-overlay,.veda-view-tablist,.veda-camera-field,.veda-observer-coordinate-pane,.veda-view-fallback) .veda-navigation-icon {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    border-radius: .35rem;
+    list-style: none;
+    writing-mode: horizontal-tb;
+    background: transparent;
+    box-shadow: none;
+    color: #e2edf2;
+    cursor: pointer;
+}
+.veda-scene-tools summary.veda-navigation-icon::before { content: none }
+:is(.veda-scene-tools,.veda-camera-overlay,.veda-view-tablist,.veda-camera-field,.veda-observer-coordinate-pane,.veda-view-fallback) .veda-navigation-icon .cms-icon {
+    width: 23px;
+    height: 23px;
+    opacity: .84;
+    fill: none;
+    filter: drop-shadow(0 -1px .4px #fff9) drop-shadow(0 1px .8px #132633) drop-shadow(0 0 .6px #132633);
+}
+.veda-view-tablist .veda-navigation-icon[aria-selected="true"] { box-shadow: inset 3px 0 #4e829d; outline: 0 }
+:is(.veda-navigation-icon:hover,.veda-navigation-icon:focus-visible,details[open] > .veda-navigation-icon,[aria-selected="true"]) .cms-icon { opacity: 1 }
+.veda-navigation-icon:focus-visible { outline: 2px solid #65afda; outline-offset: -3px }
+@media (forced-colors: active) {
+    .veda-navigation-icon .cms-icon { color: ButtonText; filter: none; opacity: 1 }
+    .veda-view-tablist .veda-navigation-icon[aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -3px }
+}
+/* The paired Earth/local renderer has a separate camera menu for its second field. */
+.cms-observation-workspace[data-initial-view="both"] .veda-scene-tools {
+    position: relative;
+    inset: auto;
+}
+.cms-observation-workspace[data-initial-view="both"] .veda-scene-controls {
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+}
+.cms-observation-workspace[data-initial-view="both"] .veda-scene-controls > details { max-width: 100% }
+.cms-observation-workspace[data-initial-view="both"] .veda-scene-controls :is(.veda-popup-panel,.veda-earth-controls) {
+    position: static;
+    max-height: 48vh;
+}

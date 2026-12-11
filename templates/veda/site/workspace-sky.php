@@ -140,13 +140,18 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
 if(!empty($viewportOnly))return;
 $publicCsrf=$actor['owner']?'':cms_form_csrf_issue('veda-observation-v1');
 $fields['veda_display_clock']=in_array($fields['veda_display_clock'],['utc','device','observer'],true)?$fields['veda_display_clock']:'utc';
+require_once DR.'/templates/admin/components/icons.php';
+ob_start();veda_workspace_astrology();$visualizerMethodMenu=ob_get_clean();
 $timezones=DateTimeZone::listIdentifiers();
 if(!in_array($fields['veda_display_zone'],$timezones,true))$fields['veda_display_zone']='UTC';
 ?>
 <link rel="stylesheet" href="/templates/admin/modules/veda/workspace.css?build=<?=defined('BUILD_ID')?(int)BUILD_ID:0?>">
+<link rel="stylesheet" href="/templates/admin/modules/veda/viewport-controls.css?build=<?=defined('BUILD_ID')?(int)BUILD_ID:0?>">
 <div class="veda-observer-layout" data-veda-inline-observation data-region-terrain>
+<?php ob_start(); ?>
 <details class="veda-observer-settings" data-veda-observer-settings <?=$error!==''||!$actor['rights']['view']?'open':''?>>
-<summary><?=$t('observation_parameters')?></summary>
+<summary class="veda-navigation-icon" aria-label="<?=$t('observation_parameters')?>" title="<?=$t('observation_parameters')?>"><?=cms_admin_icon('setting')?></summary>
+<div class="veda-popup-panel">
 <p class="veda-observer-help"><?=$t('observer_help')?></p>
 <form id="veda-observer-form" method="post" action="<?=$h(veda_workspace_url($mode))?>" class="veda-workspace-form" autocomplete="off"
     data-region-navigation-form data-veda-location data-auto-location="<?=($_SERVER['REQUEST_METHOD']??'GET')==='GET'?'1':'0'?>"
@@ -216,10 +221,12 @@ if(!in_array($fields['veda_display_zone'],$timezones,true))$fields['veda_display
 </fieldset>
 </div></details>
 <?php if($reviewed!==null&&$actor['owner'])require __DIR__.'/workspace-region.php'; ?>
-</form></details>
+</form></div></details>
+<?php $visualizerObserverSettings=ob_get_clean();ob_start(); ?>
+<button type="button" class="veda-navigation-icon" data-observer-position aria-label="<?=$t('location_use_device')?>" title="<?=$t('location_use_device')?>"><?=cms_admin_icon('target')?></button>
+<?php $visualizerPositionButton=ob_get_clean(); ?>
 <script type="module" src="/templates/admin/modules/veda/observer-location.js?build=<?=defined('BUILD_ID')?(int)BUILD_ID:0?>"></script>
 <section class="veda-observer-stage" data-observer-stage aria-label="<?=$t('observer_help')?>">
-<button type="button" class="veda-navigation-icon" data-observer-position aria-label="<?=$t('location_use_device')?>" title="<?=$t('location_use_device')?>"><?php require_once DR.'/templates/admin/components/icons.php';echo cms_admin_icon('target'); ?></button>
 <p data-observer-progress role="status" hidden></p>
 <?php if($error!==''): ?><p class="veda-observer-error" role="alert" data-observer-error="<?=$h($errorCode)?>"><?=$error?>
 <?php if($actor['owner']): ?><small> · <?=$h($errorCode)?></small><?php endif; ?></p><?php endif; ?>

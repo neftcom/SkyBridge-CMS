@@ -18,6 +18,20 @@ def check(page, url):
     assert stage.locator('[data-observer-coordinate-grid]').is_hidden()
     assert stage.locator('template[data-observer-location-model]').evaluate(
         '(t)=>JSON.parse(t.content.textContent).sky.length') > 0
+    zoom=stage.locator('input[data-earth-zoom]')
+    page.wait_for_function("() => !document.querySelector('[data-earth-zoom]').disabled", timeout=90000)
+    original_zoom=int(zoom.input_value())
+    zoom.press('ArrowLeft' if original_zoom==1000 else 'ArrowRight')
+    page.wait_for_function("v=>Number(document.querySelector('[data-earth-zoom]').value)!==v", arg=original_zoom)
+    controls=stage.locator('[data-scene-tools]')
+    layers=controls.locator('[data-display-menu] > summary')
+    gear=controls.locator('[data-veda-observer-settings] > summary')
+    layers.click()
+    assert controls.locator('[data-earth-relief]').is_visible()
+    gear.click()
+    controls.locator('[data-earth-relief]').wait_for(state='hidden')
+    gear.press('Escape')
+    assert gear.evaluate('el => !el.parentElement.open && document.activeElement===el')
     page.evaluate("""() => {window.originalStage=document.querySelector('[data-observer-stage]');
         positionFailure({code:1});}""")
     settings = page.locator('[data-veda-observer-settings]')
@@ -29,6 +43,18 @@ def check(page, url):
     assert page.locator('input[name=sky_latitude]').input_value() == '55.75000000'
     assert page.evaluate("originalStage===document.querySelector('[data-observer-stage]')")
     assert stage.locator('[data-renderer="cesium"] canvas').count() == 1
+    sphere=stage.locator('[data-view-tab="sphere"]')
+    chart=stage.locator('[data-result-tab="chart"]')
+    chart.click()
+    sphere.focus()
+    sphere.press('ArrowDown')
+    horizontal=stage.locator('[data-view-tab="horizontal"]')
+    assert horizontal.get_attribute('aria-selected')=='true'
+    assert stage.locator('[data-plane-title]').inner_text()==horizontal.get_attribute('aria-label')
+    stage.locator('[data-result-tab="plane"]').click()
+    stage.locator('[data-view-tab="horizontal"]').press('ArrowUp')
+    assert chart.get_attribute('aria-selected')=='true'
+    assert stage.locator('[data-earth-zoom]').is_enabled()
     settings.locator('summary').first.click()
     latitude = page.locator('input[name=sky_latitude]')
     latitude.fill('48.86')

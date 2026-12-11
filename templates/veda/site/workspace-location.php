@@ -3,6 +3,7 @@
 // The same sky field can be opened before a geographic observer exists.
 if(!defined('DR')) {http_response_code(404);return;}
 $rendererStatus=($actor['rights']['view']??$actor['owner'])?veda_renderer_status(DR):'permission-denied';
+require_once dirname(__DIR__,2).'/admin/components/icons.php';
 $sky=[];
 if(($_SERVER['REQUEST_METHOD']??'GET')==='GET'&&$rendererStatus==='ready'&&($actor['rights']['calculate']??false)&&isset($fields,$bodyLabels)){
     try {
@@ -15,8 +16,22 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='GET'&&$rendererStatus==='ready'&&($act
     <?=$rendererStatus==='ready'?'data-opening-sky':''?> data-grid-caption="<?=$t('observation_grid')?>" data-globe-caption="<?=$t('view_sphere')?>"
     data-location-empty="<?=$t('observation_location_required')?>" data-renderer-failure="<?=$t('renderer_unavailable')?>">
 <h3><?=$t($rendererStatus==='ready'?'view_sphere':'earth')?></h3>
-<?php if($rendererStatus==='ready'): $earthText=$t;require dirname(__DIR__,2).'/admin/modules/veda/earth-controls.php';unset($earthText);endif; ?>
 <div class="veda-observer-coordinate-pane">
+<div class="veda-scene-tools" data-scene-tools>
+    <?php if($rendererStatus==='ready'): ?>
+    <details class="veda-view-options" data-display-menu>
+        <summary class="veda-navigation-icon" aria-label="<?=$t('scene_layers')?>" title="<?=$t('scene_layers')?>"><?=cms_admin_icon('layers')?></summary>
+        <fieldset class="veda-popup-panel"><legend class="veda-visually-hidden"><?=$t('scene_layers')?></legend>
+            <label><input type="checkbox" data-earth-places disabled> <?=$t('earth_places')?></label>
+            <label><input type="checkbox" data-earth-relief disabled> <?=$t('scene_terrain')?></label>
+        </fieldset>
+    </details>
+    <?php endif;echo $visualizerMethodMenu??'', $visualizerObserverSettings??''; ?>
+</div>
+<?=$visualizerPositionButton??''?>
+<?php if($rendererStatus==='ready'):
+    $cameraText=$t;$previewCamera=true;require dirname(__DIR__,2).'/admin/modules/veda/camera-overlay.php';unset($previewCamera);
+endif; ?>
 <?php if($rendererStatus==='ready'): ?>
 <svg data-opening-sphere viewBox="-110 -110 220 220" role="img" aria-label="<?=$t('view_sphere')?>">
     <g fill="none" stroke="currentColor" stroke-opacity=".46" stroke-width=".65">

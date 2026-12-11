@@ -103,7 +103,10 @@ $visualizerWorkspaceLabels=['title'=>cms_mt('veda','title'),'notice'=>cms_mt('ve
     'altitude_chart'=>cms_t('visualizer_sky_altitude'),'altitude'=>cms_t('visualizer_sky_altitude')];
 if(isset($visualizerAstrologyAllowed)&&!$visualizerAstrologyAllowed)unset($visualizerWorkspaceLabels['astrology_layer']);
 ?>
+<?php if(!isset($visualizerObserverSettings)): ?>
 <link rel="stylesheet" href="/templates/admin/modules/veda/workspace.css?build=<?=defined('BUILD_ID')?(int)BUILD_ID:0?>">
+<link rel="stylesheet" href="/templates/admin/modules/veda/viewport-controls.css?build=<?=defined('BUILD_ID')?(int)BUILD_ID:0?>">
+<?php endif; ?>
 <link rel="stylesheet" href="/templates/admin/modules/veda/local-hud.css?build=<?=defined('BUILD_ID')?(int)BUILD_ID:0?>">
 <link rel="stylesheet" href="/vendor/spatial-renderers/assets/cesiumjs/Build/Cesium/Widgets/widgets.css">
 <p data-visualizer-status role="status" data-failure="<?=$t('renderer_unavailable')?>"><?=$t('loading')?></p>

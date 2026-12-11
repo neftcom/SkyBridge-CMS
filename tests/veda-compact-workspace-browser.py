@@ -13,18 +13,19 @@ markup=subprocess.check_output(['php','-r',
     '$visualizerWorkspaceLabels+=["local_hud"=>"Local rings","local_hud_help"=>"Ring coordinates","cardinal_labels"=>"N|E|S|W",'
     '"azimuth"=>"Azimuth","altitude"=>"Altitude"];'
     '$visualizerWorkspaceLabels["azimuth"]="Azimuth";$visualizerWorkspaceLabels["altitude"]="Altitude";'
+    '$visualizerObserverSettings=\'<details class="veda-observer-settings" data-veda-observer-settings open><summary class="veda-navigation-icon">Settings</summary><div class="veda-popup-panel"><form class="veda-workspace-form"><label>Latitude<input name="sky_latitude" value="55.59"></label></form></div></details>\';'
+    '$visualizerPositionButton=\'<button type="button" class="veda-navigation-icon" data-observer-position>GPS</button>\';'
     '$visualizerInitialView="unified";$visualizerSiteCalendar=true;require $argv[2];',
     LABELS,str(UI/'workspace.php')]).decode()
-css=(ROOT/'templates/veda/style.css').read_text()+(UI/'workspace.css').read_text()+(UI/'local-hud.css').read_text()
+css=(ROOT/'templates/veda/style.css').read_text()+(UI/'workspace.css').read_text()+(UI/'viewport-controls.css').read_text()+(UI/'local-hud.css').read_text()
 html='''<!doctype html><html lang="en"><meta charset="utf-8"><style>'''+css+'''</style>
 <body class="base-minimal"><main class="base-frame base-main veda-full-workspace">
-<div class="veda-observer-layout"><details class="veda-observer-settings" data-veda-observer-settings open>
-<summary>Дополнительные параметры</summary><form class="veda-workspace-form"><label>Latitude<input name="sky_latitude" value="55.59"></label></form></details>
+<div class="veda-observer-layout" data-veda-inline-observation>
 <section class="veda-observer-stage">'''+markup+'''</section></div></main></body>'''
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=executable(),headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
     try:
-        for width in (1200,390):
+        for width in (1200,390,360):
             page=browser.new_page(viewport={'width':width,'height':900})
             page.route('**/*',lambda route:route.abort())
             page.set_content(html)
@@ -47,13 +48,25 @@ with sync_playwright() as pw:
             page.locator('[data-veda-observer-settings] > summary').click()
             assert not field.is_visible() and field.input_value()=='55.59'
             after=stage.bounding_box()['width']
-            assert after>=before-1
-            if width>850:assert after>before+150,(before,after)
-            rail=page.locator('[data-veda-observer-settings]').bounding_box()
-            stage_box=stage.bounding_box()
-            assert rail['x']+rail['width']<=stage_box['x']+1
-            assert abs(rail['y']-stage_box['y'])<2
+            assert abs(after-before)<1
+            rail=page.locator('[data-view-tabs]').bounding_box()
+            assert page.locator('[data-view-tabs]').get_attribute('aria-orientation')=='vertical'
             pane=page.locator('[data-renderer="cesium"]')
+            scene=pane.bounding_box()
+            assert rail['x']+rail['width']<=scene['x']+1
+            gear=page.locator('[data-veda-observer-settings] > summary').bounding_box()
+            assert abs(gear['x']+gear['width']-scene['x']-scene['width'])<12
+            assert abs(gear['y']-scene['y'])<16
+            gps=page.locator('[data-observer-position]').bounding_box()
+            assert gps['y']>scene['y']+scene['height']-56
+            for el in page.locator('.veda-scene-tools summary.veda-navigation-icon,[data-observer-position],.veda-camera-overlay button').all():
+                assert el.evaluate("e=>getComputedStyle(e).backgroundColor")=='rgba(0, 0, 0, 0)'
+            assert page.locator('[data-veda-result-tabs]').bounding_box()['y']>=scene['y']+scene['height']-1
+            assert page.locator('[data-renderer="cesium"]').evaluate('''el=>{
+                el.scrollIntoView({block:'center'});
+                const r=el.getBoundingClientRect();
+                return [.25,.5,.75].every(f=>el.contains(document.elementFromPoint(r.x+r.width*f,r.y+r.height*.5)));
+            }''')
             assert abs(pane.bounding_box()['width']-pane.locator('xpath=..').bounding_box()['width'])<3
             assert page.evaluate('() => document.documentElement.scrollWidth <= innerWidth+1')
             camera=page.locator('.veda-camera-overlay').bounding_box();field_box=pane.bounding_box()
@@ -132,7 +145,7 @@ with sync_playwright() as pw:
         panel_css=(ROOT/'templates/base-minimal/style.css').read_text()+(ROOT/'templates/veda/style.css').read_text()+(
             ROOT/'templates/admin/assets/core/visualizer.css').read_text()
         panel_js=(ROOT/'templates/admin/assets/core/visualizer.js').read_text()
-        for width in (1200,390):
+        for width in (1200,390,360):
             page=browser.new_page(viewport={'width':width,'height':900})
             page.route('**/*',lambda route:route.abort())
             page.set_content('<!doctype html><meta charset="utf-8"><style>'+panel_css+'</style><body class="base-minimal">'+panel_markup+'</body>')

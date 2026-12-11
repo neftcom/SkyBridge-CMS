@@ -58,17 +58,17 @@ def browser_check(origin, model):
             assert page.evaluate('() => fixture.error || null') is None, (errors, responses, page.evaluate('() => fixture.engines'))
             assert page.evaluate('() => fixture.engines') == {'cesium':'ready','three':'ready','chart':'ready'}
             assert page.locator('.pane canvas').count() >= 3
-            def square(selector):
-                page.wait_for_function("""selector => {
+            def canvas_fits(selector, square=True):
+                page.wait_for_function("""([selector,square]) => {
                     const host=document.querySelector(selector),c=host?.querySelector('canvas');
                     if(!c)return false;
                     const h=host.getBoundingClientRect(),r=c.getBoundingClientRect();
-                    return h.width>100&&Math.abs(h.width-h.height)<2&&
+                    return h.width>100&&h.height>100&&(!square||Math.abs(h.width-h.height)<2)&&
                         Math.abs(r.width-h.width)<2&&Math.abs(r.height-h.height)<2&&
                         Math.abs(r.x-h.x)<2&&Math.abs(r.y-h.y)<2;
-                }""",arg=selector)
-            square('[data-renderer="cesium"]')
-            square('[data-renderer="three"]')
+                }""",arg=[selector,square])
+            canvas_fits('[data-renderer="cesium"]')
+            canvas_fits('[data-renderer="three"]')
             assert page.evaluate('() => fixture.adapters.cesium.basemapReady') is True
             assert page.evaluate('() => fixture.adapters.cesium.earthPlaceCount()')==243
             assert page.locator('[data-renderer="cesium"]').get_attribute('data-basemap') == 'ready'
@@ -264,9 +264,9 @@ def browser_check(origin, model):
             marker=grid.locator('[data-observer-coordinate-marker]')
             assert globe.get_attribute('data-basemap-status')=='ready'
             assert globe.locator('canvas').count()==1
-            square('[data-observer-location-globe]')
+            canvas_fits('[data-observer-location-globe]', square=False)
             page.set_viewport_size({'width':800,'height':1000})
-            square('[data-observer-location-globe]')
+            canvas_fits('[data-observer-location-globe]', square=False)
             assert grid.evaluate("(e) => getComputedStyle(e).display")=='none'
             assert marker.get_attribute('visibility')=='hidden'
             assert not marker.is_visible()
@@ -327,7 +327,7 @@ with tempfile.TemporaryDirectory(prefix='cms-veda-browser-') as name:
     unified=fixture_markup(run,ROOT,LABELS+SOLAR_LABELS+' local_hud local_hud_help cardinal_labels',
         model['observation']['section_sha256'],True).replace(b'data-cardinals="Fixture"',b'data-cardinals="N|E|S|W"')
     html = (b'<!doctype html><html lang="en"><meta charset="utf-8"><title>Renderer fixture</title>'
-            b'<link rel="icon" href="data:,"><link rel="stylesheet" href="/templates/admin/modules/veda/workspace.css">'
+            b'<link rel="icon" href="data:,"><link rel="stylesheet" href="/templates/admin/modules/veda/workspace.css"><link rel="stylesheet" href="/templates/admin/modules/veda/viewport-controls.css">'
             b'<link rel="stylesheet" href="/vendor/spatial-renderers/assets/cesiumjs/Build/Cesium/Widgets/widgets.css">'
             b'<link rel="stylesheet" href="/templates/admin/modules/veda/local-hud.css">'
             + b'<div data-veda-observer><form id="observer-form" data-region-navigation-form><input type="datetime-local" step="1" name="sky_section_time">' + camera_fields
@@ -364,7 +364,7 @@ try{
         '$actor=["owner"=>false,"rights"=>["view"=>true]];require $argv[3]."/templates/veda/site/workspace-location.php";',
         site,build,ROOT)
     preview_html=(b'<!doctype html><html lang="en"><meta charset="utf-8"><title>Observer fixture</title>'
-        b'<link rel="icon" href="data:,"><link rel="stylesheet" href="/templates/admin/modules/veda/workspace.css">'
+        b'<link rel="icon" href="data:,"><link rel="stylesheet" href="/templates/admin/modules/veda/workspace.css"><link rel="stylesheet" href="/templates/admin/modules/veda/viewport-controls.css">'
         b'<div class="veda-observer-layout"><form data-veda-location data-auto-location="0">'
         b'<input name="sky_latitude" value="51.4779"><input name="sky_longitude" value="0">'
         b'<input name="sky_height_m" value="20"><button type="button" data-location-request>Location</button>'

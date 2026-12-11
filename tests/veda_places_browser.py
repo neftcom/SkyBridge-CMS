@@ -23,11 +23,13 @@ def check_cities(page,view):
     assert page.locator('[name=sky_height_m]').input_value()==''
     assert view.locator('[data-observer-coordinate-value]').inner_text()=='55.754110°, 37.613577°'
     assert not view.locator('[data-observer-coordinate-marker]').is_visible()
+    view.locator('[data-display-menu] > summary').click()
     check_preview_relief(view)
     toggle=view.locator('[data-earth-places]')
     assert toggle.is_checked() and toggle.is_enabled()
     toggle.uncheck()
     toggle.check()
+    view.locator('[data-display-menu] > summary').click()
     print('VEDA_EARTH_CITY_BROWSER=PASS')
 
 

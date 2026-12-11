@@ -23,6 +23,8 @@ $hasSolar=$hasNativeMetrics&&!empty($visualizerSolarAvailable);
 $hasSectionSolar=$hasSectionOverlay&&!empty($visualizerSectionSolarAvailable);
 $views=['sphere'=>'view_sphere','horizontal'=>'view_horizontal','meridian'=>'view_meridian','vertical'=>'view_vertical','custom'=>'view_custom_plane']
     +($hasGround?['ground'=>'view_ground']:[]) +($hasNativeMetrics?['gradients'=>'gradient_map_title']:[])+($hasSolar?['solar'=>'solar_analysis']:[])+($sectionMarkup!==''?['terrain'=>'section_title']:[]);
+$viewIcons=['sphere'=>'web','horizontal'=>'plane-horizontal','meridian'=>'plane-meridian','vertical'=>'plane-vertical',
+    'custom'=>'plane-oblique','ground'=>'map','gradients'=>'gradient','solar'=>'sun','terrain'=>'profile'];
 $tabs=['plane'=>'plane_components']+($hasAstrology?['layers'=>'observation_parameters','positions'=>'result_positions','aspects'=>'aspects','houses'=>'house_layer']:[])
     +['chart'=>'result_chart','samples'=>'result_samples']+($hasGround?['ground'=>'ground_face']:[])
     +($hasNativeMetrics?['native-metrics'=>'native_metrics']:[])+($hasSolar?['solar-cells'=>'gradient_cell']:[])
@@ -53,13 +55,14 @@ $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$pla
                 <output data-sky-clock aria-live="polite"></output>
             </div>
         </section>
-        <nav class="wide veda-view-tablist" data-view-tabs role="tablist" aria-label="<?=$vw('scene_view')?>" hidden>
-            <?php foreach($views as $key=>$label): ?><button type="button" id="veda-view-<?=$key?>" role="tab" data-view-tab="<?=$key?>" aria-controls="veda-view-panel-<?=in_array($key,['sphere','terrain','ground','gradients','solar'],true)?$key:'plane'?>" aria-selected="false" tabindex="-1"><?=$vw($label)?></button><?php endforeach; ?>
+        <div class="wide veda-view-frame">
+        <nav class="veda-view-tablist" data-view-tabs role="tablist" aria-orientation="vertical" aria-label="<?=$vw('scene_view')?>" hidden>
+            <?php foreach($views as $key=>$label): ?><button type="button" id="veda-view-<?=$key?>" role="tab" class="veda-navigation-icon" title="<?=$vw($label)?>" aria-label="<?=$vw($label)?>" data-view-tab="<?=$key?>" aria-controls="veda-view-panel-<?=in_array($key,['sphere','terrain','ground','gradients','solar'],true)?$key:'plane'?>" aria-selected="false" tabindex="-1"><?=cms_admin_icon($viewIcons[$key])?></button><?php endforeach; ?>
         </nav>
-        <?php require __DIR__.'/scene-controls.php'; ?>
-        <?php if(!empty($visualizerDetailAvailable)&&$hasGround)require __DIR__.'/terrain-detail.php'; ?>
-        <?php if(!empty($visualizerEvidenceAvailable))require __DIR__.'/terrain-evidence.php'; ?>
-        <?php if($hasSolar)require __DIR__.'/terrain-solar-surface.php'; ?>
+        <div class="veda-view-body">
+        <div class="veda-scene-tools" data-scene-tools>
+            <?php require __DIR__.'/scene-controls.php';echo $visualizerMethodMenu??'', $visualizerObserverSettings??''; ?>
+        </div>
         <section class="wide veda-main-view" data-view-panel="sphere" id="veda-view-panel-sphere" role="tabpanel" aria-labelledby="veda-view-sphere">
         <div class="veda-sphere-layout" data-spatial-layout="<?=$unifiedScene?'unified':'both'?>">
         <section class="wide" data-spatial-panel="earth">
@@ -77,18 +80,7 @@ $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$pla
                     <svg viewBox="-20 -20 640 640" role="group" aria-label="<?=$vw('local_hud')?>"></svg>
                 </div>
                 <?php endif; ?>
-                <div class="veda-camera-overlay" data-earth-controls hidden role="group" aria-label="<?=$vw('earth_view_controls')?>">
-                    <div class="veda-camera-presets">
-                        <button type="button" class="veda-navigation-icon" data-earth-view="overview" aria-label="<?=$vw('camera_overview')?>" title="<?=$vw('camera_overview')?>" disabled><?=cms_admin_icon('web')?></button>
-                        <button type="button" class="veda-navigation-icon" data-earth-view="local" aria-label="<?=$vw('camera_position')?>" title="<?=$vw('camera_position')?>" disabled><?=cms_admin_icon('target')?></button>
-                    </div>
-                    <div class="veda-camera-zoom" role="group" aria-label="<?=$vw('camera_zoom')?>">
-                        <button type="button" class="veda-navigation-icon" data-earth-zoom-step="-1" aria-label="<?=$vw('camera_zoom')?> −" title="<?=$vw('camera_zoom')?> −" disabled><?=cms_admin_icon('minus')?></button>
-                        <input type="range" min="0" max="1000" step="1" value="0" data-earth-zoom aria-label="<?=$vw('camera_zoom')?>" title="<?=$vw('camera_zoom')?>" disabled>
-                        <button type="button" class="veda-navigation-icon" data-earth-zoom-step="1" aria-label="<?=$vw('camera_zoom')?> +" title="<?=$vw('camera_zoom')?> +" disabled><?=cms_admin_icon('plus')?></button>
-                    </div>
-                    <p role="status" data-earth-basemap-missing hidden><?=$vw('earth_basemap_missing')?></p>
-                </div>
+                <?php echo $visualizerPositionButton??'';$cameraText=$vw;require __DIR__.'/camera-overlay.php'; ?>
                 <?php $earthText=$vw;$earthPreview=false;require __DIR__.'/earth-info.php';unset($earthText,$earthPreview); ?>
             </div><?php endif; ?>
             <?php if($hasLocalHud): ?>
@@ -134,6 +126,7 @@ $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$pla
             <?php endif; ?>
             <details open data-section-profile><summary><?=$vw('section_profile')?></summary><?=$sectionMarkup?></details>
         </section><?php endif; ?>
+        </div></div>
         <section class="wide veda-result-tabs" data-veda-result-tabs>
             <div class="veda-result-tablist" data-result-tablist role="tablist" aria-label="<?=$vw('result_tabs')?>" hidden>
                 <?php foreach($tabs as $tab=>$label): ?><button type="button" role="tab" id="veda-tab-<?=$tab?>" aria-controls="veda-result-<?=$tab?>" data-result-tab="<?=$tab?>" data-result-views="<?=$resultViews[$tab]?>" aria-selected="false" tabindex="-1"><?=$vw($label)?></button><?php endforeach; ?>
@@ -195,5 +188,8 @@ $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$pla
                 <?php if($hasAstrology): ?><p><?=$vw('astrology_note')?></p><?php endif; ?>
             </div>
         </section>
+        <?php if(!empty($visualizerDetailAvailable)&&$hasGround)require __DIR__.'/terrain-detail.php'; ?>
+        <?php if(!empty($visualizerEvidenceAvailable))require __DIR__.'/terrain-evidence.php'; ?>
+        <?php if($hasSolar)require __DIR__.'/terrain-solar-surface.php'; ?>
     </div>
 </div>

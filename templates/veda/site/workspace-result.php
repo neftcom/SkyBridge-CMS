@@ -3,6 +3,9 @@
 // Already authorized results, placed first in the persistent visualizer.
 if(!defined('DR')||$result===null){http_response_code(404);return;}
 ?>
+<?php if($result['model']===null): ?>
+<div class="veda-view-fallback"><div class="veda-scene-tools" data-scene-tools><?=$visualizerMethodMenu??''?><?=$visualizerObserverSettings??''?></div><?=$visualizerPositionButton??''?></div>
+<?php endif; ?>
 <?php if(($result['height_mode']??null)==='ellipsoid'): ?><p role="status" data-observer-reference-height><?=$t('height_ellipsoid_help')?></p><?php endif; ?>
 <?php $visualizerSectionMarkup='';$visualizerSectionBearing=$visualizerSectionDigest=null;ob_start(); ?>
 <?php if(($result['solar_analysis_mode']??'off')!=='off'&&!isset($result['model']['native_terrain_solar'])): ?><p role="status"><?=$t('solar_analysis_limit')?></p><?php endif; ?>

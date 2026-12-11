@@ -1,6 +1,19 @@
 // SPDX-License-Identifier: MIT
 // Keep one visible observation stage while the server validates and recalculates.
 export function attachObservationPage(doc){
+    const menuSelector='[data-display-menu],[data-map-menu],[data-astrology-methods],[data-veda-observer-settings]';
+    doc.addEventListener('toggle',event=>{
+        const opened=event.target;
+        const tools=opened.closest?.('[data-scene-tools]');
+        if(!tools||!opened.open||!opened.matches(menuSelector))return;
+        for(const menu of tools.querySelectorAll(menuSelector))if(menu!==opened)menu.open=false;
+    },true);
+    doc.addEventListener('keydown',event=>{
+        if(event.defaultPrevented||event.key!=='Escape')return;
+        const menu=event.target.closest?.(menuSelector);
+        if(!menu?.open||!menu.closest('[data-scene-tools]'))return;
+        event.preventDefault();menu.open=false;menu.querySelector('summary').focus();
+    });
     doc.addEventListener('formdata',event=>{
         if(!event.target.matches('form[data-astro-method]'))return;
         const observer=doc.querySelector('form[data-veda-location]');

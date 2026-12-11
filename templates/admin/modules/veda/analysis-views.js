@@ -151,7 +151,10 @@ export function attachAnalysisViews(root,models,panels,results,presentation,sele
         active=key;root.dataset.activeView=key;
         for(const [id,node] of sections)node.hidden=id!==panel;
         settings.hidden=key!=='custom';
-        if(projection){title.textContent=tab.textContent;svg.setAttribute('aria-label',tab.textContent);plane.setAttribute('aria-labelledby',tab.id);}
+        if(projection){
+            const label=tab.getAttribute('aria-label')||tab.textContent;
+            title.textContent=label;svg.setAttribute('aria-label',label);plane.setAttribute('aria-labelledby',tab.id);
+        }
         for(const t of tabs){const on=t===tab;t.setAttribute('aria-selected',String(on));t.tabIndex=on?0:-1;}
         syncToolbar();
         if(key==='sphere'){
@@ -169,7 +172,7 @@ export function attachAnalysisViews(root,models,panels,results,presentation,sele
         t.addEventListener('click',()=>set(t.dataset.viewTab),{signal});
         t.addEventListener('keydown',e=>{
             const i=tabs.indexOf(t),last=tabs.length-1;
-            const next=e.key==='Home'?0:e.key==='End'?last:e.key==='ArrowRight'?(i+1)%tabs.length:e.key==='ArrowLeft'?(i+last)%tabs.length:-1;
+            const next=e.key==='Home'?0:e.key==='End'?last:['ArrowDown','ArrowRight'].includes(e.key)?(i+1)%tabs.length:['ArrowUp','ArrowLeft'].includes(e.key)?(i+last)%tabs.length:-1;
             if(next<0)return;e.preventDefault();set(tabs[next].dataset.viewTab);tabs[next].focus();
         },{signal});
     }

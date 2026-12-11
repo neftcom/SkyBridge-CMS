@@ -202,7 +202,7 @@ export function attachEarthControls(root,adapter,signal){
         skyGrid=root.querySelector('input[data-sky-grid]'),
         planet=root.querySelector('input[data-earth-globe]'),
         missingPlaces=root.querySelector('[data-earth-places-missing]');
-    const relief=tools.querySelector('input[data-earth-relief]');
+    const relief=root.querySelector('input[data-earth-relief]');
     if(relief){
         relief.disabled=!adapter.terrainAvailable;
         relief.checked=!relief.disabled&&adapter.spatialLayers().terrain;

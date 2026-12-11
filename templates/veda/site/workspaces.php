@@ -94,7 +94,9 @@ function veda_workspace_astrology(): void {
         $links[$row['slug']]=['module'=>$id,'url'=>cms_ui_path(sps_site_page_path($row['slug']))];
     }
     if(!$links) return;
-    echo '<details class="veda-workspace-links" data-astrology-methods><summary>'.veda_workspace_text('astrology').'</summary><nav>';
+    require_once DR.'/templates/admin/components/icons.php';
+    $label=veda_workspace_text('astrology');
+    echo '<details class="veda-workspace-links" data-astrology-methods><summary class="veda-navigation-icon" aria-label="'.$label.'" title="'.$label.'">'.cms_admin_icon('star').'</summary><nav class="veda-popup-panel">';
     foreach($links as $link) {
         $url=cms_h($link['url']);
         if($link['module']==='astro-calculations') {
@@ -112,7 +114,7 @@ function veda_workspace_render(string $mode): void {
     echo '<section class="veda-workspace" data-veda-observer>';
     try {
         require __DIR__.'/workspace-sky.php';
-        veda_workspace_astrology();
+        if(!isset($visualizerMethodMenu))veda_workspace_astrology();
     } catch(Throwable $e) {echo '<p role="status">'.veda_workspace_text('unavailable').'</p>';error_log('Veda workspace: '.get_class($e));}
     echo '</section>';
 }

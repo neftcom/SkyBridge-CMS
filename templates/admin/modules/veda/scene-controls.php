@@ -7,7 +7,7 @@ require_once dirname(__DIR__,2).'/components/icons.php';
 <section class="wide veda-scene-controls" data-spatial-controls hidden>
     <details class="veda-view-options" data-display-menu>
     <summary class="veda-navigation-icon" aria-label="<?=$vw('scene_layers')?>" title="<?=$vw('scene_layers')?>"><?=cms_admin_icon('layers')?></summary>
-    <fieldset class="veda-scene-layers" data-layer-toolbar>
+    <fieldset class="veda-scene-layers veda-popup-panel" data-layer-toolbar>
         <legend class="veda-visually-hidden"><?=$vw('scene_layers')?></legend>
         <?php if(($visualizerInitialView??null)!=='unified'): ?>
         <label><input type="checkbox" data-spatial-panel-toggle="earth" checked> <?=$vw('scene_global')?></label>
@@ -54,7 +54,7 @@ require_once dirname(__DIR__,2).'/components/icons.php';
     </details>
     <?php if(($visualizerInitialView??null)!=='unified'): ?>
     <details class="veda-view-options" data-map-menu>
-        <summary><?=$vw('earth_view_controls')?></summary>
+        <summary class="veda-navigation-icon" aria-label="<?=$vw('earth_view_controls')?>" title="<?=$vw('earth_view_controls')?>"><?=cms_admin_icon('map')?></summary>
         <?php $earthText=$vw;$earthSharedLayers=true;require __DIR__.'/earth-controls.php';unset($earthText,$earthSharedLayers); ?>
     </details>
     <?php endif; ?>
