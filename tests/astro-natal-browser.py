@@ -6,7 +6,7 @@ from playwright.sync_api import expect
 
 def check_house_selection(page, owner=False):
     root = page.locator('[data-astro-wheel]')
-    rows = root.locator('[data-wheel-group]')
+    rows = root.locator('[data-natal-house-groups] [data-wheel-group]')
     counts = [int(value) for value in rows.locator('td:first-of-type').all_text_contents()]
     assert len(counts) == 3 and sum(counts) == 10
     if owner:
@@ -124,6 +124,13 @@ def check(chromium, origin, site, php, env, prashna=False):
     assert point.get_attribute('aria-pressed') == 'true'
     assert wheel.locator('[data-object-id="body-2-marker"]').get_attribute('class').find('wheel-picked') >= 0
     check_house_selection(guest)
+    halves = guest.locator('[data-natal-hemispheres] tbody tr')
+    counts = [int(value) for value in halves.locator('td:first-of-type').all_text_contents()]
+    assert len(counts) == 4 and sum(counts[:2]) == sum(counts[2:]) == 10
+    selected_half = halves.locator('button').first
+    selected_half.click()
+    assert wheel.locator('[data-wheel-select]').input_value() == selected_half.get_attribute('data-wheel-group-link')
+    assert not guest.locator('[data-natal-hemisphere-rule]').count()
     check_pattern_selection(guest)
     assert '280.3689209233' in guest.locator('main').inner_text()
     assert guest.locator('[data-natal-matrix] button').count() == guest.locator('[data-wheel-key]').count()
@@ -228,12 +235,12 @@ def check(chromium, origin, site, php, env, prashna=False):
     subprocess.run([php,'-r',grant_reading],cwd=site,env=env,check=True)
     alice.reload()
     alice.locator('[data-saved-reading] button[value=compare]').click()
-    expect(alice.locator('[data-comparison-guides] details')).to_have_count(2)
-    assert alice.locator('[data-comparison-guides] time').count()==4
+    expect(alice.locator('[data-comparison-guides] details')).to_have_count(3)
+    assert alice.locator('[data-comparison-guides] time').count()==6
     switch(alice,'history')
     alice.locator(f'[data-saved-chart="{first}"]').click()
     alice.locator('[data-saved-reading] button[value=rules]').click()
-    expect(alice.locator('[data-reading-handbook] details')).to_have_count(2)
+    expect(alice.locator('[data-reading-handbook] details')).to_have_count(3)
     print('NATAL_PRIVATE_READING_BROWSER=PASS account history and comparison')
     for page in (alice, bob, guest):
         page.context.close()

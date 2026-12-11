@@ -135,12 +135,17 @@ with tempfile.TemporaryDirectory(prefix='cms-horary-standalone-') as name:
         assert marker in result and '<svg' in result, f'Missing {method} chart or local interpretation'
         if method=='jyotish': assert 'data-jyotish-sarva-reading' in result
         expected = {
-            'horary': ['house-lord', 'horary-contact'], 'natal': ['elements-modes', 'house-groups'],
+            'horary': ['house-lord', 'horary-contact'], 'natal': ['elements-modes', 'house-groups', 'natal-hemispheres'],
             'prashna': ['house-lord', 'lunar-divisions'],
             'jyotish': ['house-lord', 'birth-dasha', 'positional-strength', 'raw-sarva']
         }[method]
         assert 'data-reading-handbook' in result and all('SkyBridge 1 · '+key in result for key in expected)
         guides = json.loads((site / 'system/core/service-blocks/astrology/guide-sa.json').read_text())
+        if method == 'natal':
+            catalog = site / 'modules/astro-natal/locales'
+            slot = json.loads((catalog / 'ids.json').read_text())['hemisphere_distribution']
+            guides['natal-hemispheres'] = [(catalog / 'sa.txt').read_text().splitlines()[slot - 1]]
+            assert result.count('data-natal-hemisphere-rule') == 2
         assert all(guides[key][0] in result for key in expected), 'Native handbook headings in actual results'
         assert 'value="ai"' not in owner_form and 'value="extended"' not in owner_form
         subprocess.run([php, '-r', ENABLE_TASK], cwd=site, env=env, check=True)

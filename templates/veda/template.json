@@ -1,6 +1,6 @@
 {
   "schema": "sps.theme",
-  "version": "0.1.0-dev.45",
+  "version": "0.1.0-dev.46",
   "files": {
     "common/chrome.php": [
       "theme_file_common_chrome_php",
@@ -1029,7 +1029,7 @@
       },
       "astro-natal": {
         "api": 1,
-        "min_version": "0.1.0-dev.9",
+        "min_version": "0.1.0-dev.10",
         "activate": true
       },
       "astro-prashna": {

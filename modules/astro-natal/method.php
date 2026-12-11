@@ -35,6 +35,18 @@ function mod_astro_natal__house_groups(array $figure): array {
     return $groups;
 }
 
+// House-based halves of a natal chart. A body belongs to one side of each axis.
+function mod_astro_natal__hemispheres(array $positions): array {
+    $groups=['upper'=>[],'lower'=>[],'east'=>[],'west'=>[]];
+    foreach($positions as $point) {
+        $house=$point['house'];
+        $member=['body'=>$point['body'],'house'=>$house];
+        $groups[$house>=7?'upper':'lower'][]=$member;
+        $groups[$house<=3||$house>=10?'east':'west'][]=$member;
+    }
+    return $groups;
+}
+
 // Use the original fixed-precision orbs and retain all equally close edges.
 function mod_astro_natal__pattern_facts(array $pattern): array {
     $edges=$pattern['edges'];
@@ -49,14 +61,15 @@ function mod_astro_natal__reading(array $figure): array {
     $modalities=array_keys($n['modalities'],max($n['modalities']),true);
     $houses=mod_astro_natal__house_groups($figure);
     $counts=array_map('count',$houses);
-    return ['ruleset'=>'western-natal-balance/3','house_types'=>array_keys($counts,max($counts),true),
+    $halves=array_map('count',mod_astro_natal__hemispheres($figure['chart']['positions']));
+    return ['ruleset'=>'western-natal-balance/4','hemisphere_counts'=>$halves,'house_types'=>array_keys($counts,max($counts),true),
         'house_counts'=>$counts,'house_members'=>$houses,'elements'=>$elements,'element_count'=>max($n['elements']),
         'modalities'=>$modalities,'modality_count'=>max($n['modalities']),'body_count'=>$n['body_count'],
         'patterns'=>array_map('mod_astro_natal__pattern_facts',$n['patterns'])];
 }
 function mod_astro_natal__messages(array $reading,string $locale): array {
     return [
-        ['role'=>'system','content'=>'Explain these traditional western natal indicators in the requested language. Describe the symbolic element and modality balance, ties, the distribution among angular, succedent and cadent houses, and supplied aspect patterns. For a pattern use its listed members, focal planet if present, and closest aspects including ties. Refer only to the planets and house numbers present in the evidence. Avoid life predictions, health claims and invented details. Return one JSON object with the string field "explanation".'],
+        ['role'=>'system','content'=>'Explain these traditional western natal indicators in the requested language. Describe the symbolic element and modality balance, ties, the distribution among angular, succedent and cadent houses, the upper/lower and eastern/western house counts on separate axes, and supplied aspect patterns. These are counts of house placements, not terrain visibility. For a pattern use its listed members, focal planet if present, and closest aspects including ties. Refer only to the planets and house numbers present in the evidence. Avoid life predictions, health claims and invented details. Return one JSON object with the string field "explanation".'],
         ['role'=>'user','content'=>json_encode(['language'=>$locale,'reading'=>$reading],JSON_THROW_ON_ERROR)]
     ];
 }

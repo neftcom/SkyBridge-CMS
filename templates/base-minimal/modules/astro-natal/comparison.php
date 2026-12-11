@@ -7,4 +7,7 @@ if($guide['id']==='elements-modes'):
 <?php endforeach; endforeach;
 elseif($guide['id']==='house-groups'): foreach($facts['house_counts'] as $key=>$count): ?>
 <p><?=$t('type_'.$key)?> · <?=cms_h($count)?></p>
+<?php endforeach;
+elseif($guide['id']==='natal-hemispheres'): foreach($facts['hemisphere_counts'] as $side=>$count): ?>
+<p><?=$t('hemisphere_'.$side)?> · <?=cms_h($count)?></p>
 <?php endforeach; endif; ?>

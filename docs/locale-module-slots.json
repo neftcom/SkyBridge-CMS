@@ -2730,7 +2730,15 @@
       "rule_grand-cross",
       "rule_mystic-rectangle",
       "rule_kite",
-      "rule_grand-sextile"
+      "rule_grand-sextile",
+      "hemisphere_distribution",
+      "hemisphere_upper",
+      "hemisphere_lower",
+      "hemisphere_east",
+      "hemisphere_west",
+      "hemisphere_rule",
+      "hemisphere_even",
+      "hemisphere_guide"
     ],
     "shared": {
       "latitude": -1614,

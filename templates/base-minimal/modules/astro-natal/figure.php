@@ -24,6 +24,11 @@ require __DIR__.'/house-groups.php'; ?>
 <?php foreach(['elements'=>'element_count','modalities'=>'modality_count'] as $group=>$count): foreach($r[$group] as $key): ?>
 <p><?=$t('rule_'.$key)?> (<?=cms_h($r[$count].'/'.$r['body_count'])?>)</p>
 <?php endforeach; endforeach; ?>
+<?php foreach([['upper','lower'],['east','west']] as [$first,$second]):
+    $a=$r['hemisphere_counts'][$first];$b=$r['hemisphere_counts'][$second]; ?>
+<p data-natal-hemisphere-rule><?=$a===$b?$t('hemisphere_even').' · '.$t('hemisphere_'.$first).' / '.$t('hemisphere_'.$second):$t('hemisphere_rule').' · '.$t('hemisphere_'.($a>$b?$first:$second))?>
+(<?=max($a,$b)?> : <?=min($a,$b)?>)</p>
+<?php endforeach; ?>
 <?php foreach($r['house_types'] as $kind): ?><p data-natal-house-rule="<?=$kind?>">
 <?=$t('rule_'.$kind)?> (<?=cms_h($r['house_counts'][$kind].'/'.$r['body_count'])?>)
 <button type="button" hidden aria-label="<?=$t('show_group')?> · <?=$t('type_'.$kind)?>" data-wheel-group-link="house-<?=$kind?>"><?=$t('show_group')?></button></p>

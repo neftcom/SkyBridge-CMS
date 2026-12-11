@@ -15,6 +15,12 @@ if($reading['house_counts']!==['angular'=>4,'succedent'=>4,'cadent'=>2]||
     $reading['house_types']!==['angular','succedent']||$reading['body_count']!==10||
     $reading['house_members']['cadent']!==[['body'=>'neptune','house'=>3],['body'=>'pluto','house'=>12]])
     throw new LogicException('House groups, tied leaders or cusp membership mismatch.');
+$all=array_map(static fn(int $h):array=>['body'=>'fixture-'.$h,'house'=>$h],range(1,12));
+$halves=mod_astro_natal__hemispheres($all);
+foreach(['upper'=>range(7,12),'lower'=>range(1,6),'east'=>[1,2,3,10,11,12],'west'=>range(4,9)] as $id=>$houses) {
+    if(array_column($halves[$id],'house')!==$houses) throw new LogicException('Hemisphere boundary '.$id);
+}
+if(array_sum($reading['hemisphere_counts'])!==2*$reading['body_count']) throw new LogicException('Each planet on both axes');
 $messages=mod_astro_natal__messages($reading,'ru');
 $packet=json_decode($messages[1]['content'],true,16,JSON_THROW_ON_ERROR);
 if($packet!==['language'=>'ru','reading'=>$reading])throw new LogicException('AI evidence differs from local rule.');

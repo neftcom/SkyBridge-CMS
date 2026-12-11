@@ -83,5 +83,13 @@
   "rule_grand-cross": 61,
   "rule_mystic-rectangle": 62,
   "rule_kite": 63,
-  "rule_grand-sextile": 64
+  "rule_grand-sextile": 64,
+  "hemisphere_distribution": 65,
+  "hemisphere_upper": 66,
+  "hemisphere_lower": 67,
+  "hemisphere_east": 68,
+  "hemisphere_west": 69,
+  "hemisphere_rule": 70,
+  "hemisphere_even": 71,
+  "hemisphere_guide": 72
 }

@@ -84,7 +84,7 @@ def check_saved_readings(php, site, work, env, origin, module, requests):
         result = post(reader, url, inputs)
         guides = re.search(r'<section data-comparison-guides>(.*?)</section>', result, re.S)[1]
         assert ('<details open>' in guides)==changed
-        assert guides.count('<details ')==(2 if module=='astro-natal' else 4)
+        assert guides.count('<details ')==(3 if module=='astro-natal' else 4)
         assert 'Original' in guides and ('Other' if changed else 'Same chart') in guides
         assert '<time>2000-01-01' in guides and ('2004-07-07' in guides)==changed
     assert len(requests)==start+2

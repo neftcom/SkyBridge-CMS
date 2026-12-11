@@ -8,10 +8,14 @@ require_once dirname(__DIR__,2).'/system/ai/reading-report.php';
 
 function mod_astro_natal__sections(array $reading): array {
     $lookup=static fn(string $entry,string $locale):array=>cms_core_api_call('block.astrology.interpretation_guide',compact('entry','locale'),null,1);
-    return cms_reading_sections($reading,[
+    $sections=cms_reading_sections($reading,[
         'elements-modes'=>['elements','element_count','modalities','modality_count','body_count'],
         'house-groups'=>['house_types','house_counts'],
     ],$lookup,cms_locale());
+    $sections[]=['reference'=>['edition'=>'SkyBridge 1','id'=>'natal-hemispheres',
+        'title'=>cms_mt('astro-natal','hemisphere_distribution'),'text'=>cms_mt('astro-natal','hemisphere_guide')],
+        'facts'=>['hemisphere_counts'=>$reading['hemisphere_counts']]];
+    return $sections;
 }
 
 function mod_astro_natal__definition(): array {
