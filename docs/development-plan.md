@@ -362,4 +362,4 @@ schema-69 candidate is retained as a migration reference. Production
 PostgreSQL admission, signed publication and an actual test-site upgrade
 have their own acceptance results.
 
-[Порядок работ, интерфейсы сайта и админки, рельеф и обязательные карты методов](veda/development-roadmap.md)
+[Implementation sequence, site and administration interfaces, terrain and charts by method](veda/development-roadmap.md)

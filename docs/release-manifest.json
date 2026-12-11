@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "9d61453f5d0b4b76cd691c1ac3f0f74198c13659",
-  "local_candidate": "Render elemental fields in both Indian divisional chart layouts. Build 20261211005, schema 70.",
-  "inventory_sha256": "4da557579d5fa05eb822ec33207ac54ae0f2755ed3e773ce1736e52007e3034d",
+  "base_code_commit": "39222ac36b06625fbc70dc800e03aab44dd19e74",
+  "local_candidate": "Keep the common roadmap index in English and the Veda roadmap in Russian. Build 20261211005, schema 70.",
+  "inventory_sha256": "31d9423b98d164b209c33e3cf42b0e98fea08d5a8b66011295321bc9678b7362",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -268,8 +268,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 24131,
-      "git_blob_sha1": "bd32f0dc07beba03cb31099e92c6b40d2ab4e7b5"
+      "bytes": 24076,
+      "git_blob_sha1": "f2b46ef80009a933f6356618e9d43d17b3c83df9"
     },
     {
       "path": "docs/en/README.md",
