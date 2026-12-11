@@ -1,0 +1,105 @@
+{
+  "id": "astro-horary",
+  "api": 1,
+  "version": "0.1.0-dev.1",
+  "schema_version": 1,
+  "storage": "none",
+  "requires": [],
+  "uses": [
+    "database",
+    "modules",
+    "security",
+    "access",
+    "locale",
+    "ai",
+    "visualizer",
+    "geometry",
+    "position",
+    "astronomy",
+    "astrology"
+  ],
+  "core_blocks": {
+    "geometry": {
+      "api": 1,
+      "min_version": "0.1.13"
+    },
+    "position": {
+      "api": 1,
+      "min_version": "0.1.2"
+    },
+    "astronomy": {
+      "api": 1,
+      "min_version": "0.1.14"
+    },
+    "astrology": {
+      "api": 1,
+      "min_version": "0.1.14"
+    }
+  },
+  "api_operations": {
+    "block.position.instant": 1,
+    "block.astronomy.ephemeris_sample": 1,
+    "block.astrology.house_frame": 1,
+    "block.geometry.circular_partition": 1,
+    "block.astrology.varga_sign": 1,
+    "block.astrology.classical_rules": 1,
+    "block.astrology.longitude_aspect_pairs": 1,
+    "block.astrology.mutual_domicile": 1
+  },
+  "title": "Western horary chart",
+  "description": "Chart for the moment of a question, its house rulers and their aspects.",
+  "group": "services",
+  "purpose": "standalone",
+  "block": true,
+  "permissions": [
+    "chart",
+    "interpret",
+    "explain",
+    "topic_partnership",
+    "topic_career",
+    "topic_journey",
+    "topic_home"
+  ],
+  "public_permissions": [
+    "chart"
+  ],
+  "package_files": [
+    "method.php",
+    "workspace.php",
+    "README.md"
+  ],
+  "template_files": [
+    "templates/base-minimal/modules/astro-horary/block.php",
+    "templates/base-minimal/modules/astro-horary/figure.php"
+  ],
+  "capabilities": {
+    "presentation": {
+      "api": 1,
+      "partials": [
+        "figure"
+      ],
+      "functions": {
+        "title": [
+          "title",
+          "text",
+          "title"
+        ],
+        "figure": [
+          "draw",
+          "partial",
+          "figure"
+        ]
+      },
+      "bundled": true
+    },
+    "ai": {
+      "api": 1,
+      "tasks": {
+        "explain-figure": {
+          "data": "private-own",
+          "description": "Explain only the selected significators, aspect phase and mutual domicile from the local horary rules."
+        }
+      }
+    }
+  }
+}

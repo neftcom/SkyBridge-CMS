@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: MIT
 // Keep one visible observation stage while the server validates and recalculates.
 export function attachObservationPage(doc){
+    doc.addEventListener('formdata',event=>{
+        if(!event.target.matches('form[data-astro-method]'))return;
+        const observer=doc.querySelector('form[data-veda-location]');
+        if(!observer)return;
+        const utc=doc.querySelector('[data-sky-clock]')?.title;
+        event.formData.set('local_time',utc?utc.slice(0,19):observer.elements.sky_start.value);
+        for(const key of ['latitude','longitude'])event.formData.set(key,observer.elements['sky_'+key].value);
+    },true);
     let active=null;
     const cancel=()=>{
         const pending=active;

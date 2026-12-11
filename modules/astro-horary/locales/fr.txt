@@ -1,0 +1,33 @@
+Carte horaire occidentale
+Carte du moment de la question, maîtres des maisons et aspects.
+Les droits du module régissent le calcul de la carte.
+Heure locale de la question
+Fuseau du lieu de la question (IANA)
+Décalage UTC en cas d’heure locale ambiguë
+Tracer la carte horaire
+Sujet de la question horaire
+Partenariat (maison VII)
+Carrière (maison X)
+Voyage lointain (maison IX)
+Foyer et immobilier (maison IV)
+Appliquer les règles horaires
+Envoyer les indicateurs à l’IA pour explication
+Zodiaque tropical · maisons de Régiomontanus
+Maison de la carte
+Écart à l’aspect exact
+Le maître de la première maison représente la personne qui pose la question
+Le maître de la maison du sujet représente l’objet de la question
+Les deux maisons partagent un significateur.
+Aucun aspect majeur ne relie les significateurs dans l’orbe retenu.
+Au moment de la question, les significateurs se rapprochent de l’aspect exact.
+Au moment de la question, les significateurs s’éloignent de l’aspect exact.
+L’aspect des significateurs est exact au moment de la question.
+La vitesse relative des significateurs est proche de zéro.
+Chaque significateur occupe le domicile de l’autre (réception mutuelle).
+Tracer la roue horaire
+Interpréter les significateurs horaires
+Explication des règles horaires par IA
+Questions · Partenariat (maison VII)
+Questions · Carrière (maison X)
+Questions · Voyage lointain (maison IX)
+Questions · Foyer et immobilier (maison IV)

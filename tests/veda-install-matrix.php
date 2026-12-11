@@ -23,7 +23,7 @@ function matrix_active(PDO $db,array $wanted): void {
         matrix_check(cms_module_installed($db,$id)!==null&&cms_module_schema_status($id,$db)['status']==='ready',
             'Current module schema: '.$id);
 }
-$optional=['astro-calculations','astro-calendar','astro-interpretation','veda'];
+$optional=['astro-calculations','astro-calendar','astro-horary','astro-interpretation','veda'];
 $allBlocks=['geometry','position','astrology','astronomy'];
 $origin='https://veda-install.example.test';
 if($argv[1]==='components'){
@@ -42,6 +42,7 @@ if($argv[1]==='components'){
         ['calendar',['geometry','position'],['astro-calendar']],
         ['interpretation',[],['astro-interpretation']],
         ['observer',$allBlocks,['veda']],
+        ['horary-independent',$allBlocks,['astro-horary']],
         ['calendar-interpretation',['geometry','position'],['astro-calendar','astro-interpretation']],
         ['observer-calculations',$allBlocks,['veda','astro-calculations']],
         ['all-optional',$allBlocks,$optional],
@@ -88,8 +89,8 @@ sps_install_site(DR,'Veda fixture','owner@example.test',$origin,'fixture-'.bin2h
     $sections,['mode'=>'theme','theme'=>'veda']);
 $db=cms_db();$GLOBALS['Config']=(object)cms_site_config($db);
 $public=cms_public_feature_policy($db)['permissions'];sort($public,SORT_STRING);
-matrix_check($public===['module.veda.calculate_astrology','module.veda.calculate_sky','module.veda.view_3d'],
-    'Only the three observation features are granted to guests at installation');
+matrix_check($public===['module.astro-horary.chart','module.veda.calculate_astrology','module.veda.calculate_sky','module.veda.view_3d'],
+    'Only observation and horary chart features are granted to guests at installation');
 matrix_check(cms_site_config($db)['template']==='veda','Theme selected');
 matrix_check(cms_language_settings()['default']===$lang,'Selected installation language');
 matrix_check(cms_core_site_block_selection($db)===$allBlocks,'All selected technical libraries');
@@ -111,7 +112,7 @@ foreach($setup['module_pages'] as $entry){
 }
 $config=json_decode($pages['astrology']['config_json'],true,32,JSON_THROW_ON_ERROR);
 matrix_check($config['candidate_mode']==='off','No implicit calculation grant');
-// All four real modules can be disabled independently; no schema deletion,
+// All optional thematic modules can be disabled independently; no schema deletion,
 // placement rewrite or state change in the other modules is allowed.
 $before=matrix_state($db);
 $placements=$db->query('SELECT * FROM core_page_blocks ORDER BY id')->fetchAll();

@@ -72,11 +72,39 @@ function veda_workspace_owner_links(): void {
     echo '</nav></details>';
 }
 function veda_workspace_astrology(): void {
-    $row=veda_workspace_placement(cms_db());
+    $db=cms_db();
     $user=$GLOBALS['User']??null;
-    $page=$row===null?null:Page::find('astrology',$GLOBALS['Config']);
-    if($page!==null&&is_object($user)&&$page->visibleTo($user))
-        echo '<details class="veda-workspace-links"><summary>'.cms_h(cms_t('links')).'</summary><nav><a href="'.cms_h(cms_ui_path('/astrology')).'">'.veda_workspace_text('open_charts').'</a></nav></details>';
+    if(!is_object($user)) return;
+    $links=[];
+    $modules=[];
+    foreach(cms_module_discovery()['packages'] as $id=>$package) {
+        if(isset($package['core_blocks']['astrology'],$package['capabilities']['presentation'])&&Module::enabled($id)) $modules[]=$id;
+    }
+    if(!$modules) return;
+    $in=implode(',',array_fill(0,count($modules),'?'));
+    $rows=cms_query($db,"SELECT DISTINCT p.slug,p.uid,b.module_id FROM core_page_blocks b
+        JOIN core_pages p ON p.uid=b.page_uid WHERE b.enabled=1 AND p.published=1 AND b.module_id IN ($in)
+        ORDER BY p.slug,b.module_id",$modules)->fetchAll();
+    foreach($rows as $row) {
+        $id=$row['module_id'];
+        if(isset($links[$row['slug']])) continue;
+        $page=Page::find($row['slug'],$GLOBALS['Config']);
+        if(!$page||!$page->visibleTo($user)||!cms_module_placement_current($db,$row['uid'],$id)
+            ||!cms_content_page_scope_allowed($db,$row['uid'],cms_content_access_actor($user),cms_site_section_host_key())) continue;
+        $links[$row['slug']]=['module'=>$id,'url'=>cms_ui_path(sps_site_page_path($row['slug']))];
+    }
+    if(!$links) return;
+    echo '<details class="veda-workspace-links" data-astrology-methods><summary>'.veda_workspace_text('astrology').'</summary><nav>';
+    foreach($links as $link) {
+        $url=cms_h($link['url']);
+        if($link['module']==='astro-calculations') {
+            echo '<a href="'.$url.'">'.veda_workspace_text('open_charts').'</a>';
+        } else {
+            echo '<form method="post" action="'.$url.'" data-astro-method><input type="hidden" name="astro_observer" value="1">'.
+                '<button type="submit">'.cms_h(cms_mt($link['module'],'title')).'</button></form>';
+        }
+    }
+    echo '</nav></details>';
 }
 function veda_workspace_render(string $mode): void {
     if(veda_workspace_mode($mode)===null)return;

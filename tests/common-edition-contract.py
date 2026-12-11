@@ -9,7 +9,7 @@ expected_modules = {"ai-chat", "avatars", "contact-inbox", "feeds", "max", "news
                     "payments", "site-diagnostics", "sitemap", "telegram", "text-library"}
 modules = {p.parent.name: json.loads(p.read_text(encoding="utf-8"))
            for p in (ROOT / "modules").glob("*/module.json")}
-optional = {"astro-calculations", "astro-calendar", "astro-interpretation", "veda"}
+optional = {"astro-calculations", "astro-calendar", "astro-horary", "astro-interpretation", "veda"}
 assert set(modules) == expected_modules | optional
 assert set(read("templates/themes.json")) == {"base-minimal", "veda"}
 catalog = read("system/core/service-blocks.json")
@@ -74,4 +74,4 @@ assert not (ROOT / "modules/astro-calculations/astrology").exists()
 assert modules["veda"]["core_blocks"]["astrology"] == {"api": 1, "min_version": "0.1.13"}
 assert {op for op in modules["veda"]["api_operations"] if op.startswith("block.astrology.")} == {
     "block.astrology.scene_frame", "block.astrology.scene_houses"}
-print("COMMON_EDITION_CONTRACT=PASS modules=15 technical_blocks=4")
+print("COMMON_EDITION_CONTRACT=PASS modules=16 technical_blocks=4")

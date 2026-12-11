@@ -56,6 +56,7 @@ def verify(php, work, site, env, receipt, password, login_password, origin, brow
             assert 'Test &amp; site' in home, 'Public home page missing'
             sky = visit('/?veda_tool=astrology')
             assert 'data-observer-stage' in sky, 'Guest sky workspace missing'
+            assert 'data-horary-form' in visit('/horary', client=guest)
             form = visit('/vid/')
             token = re.search(r'name="csrf" value="([^"]+)"', form)
             assert token, 'Owner login form missing'
@@ -64,11 +65,12 @@ def verify(php, work, site, env, receipt, password, login_password, origin, brow
             assert 'class="dash-grid' in panel and 'dash-structure-address' in panel, 'Owner dashboard unavailable'
             assert '<strong>PostgreSQL ' in visit('/vid/core.php?view=runtime')
             fields, enabled = guest_policy()
-            assert set(enabled) == {'module.veda.view_3d', 'module.veda.calculate_sky', 'module.veda.calculate_astrology'}
+            assert set(enabled) == {'module.astro-horary.chart', 'module.veda.view_3d', 'module.veda.calculate_sky', 'module.veda.calculate_astrology'}
             visit(access, fields)
             revoked, enabled_now = guest_policy()
             assert not enabled_now and int(revoked['revision']) > int(fields['revision']), 'Revocation was not saved'
             assert 'data-observer-stage' not in visit('/?veda_tool=astrology', client=guest)
+            assert 'data-horary-form' not in visit('/horary', client=guest)
             visit(access, {**revoked, 'permissions[]': enabled})
             assert set(guest_policy()[1]) == set(enabled)
             assert 'data-observer-stage' in visit('/?veda_tool=astrology', client=guest)
@@ -97,10 +99,39 @@ def verify(php, work, site, env, receipt, password, login_password, origin, brow
                     try:
                         page = chromium.new_page(ignore_https_errors=True)
                         sky_check(page, origin + '/?veda_tool=astrology')
+                        menu = page.locator('[data-astrology-methods]')
+                        menu.locator('summary').click()
+                        expected_utc = page.locator('[data-sky-clock]').get_attribute('title')[:19]
+                        with page.expect_navigation() as opened:
+                            menu.locator('form[action*="/horary"] button').click()
+                        req = opened.value.request
+                        transferred = urllib.parse.parse_qs(req.post_data or '')
+                        assert transferred.get('latitude') == ['48.86'], (req.method, transferred.get('latitude'))
+                        assert req.headers.get('origin') == origin, (req.headers.get('origin'), origin)
+                        form = page.locator('[data-horary-form]')
+                        assert form.locator('[name=latitude]').input_value().startswith('48.86')
+                        assert form.locator('[name=local_time]').evaluate('e=>Date.parse(e.value+"Z")') == page.evaluate('s=>Date.parse(s+"Z")', expected_utc)
+                        assert not form.locator('[name=horary_topic]').count()
+                        form.locator('button[value=chart]').click()
+                        page.locator('[data-horary-chart] svg').wait_for()
+                        assert not page.locator('[data-horary-rules]').count()
+                        form.evaluate('f=>{f.querySelector("button").value="rules";f.requestSubmit(f.querySelector("button"))}')
+                        page.locator('[role=status]').first.wait_for()
+                        assert not page.locator('[data-horary-rules]').count()
                         page.goto(origin + '/vid/')
                         page.locator('input[name=login]').fill('owner')
                         page.locator('input[name=password]').fill(login_password)
                         page.locator('form:has(input[name=password]) button').first.click()
+                        page.goto(origin + '/horary')
+                        form = page.locator('[data-horary-form]')
+                        form.locator('[name=latitude]').fill('51.4779')
+                        form.locator('[name=longitude]').fill('0')
+                        form.locator('[name=horary_topic]').select_option('career')
+                        form.locator('button[value=rules]').click()
+                        page.locator('[data-horary-rules]').wait_for()
+                        assert page.locator('[data-horary-chart] svg').count() == 1
+                        assert form.locator('button[value=ai]').count() == 0
+                        print('HORARY_WEB=PASS observer transfer, guest chart, denied guest rules, owner local reading', flush=True)
                         page.goto(origin + '/vid/')
                         page.locator('.dash-grid').wait_for()
                     finally:

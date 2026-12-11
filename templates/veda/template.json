@@ -1,6 +1,6 @@
 {
   "schema": "sps.theme",
-  "version": "0.1.0-dev.13",
+  "version": "0.1.0-dev.14",
   "files": {
     "common/chrome.php": [
       "theme_file_common_chrome_php",
@@ -836,6 +836,27 @@
           "it": {},
           "be": {}
         }
+      },
+      {
+        "module": "astro-horary",
+        "slug": "horary",
+        "titles": {
+          "ru": "Западная хорарная карта",
+          "en": "Western horary chart",
+          "de": "Westliches Stundenhoroskop",
+          "fr": "Carte horaire occidentale",
+          "it": "Carta oraria occidentale",
+          "be": "Заходняя харарная карта"
+        },
+        "config": {},
+        "localized_config": {
+          "ru": {},
+          "en": {},
+          "de": {},
+          "fr": {},
+          "it": {},
+          "be": {}
+        }
       }
     ],
     "core_api": 1,
@@ -912,12 +933,18 @@
         "api": 1,
         "min_version": "0.1.0-dev.40",
         "activate": true
+      },
+      "astro-horary": {
+        "api": 1,
+        "min_version": "0.1.0-dev.1",
+        "activate": true
       }
     },
     "public_features": [
       "module.veda.view_3d",
       "module.veda.calculate_sky",
-      "module.veda.calculate_astrology"
+      "module.veda.calculate_astrology",
+      "module.astro-horary.chart"
     ],
     "component_settings": {}
   }

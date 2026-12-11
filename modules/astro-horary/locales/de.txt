@@ -1,0 +1,33 @@
+Westliches Stundenhoroskop
+Horoskop für den Fragezeitpunkt mit Hausherrschern und ihren Aspekten.
+Die Modulrechte steuern die Kartenerstellung.
+Ortszeit der Frage
+Zeitzone des Frageorts (IANA)
+UTC-Abstand bei doppelter Ortszeit
+Stundenhoroskop berechnen
+Thema der Stundenfrage
+Partnerschaft (Haus VII)
+Beruf (Haus X)
+Fernreise (Haus IX)
+Heim und Besitz (Haus IV)
+Stundenregeln anwenden
+Indikatoren zur Erläuterung an KI senden
+Tropischer Tierkreis · Regiomontanus-Häuser
+Horoskophaus
+Abstand zum exakten Aspekt
+Der Herr des ersten Hauses steht für die fragende Person
+Der Herr des Themenhauses steht für den Gegenstand der Frage
+Beide Häuser haben denselben Signifikator.
+Die Signifikatoren bilden keinen Hauptaspekt im verwendeten Orbis.
+Zum Fragezeitpunkt nähern sich die Signifikatoren dem exakten Aspekt.
+Zum Fragezeitpunkt entfernen sich die Signifikatoren vom exakten Aspekt.
+Zum Fragezeitpunkt ist der Aspekt der Signifikatoren exakt.
+Die relative Geschwindigkeit der Signifikatoren liegt nahe null.
+Jeder Signifikator steht im Domizil des anderen (gegenseitige Rezeption).
+Stundenrad erstellen
+Stundensignifikatoren deuten
+KI-Erklärung der Stundenregeln
+Fragen · Partnerschaft (Haus VII)
+Fragen · Beruf (Haus X)
+Fragen · Fernreise (Haus IX)
+Fragen · Heim und Besitz (Haus IV)

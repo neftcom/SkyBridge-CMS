@@ -15,7 +15,7 @@ THEME = 'fixture-theme'
 def write_json(path, value):
     path.write_text(json.dumps(value,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 
-OPTIONAL_VEDA = ('astro-calculations', 'astro-calendar', 'astro-interpretation', 'veda')
+OPTIONAL_VEDA = ('astro-calculations', 'astro-calendar', 'astro-horary', 'astro-interpretation', 'veda')
 
 
 def neutralize(root):

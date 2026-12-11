@@ -199,7 +199,7 @@ gate.run("functional", "Veda independent modules, six-language installation and 
 check([node, str(root / "tests/vendor-localization.mjs")])
 check([node, str(root / "tests/visualizer-vendor-links.mjs")])
 check([node, str(root / "tests/veda-astrology-layer.mjs")])
-for test in ("veda-module-astrology.php", "veda-astrology-layer.php", "veda-setup-contract.php", "veda-avatars.php", "astro-calculations-archive.php", "astro-calendar.php", "astro-panchang.php", "astro-months.php", "astro-interpretation.php", "astro-ai-evidence.php"):
+for test in ("veda-module-astrology.php", "veda-astrology-layer.php", "veda-setup-contract.php", "veda-avatars.php", "astro-calculations-archive.php", "astro-horary.php", "astro-calendar.php", "astro-panchang.php", "astro-months.php", "astro-interpretation.php", "astro-ai-evidence.php"):
     check([php, "-d", "error_reporting=-1", str(root / "tests" / test)])
 check([sys.executable, "-B", str(root / "tests/versioning-contract.py")])
 check([sys.executable, "-B", str(root / "tests/release-identity.py"), php])

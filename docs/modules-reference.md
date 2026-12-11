@@ -9,6 +9,7 @@ The module manager discovers deployment-trusted packages under `modules/<id>/mod
 | [`ai-chat`](../modules/ai-chat/module.json) | 0.2.0-dev.12 | sql | 6 | ai | Service |  |
 | [`astro-calculations`](../modules/astro-calculations/module.json) | 0.1.0-dev.39 | sql | 1 | services | Admin, Placement, Account | Independent calculation and private chart archive for owner qualification; not a public astrology service. |
 | [`astro-calendar`](../modules/astro-calendar/module.json) | 0.1.0-dev.5 | none | 1 | services | Admin | Independent local-time calendar presentation of typed lunar boundary windows; no ephemeris duplication. |
+| [`astro-horary`](../modules/astro-horary/module.json) | 0.1.0-dev.1 | none | 1 | services | Placement, AI | Western horary wheel and topic-based reading. |
 | [`astro-interpretation`](../modules/astro-interpretation/module.json) | 0.1.0-dev.8 | sql | 1 | ai | Admin | Independent versioned rule evaluation and reviewed AI explanation; no astronomical computation or foreign module reads. |
 | [`avatars`](../modules/avatars/module.json) | 0.1.0-dev.6 | records | 1 | community | Admin | Automatic grayscale account avatars. |
 | [`contact-inbox`](../modules/contact-inbox/module.json) | 0.1.0-dev.7 | records | 1 | services | Service |  |
@@ -85,6 +86,10 @@ Independent local-time calendar presentation of typed lunar boundary windows; no
 | `module.astro-calendar.render_window` | 1 | owner | — | `window`, `zone` | — | `schema`, `convention`, `quality`, `coverage`, `zone`, `tzdb`, `ayanamsa`, `start_utc`, `end_utc`, `start_local`, `end_local`, `engine`, `initial`, `events`, `sunrise_available` | Validate a typed lunar window and attach traditional names, local civil timestamps, offsets and weekday. No sunrise claim. |
 | `module.astro-calendar.render_panchang` | 1 | owner | — | `window` | — | `schema`, `convention`, `quality`, `coverage`, `date`, `zone`, `tzdb`, `latitude`, `longitude`, `sunrise_convention`, `threshold_degrees`, `ayanamsa`, `engine`, `day`, `next_day`, `traditional_day`, `vara`, `limbs`, `transitions`, `daylight_eighths`, `daylight_fifteenths`, `rahu_kala` | Validate a two-civil-day astronomical window, name the sunrise limbs and weekday, and derive bounded traditional daylight slots without predictions. |
 | `module.astro-calendar.render_month` | 1 | owner | — | `window`, `zone` | — | `schema`, `convention`, `quality`, `coverage`, `anchor_utc`, `anchor_local`, `zone`, `tzdb`, `ayanamsa`, `engine`, `amanta`, `purnimanta` | Name ordinary and intercalary Amanta lunations, flag possible omitted months and convert ordinary Purnimanta periods. No festival or civil-day assignment. |
+
+### astro-horary
+
+Independent public chart placement. The method uses tropical Regiomontanus houses, seven classical planets and sign rulership. Rule and AI readings require separate grants. The [module reference](../modules/astro-horary/README.md) lists the topic houses and shared operations.
 
 ### astro-interpretation
 

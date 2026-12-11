@@ -15,7 +15,7 @@ veda_check(sps_site_template_current('veda')==='veda'&&sps_site_template_current
 veda_check(sps_site_template_root('unknown')===realpath($source.'/templates/base-minimal'),'Safe visual fallback');
 $plan=sps_install_choice(['mode'=>'theme','theme'=>'veda']);
 veda_check($plan['theme']==='veda'&&$plan['selection']['blocks']===['geometry','position','astrology','astronomy']&&in_array('text-library',$plan['selection']['activate'],true),'Thematic composition');
-foreach(['astro-calculations','astro-calendar','astro-interpretation','veda'] as $candidate)
+foreach(['astro-calculations','astro-calendar','astro-horary','astro-interpretation','veda'] as $candidate)
     veda_check(in_array($candidate,$plan['selection']['modules'],true)&&in_array($candidate,$plan['selection']['activate'],true),'Thematic module available; calculation grant remains separate');
 $manual=sps_install_choice(['mode'=>'manual']);
 veda_check($manual['database_engine']==='sqlite'&&sps_install_choice(['mode'=>'manual','database_engine'=>'sqlite'])['database_engine']==='sqlite','Explicit database installation contract');
@@ -38,7 +38,7 @@ setup_reject(fn()=>sps_install_choice(['mode'=>'manual','module_pages'=>[['modul
 $builder=cms_site_builder_model(null,$origin);
 foreach(['ru','en','de','fr','it','be'] as $locale) {
     $library=sps_install_module_plan($origin,$locale,$config,$plan['selection']);
-    veda_check(count($library)===2&&$library[0]['module']==='text-library'&&$library[0]['slug']==='library','Library configured');
+    veda_check(count($library)===3&&$library[0]['module']==='text-library'&&$library[0]['slug']==='library','Library configured');
     veda_check(str_contains($library[0]['config']['collection_labels'],'vedas|'),'Localized collections');
     veda_check($library[1]['module']==='astro-calculations'&&$library[1]['slug']==='astrology'&&
         $library[1]['config']['candidate_mode']==='off'&&$library[1]['title']===$config['module_pages'][1]['titles'][$locale],

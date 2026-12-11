@@ -17,7 +17,7 @@ if($actor===null) {
     echo '<p role="status">'.veda_workspace_text('sky_permission').'</p><p><a href="'.$h(cms_ui_path('/account.php')).'">'.$tr('login').'</a></p>';return;
 }
 if(cms_core_service_block_state('astronomy',cms_db())!=='ready') {echo '<p>'.veda_workspace_text('unavailable').'</p>';return;}
-header('Cache-Control: private, no-store');header('Referrer-Policy: no-referrer');
+header('Cache-Control: private, no-store');header('Referrer-Policy: same-origin');
 $fields=veda_observer_site_defaults(time());
 $visualizerTimeline=null;$result=null;$error='';$reviewed=null;$sectionRows=[];$sectionResult=null;
 $errorCode='';$stage='request';$solarMode='off';$sectionSolarDynamic=false;$vedaEvidence=null;$vedaEvidenceError=false;

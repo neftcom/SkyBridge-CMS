@@ -2553,5 +2553,43 @@
       "result_chart": -1598,
       "result_samples": -1087
     }
+  },
+  "modules/astro-horary": {
+    "slots": [
+      "title",
+      "description",
+      "chart_access",
+      "moment",
+      "zone",
+      "offset",
+      "draw",
+      "topic",
+      "topic_partnership",
+      "topic_career",
+      "topic_journey",
+      "topic_home",
+      "rules",
+      "ai",
+      "convention",
+      "house",
+      "orb",
+      "querent",
+      "subject",
+      "phase_shared",
+      "phase_none",
+      "phase_applying",
+      "phase_separating",
+      "phase_exact",
+      "phase_stationary",
+      "reception",
+      "permission.chart",
+      "permission.interpret",
+      "permission.explain",
+      "permission.topic_partnership",
+      "permission.topic_career",
+      "permission.topic_journey",
+      "permission.topic_home"
+    ],
+    "shared": {}
   }
 }

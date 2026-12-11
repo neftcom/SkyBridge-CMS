@@ -1,0 +1,33 @@
+Western horary chart
+Chart for the moment of a question, its house rulers and their aspects.
+Chart drawing is controlled by the module permissions.
+Local time of the question
+Time zone of the question (IANA)
+UTC offset for a repeated local time
+Draw horary chart
+Subject of the horary question
+Partnership (house VII)
+Career (house X)
+Long journey (house IX)
+Home and property (house IV)
+Apply horary rules
+Send indicators to AI for explanation
+Tropical zodiac · Regiomontanus houses
+Chart house
+Distance from exact aspect
+The first-house ruler represents the querent
+The topic house ruler represents the subject
+Both houses share one significator.
+The significators have no major aspect within the adopted orb.
+At the time of the question the significators are approaching exact aspect.
+At the time of the question the significators are separating from exact aspect.
+The significators are in exact aspect at the time of the question.
+The relative speed of the significators is near zero.
+Each significator occupies the other’s domicile (mutual reception).
+Draw the horary wheel
+Interpret horary significators
+AI explanation of horary rules
+Questions · Partnership (house VII)
+Questions · Career (house X)
+Questions · Long journey (house IX)
+Questions · Home and property (house IV)

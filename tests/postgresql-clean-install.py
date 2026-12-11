@@ -201,6 +201,8 @@ def run(php, bindir, work, browser=False, sqlite_php=None):
             routes = {p['address'].strip('/') for p in recipe['profiles'].values()}
             expected_slugs = sorted({'index'} | routes | {p['slug'] for p in recipe['module_pages']})
             address = "coalesce(ltrim(s.route_path,'/'),p.slug)"
+            if dbname == 'clean_veda':
+                veda_page_count = len(expected_slugs)
             pages = "cms_site.core_pages p LEFT JOIN cms_site.core_site_sections s ON s.page_uid=p.uid"
             published = sql(f"SELECT {address} FROM {pages} WHERE p.published=1 ORDER BY 1", dbname).splitlines()
             assert published == expected_slugs, (published, expected_slugs)
@@ -264,7 +266,7 @@ def run(php, bindir, work, browser=False, sqlite_php=None):
         assert sql("SELECT to_regnamespace('cms_site') IS NULL", 'clean_wizard') == 't'
         exercise_installer(php, work, ROOT, env, approved, passwords, OWNER, RUNTIME, browser)
         assert sql('SELECT count(*) FROM cms_site.core_site_owner', 'clean_wizard') == '1'
-        assert sql('SELECT count(*) FROM cms_site.core_pages', 'clean_wizard') == '7'
+        assert int(sql('SELECT count(*) FROM cms_site.core_pages', 'clean_wizard')) == veda_page_count
         assert sql('SELECT count(*) FROM cms_site.core_database_updates', 'clean_wizard') == '0'
         if sqlite_php is not None or command([php,'-r',"echo (int)in_array('sqlite',PDO::getAvailableDrivers());"],environ=env).stdout=='1':
             exercise_installer(sqlite_php or php, work, ROOT, env, None, passwords, OWNER, RUNTIME, browser)

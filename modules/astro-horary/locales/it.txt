@@ -1,0 +1,33 @@
+Carta oraria occidentale
+Carta del momento della domanda, governatori delle case e aspetti.
+I permessi del modulo regolano il calcolo della carta.
+Ora locale della domanda
+Fuso del luogo della domanda (IANA)
+Scarto UTC per un’ora locale ambigua
+Calcola la carta oraria
+Tema della domanda oraria
+Relazione (casa VII)
+Carriera (casa X)
+Lungo viaggio (casa IX)
+Casa e proprietà (casa IV)
+Applica le regole orarie
+Invia gli indicatori all’IA per una spiegazione
+Zodiaco tropicale · case di Regiomontano
+Casa della carta
+Scarto dall’aspetto esatto
+Il governatore della prima casa rappresenta chi pone la domanda
+Il governatore della casa tematica rappresenta il tema della domanda
+Le due case hanno lo stesso significatore.
+Nessun aspetto maggiore collega i significatori entro l’orbita adottata.
+Al momento della domanda i significatori si avvicinano all’aspetto esatto.
+Al momento della domanda i significatori si allontanano dall’aspetto esatto.
+L’aspetto dei significatori è esatto al momento della domanda.
+La velocità relativa dei significatori è prossima a zero.
+Ogni significatore occupa il domicilio dell’altro (ricezione reciproca).
+Tracciare la ruota oraria
+Interpretare i significatori orari
+Spiegazione delle regole orarie con IA
+Domande · Relazione (casa VII)
+Domande · Carriera (casa X)
+Domande · Lungo viaggio (casa IX)
+Domande · Casa e proprietà (casa IV)

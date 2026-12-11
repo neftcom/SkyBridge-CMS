@@ -19,6 +19,7 @@ The module manager installs and enables the components through normal CMS contra
 | `text-library` | 0.1.0-dev.15 | yes |
 | `astro-calculations` | 0.1.0-dev.39 | yes |
 | `astro-calendar` | 0.1.0-dev.4 | yes |
+| `astro-horary` | 0.1.0-dev.1 | yes |
 | `astro-interpretation` | 0.1.0-dev.6 | yes |
 | `sitemap` | 0.2.0-dev.11 | yes |
 | `feeds` | 0.2.0-dev.6 | yes |
@@ -28,7 +29,7 @@ The module manager installs and enables the components through normal CMS contra
 | `max` | 0.2.0-dev.3 | yes |
 | `veda` | 0.1.0-dev.40 | yes |
 
-A neutral installation needs none of the Veda modules. The theme is selected explicitly. The setup creates `/library` and `/astrology` placements; the chart placement has `candidate_mode: off` by default. Calculation grants are separate from module activation. No personal site records or provider credentials are included in the recipe.
+A neutral installation needs none of the Veda modules. The theme is selected explicitly. The setup creates `/library`, `/astrology` and `/horary` placements; the chart placement has `candidate_mode: off` by default. Calculation grants are separate from module activation. No personal site records or provider credentials are included in the recipe.
 
 ## Output blocks
 
@@ -42,6 +43,7 @@ A neutral installation needs none of the Veda modules. The theme is selected exp
 | DEM acquisition and preparation | Route missing stations to reviewed GeoTIFF windows; stage exact source bytes, prepare bounded point grids and normalize orthometric heights. | Operator CLI, explicit review and plan digests, shared transport and storage; optional offline GDAL/rasterio/PROJ. Position owns numerical normalization; no automatic installation or display grant. |
 | Daylight | Sampled solar-centre appearances/disappearances and estimated direct visibility duration over the selected UTC interval. | Existing Astronomy single or regional terrain solar window; unknown gaps make duration undetermined. Mesh shading is illustrative, not a continuous shadow-boundary certificate. |
 | Solar section | Height profile with colored solar visibility samples, obstacle angle, angular clearance, obstruction distance and adjacent transition brackets at an explicitly selected UTC frame. | One `block.astronomy.equatorial_sample` v1, batched `block.astronomy.local_directions` v1 and `block.position.terrain_region_ray_checks` v1 over the same reviewed tile or assembled region; no second numerical kernel. Owner preview, no stored observer data. |
+| `/horary` | Western horary chart and topic selection. | Public chart grant. Topic permissions and local/AI interpretation rights are independent. |
 | `/astrology` | Existing saved-chart workspace, linked from the astrology observer page when authorized; chart visualization, pagination and comparison. | Account permission `interact`; calculation requires separate `candidate_calculate`. |
 | Administration → Astro calendar | Lunar boundary, Panchang and month rendering. | Typed astronomical window supplied to owner operations; no repeated ephemeris. |
 | Administration → Astro interpretation | Rule set administration and evaluation. | Approved versioned rules, exact source evidence and separate `evaluate` account permission. |
