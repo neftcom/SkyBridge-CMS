@@ -11,7 +11,8 @@ import tempfile
 ROOT=Path(__file__).resolve().parents[1]
 checkpoint=runpy.run_path(str(ROOT/'tests/update-agent-package-checkpoint.py'))
 D,OPEN,OP,PIN,put,journal,reject=[checkpoint[k] for k in ('D','OPEN','OP','PIN','put','journal','reject')]
-scope_fixture=runpy.run_path(str(ROOT/'tests/postgresql-site-scope.py'))['fixture_scope']
+scope_test=runpy.run_path(str(ROOT/'tests/postgresql-site-scope.py'))
+scope_fixture=scope_test['fixture_scope']
 verify_ed25519=runpy.run_path(str(ROOT/'system/cli/update-agent-contract.py'))['verify_ed25519']
 
 
@@ -52,6 +53,20 @@ def contract(root):
     j['database_generation']=actual
     put(root,'package-pending.json',json.dumps(j).encode())
     assert D['verified_generation'](job,j,OPEN,verify_native=verify,enrolled_scope=names)==actual
+    # Exercise the controller's binding without opening a network connection.
+    class Transport:
+        _spec={'cluster_id':names['cluster_id'],'scope':dict(names)}
+        def callbacks(self,verified):
+            assert verified==actual
+            return lambda _:None,lambda _:'0'
+    host=Transport()
+    context=scope_test['C']['_Connection'].transaction_context
+    session=context(host,job,j,OPEN,verify)
+    assert session['enrolled_scope']==names and callable(session['execute'])
+    session['enrolled_scope']['connection_limit']=1
+    assert host._spec['scope']==names
+    host._spec['scope']=dict(names,previous='other_prior')
+    reject(lambda:context(host,job,j,OPEN,verify))
     reject(lambda:plan(None));reject(lambda:plan(verifier=None))
     for k,bad in [('admin','other_admin'),('previous','cms_other_old'),('runtime','other_runtime'),
                   ('connection_limit',8),('cluster_id','987654'),('site_id','c'*32)]:

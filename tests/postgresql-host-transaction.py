@@ -63,9 +63,7 @@ def exercise(job,controller,query,connection_probe,schema,verify_native,mode):
         def admit_postgresql_generation(self,j):
             return self.admission and j['id']==OP and j['offer_sha256']==PIN and j['source']==source and j['target']==target
         def postgresql_generation_context(self,j):
-            execute,observe=controller.callbacks(j['database_generation'])
-            return {'cluster':cluster,'verify_native':verify_native,'migration_contract':None,
-                    'execute':execute,'query':observe}
+            return controller.transaction_context(job,j,K['opened'],verify_native)
         def guard(self,unit):
             return T['package_guard'](state,site,unit,'fpm.service',postgresql=lambda j,u,f:H['guard'](tx,j,u,f))
         def stop_units(self,active):

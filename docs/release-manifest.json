@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "b08f96b1f50c19e24f8cc385ae182a5fa165f037",
-  "local_candidate": "Astrology and installer roadmap and illustrated visual atlas. Build 20261211003, schema 70.",
-  "inventory_sha256": "e37f0abe6f9bc6a7af3ee1b9d6b47cdde04aa19cc61266dcb376e7c2745122fd",
+  "base_code_commit": "d612f259862522b51b5bb6fdcc2a75b55f50c633",
+  "local_candidate": "Bind the PostgreSQL maintenance transport to verified site generation evidence. Build 20261211004, schema 70.",
+  "inventory_sha256": "9019e6e811f0df1c3fdcaf51219e6b047743397b8c5f3145bd16217bbd184c02",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -54,7 +54,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "769d6d91cd1786bb5abe05859828f7cb70210a1e"
+      "git_blob_sha1": "06435e9e4d8d42dbee6e1cea01dedfa5f7c53ebe"
     },
     {
       "path": "account.php",
@@ -163,8 +163,8 @@
     },
     {
       "path": "docs/admin-updates.md",
-      "bytes": 97676,
-      "git_blob_sha1": "f4a0013488f546eaf0e647eeabe2ce49a075d476"
+      "bytes": 98179,
+      "git_blob_sha1": "88103c7a20822e47519b42a71265107a7d536110"
     },
     {
       "path": "docs/ai-core-api.md",
@@ -3073,8 +3073,8 @@
     },
     {
       "path": "system/cli/update-agent-package-pg-maintenance.py",
-      "bytes": 9197,
-      "git_blob_sha1": "c406529a4085f268c9a3990b870454c79e1c7657"
+      "bytes": 9770,
+      "git_blob_sha1": "285a67679089b3fb28284004cc913f491bd2755a"
     },
     {
       "path": "system/cli/update-agent-package-pg-transaction.py",
@@ -11408,8 +11408,8 @@
     },
     {
       "path": "tests/postgresql-host-transaction.py",
-      "bytes": 8920,
-      "git_blob_sha1": "226b8b852498869aee387046f05e9c8363fc805a"
+      "bytes": 8778,
+      "git_blob_sha1": "818bf5ae23f60204ae651f44ee91c44592aed149"
     },
     {
       "path": "tests/postgresql-lifecycle-candidate.php",
@@ -11438,8 +11438,8 @@
     },
     {
       "path": "tests/postgresql-signed-site-generation.py",
-      "bytes": 3932,
-      "git_blob_sha1": "24188a02d73a08adc50568d1cf10ca054e126b56"
+      "bytes": 4647,
+      "git_blob_sha1": "3cf5a1b2a553deafff111fc458aacb9268142247"
     },
     {
       "path": "tests/postgresql-site-scope.py",

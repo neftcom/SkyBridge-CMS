@@ -1445,11 +1445,19 @@ A site-scoped maintenance endpoint (skybridge.cms.postgresql-maintenance/2)
 adds this exact scope to the pinned endpoint receipt. The transport refuses
 legacy plans on the scoped endpoint, scoped plans on a legacy endpoint,
 and any scope, role or cluster mismatch. The ordinary package metadata
-cannot select an endpoint or scope. The existing native signed generation
-verifier still creates fixture generation /1 only; this new SQL contract
-is not an admission grant, nor a substitute for native signed state and
-archive verification with site-specific identities. LinuxHost, systemd
-admission and administrator actions for PostgreSQL remain closed.
+cannot select an endpoint or scope. The native verifier can construct a site-specific
+generation from signed source and candidate state, checkpoint and generation
+binding /3. The binding includes the registered scope, cluster, source and
+candidate OIDs, schema pair, exact state digests, archive size and digest,
+operation and selected offer. Site bindings use a separate signing domain.
+
+The maintenance controller obtains scope and cluster from its independent
+endpoint receipt. Before exposing the switch or recovery callbacks it
+reopens the protected journal and revalidates the signed evidence against
+that receipt. The installed LinuxHost still requires a production native
+archive/candidate producer and service admission to offer PostgreSQL writes
+through the administration panel. The PHP native matrix producer currently
+prepares fixture databases.
 
 The native matrix adds a disposable site namespace with distinct role,
 three database names and canonical connection limit 7. Execute close,

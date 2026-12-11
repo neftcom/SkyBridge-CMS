@@ -138,6 +138,16 @@ $cms_controller$;"""
         need(observed==self._spec['cluster_id'],'Enrolled cluster readback differs')
         return observed
 
+    def transaction_context(self,job,j,opened,verify_native,migration_contract=None):
+        """Bind transaction callbacks to this enrolled endpoint and durable signed job."""
+        evidence={'cluster':self._spec['cluster_id'],'verify_native':verify_native,
+                  'migration_contract':migration_contract}
+        if 'scope' in self._spec:
+            evidence['enrolled_scope']=dict(self._spec['scope'])
+        plan=G['verified'](job,j,opened,**evidence)
+        execute,query=self.callbacks(plan)
+        return dict(evidence,execute=execute,query=query)
+
     def callbacks(self,plan):
         # The host must independently verify the signed generation and
         # durable journal before constructing these exact SQL callbacks.
