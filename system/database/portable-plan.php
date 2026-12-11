@@ -77,10 +77,35 @@ final class CmsPortableDataPlan {
         $coreNames=array_keys(array_filter($this->physical->tables,static fn(string $owner)=>$owner==='@core'));
         $known=array_keys($core);sort($known,SORT_STRING);
         if($coreNames!==$known) throw new LogicException('Unclassified or obsolete core portable relation.');
+        $dispositions=self::MODULE;
+        $identities=self::IDENTITIES;
         foreach($this->modules as $id=>$m) {
             if($m['storage']!=='sql') continue;
             $declared=array_keys(array_filter($this->physical->tables,static fn(string $owner)=>$owner===$id));
-            $policy=array_map(static fn(string $suffix)=>$m['prefix'].$suffix,array_keys(self::MODULE[$id]??[]));
+            $package=cms_module_package($id);
+            if (in_array('portable.json',$package['package_files']??[],true)) {
+                $path=cms_package_directory($id).'/portable.json';
+                if (realpath($path)!==$path || !is_file($path)) throw new RuntimeException('Invalid portable module policy: '.$id);
+                $spec=json_decode(file_get_contents($path),true,16,JSON_THROW_ON_ERROR);
+                if (!is_array($spec) || count($spec)!==2 || ($spec['format']??null)!==1 || !is_array($spec['tables']??null))
+                    throw new LogicException('Invalid portable dispositions: '.$id);
+                $dispositions[$id]=[];
+                foreach ($spec['tables'] as $suffix=>$row) {
+                    if (!is_string($suffix) || !preg_match('/^[a-z][a-z0-9_]*$/D',$suffix) || !is_array($row) ||
+                        array_diff(array_keys($row),['mode','counter']) ||
+                        !in_array($row['mode']??null,['rows','ordered','credentials','quiesce','projection'],true))
+                        throw new LogicException('Invalid portable module table: '.$id);
+                    $dispositions[$id][$suffix]=$row['mode'];
+                    $name=$m['prefix'].$suffix;
+                    unset($identities[$name]);
+                    if (array_key_exists('counter',$row)) {
+                        if (!is_string($row['counter']) || !preg_match('/^[a-z][a-z0-9_]*$/D',$row['counter']))
+                            throw new LogicException('Invalid portable counter: '.$id);
+                        $identities[$name]=[$row['counter'],'counter'];
+                    }
+                }
+            }
+            $policy=array_map(static fn(string $suffix)=>$m['prefix'].$suffix,array_keys($dispositions[$id]??[]));
             sort($policy,SORT_STRING);
             if($declared!==$policy) throw new LogicException('Unclassified or obsolete module portable relation: '.$id);
         }
@@ -91,7 +116,7 @@ final class CmsPortableDataPlan {
                 $m=$this->modules[$owner];$suffix=substr($name,strlen($m['prefix']));
                 $mode=match($m['storage']) {
                     'records'=>in_array($suffix,['records','record_rows'],true)?'rows':throw new LogicException('Unexpected record relation.'),
-                    'sql'=>self::MODULE[$owner][$suffix]??throw new LogicException('Unknown module relation.'),
+                    'sql'=>$dispositions[$owner][$suffix]??throw new LogicException('Unknown module relation.'),
                     default=>throw new LogicException('Unexpected storage relation.')
                 };
             }
@@ -114,7 +139,7 @@ final class CmsPortableDataPlan {
             }
             ksort($primary,SORT_NUMERIC);$primary=array_values($primary);
             if(!$columns||!$primary) throw new LogicException('Portable relation requires explicit primary identity.');
-            $identity=self::IDENTITIES[$name]??null;
+            $identity=$identities[$name]??null;
             $auto=preg_match('/\bAUTOINCREMENT\b/i',$actual[$name])===1;
             if($identity!==null) {
                 [$column,$kind]=$identity;

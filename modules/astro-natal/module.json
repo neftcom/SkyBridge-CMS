@@ -1,7 +1,7 @@
 {
   "id": "astro-natal",
   "api": 1,
-  "version": "0.1.0-dev.5",
+  "version": "0.1.0-dev.6",
   "schema_version": 1,
   "storage": "sql",
   "requires": [],
@@ -64,7 +64,8 @@
     "private.php",
     "README.md",
     "schema.sql",
-    "schema-postgresql.sql"
+    "schema-postgresql.sql",
+    "portable.json"
   ],
   "template_files": [
     "templates/base-minimal/modules/astro-natal/block.php",

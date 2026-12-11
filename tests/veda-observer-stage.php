@@ -35,7 +35,8 @@ if($site!==null) {
     ob_start();require $source.'/templates/veda/site/workspace-location.php';$html=ob_get_clean();
     observer_check(str_contains($html,'data-observer-location-globe'),'Visible geographic workspace has a real globe host');
     foreach(['overview','region','local'] as $preset)
-        observer_check(str_contains($html,'data-earth-view="'.$preset.'" disabled'),'Camera control waits for the admitted renderer');
+        observer_check(preg_match('~<button\\b(?=[^>]*\\bdata-earth-view="'.$preset.'")(?=[^>]*\\sdisabled(?:\\s|>))[^>]*>~',$html)===1,
+            'Camera control waits for the admitted renderer');
 
     observer_check(preg_match('~<template data-observer-location-model>(.*?)</template>~s',$html,$match)===1,'Neutral location model present');
     $model=json_decode(html_entity_decode($match[1],ENT_QUOTES|ENT_HTML5,'UTF-8'),true,32,JSON_THROW_ON_ERROR);

@@ -11,8 +11,8 @@ The module manager discovers deployment-trusted packages under `modules/<id>/mod
 | [`astro-calendar`](../modules/astro-calendar/module.json) | 0.1.0-dev.5 | none | 1 | services | Admin | Independent local-time calendar presentation of typed lunar boundary windows; no ephemeris duplication. |
 | [`astro-horary`](../modules/astro-horary/module.json) | 0.1.0-dev.10 | none | 1 | services | Placement, AI | Western horary wheel and topic-based reading. |
 | [`astro-interpretation`](../modules/astro-interpretation/module.json) | 0.1.0-dev.8 | sql | 1 | ai | Admin | Independent versioned rule evaluation and reviewed AI explanation; no astronomical computation or foreign module reads. |
-| [`astro-jyotish`](../modules/astro-jyotish/module.json) | 0.1.0-dev.1 | sql | 1 | services | Placement, AI, Account | Divisional birth charts, dashas, partial Shadbala and private history. |
-| [`astro-natal`](../modules/astro-natal/module.json) | 0.1.0-dev.5 | sql | 1 | services | Placement, AI, Account | Western birth chart, private inputs, history and comparison. |
+| [`astro-jyotish`](../modules/astro-jyotish/module.json) | 0.1.0-dev.2 | sql | 1 | services | Placement, AI, Account | Divisional birth charts, dashas, partial Shadbala and private history. |
+| [`astro-natal`](../modules/astro-natal/module.json) | 0.1.0-dev.6 | sql | 1 | services | Placement, AI, Account | Western birth chart, private inputs, history and comparison. |
 | [`astro-prashna`](../modules/astro-prashna/module.json) | 0.1.0-dev.4 | none | 1 | services | Placement, AI, Account | Indian question chart, D9 and panchang boundaries. |
 | [`avatars`](../modules/avatars/module.json) | 0.1.0-dev.6 | records | 1 | community | Admin | Automatic grayscale account avatars. |
 | [`contact-inbox`](../modules/contact-inbox/module.json) | 0.1.0-dev.7 | records | 1 | services | Service |  |

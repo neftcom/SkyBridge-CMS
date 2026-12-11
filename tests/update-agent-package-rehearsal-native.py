@@ -176,6 +176,9 @@ echo json_encode(cms_core_objects($db),JSON_THROW_ON_ERROR);
     def prospective(sql):
         digest=M['sha'](sql)
         t=dict(current,VERSION=b'0.2a.3-dev\n20261210001\n')
+        # Core-only update retains the enrolled schema-69 component releases.
+        # Pin their original catalogue in the signed fixture, alongside the current core code.
+        t['system/core/service-blocks.json']=source['system/core/service-blocks.json']
         # Only the negative fixture re-pins intentionally damaged SQL.
         t['system/core/schema-contract.json']=M['canonical'](dict(contract70,steps={'70':digest}))
         return F['pack']('core-full','core',t,[(old,source)],'0.2a.3-dev',20261210001,70,
