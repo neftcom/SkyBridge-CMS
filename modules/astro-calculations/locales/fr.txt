@@ -356,3 +356,8 @@ Données de visualisation pour l’IA
 Vérifiez une table de données sélectionnée, copiez son reçu dans le chat IA privé et autorisez explicitement l’envoi du résultat du module. Seuls les champs affichés sont transmis. Les valeurs manquantes restent manquantes.
 Positions planétaires sélectionnées
 Aspects sélectionnés
+Largeur de la maison
+Type de maison
+Angulaire
+Succédente
+Cadente

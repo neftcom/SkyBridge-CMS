@@ -367,5 +367,10 @@
   "reserved_0216": 216,
   "reserved_0217": 217,
   "reserved_0221": 221,
-  "reserved_0222": 222
+  "reserved_0222": 222,
+  "house_width": 359,
+  "house_kind": 360,
+  "house_kind_angular": 361,
+  "house_kind_succedent": 362,
+  "house_kind_cadent": 363
 }

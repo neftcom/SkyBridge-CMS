@@ -356,3 +356,8 @@ Visualisierungsdaten für KI
 Eine ausgewählte Datentabelle prüfen, ihren Beleg in den privaten KI-Chat kopieren und die Übermittlung des Modulergebnisses ausdrücklich erlauben. Nur die angezeigten Maschinenfelder werden übertragen. Fehlende Werte bleiben fehlend.
 Ausgewählte Planetenpositionen
 Ausgewählte Aspekte
+Hausbreite
+Hausklasse
+Eckhaus
+Nachfolgendes Haus
+Fallendes Haus

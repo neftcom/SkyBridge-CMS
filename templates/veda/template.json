@@ -1,6 +1,6 @@
 {
   "schema": "sps.theme",
-  "version": "0.1.0-dev.12",
+  "version": "0.1.0-dev.13",
   "files": {
     "common/chrome.php": [
       "theme_file_common_chrome_php",
@@ -854,7 +854,7 @@
       },
       "astrology": {
         "api": 1,
-        "version": "0.1.13"
+        "version": "0.1.14"
       }
     },
     "modules": {

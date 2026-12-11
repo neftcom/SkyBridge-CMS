@@ -64,6 +64,42 @@ function cms_astrology_house_partition(array $starts, array $longitudes): array 
     ], null, 1);
 }
 
+// The meridian and horizon axes do not necessarily coincide with house cusps.
+// Keep chart classification and the choice of display projection independent.
+function cms_astrology_house_frame(array $input): array {
+    $cusps = $input['cusps'];
+    if (array_column($cusps, 'house') !== range(1, 12)) {
+        throw new InvalidArgumentException('astrology_house_order');
+    }
+    $starts = array_column($cusps, 'longitude');
+    foreach ([$input['ascendant'], $input['midheaven'], ...$starts] as $longitude) {
+        cms_astrology_longitude_units($longitude);
+    }
+
+    $widths = cms_astrology_house_partition($starts, [])['widths'];
+    $angles = [
+        'asc' => (float)$input['ascendant'], 'dsc' => (float)$input['ascendant'] + 180,
+        'mc' => (float)$input['midheaven'], 'ic' => (float)$input['midheaven'] + 180
+    ];
+    foreach ($starts as $index => $longitude) {
+        $angles[$index] = (float)$longitude + (float)$widths[$index] / 2;
+    }
+    $normalized = cms_astrology_geometry($angles);
+    $axes = [];
+    foreach (['asc', 'dsc', 'mc', 'ic'] as $axis) {
+        $axes[$axis] = cms_astrology_exact($normalized[$axis]['unsigned']);
+    }
+    $kinds = ['angular', 'succedent', 'cadent'];
+    $houses = [];
+    foreach ($cusps as $index => $cusp) {
+        $houses[] = $cusp + [
+            'width' => $widths[$index], 'midpoint' => cms_astrology_exact($normalized[$index]['unsigned']),
+            'kind' => $kinds[$index % 3]
+        ];
+    }
+    return ['axes' => $axes, 'houses' => $houses];
+}
+
 function cms_astrology_scene_houses(array $input): array {
     $system = $input['system'];
     if (!in_array($system, ['equal', 'whole-sign'], true) || array_column($input['cusps'], 'house') !== range(1, 12))

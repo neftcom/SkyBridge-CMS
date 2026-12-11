@@ -356,3 +356,8 @@ Visual data for AI
 Preview one exact data table, then copy its receipt to the private AI chat and explicitly allow sending the module result. Only the displayed machine fields are included. Missing values stay missing.
 Selected planetary positions
 Selected aspects
+House width
+House class
+Angular
+Succedent
+Cadent

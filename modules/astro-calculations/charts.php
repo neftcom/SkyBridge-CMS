@@ -13,11 +13,13 @@ function mod_astro_calculations__wheel(array $chart): array {
         $signs[]=['sign'=>$i+1,'from'=>mod_astro_calculations__wheel_point($a,$asc,171),
             'to'=>mod_astro_calculations__wheel_point($a,$asc,197),'label'=>mod_astro_calculations__wheel_point($a+15,$asc,184)];
     }
-    foreach($chart['cusps'] as $i=>$r) {
-        $a=(float)$r['longitude'];$next=(float)$chart['cusps'][($i+1)%12]['longitude'];
-        $mid=$a+mod_astro_calculations__angle($next-$a)/2;
-        $cusps[]=['house'=>$r['house'],'from'=>mod_astro_calculations__wheel_point($a,$asc,60),
-            'to'=>mod_astro_calculations__wheel_point($a,$asc,171),'label'=>mod_astro_calculations__wheel_point($mid,$asc,78)];
+    $frame=mod_astro_calculations__traditional_call('house_frame',['ascendant'=>$chart['ascendant'],
+        'midheaven'=>$chart['midheaven'],'cusps'=>$chart['cusps']]);
+    foreach($frame['houses'] as $row) {
+        $a=(float)$row['longitude'];
+        $cusps[]=$row+['from'=>mod_astro_calculations__wheel_point($a,$asc,60),
+            'to'=>mod_astro_calculations__wheel_point($a,$asc,171),
+            'label'=>mod_astro_calculations__wheel_point((float)$row['midpoint'],$asc,78)];
     }
     $ordered=[];
     foreach($chart['positions'] as $i=>$p) $ordered[]=['number'=>$i+1,'longitude'=>(float)$p['longitude'],
@@ -30,7 +32,7 @@ function mod_astro_calculations__wheel(array $chart): array {
         'tick_inner'=>mod_astro_calculations__wheel_point($r['longitude'],$asc,153),
         'tick_outer'=>mod_astro_calculations__wheel_point($r['longitude'],$asc,168),
         'label'=>mod_astro_calculations__wheel_point($asc+$labelAngles[$i],$asc,120)];
-    return ['signs'=>$signs,'cusps'=>$cusps,'markers'=>$markers,'asc'=>mod_astro_calculations__wheel_point($asc,$asc,171),
+    return ['signs'=>$signs,'cusps'=>$cusps,'markers'=>$markers,'axes'=>$frame['axes'],'asc'=>mod_astro_calculations__wheel_point($asc,$asc,171),
         'mc'=>mod_astro_calculations__wheel_point((float)$chart['midheaven'],$asc,171)];
 }
 function mod_astro_calculations__north_cells(array $division): array {
@@ -106,8 +108,8 @@ function mod_astro_calculations__sign_band(int $sign,float $asc,string $ink): ar
     }
     return ['id'=>'band-'.$sign,'type'=>'polygon','style'=>cms_visualizer_chart_style($ink,'none','0','0.17'),'points'=>$points];
 }
-function mod_astro_calculations__wheel_scene(array $chart,array $facts,string $title,array $palette): array {
-    $p=mod_astro_calculations__diagram_palette($palette);$w=mod_astro_calculations__wheel($chart);
+function mod_astro_calculations__wheel_scene(array $chart,array $facts,string $title,array $palette,?array $w=null): array {
+    $p=mod_astro_calculations__diagram_palette($palette);$w??=mod_astro_calculations__wheel($chart);
     $bands=[];$axis=[];$aspects=[];$labels=[];$bodies=[];$center=[210,210];
     foreach([197,171,60] as $i=>$radius) $axis[]=mod_astro_calculations__diagram_circle('ring-'.$i,$center,$radius,'none',$p['foreground']);
     $longitudes=array_column($chart['positions'],'longitude','body');
@@ -127,7 +129,7 @@ function mod_astro_calculations__wheel_scene(array $chart,array $facts,string $t
     }
     foreach($w['cusps'] as $s) {
         $id='house-'.$s['house'];
-        $labels[]=mod_astro_calculations__diagram_line($id.'-edge',$s['from'],$s['to'],$p['foreground']);
+        $labels[]=mod_astro_calculations__diagram_line($id.'-edge',$s['from'],$s['to'],$p['foreground'],$s['kind']==='angular'?'1.5':'0.8');
         $labels[]=mod_astro_calculations__diagram_label($id.'-label',$s['label'],(string)$s['house'],$p['foreground'],10);
     }
     foreach($w['markers'] as $m) {
@@ -137,8 +139,9 @@ function mod_astro_calculations__wheel_scene(array $chart,array $facts,string $t
         $bodies[]=mod_astro_calculations__diagram_circle($id.'-marker',$m['label'],9,$p['background'],$p['marker_border']);
         $bodies[]=mod_astro_calculations__diagram_label($id.'-label',$m['label'],(string)$m['number'],$p['foreground'],10);
     }
-    $asc=(float)$chart['ascendant'];$mc=(float)$chart['midheaven'];
-    foreach(['asc'=>$asc,'dsc'=>$asc+180,'mc'=>$mc,'ic'=>$mc+180] as $key=>$angle) {
+    $asc=(float)$chart['ascendant'];
+    foreach($w['axes'] as $key=>$longitude) {
+        $angle=(float)$longitude;
         $color=$p[in_array($key,['asc','dsc'],true)?'asc':'mc'];
         $bodies[]=mod_astro_calculations__diagram_line($key.'-axis',
             mod_astro_calculations__wheel_point($angle,$asc,148),mod_astro_calculations__wheel_point($angle,$asc,171),$color,'1.8');

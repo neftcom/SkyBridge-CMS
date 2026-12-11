@@ -171,7 +171,7 @@ All four technical blocks are present in the standalone source catalogue, API ge
 | `geometry` | 0.1.13 | 1 | None | 26 |
 | `position` | 0.1.31 | 1 | `geometry` | 58 |
 | `astronomy` | 0.1.27 | 1 | `geometry`, `position` | 43 |
-| `astrology` | 0.1.13 | 1 | `geometry`, `position` | 37 |
+| `astrology` | 0.1.14 | 1 | `geometry`, `position` | 38 |
 
 The operation name in each subsection is relative to the indicated prefix. Use the complete name when declaring/calling it. The exact nested input/result schema is in [service-blocks.json](../system/core/service-blocks.json); tables expose every operation, its exact version, required/optional top-level input names, result names and description. For semantics, numerical restrictions, model coverage and provenance, consult [core-service-blocks.md](core-service-blocks.md). The calculation marker indicates explicit opt-in to the common calculation facade, not automatic external exposure. A dash means no fields/opt-in.
 
@@ -358,6 +358,7 @@ The operation name in each subsection is relative to the indicated prefix. Use t
 | `neecha_bhanga` | 1 | `positions`, `asc_sign` | — | `convention`, `rows` | — | Report source-specific Phaladipika 7.26 and 7.29 structural cancellation conditions for debilitated classical planets. |
 | `scene_frame` | 1 | `epoch`, `ayanamsa`, `positions` | — | `epoch`, `positions`, `aspects` | — | Attach tropical and Lahiri signs and directed input-order major aspect pairs to identified objects at a supplied epoch. |
 | `scene_houses` | 1 | `epoch`, `system`, `ayanamsa`, `ascendant`, `midheaven`, `cusps`, `positions` | — | `format`, `epoch`, `system`, `modes` | — | Classify identified objects in equal or whole-sign houses in both zodiacs from supplied equal-house cusps. |
+| `house_frame` | 1 | `ascendant`, `midheaven`, `cusps` | — | `axes`, `houses` | — | Build four chart axes and twelve ordered house sectors with widths, midpoints and angular, succedent or cadent classes from supplied cusps. |
 
 ### Example: explicit contract and consumer declaration
 

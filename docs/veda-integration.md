@@ -12,12 +12,12 @@ Veda is a selectable open CMS composition. It uses the common core, four indepen
 | [astro-interpretation](../modules/astro-interpretation/module.json) | Versioned traditional rules, explicit approval, evaluation and authorized AI explanation. |
 | [veda theme](../templates/veda/template.json) | Localized appearance and reviewed setup, including Library and Astrology placements. |
 
-The module manager installs and enables the components through normal CMS contracts. The theme setup requires Geometry 0.1.13, Position 0.1.31, Astronomy 0.1.27 and Astrology 0.1.13, API 1. Its module list is:
+The module manager installs and enables the components through normal CMS contracts. The theme setup requires Geometry 0.1.13, Position 0.1.31, Astronomy 0.1.27 and Astrology 0.1.14, API 1. Its module list is:
 
 | Module | Minimum version | Recipe activation |
 |---|---|---|
 | `text-library` | 0.1.0-dev.15 | yes |
-| `astro-calculations` | 0.1.0-dev.38 | yes |
+| `astro-calculations` | 0.1.0-dev.39 | yes |
 | `astro-calendar` | 0.1.0-dev.4 | yes |
 | `astro-interpretation` | 0.1.0-dev.6 | yes |
 | `sitemap` | 0.2.0-dev.11 | yes |
@@ -34,7 +34,7 @@ A neutral installation needs none of the Veda modules. The theme is selected exp
 
 | Surface | Output | Data and access |
 |---|---|---|
-| Main astrology observer workspace (`/?veda_tool=astrology`; legacy `visualizer` and `astronomy` aliases) | Shared observer form with automatic device geolocation over HTTPS, manual fallback, UTC interval and physical sky. No redirect to administration. | Owner or explicitly authorized account; same-origin CSRF and explicit candidate confirmation. Device coordinates are not stored or sent to external endpoints by this tool. |
+| Main astrology observer workspace (`/?veda_tool=astrology`; legacy `visualizer` and `astronomy` aliases) | Shared observer form with automatic device geolocation over HTTPS, manual fallback, UTC interval and physical sky. No redirect to administration. | A fresh Veda setup grants guests `module.veda.view_3d`, `module.veda.calculate_sky` and `module.veda.calculate_astrology`. Administrators can change these grants. The sky opens before geolocation resolves and supports a manual observer position. |
 | Observer workspace | Earth-fixed globe, local sky, reference equator/ecliptic/longitude, time cursor and linked selection. | Shared `block.astronomy.observer_track` v1; optional verified renderer assets. |
 | Timeline | Altitude chart and body/altitude/azimuth/distance table; 2D fallback. | Same observer track, no renderer-side recalculation. |
 | Terrain preview | Automatic selection of a reviewed ellipsoidal DTM and, when actual coverage improves, compatible neighbouring aligned windows; height offset, radial section and display shadows. | Owner HTTPS preview only; exact approved sources, catalogue and coverage/region receipt. Missing WGS84 stations are retained for operator planning, never fabricated. |
@@ -51,7 +51,7 @@ The common visualizer owns neutral models. The module's browser adapters render 
 
 ## Typed Astrology library API
 
-Source of truth: the `astrology` entry of [service-blocks.json](../system/core/service-blocks.json), version 0.1.13, API 1. All 37 operations are registered through the same shared typed dispatcher: `cms_core_api_call('block.astrology.'.$operation, $input, $context, $version)`. The calculation module declares the block and its consumed operation versions. The block pins Geometry and Position for exact normalization and geographic transport, and uses the existing dependency checks. No generic HTTP, native, calculation-scheduler or AI execution grant is implied. Personal chart access remains in the application.
+Source of truth: the `astrology` entry of [service-blocks.json](../system/core/service-blocks.json), version 0.1.14, API 1. All 38 operations are registered through the same shared typed dispatcher: `cms_core_api_call('block.astrology.'.$operation, $input, $context, $version)`. The calculation module declares the block and its consumed operation versions. The block pins Geometry and Position for exact normalization and geographic transport, and uses the existing dependency checks. No generic HTTP, native, calculation-scheduler or AI execution grant is implied. Personal chart access remains in the application.
 
 | Operation | Version | Required fields | Result fields | Description |
 |---|---:|---|---|---|
@@ -92,6 +92,7 @@ Source of truth: the `astrology` entry of [service-blocks.json](../system/core/s
 | `neecha_bhanga` | 1 | `positions`, `asc_sign` | `convention`, `rows` | Report source-specific Phaladipika 7.26 and 7.29 structural cancellation conditions for debilitated classical planets. |
 | `scene_frame` | 1 | `epoch`, `ayanamsa`, `positions` | `epoch`, `positions`, `aspects` | Attach tropical and Lahiri signs and directed input-order major aspect pairs to identified objects at a supplied epoch. |
 | `scene_houses` | 1 | `epoch`, `system`, `ayanamsa`, `ascendant`, `midheaven`, `cusps`, `positions` | `format`, `epoch`, `system`, `modes` | Classify identified objects in equal or whole-sign houses in both zodiacs from supplied equal-house cusps. |
+| `house_frame` | 1 | `ascendant`, `midheaven`, `cusps` | `axes`, `houses` | Build four chart axes and twelve ordered house sectors with widths, midpoints and angular, succedent or cadent classes from supplied cusps. |
 
 See [module reference](modules-reference.md) for all externally declared module operations and permissions. The classical methods are traditional conventions, not scientifically established predictions.
 

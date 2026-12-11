@@ -22,13 +22,15 @@ $diagramTitle=static fn(string $key):string=>cms_mt('astro-calculations',$key,$k
 <table><thead><tr><?php foreach(['body','longitude','latitude','speed','sign','house','navamsa','nakshatra','pada'] as $key): ?><th scope="col"><?=$t($key)?></th><?php endforeach; ?></tr></thead><tbody>
 <?php foreach($chart['positions'] as $r): ?><tr><th scope="row"><?=$t('body_'.$r['body'])?><?php if($r['role']==='supplemental'): ?> <small><?=$t('supplemental')?></small><?php endif; ?></th>
 <?php foreach(['longitude','latitude','speed','sign','house','navamsa','nakshatra','pada'] as $k): ?><td><?=$h($r[$k]??'—')?></td><?php endforeach; ?></tr><?php endforeach; ?></tbody></table>
-<h3><?=$t('houses')?></h3><table><tbody><?php foreach($chart['cusps'] as $row): ?><tr><th scope="row"><?=$h($row['house'])?></th><td><?=$h($row['longitude'])?>°</td></tr><?php endforeach; ?></tbody></table>
+<?php $wheel=mod_astro_calculations__wheel($chart); ?>
+<h3><?=$t('houses')?></h3><table><thead><tr><?php foreach(['house','longitude','house_width','house_kind'] as $key): ?><th scope="col"><?=$t($key)?></th><?php endforeach; ?></tr></thead><tbody>
+<?php foreach($wheel['cusps'] as $row): ?><tr><th scope="row"><?=$h($row['house'])?></th><td><?=$h($row['longitude'])?>°</td><td><?=$h(number_format((float)$row['width'],3,'.',''))?>°</td><td><?=$t('house_kind_'.$row['kind'])?></td></tr><?php endforeach; ?></tbody></table>
 <?php if($chart['lunar']['tithi']!==null): ?><p><?=$t('tithi')?>: <?=$h($chart['lunar']['tithi'])?> · <?=$t('karana_half')?>: <?=$h($chart['lunar']['karana_half'])?> · <?=$t('yoga')?>: <?=$h($chart['lunar']['yoga'])?></p><?php endif; ?>
 <ul><?php foreach($chart['warnings'] as $warning): ?><li><?=$t($warning)?></li><?php endforeach; ?></ul>
 <p><?=$h($chart['engine']['provider'])?> <?=$h($chart['engine']['version'])?> · TT <?=$h($chart['engine']['jd_tt'])?> · UT1 <?=$h($chart['engine']['jd_ut1'])?></p>
 
 <h3 data-astro-stage="chart"><?=$t('wheel')?></h3>
-<?php $wheelScene=mod_astro_calculations__wheel_scene($chart,$facts,$diagramTitle('wheel'),$diagramPalette); ?>
+<?php $wheelScene=mod_astro_calculations__wheel_scene($chart,$facts,$diagramTitle('wheel'),$diagramPalette,$wheel); ?>
 <?=cms_visualizer_svg($wheelScene)['svg']?>
 <p><?=$t('wheel_help')?></p>
 <ol><?php foreach($chart['positions'] as $r): ?><li><?=$t('body_'.$r['body'])?> · <?=cms_h($r['longitude'])?>°</li><?php endforeach; ?></ol>

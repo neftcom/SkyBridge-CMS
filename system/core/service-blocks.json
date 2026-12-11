@@ -7272,7 +7272,7 @@
     },
     "astrology": {
       "api": 1,
-      "version": "0.1.13",
+      "version": "0.1.14",
       "operations": {
         "divisions": {
           "version": 1,
@@ -8952,6 +8952,42 @@
                     "house": "integer"
                   }
                 }
+              }
+            }
+          }
+        },
+        "house_frame": {
+          "version": 1,
+          "description": "Build four chart axes and twelve ordered house sectors with widths, midpoints and angular, succedent or cadent classes from supplied cusps.",
+          "fields": {
+            "ascendant": "string",
+            "midheaven": "string",
+            "cusps": {
+              "$list": {
+                "house": "positive",
+                "longitude": "string"
+              }
+            }
+          },
+          "required": [
+            "ascendant",
+            "midheaven",
+            "cusps"
+          ],
+          "result": {
+            "axes": {
+              "asc": "string",
+              "dsc": "string",
+              "mc": "string",
+              "ic": "string"
+            },
+            "houses": {
+              "$list": {
+                "house": "positive",
+                "longitude": "string",
+                "width": "string",
+                "midpoint": "string",
+                "kind": "string"
               }
             }
           }

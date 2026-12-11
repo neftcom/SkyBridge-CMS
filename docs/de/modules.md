@@ -3,7 +3,7 @@
 | ID | Version | Speicher | Schema | Gruppe | Zweck |
 |---|---|---|---|---|---|
 | `ai-chat` | `0.2.0-dev.12` | `sql` | 6 | `ai` | Gast-/Kontochat, Zitate, Verlauf, KI/Betreuer mit Freigabe. |
-| `astro-calculations` | `0.1.0-dev.38` | `sql` | 1 | `services` | Private Kartenberechnung, Archiv, traditionelle Methoden und Vergleich. |
+| `astro-calculations` | `0.1.0-dev.39` | `sql` | 1 | `services` | Private Kartenberechnung, Archiv, traditionelle Methoden und Vergleich. |
 | `astro-calendar` | `0.1.0-dev.5` | `none` | 1 | `services` | Typisierter Mondkalender, Panchang und Mondmonate. |
 | `astro-interpretation` | `0.1.0-dev.8` | `sql` | 1 | `ai` | Versionierte traditionelle Regeln, geprüfte Auswertung und KI-Erklärung. |
 | `avatars` | `0.1.0-dev.6` | `records` | 1 | `community` | Optionale graue Avatare, eigener Upload hat Vorrang, neutraler Ersatz. |

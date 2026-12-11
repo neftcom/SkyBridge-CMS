@@ -356,3 +356,8 @@ Dati del visualizzatore per l’IA
 Esaminare una tabella selezionata, copiarne la ricevuta nella chat IA privata e autorizzare esplicitamente l’invio del risultato del modulo. Vengono trasmessi solo i campi mostrati. I valori mancanti restano mancanti.
 Posizioni planetarie selezionate
 Aspetti selezionati
+Ampiezza della casa
+Tipo di casa
+Angolare
+Succedente
+Cadente

@@ -14,6 +14,34 @@ foreach($f['divisions'] as $d) {
 }
 $wheel=mod_astro_calculations__wheel($a);
 astro_check(count($wheel['markers'])===12&&count($wheel['cusps'])===12&&$wheel['asc']===[39.0,210.0],'Wheel orientation and coverage');
+$starts=[350,20,45,75,105,135,170,200,225,255,285,315];
+$cusps=[];
+foreach ($starts as $i=>$start) {
+    $cusps[]=['house'=>$i+1, 'longitude'=>number_format($start,10,'.','')];
+}
+$frameInput=['ascendant'=>'5.0000000000','midheaven'=>'270.0000000000','cusps'=>$cusps];
+$frame=mod_astro_calculations__traditional_call('house_frame',$frameInput);
+$widths=array_map('floatval',array_column($frame['houses'],'width'));
+astro_check($widths===[30.,25.,30.,30.,30.,35.,30.,25.,30.,30.,30.,35.]&&array_sum($widths)===360.,
+    'Unequal sectors cover the circle exactly once');
+astro_check((float)$frame['houses'][0]['midpoint']===5.&&array_column($frame['houses'],'longitude')===array_column($cusps,'longitude'),
+    'House I midpoint wraps through Aries and each cusp keeps its exact supplied position');
+astro_check(array_map('floatval',$frame['axes'])===['asc'=>5.,'dsc'=>185.,'mc'=>270.,'ic'=>90.],
+    'Meridian and horizon axes are independent of cusp I and cusp X');
+astro_check(array_column($frame['houses'],'kind')===array_merge(...array_fill(0,4,['angular','succedent','cadent'])),
+    'All four quadrants use canonical house classes');
+$unequalWheel=mod_astro_calculations__wheel(array_replace($a,$frameInput));
+astro_check($unequalWheel['axes']===$frame['axes']&&$unequalWheel['cusps'][0]['label']===mod_astro_calculations__wheel_point(5,5,78)
+    &&array_column($unequalWheel['cusps'],'width')===array_column($frame['houses'],'width'),'Wheel uses shared house table geometry');
+foreach (['duplicate'=>'350.0000000000','unordered'=>'46.0000000000','too narrow'=>'350.0000000001'] as $longitude) {
+    $invalid=$frameInput;
+    $invalid['cusps'][1]['longitude']=$longitude;
+    astro_reject(fn()=>mod_astro_calculations__traditional_call('house_frame',$invalid),'geometry_partition');
+}
+$invalid=$frameInput;
+$invalid['cusps'][0]['house']=2;
+astro_reject(fn()=>mod_astro_calculations__traditional_call('house_frame',$invalid),'astrology_house_order');
+echo "ASTRO_SHARED_HOUSE_FRAME=PASS\n";
 astro_check(mod_astro_calculations__wheel_point(90,0,171)===[210.0,381.0]&&
     mod_astro_calculations__wheel_point(270,0,171)===[210.0,39.0],'IC below and MC above an Aries ascendant');
 astro_check(cms_geometry_circle_labels([10,60,182],11)===[10.0,60.0,182.0],'Sparse labels stay on their own radii');
@@ -27,6 +55,7 @@ $svg=cms_visualizer_svg($scene);$bodyObjects=array_column($scene['layers'][4]['o
 astro_check(count($scene['layers'][1]['objects'])===3&&count($scene['layers'][2]['objects'])===count($f['aspects'])&&
     count(array_filter($bodyObjects,static fn($o)=>$o['type']==='circle'))===12&&
     $bodyObjects['asc-axis']['x2']==='39'&&$bodyObjects['asc-axis']['y2']==='210'&&
+    $bodyObjects['dsc-axis']['x2']==='381'&&$bodyObjects['dsc-axis']['y2']==='210'&&
     str_contains($svg['svg'],'Wheel &lt;fixture&gt;'),'Shared wheel renderer and exact aspect/axis geometry');
 $style=json_decode(file_get_contents(dirname(__DIR__).'/templates/admin/assets/astrology/chart-style.json'),true,512,JSON_THROW_ON_ERROR);
 $atlas=$style['diagram']+array_map(static fn($v)=>$v['paper'],$style['elements']);

@@ -2158,7 +2158,12 @@
       "ai_visual_evidence",
       "ai_visual_help",
       "ai_visual_positions",
-      "ai_visual_aspects"
+      "ai_visual_aspects",
+      "house_width",
+      "house_kind",
+      "house_kind_angular",
+      "house_kind_succedent",
+      "house_kind_cadent"
     ],
     "shared": {
       "profile": -1738,

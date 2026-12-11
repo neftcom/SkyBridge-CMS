@@ -65,13 +65,13 @@ assert (ROOT / "templates/veda/template.json").is_file()
 assert set(read("templates/veda/template.json")["setup"]["core_blocks"]) == set(catalog["blocks"])
 astrology = catalog["blocks"]["astrology"]
 consumer = modules["astro-calculations"]
-assert consumer["core_blocks"]["astrology"] == {"api": 1, "min_version": "0.1.12"}
+assert consumer["core_blocks"]["astrology"] == {"api": 1, "min_version": astrology["version"]}
 assert "astrology" in consumer["uses"]
-assert len(astrology["operations"]) == 37
+assert len(astrology["operations"]) == 38
 assert {op: ver for op, ver in consumer["api_operations"].items() if op.startswith("block.astrology.")} == {
     "block.astrology." + op: spec["version"] for op, spec in astrology["operations"].items() if op not in {"scene_frame", "scene_houses"}}
 assert not (ROOT / "modules/astro-calculations/astrology").exists()
-assert modules["veda"]["core_blocks"]["astrology"] == {"api": 1, "min_version": astrology["version"]}
+assert modules["veda"]["core_blocks"]["astrology"] == {"api": 1, "min_version": "0.1.13"}
 assert {op for op in modules["veda"]["api_operations"] if op.startswith("block.astrology.")} == {
     "block.astrology.scene_frame", "block.astrology.scene_houses"}
 print("COMMON_EDITION_CONTRACT=PASS modules=15 technical_blocks=4")
