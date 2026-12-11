@@ -1906,3 +1906,25 @@ JSON сеткі рэгіёна: region, anchor_longitude, window_rows, window_co
 Орбіс аспекту
 Кропка пазначае другую планету пары. Ромб паказвае месца дакладнага аспекту пры тым жа становішчы першай планеты. Дуга паміж імі роўная орбісу.
 Орбіс у межах допуску
+Доступ да пабудовы карты задаецца ў правах модуля.
+Мясцовы час пытання
+Часавы пояс месца пытання (IANA)
+Зрух UTC для паўторнага мясцовага часу
+Перадаць паказчыкі ШІ для тлумачэння
+Body
+House
+Nakshatra (1–27)
+Tithi index
+Half-tithi index
+Yoga index
+Sun
+Moon
+Mercury
+Venus
+Mars
+Jupiter
+Saturn
+North node
+South node
+North Indian chart
+South Indian chart

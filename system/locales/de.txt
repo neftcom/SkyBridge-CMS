@@ -1906,3 +1906,25 @@ Winkelabstand im Rad
 Orbis des Aspekts
 Der Punkt markiert den zweiten Planeten des Paars. Die Raute zeigt den exakten Aspekt bei festgehaltener Position des ersten Planeten. Der Bogen dazwischen entspricht dem Orbis.
 Orbis innerhalb des zulässigen Bereichs
+Die Modulrechte steuern die Kartenerstellung.
+Ortszeit der Frage
+Zeitzone des Frageorts (IANA)
+UTC-Abstand bei doppelter Ortszeit
+Indikatoren zur Erläuterung an KI senden
+Body
+House
+Nakshatra (1–27)
+Tithi index
+Half-tithi index
+Yoga index
+Sun
+Moon
+Mercury
+Venus
+Mars
+Jupiter
+Saturn
+North node
+South node
+North Indian chart
+South Indian chart

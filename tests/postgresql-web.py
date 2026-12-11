@@ -65,7 +65,7 @@ def verify(php, work, site, env, receipt, password, login_password, origin, brow
             assert 'class="dash-grid' in panel and 'dash-structure-address' in panel, 'Owner dashboard unavailable'
             assert '<strong>PostgreSQL ' in visit('/vid/core.php?view=runtime')
             fields, enabled = guest_policy()
-            assert set(enabled) == {'module.astro-horary.chart','module.astro-natal.chart', 'module.veda.view_3d', 'module.veda.calculate_sky', 'module.veda.calculate_astrology'}
+            assert set(enabled) == {'module.astro-horary.chart','module.astro-natal.chart','module.astro-prashna.chart', 'module.veda.view_3d', 'module.veda.calculate_sky', 'module.veda.calculate_astrology'}
             visit(access, fields)
             revoked, enabled_now = guest_policy()
             assert not enabled_now and int(revoked['revision']) > int(fields['revision']), 'Revocation was not saved'
@@ -98,7 +98,13 @@ def verify(php, work, site, env, receipt, password, login_password, origin, brow
                         args=['--no-sandbox', '--disable-dev-shm-usage', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
                     try:
                         runpy.run_path(str(source / 'tests/astro-natal-browser.py'))['check'](chromium, origin, site, php,
-                            dict(env, SKYBRIDGE_PG_SITE_RECEIPT=str(receipt), PGPASSFILE=str(pgpass)))
+                            dict(env, SKYBRIDGE_PG_SITE_RECEIPT=str(receipt), PGPASSFILE=str(pgpass)), prashna=True)
+                        subprocess.run([php, source / 'tests/astro-prashna-parity.php'], cwd=site, env=env, check=True)
+                        prashna_page = chromium.new_page(ignore_https_errors=True)
+                        try:
+                            runpy.run_path(str(source / 'tests/astro-prashna-browser.py'))['check'](prashna_page, origin, sky_check, login_password)
+                        finally:
+                            prashna_page.close()
                         page = chromium.new_page(ignore_https_errors=True)
                         sky_check(page, origin + '/?veda_tool=astrology')
                         menu = page.locator('[data-astrology-methods]')

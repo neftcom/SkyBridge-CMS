@@ -3,7 +3,7 @@ import secrets
 import subprocess
 
 
-def check(chromium, origin, site, php, env):
+def check(chromium, origin, site, php, env, prashna=False):
     password = secrets.token_urlsafe(27)
     # Use the runtime connection and ordinary verified account creation for both storage engines.
     setup = """define('DR',getcwd()); require DR.'/system/install-site.php';
@@ -68,6 +68,16 @@ def check(chromium, origin, site, php, env):
     assert guest.locator('[data-layer-id=wheel-bodies] circle.wheel-picked').count() == 2
 
     alice = sign_in('alice')
+    if prashna:
+        tab = alice.locator('[data-account-module=astro-prashna]')
+        assert tab.count() == 1
+        tab.click()
+        assert tab.get_attribute('aria-current') == 'page'
+        question = alice.locator('[data-prashna-form]')
+        assert question.locator('[name=latitude]').input_value() == ''
+        assert question.locator('[name=longitude]').input_value() == ''
+        assert question.locator('button[value=rules]').count() == 0
+        alice.locator('[data-account-module=astro-natal]').click()
     assert form(alice).locator('[name=birth_date]').input_value() == '2000-01-01'
     assert all(not form(alice).locator(f'[name={key}]').input_value() for key in ('birth_time','place','zone'))
     submit(alice, 'store')

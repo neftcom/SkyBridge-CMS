@@ -80,15 +80,9 @@ function mod_astro_calculations__sign_groups(array $chart,string $division): arr
     if (!in_array($division,['D1','D9'],true)||($division==='D9'&&$chart['profile']['zodiac']!=='sidereal'))
         throw new VedaAstroInput('invalid_division');
     $asc=$division==='D9'?mod_astro_calculations__mansions((float)$chart['ascendant'])['navamsa']:mod_astro_calculations__sign((float)$chart['ascendant']);
-    $groups=array_fill(1,12,[]);
-    foreach($chart['positions'] as $i=>$r) {
-        // Use the classified signs from the same calculation, not house
-        // cusps from a different school. D9 is a sign map, not natal houses.
-        $sign=$division==='D9'?$r['navamsa']:$r['sign'];
-        if (!is_int($sign)||$sign<1||$sign>12) throw new VedaAstroUnavailable('invalid_snapshot');
-        $groups[$sign][]=['body'=>$r['body'],'number'=>$i+1,'retrograde'=>$r['retrograde']];
-    }
-    return ['asc_sign'=>$asc,'groups'=>$groups];
+    require_once dirname(__DIR__,2).'/system/core/visualizer/astrology-divisions.php';
+    try {return cms_visualizer_astro_sign_groups($asc,$chart['positions'],$division==='D9'?'navamsa':'sign');}
+    catch(UnexpectedValueException $e) {throw new VedaAstroUnavailable('invalid_snapshot',0,$e);}
 }
 // The application keeps chart/profile checks and receives typed period data.
 // Time-zone resolution and calendar validation remain in the position service.

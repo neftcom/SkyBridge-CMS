@@ -1906,3 +1906,25 @@ Angle exact
 Orbe de l’aspect
 Le point marque la seconde planète du couple. Le losange situe l’aspect exact pour la position actuelle de la première planète. L’arc entre les deux représente l’orbe.
 Orbe dans la plage admise
+Les droits du module régissent le calcul de la carte.
+Heure locale de la question
+Fuseau du lieu de la question (IANA)
+Décalage UTC en cas d’heure locale ambiguë
+Envoyer les indicateurs à l’IA pour explication
+Body
+House
+Nakshatra (1–27)
+Tithi index
+Half-tithi index
+Yoga index
+Sun
+Moon
+Mercury
+Venus
+Mars
+Jupiter
+Saturn
+North node
+South node
+North Indian chart
+South Indian chart

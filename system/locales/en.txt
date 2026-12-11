@@ -1906,3 +1906,25 @@ Chart separation
 Aspect orb
 The dot marks the second planet in the pair. The diamond marks the exact aspect with the first planet held fixed. The arc between them is the orb.
 Orb within its allowed range
+Chart drawing is controlled by the module permissions.
+Local time of the question
+Time zone of the question (IANA)
+UTC offset for a repeated local time
+Send indicators to AI for explanation
+Body
+House
+Nakshatra (1–27)
+Tithi index
+Half-tithi index
+Yoga index
+Sun
+Moon
+Mercury
+Venus
+Mars
+Jupiter
+Saturn
+North node
+South node
+North Indian chart
+South Indian chart

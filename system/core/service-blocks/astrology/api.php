@@ -1,6 +1,7 @@
 <?php
 // SPDX-License-Identifier: MIT
 return [
+    'panchang_indices'=>static fn(array $in):array=>cms_astrology_panchang_indices($in),
     'western_figure'=>static fn(array $in): array=>cms_astrology_western_figure($in),
     'western_natal_indicators'=>static fn(array $in): array=>cms_astrology_western_natal($in),
     'domicile_positions'=>static function(array $in): array {

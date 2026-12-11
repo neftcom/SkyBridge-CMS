@@ -1,9 +1,9 @@
 Carta oraria occidentale
 Carta del momento della domanda, governatori delle case e aspetti.
-I permessi del modulo regolano il calcolo della carta.
-Ora locale della domanda
-Fuso del luogo della domanda (IANA)
-Scarto UTC per un’ora locale ambigua
+
+
+
+
 Calcola la carta oraria
 Tema della domanda oraria
 Relazione (casa VII)
@@ -11,7 +11,7 @@ Carriera (casa X)
 Lungo viaggio (casa IX)
 Casa e proprietà (casa IV)
 Applica le regole orarie
-Invia gli indicatori all’IA per una spiegazione
+
 Zodiaco tropicale · case di Regiomontano
 Casa della carta
 Scarto dall’aspetto esatto

@@ -9,7 +9,7 @@ expected_modules = {"ai-chat", "avatars", "contact-inbox", "feeds", "max", "news
                     "payments", "site-diagnostics", "sitemap", "telegram", "text-library"}
 modules = {p.parent.name: json.loads(p.read_text(encoding="utf-8"))
            for p in (ROOT / "modules").glob("*/module.json")}
-optional = {"astro-calculations", "astro-calendar", "astro-horary", "astro-interpretation", "astro-natal", "veda"}
+optional = {"astro-calculations", "astro-calendar", "astro-horary", "astro-interpretation", "astro-natal", "astro-prashna", "veda"}
 assert set(modules) == expected_modules | optional
 assert set(read("templates/themes.json")) == {"base-minimal", "veda"}
 catalog = read("system/core/service-blocks.json")
@@ -67,7 +67,7 @@ astrology = catalog["blocks"]["astrology"]
 consumer = modules["astro-calculations"]
 assert consumer["core_blocks"]["astrology"] == {"api": 1, "min_version": astrology["version"]}
 assert "astrology" in consumer["uses"]
-assert len(astrology["operations"]) == 42
+assert len(astrology["operations"]) == 43
 assert {op: ver for op, ver in consumer["api_operations"].items() if op.startswith("block.astrology.")} == {
     "block.astrology." + op: spec["version"] for op, spec in astrology["operations"].items() if op not in {"scene_frame", "scene_houses", "western_figure"}}
 assert not (ROOT / "modules/astro-calculations/astrology").exists()

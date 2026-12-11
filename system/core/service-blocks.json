@@ -7272,7 +7272,7 @@
     },
     "astrology": {
       "api": 1,
-      "version": "0.1.17",
+      "version": "0.1.18",
       "operations": {
         "divisions": {
           "version": 1,
@@ -9191,6 +9191,26 @@
               }
             }
           }
+        },
+        "panchang_indices": {
+          "version": 1,
+          "description": "Classify elongation, sidereal lunar longitude and the solar-lunar sum into four panchang indices.",
+          "fields": {
+            "elongation": "string",
+            "nakshatra": "string",
+            "yoga": "string"
+          },
+          "required": [
+            "elongation",
+            "nakshatra",
+            "yoga"
+          ],
+          "result": {
+            "tithi": "positive",
+            "karana_half": "positive",
+            "nakshatra": "positive",
+            "yoga": "positive"
+          }
         }
       },
       "dependencies": {
@@ -9228,7 +9248,8 @@
         "neecha-bhanga.php",
         "scene-layers.php",
         "western-figure.php",
-        "western-natal.php"
+        "western-natal.php",
+        "panchang.php"
       ]
     }
   },

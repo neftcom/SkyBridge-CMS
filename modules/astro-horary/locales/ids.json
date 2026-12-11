@@ -1,10 +1,10 @@
 {
   "title": 1,
   "description": 2,
-  "chart_access": 3,
-  "moment": 4,
-  "zone": 5,
-  "offset": 6,
+  "reserved_0003": 3,
+  "reserved_0004": 4,
+  "reserved_0005": 5,
+  "reserved_0006": 6,
   "draw": 7,
   "topic": 8,
   "topic_partnership": 9,
@@ -12,7 +12,7 @@
   "topic_journey": 11,
   "topic_home": 12,
   "rules": 13,
-  "ai": 14,
+  "reserved_0014": 14,
   "convention": 15,
   "house": 16,
   "orb": 17,
@@ -46,5 +46,10 @@
   "lunar_partner": 45,
   "lunar_empty": 46,
   "lunar_overlap": 47,
-  "lunar_unavailable": 48
+  "lunar_unavailable": 48,
+  "chart_access": -1909,
+  "moment": -1910,
+  "zone": -1911,
+  "offset": -1912,
+  "ai": -1913
 }

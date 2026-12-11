@@ -1,9 +1,9 @@
 Westliches Stundenhoroskop
 Horoskop für den Fragezeitpunkt mit Hausherrschern und ihren Aspekten.
-Die Modulrechte steuern die Kartenerstellung.
-Ortszeit der Frage
-Zeitzone des Frageorts (IANA)
-UTC-Abstand bei doppelter Ortszeit
+
+
+
+
 Stundenhoroskop berechnen
 Thema der Stundenfrage
 Partnerschaft (Haus VII)
@@ -11,7 +11,7 @@ Beruf (Haus X)
 Fernreise (Haus IX)
 Heim und Besitz (Haus IV)
 Stundenregeln anwenden
-Indikatoren zur Erläuterung an KI senden
+
 Tropischer Tierkreis · Regiomontanus-Häuser
 Horoskophaus
 Abstand zum exakten Aspekt

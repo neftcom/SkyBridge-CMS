@@ -1906,3 +1906,25 @@ Distanza angolare sulla carta
 Orbe dell’aspetto
 Il punto indica il secondo pianeta della coppia. Il rombo indica l’aspetto esatto mantenendo fisso il primo pianeta. L’arco tra i due rappresenta l’orbe.
 Orbe nell’intervallo ammesso
+I permessi del modulo regolano il calcolo della carta.
+Ora locale della domanda
+Fuso del luogo della domanda (IANA)
+Scarto UTC per un’ora locale ambigua
+Invia gli indicatori all’IA per una spiegazione
+Body
+House
+Nakshatra (1–27)
+Tithi index
+Half-tithi index
+Yoga index
+Sun
+Moon
+Mercury
+Venus
+Mars
+Jupiter
+Saturn
+North node
+South node
+North Indian chart
+South Indian chart

@@ -1,7 +1,7 @@
 {
   "id": "astro-calculations",
   "api": 1,
-  "version": "0.1.0-dev.44",
+  "version": "0.1.0-dev.45",
   "schema_version": 1,
   "storage": "sql",
   "requires": [],
@@ -36,7 +36,7 @@
     },
     "astrology": {
       "api": 1,
-      "min_version": "0.1.17"
+      "min_version": "0.1.18"
     }
   },
   "title": "Astrology calculations",
@@ -930,7 +930,8 @@
     "block.astrology.house_frame": 1,
     "block.astrology.domicile_positions": 1,
     "block.astrology.aspect_directions": 1,
-    "block.astrology.western_natal_indicators": 1
+    "block.astrology.western_natal_indicators": 1,
+    "block.astrology.panchang_indices": 1
   },
   "database_candidates": {
     "postgresql": {

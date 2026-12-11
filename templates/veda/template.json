@@ -1,6 +1,6 @@
 {
   "schema": "sps.theme",
-  "version": "0.1.0-dev.22",
+  "version": "0.1.0-dev.23",
   "files": {
     "common/chrome.php": [
       "theme_file_common_chrome_php",
@@ -884,6 +884,27 @@
           "it": {},
           "be": {}
         }
+      },
+      {
+        "module": "astro-prashna",
+        "slug": "prashna",
+        "titles": {
+          "ru": "Прашна · карта вопроса",
+          "en": "Prashna · question chart",
+          "de": "Prashna · Fragenhoroskop",
+          "fr": "Prashna · carte de la question",
+          "it": "Prashna · carta della domanda",
+          "be": "Прашна · карта пытання"
+        },
+        "config": {},
+        "localized_config": {
+          "ru": {},
+          "en": {},
+          "de": {},
+          "fr": {},
+          "it": {},
+          "be": {}
+        }
       }
     ],
     "core_api": 1,
@@ -902,7 +923,7 @@
       },
       "astrology": {
         "api": 1,
-        "version": "0.1.17"
+        "version": "0.1.18"
       }
     },
     "modules": {
@@ -913,7 +934,7 @@
       },
       "astro-calculations": {
         "api": 1,
-        "min_version": "0.1.0-dev.44",
+        "min_version": "0.1.0-dev.45",
         "activate": true
       },
       "astro-calendar": {
@@ -963,12 +984,17 @@
       },
       "astro-horary": {
         "api": 1,
-        "min_version": "0.1.0-dev.8",
+        "min_version": "0.1.0-dev.9",
         "activate": true
       },
       "astro-natal": {
         "api": 1,
         "min_version": "0.1.0-dev.2",
+        "activate": true
+      },
+      "astro-prashna": {
+        "api": 1,
+        "min_version": "0.1.0-dev.1",
         "activate": true
       }
     },
@@ -977,7 +1003,8 @@
       "module.veda.calculate_sky",
       "module.veda.calculate_astrology",
       "module.astro-horary.chart",
-      "module.astro-natal.chart"
+      "module.astro-natal.chart",
+      "module.astro-prashna.chart"
     ],
     "component_settings": {}
   }

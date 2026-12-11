@@ -1,9 +1,9 @@
 Western horary chart
 Chart for the moment of a question, its house rulers and their aspects.
-Chart drawing is controlled by the module permissions.
-Local time of the question
-Time zone of the question (IANA)
-UTC offset for a repeated local time
+
+
+
+
 Draw horary chart
 Subject of the horary question
 Partnership (house VII)
@@ -11,7 +11,7 @@ Career (house X)
 Long journey (house IX)
 Home and property (house IV)
 Apply horary rules
-Send indicators to AI for explanation
+
 Tropical zodiac · Regiomontanus houses
 Chart house
 Distance from exact aspect

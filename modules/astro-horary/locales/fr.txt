@@ -1,9 +1,9 @@
 Carte horaire occidentale
 Carte du moment de la question, maîtres des maisons et aspects.
-Les droits du module régissent le calcul de la carte.
-Heure locale de la question
-Fuseau du lieu de la question (IANA)
-Décalage UTC en cas d’heure locale ambiguë
+
+
+
+
 Tracer la carte horaire
 Sujet de la question horaire
 Partenariat (maison VII)
@@ -11,7 +11,7 @@ Carrière (maison X)
 Voyage lointain (maison IX)
 Foyer et immobilier (maison IV)
 Appliquer les règles horaires
-Envoyer les indicateurs à l’IA pour explication
+
 Zodiaque tropical · maisons de Régiomontanus
 Maison de la carte
 Écart à l’aspect exact

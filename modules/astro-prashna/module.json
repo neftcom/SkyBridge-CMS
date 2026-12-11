@@ -1,0 +1,112 @@
+{
+  "id": "astro-prashna",
+  "api": 1,
+  "version": "0.1.0-dev.1",
+  "schema_version": 1,
+  "storage": "none",
+  "requires": [],
+  "uses": [
+    "database",
+    "modules",
+    "security",
+    "access",
+    "locale",
+    "ai",
+    "visualizer",
+    "geometry",
+    "position",
+    "astronomy",
+    "astrology",
+    "users"
+  ],
+  "core_blocks": {
+    "geometry": {
+      "api": 1,
+      "min_version": "0.1.13"
+    },
+    "position": {
+      "api": 1,
+      "min_version": "0.1.2"
+    },
+    "astronomy": {
+      "api": 1,
+      "min_version": "0.1.14"
+    },
+    "astrology": {
+      "api": 1,
+      "min_version": "0.1.18"
+    }
+  },
+  "api_operations": {
+    "block.position.instant": 1,
+    "block.astronomy.ephemeris_sample": 1,
+    "block.astrology.varga_table": 1,
+    "block.astrology.domicile_positions": 1,
+    "block.astrology.panchang_indices": 1,
+    "block.astronomy.angular_window": 1
+  },
+  "title": "Prashna · question chart",
+  "description": "Indian question chart, Navamsa and lunar panchang elements.",
+  "group": "services",
+  "purpose": "standalone",
+  "block": true,
+  "permissions": [
+    "chart",
+    "interpret",
+    "explain"
+  ],
+  "public_permissions": [
+    "chart"
+  ],
+  "package_files": [
+    "method.php",
+    "workspace.php",
+    "README.md"
+  ],
+  "template_files": [
+    "templates/base-minimal/modules/astro-prashna/block.php",
+    "templates/base-minimal/modules/astro-prashna/figure.php",
+    "templates/base-minimal/modules/astro-prashna/panchang.php"
+  ],
+  "capabilities": {
+    "presentation": {
+      "api": 1,
+      "partials": [
+        "figure"
+      ],
+      "functions": {
+        "title": [
+          "title",
+          "text",
+          "title"
+        ],
+        "figure": [
+          "draw",
+          "partial",
+          "figure"
+        ]
+      },
+      "bundled": true
+    },
+    "ai": {
+      "api": 1,
+      "tasks": {
+        "explain-prashna": {
+          "data": "private-own",
+          "description": "Explain only the supplied Lagna lord, Moon house and divisional signs."
+        }
+      }
+    }
+  },
+  "account_tab": {
+    "api": 1,
+    "permission": "chart",
+    "layout": "tabs",
+    "sections": {
+      "chart": {
+        "label": "draw",
+        "function": "figure"
+      }
+    }
+  }
+}

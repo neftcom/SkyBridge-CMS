@@ -30,17 +30,17 @@ Calculate without saving
 Calculation receipt
 Ascendant
 Midheaven
-Body
+
 Longitude speed, °/day
 Sign (1–12)
-House
+
 D9 sign
-Nakshatra (1–27)
+
 Pada
 supplemental
-Tithi index
-Half-tithi index
-Yoga index
+
+
+
 Reproducible JSON snapshot
 Candidate; independent astronomical and licensing acceptance is not complete.
 Astrological interpretation is not a scientifically validated prediction.
@@ -62,24 +62,24 @@ Regiomontanus
 Placidus
 Mean node
 True node
-Sun
-Moon
-Mercury
-Venus
-Mars
-Jupiter
-Saturn
+
+
+
+
+
+
+
 Uranus
 Neptune
 Pluto
-North node
-South node
+
+
 Invalid or corrupted calculation snapshot.
 The selected division is not available for this profile.
 Circular chart (calculated positions)
 Outer ring: signs 1–12; inner ring: actual house cusps. Numbered marks point to exact longitudes; see the complete legend.
-North Indian chart
-South Indian chart
+
+
 The Indian diagrams show sign placements and the ascendant sign. Numbered bodies refer to the full legend; overflowing north cells are abbreviated. These diagrams do not replace unequal house cusps.
 All bodies by sign
 Major geometric aspects

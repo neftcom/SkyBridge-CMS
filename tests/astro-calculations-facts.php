@@ -17,6 +17,10 @@ foreach([
     astro_check(array_keys($result)===$keys&&$result===mod_astro_calculations__traditional_call($operation,$operationInput),
         'Native and dispatched responses match the declared contract for '.$operation);
 }
+foreach([['0',1,1,1],['6',1,2,1],['12',2,3,1],['359.9999999999',30,60,27],['360',1,1,1]] as [$angle,$tithi,$half,$mansion]) {
+    $indices=mod_astro_calculations__traditional_call('panchang_indices',array_fill_keys(['elongation','nakshatra','yoga'],$angle));
+    astro_check(array_values($indices)===[$tithi,$half,$mansion,$mansion],'Panchang boundary at '.$angle);
+}
 foreach($f['divisions'] as $d) {
     $n=mod_astro_calculations__north_cells($d);$s=mod_astro_calculations__south_cells($d);
     astro_check(count($n)===12&&count($s)===12&&$n[0]['asc']&&$s[0]['x']===150&&$s[0]['y']===50,'Chart topology');

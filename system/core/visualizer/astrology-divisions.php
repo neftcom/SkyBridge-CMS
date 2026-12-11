@@ -2,6 +2,18 @@
 // SPDX-License-Identifier: MIT
 require_once __DIR__.'/astrology-wheel.php';
 
+function cms_visualizer_astro_sign_groups(int $asc,array $positions,string $column): array {
+    $groups=array_fill(1,12,[]);
+    foreach($positions as $i=>$row) {
+        $sign=$row[$column];
+        if(!is_int($sign)||$sign<1||$sign>12) throw new UnexpectedValueException('invalid_snapshot');
+        $item=['body'=>$row['body'],'number'=>$i+1];
+        if(isset($row['retrograde'])) $item['retrograde']=$row['retrograde'];
+        $groups[$sign][]=$item;
+    }
+    return ['asc_sign'=>$asc,'groups'=>$groups];
+}
+
 function cms_visualizer_astro_north_cells(array $division): array {
     $centers=[[200,100],[100,34],[34,100],[100,200],[34,300],[100,366],[200,300],[300,366],[366,300],[300,200],[366,100],[300,34]];
     // North layout on a four-by-four lattice, in house order from the ascendant.

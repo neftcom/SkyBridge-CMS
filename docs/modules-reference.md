@@ -7,11 +7,12 @@ The module manager discovers deployment-trusted packages under `modules/<id>/mod
 | ID | Version | Storage | Schema | Group | Presentation | Description |
 |---|---|---|---:|---|---|---|
 | [`ai-chat`](../modules/ai-chat/module.json) | 0.2.0-dev.13 | sql | 6 | ai | Placement, AI, Account | Private AI conversations and account analytics. |
-| [`astro-calculations`](../modules/astro-calculations/module.json) | 0.1.0-dev.44 | sql | 1 | services | Admin, Placement, Account | Independent calculation and private chart archive for owner qualification; not a public astrology service. |
+| [`astro-calculations`](../modules/astro-calculations/module.json) | 0.1.0-dev.45 | sql | 1 | services | Admin, Placement, Account | Independent calculation and private chart archive for owner qualification; not a public astrology service. |
 | [`astro-calendar`](../modules/astro-calendar/module.json) | 0.1.0-dev.5 | none | 1 | services | Admin | Independent local-time calendar presentation of typed lunar boundary windows; no ephemeris duplication. |
-| [`astro-horary`](../modules/astro-horary/module.json) | 0.1.0-dev.8 | none | 1 | services | Placement, AI | Western horary wheel and topic-based reading. |
+| [`astro-horary`](../modules/astro-horary/module.json) | 0.1.0-dev.9 | none | 1 | services | Placement, AI | Western horary wheel and topic-based reading. |
 | [`astro-interpretation`](../modules/astro-interpretation/module.json) | 0.1.0-dev.8 | sql | 1 | ai | Admin | Independent versioned rule evaluation and reviewed AI explanation; no astronomical computation or foreign module reads. |
 | [`astro-natal`](../modules/astro-natal/module.json) | 0.1.0-dev.2 | sql | 1 | services | Placement, AI, Account | Western birth chart, private inputs, history and comparison. |
+| [`astro-prashna`](../modules/astro-prashna/module.json) | 0.1.0-dev.1 | none | 1 | services | Placement, AI, Account | Indian question chart, D9 and panchang boundaries. |
 | [`avatars`](../modules/avatars/module.json) | 0.1.0-dev.6 | records | 1 | community | Admin | Automatic grayscale account avatars. |
 | [`contact-inbox`](../modules/contact-inbox/module.json) | 0.1.0-dev.7 | records | 1 | services | Service |  |
 | [`feeds`](../modules/feeds/module.json) | 0.2.0-dev.6 | none | 1 | materials | Service | RSS and JSON Feed from a shared public content projection. |
@@ -111,6 +112,10 @@ Account interpretation additionally requires the exact profile and topic grants;
 ### astro-natal
 
 Independent Placidus birth chart, matrix and private account workspace. See the [module guide](../modules/astro-natal/README.md).
+
+### astro-prashna
+
+Independent Indian question chart, Navamsa and lunar timeline. See the [module guide](../modules/astro-prashna/README.md).
 
 ### avatars
 
