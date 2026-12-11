@@ -159,7 +159,11 @@ def check_native_fallback(page, url):
     page.goto(url, wait_until='domcontentloaded')
     stage = page.locator('[data-observer-stage]')
     stage.locator('[data-observer-globe-status]').wait_for(state='visible')
-    assert stage.locator('[data-opening-sphere]').is_visible()
+    globe = stage.locator('[data-observer-location-view] [data-orbit-sphere]')
+    globe.wait_for(state='visible')
+    globe.focus()
+    globe.press('ArrowLeft')
+    assert stage.locator('[data-observer-location-view]').get_attribute('data-orbit-yaw')
     assert stage.locator('[data-observer-coordinate-grid]').is_hidden()
     with page.expect_request('**/owner.js?build=*', timeout=90000):
         page.evaluate("""() => {window.originalStage=document.querySelector('[data-observer-stage]');
@@ -174,16 +178,45 @@ def check_native_fallback(page, url):
     assert workspace.locator('[data-renderer="cesium"]').evaluate('e=>e.clientWidth>0 && e.clientHeight>0')
     assert len(pending)==1
     pending[0].fallback()
-    page.wait_for_function("document.querySelector('[data-site-sky]')?.dataset.rendererState==='error'")
+    page.wait_for_function("document.querySelector('[data-site-sky]')?.dataset.rendererState==='orbit'")
     assert sky.is_visible() and fallback.evaluate('e=>e.open')
     assert page.evaluate("originalStage===document.querySelector('[data-observer-stage]')")
     workspace.locator('[data-veda-observer-settings] > summary').click()
     assert workspace.locator('input[name="sky_latitude"]').is_visible()
     workspace.locator('[data-veda-observer-settings] > summary').click()
+    orbit=workspace.locator('[data-orbit-sphere]')
+    assert orbit.is_visible() and orbit.locator('text').count()>0
+    assert workspace.get_attribute('data-renderer-error')=='vendor-runtime'
+    assert workspace.get_attribute('data-orbit-yaw')
+    zoom=workspace.locator('[data-earth-zoom]')
+    previous_radius=orbit.locator('circle').first.get_attribute('r')
+    zoom.press('ArrowRight')
+    page.wait_for_function("r=>document.querySelector('[data-site-sky] [data-orbit-sphere] circle').getAttribute('r')!==r",arg=previous_radius)
+    # Send two actual touch contacts, then lift them before using the timeline.
+    session=page.context.new_cdp_session(page)
+    orbit.scroll_into_view_if_needed()
+    box=orbit.bounding_box()
+    x=box['x']+box['width']/2
+    y=box['y']+min(120,box['height']/2)
+    original_zoom=zoom.input_value()
+    def pinch(kind,distance):
+        points=[] if kind=='touchEnd' else [
+            {'x':x-distance,'y':y,'id':1},{'x':x+distance,'y':y,'id':2}]
+        session.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':points})
+    try:
+        pinch('touchStart',26)
+        pinch('touchMove',38)
+        pinch('touchEnd',0)
+    finally:
+        session.detach()
+    page.wait_for_function("v=>Number(document.querySelector('[data-site-sky] [data-earth-zoom]').value)>v",arg=int(original_zoom))
+    previous=orbit.locator('g').inner_html()
     next_sample = fallback.locator('[data-time-step="1"]')
     next_sample.click()
     assert int(fallback.locator('[data-time-index]').input_value())==1
-    print('SKY_DURING_STARTUP_AND_WEBGL_FAILURE=PASS')
+    page.wait_for_function("s=>document.querySelector('[data-site-sky] [data-orbit-sphere] g').innerHTML!==s",arg=previous)
+    assert sky.is_visible()
+    print('SKY_DURING_STARTUP_AND_WEBGL_FAILURE=PASS interactive orbit, zoom and linked calculated UTC frames')
 
 
 if __name__ == '__main__':

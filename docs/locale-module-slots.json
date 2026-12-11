@@ -2588,7 +2588,8 @@
       "time_observer_zone",
       "time_display_help",
       "local_hud",
-      "local_hud_help"
+      "local_hud_help",
+      "orbit_sphere"
     ],
     "shared": {
       "pause": -1750,

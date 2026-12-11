@@ -17,7 +17,7 @@ export async function earthLandPaths(bytes,cryptography=globalThis.crypto){
     if(paths.length!==127)throw Error('Invalid map polygons');
     return paths;
 }
-async function vectorBytes(response){
+export async function earthVectorBytes(response){
     const reader=response.body.getReader(),bytes=new Uint8Array(BYTES);
     let offset=0;
     try{
@@ -81,7 +81,7 @@ export async function loadEarthBasemap(C,{fetcher=globalThis.fetch,makeCanvas,cr
             const response=await fetcher(EARTH_VECTOR_URL,{credentials:'same-origin',redirect:'error',cache,signal:abort.signal});
             if(!response.ok||!response.body)throw Error('Map response unavailable');
             try{
-                const bytes=await vectorBytes(response);
+                const bytes=await earthVectorBytes(response);
                 status='map-integrity';
                 paths=await earthLandPaths(bytes,cryptography);
                 break;

@@ -306,7 +306,7 @@ export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/s
     const select=(panel,digest,selected)=>controller?.select(panel,{observation_sha256:models.binding.observation_sha256,scene_sha256:digest,selected});
     const attempt=async(name,init)=>{
         try {adapters[name]=await init();engines[name]='ready';}
-        catch(e){engines[name]=String(e?.stack||e);}
+        catch(e){engines[name]=String(e?.message||e);}
     };
     try{
         const r=loadVisualizerRuntime(assetBase);

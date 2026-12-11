@@ -4,7 +4,7 @@ export async function mountObservationResult(scope=document){
         fallback=scope.querySelector('[data-visualizer-fallback]'),status=scope.querySelector('[data-visualizer-status]');
     if(!root||root.dataset.ownerMounted)return;
     root.dataset.ownerMounted='1';
-    let state=null,leaving=false,mountVisualizerWorkspace,fetchViewport,viewportSelection;
+    let state=null,orbit=null,leaving=false,mountVisualizerWorkspace,fetchViewport,viewportSelection;
     function fail(reason='renderer-startup'){
         if(root){
             root.dataset.rendererState='error';root.dataset.rendererError=reason;
@@ -28,7 +28,23 @@ export async function mountObservationResult(scope=document){
         if(fallback){fallback.hidden=false;fallback.open=true;}
         if(status){status.hidden=false;status.dataset.rendererError=reason;status.textContent=status.dataset.failure;}
     }
-    const dispose=()=>{leaving=true;state?.dispose();window.removeEventListener('pagehide',hide);};
+    async function recover(model,error,reason='renderer-startup'){
+        if(leaving)return;
+        fail(reason);
+        if(model&&root.hasAttribute('data-site-sky')&&root.contains(fallback)){
+            try{
+                const {mountOrbitSphere,sphereFailure}=await import('./orbit-sphere.js');
+                if(leaving)return;
+                const field=root.querySelector('.veda-camera-field'),host=root.querySelector('[data-renderer="cesium"]');
+                orbit=mountOrbitSphere(root,host,model,root.querySelector('[data-view-tab="sphere"]').getAttribute('aria-label'));
+                field.after(fallback);
+                root.dataset.rendererState='orbit';
+                root.dataset.rendererError=status.dataset.rendererError=reason==='asset-import'?reason:sphereFailure(error);
+                status.textContent=status.dataset.orbit;
+            }catch{orbit?.dispose();fail();}
+        }
+    }
+    const dispose=()=>{leaving=true;state?.dispose();orbit?.dispose();window.removeEventListener('pagehide',hide);};
     const hide=event=>{if(!event.persisted)dispose();};
     window.addEventListener('pagehide',hide);
     root.addEventListener('veda:dispose',dispose,{once:true});
@@ -58,7 +74,7 @@ export async function mountObservationResult(scope=document){
                 scene_sha256:panel.scene_sha256,selected:selection.object_id});
             const frame=response.model.timeline?.frames.findIndex(f=>f.epoch===epoch)??-1;
             if(frame>=0&&frame!==next.timeline?.index())next.timeline?.setFrame(frame);
-        }catch{fail();}
+        }catch(error){await recover(response.model,error);}
     }
     if(root&&template&&status&&fallback){
         // Loading the dependency graph inside the guarded path also catches
@@ -69,14 +85,21 @@ export async function mountObservationResult(scope=document){
             ({fetchViewport,viewportSelection}=transport);
             if(typeof mountVisualizerWorkspace!=='function'||typeof fetchViewport!=='function'||typeof viewportSelection!=='function')
                 throw Error('Workspace asset contract');
-        }catch{mountVisualizerWorkspace=fetchViewport=viewportSelection=null;fail('asset-import');}
+        }catch(error){
+            let model;
+            try{model=JSON.parse(template.content.textContent);}catch{}
+            await recover(model,error,'asset-import');return;
+        }
         if(!leaving&&mountVisualizerWorkspace!==null){
+            let model;
             try{
-                const model=JSON.parse(template.content.textContent);template.remove();
+                model=JSON.parse(template.content.textContent);template.remove();
                 state=await mountVisualizerWorkspace(root,model,{onViewport:updateViewport});
                 if(leaving)state.dispose();
                 else {status.hidden=true;fallback.open=false;fallback.hidden=true;}
-            }catch{fail();}
+            }catch(error){
+                await recover(model,error);
+            }
         }
     }else fail('markup-missing');
 }

@@ -13,7 +13,7 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='GET'&&$rendererStatus==='ready'&&($act
 }
 ?>
 <figure class="veda-observer-coordinate-view" data-observer-location-view
-    <?=$rendererStatus==='ready'?'data-opening-sky':''?> data-grid-caption="<?=$t('observation_grid')?>" data-globe-caption="<?=$t('view_sphere')?>"
+    <?=$rendererStatus==='ready'?'data-opening-sky':''?> data-orbit="<?=$t('orbit_sphere')?>" data-grid-caption="<?=$t('observation_grid')?>" data-globe-caption="<?=$t('view_sphere')?>"
     data-location-empty="<?=$t('observation_location_required')?>" data-renderer-failure="<?=$t('renderer_unavailable')?>">
 <h3><?=$t($rendererStatus==='ready'?'view_sphere':'earth')?></h3>
 <div class="veda-observer-coordinate-pane">

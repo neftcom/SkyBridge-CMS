@@ -71,7 +71,7 @@ export function attachObservationPage(doc){
                 const previous=stage.querySelector(sceneSelector);
                 const replacement=nextStage.querySelector(sceneSelector);
                 if(previous&&replacement){
-                    for(const key of ['activeView','resultHistory','savedPlaneAzimuth','cameraHeight']){
+                    for(const key of ['activeView','resultHistory','savedPlaneAzimuth','cameraHeight','orbitYaw','orbitPitch','orbitZoom']){
                         if(previous.dataset[key])replacement.dataset[key]=previous.dataset[key];
                     }
                     const zooms=new Map([...previous.querySelectorAll('[data-view-tab][data-view-zoom]')]

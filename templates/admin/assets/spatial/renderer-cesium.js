@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {createGlobeWidget} from './cesium-widget.js';
 import {spatial,selectionState,visualizerActiveLinks,defaultSpatialLayers,spatialLayerMask,spatialObjectVisible,terrainColorMap,terrainPaletteChanges} from './renderer-shared.js';
 import {observeEarthCamera,createLocationPreview,earthDisplayShells,earthSkyProjection,earthEnuTransform,localCameraOrbit,earthResolutionScale,earthSurfaceVisible,earthLabelLayout,createObserverBillboard,spatialFontFamily,spatialLabelInk,referenceSphereLines,sphereGridStyle} from './renderer-location.js';
 import {createEarthNavigation,earthOverviewFitDistance,attachEarthOverviewZoom} from '../core/visualizer-cesium-camera.js';
@@ -22,11 +23,12 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,openi
     const [{provider,status:basemapStatus},places,overview]=await Promise.all([loadEarthBasemap(C),loadEarthPlaces(),
         surface?.faces.length?null:loadGlobeRelief(C,reliefOverview)]);
     C.CreditDisplay.cesiumCredit=new C.Credit('CesiumJS',true);
-    const v=new C.CesiumWidget(host,{baseLayer:provider?new C.ImageryLayer(provider):false,
+    const widgetOptions={baseLayer:provider?new C.ImageryLayer(provider):false,
         creditContainer,contextOptions:{webgl:{alpha:true,antialias:true}},skyBox:false,skyAtmosphere:false,
         scene3DOnly:true,showRenderLoopErrors:false,shouldAnimate:false,
         useBrowserRecommendedResolution:false,
-        terrainProvider:new C.EllipsoidTerrainProvider(),requestRenderMode:true,maximumRenderTimeChange:Infinity});
+        terrainProvider:new C.EllipsoidTerrainProvider(),requestRenderMode:true,maximumRenderTimeChange:Infinity};
+    const v=createGlobeWidget(C,host,widgetOptions);
     let releaseZoom=()=>{};
     try {
         const s=v.scene;v.clock.shouldAnimate=false;if(s.sun)s.sun.show=false;if(s.moon)s.moon.show=false;s.fog.enabled=false;

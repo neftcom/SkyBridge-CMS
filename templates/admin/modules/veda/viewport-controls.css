@@ -210,3 +210,21 @@
     pointer-events: none;
 }
 [data-site-sky]:not([data-renderer-state="ready"]) .veda-view-frame { grid-template-columns: minmax(0, 1fr) }
+
+[data-orbit-sphere] {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    user-select: none;
+    cursor: grab;
+}
+[data-orbit-sphere]:active { cursor: grabbing }
+[data-site-sky][data-renderer-state="orbit"] .pane[data-renderer="cesium"] {
+    position: relative;
+    visibility: visible;
+    pointer-events: auto;
+    height: clamp(20rem, 76dvh, 60rem);
+}
+[data-site-sky][data-renderer-state="orbit"] .veda-camera-overlay:not([hidden]) { display: grid }
+[data-observer-location-view][data-renderer-state="orbit"] [data-display-menu] { display: none }

@@ -141,13 +141,22 @@ function attachObserverView(form){
         import('./workspace.js').then(({mountObserverGlobe})=>mountObserverGlobe(host,JSON.parse(model.content.textContent),credit??undefined)).then(adapter=>{
             if(closed||!view.isConnected){adapter.dispose();return;}
             globe=adapter;lastPoint=undefined;refresh();host.dataset.ready='1';setObserverGlobeReady(view,true);caption.textContent=view.dataset.globeCaption;
-        }).catch(()=>{
+        }).catch(async error=>{
             if(closed||!view.isConnected)return;
             if(!view.querySelector('[data-opening-sphere] title'))delete view.dataset.openingSky;
             globe?.dispose();globe=null;host.hidden=true;delete host.dataset.ready;
             setObserverGlobeReady(view,false);refresh();
             caption.textContent=view.hasAttribute('data-opening-sky')?view.dataset.globeCaption:view.dataset.gridCaption;
             if(status){status.hidden=false;status.textContent=view.dataset.rendererFailure;}
+            try{
+                const {mountOrbitSphere,sphereFailure}=await import('./orbit-sphere.js');
+                if(closed||!view.isConnected)return;
+                globe=mountOrbitSphere(view,host,JSON.parse(model.content.textContent),view.dataset.globeCaption);
+                host.hidden=false;host.dataset.ready='1';setObserverGlobeReady(view,true);
+                view.dataset.rendererState='orbit';view.dataset.rendererError=sphereFailure(error);
+                lastPoint=undefined;refresh();caption.textContent=view.dataset.globeCaption;
+                if(status)status.textContent=view.dataset.orbit;
+            }catch{globe?.dispose();globe=null;}
         });
         const dispose=()=>{closed=true;globe?.dispose();globe=null;window.removeEventListener('pagehide',hide);};
         const hide=event=>{if(!event.persisted)dispose();};

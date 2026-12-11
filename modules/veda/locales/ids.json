@@ -172,5 +172,6 @@
   "time_observer_zone": 167,
   "time_display_help": 168,
   "local_hud": 169,
-  "local_hud_help": 170
+  "local_hud_help": 170,
+  "orbit_sphere": 171
 }
