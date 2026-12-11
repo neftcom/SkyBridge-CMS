@@ -140,7 +140,9 @@ function cms_content_page_public_gate(PDO $db,?int $actor=null): string {
 // A direct address has precedence over collection placements. One query per
 // bounded batch includes the translated title; all visibility gates remain live.
 function cms_content_page_locations(PDO $db,array $ids,?string $locale=null,?int $actor=null): array {
-    $ids=array_values(array_unique(array_map('cms_content_id',$ids)));if (!$ids) return [];
+    if (!$ids) return [];
+    if (!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_content_page_locations($db,$ids,$locale,$actor));
+    $ids=array_values(array_unique(array_map('cms_content_id',$ids)));
     [$read,$args]=cms_content_access_read_predicate('e.type_key',$actor);
     $allowed=$actor!==null&&cms_access_allowed($db,$actor,'page.restricted')?'1,2':'1';
     $title=$locale===null?'e.title':"coalesce(nullif(tr.title,''),e.title)";

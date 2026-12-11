@@ -31,6 +31,12 @@ $page=['module'=>'text-library','slug'=>'library','titles'=>$labels,'config'=>['
     'localized_config'=>array_fill_keys(CMS_LOCALE_IDS,['collection_labels'=>"books|Books\npoetry|Poetry"])];
 $module=['setup_localized_fields'=>['collection_labels'=>'keyed_labels']];
 cms_theme_setup_localized_config($page,$module);manifest_check(true,'stable keys');
+$bad=$page;$bad['localized_config']['xx']=$bad['localized_config']['en'];manifest_reject(fn()=>cms_theme_setup_localized_config($bad,$module));
+$bad=$page;unset($bad['localized_config']['be']);manifest_reject(fn()=>cms_theme_setup_localized_config($bad,$module));
+foreach(array_diff(array_keys(cms_locale_names()),CMS_LOCALE_IDS) as $locale) {
+    $extra=$page;$extra['localized_config'][$locale]=$extra['localized_config']['en'];
+    cms_theme_setup_localized_config($extra,$module);manifest_check(true,'installed extra locale');
+}
 $bad=$page;$bad['localized_config']['be']['collection_labels']="books|Кнігі\npoetry|Паэзія";
 cms_theme_setup_localized_config($bad,$module);manifest_check(true,'translated labels preserve keys');
 foreach(['books|Books','other|Books',"poetry|Poetry\nbooks|Books","books|Books\nbooks|Duplicate","books|"] as $value) {

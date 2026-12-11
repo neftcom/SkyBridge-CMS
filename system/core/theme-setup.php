@@ -15,9 +15,12 @@ function cms_theme_setup(string $theme): array {
     return cms_theme_setup_validate($m,$theme);
 }
 // All shipped setup translations are checked before selecting a locale.
-function cms_theme_setup_locale_map($map,int $maxBytes): void {
-    if(!is_array($map)||array_diff(CMS_LOCALE_IDS,array_keys($map))||array_filter(array_keys($map),static fn($lang)=>!cms_locale_code($lang)))
+function cms_theme_setup_locale_keys($map): void {
+    if(!is_array($map)||array_diff(CMS_LOCALE_IDS,array_keys($map))||array_diff(array_keys($map),array_keys(cms_locale_names())))
         throw new InvalidArgumentException('Incomplete or unknown setup locale.');
+}
+function cms_theme_setup_locale_map($map,int $maxBytes): void {
+    cms_theme_setup_locale_keys($map);
     foreach($map as $value) cms_plain_text($value,$maxBytes);
 }
 function cms_theme_setup_validate($m,string $theme): array {
@@ -77,9 +80,10 @@ function cms_theme_setup_localized_config(array $page,?array $package=null): voi
     $base=$page['config']??null;$maps=$page['localized_config']??null;
     if(!is_array($base)||!is_array($maps)||!$maps||array_key_exists('title',$base))
         throw new InvalidArgumentException('Invalid module placement configuration.');
+    cms_theme_setup_locale_keys($maps);
     $fields=null;$identities=[];
-    foreach($maps as $lang=>$values) {
-        if(!is_string($lang)||!cms_locale_code($lang)||!is_array($values)||array_key_exists('title',$values)||array_intersect_key($base,$values))
+    foreach($maps as $values) {
+        if(!is_array($values)||array_key_exists('title',$values)||array_intersect_key($base,$values))
             throw new InvalidArgumentException('Localized settings cannot replace technical configuration.');
         $keys=array_keys($values);sort($keys,SORT_STRING);
         if($fields!==null&&$keys!==$fields) throw new InvalidArgumentException('Localized placement field sets differ.');

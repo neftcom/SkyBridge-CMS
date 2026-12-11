@@ -23,7 +23,7 @@ function cms_query_page(PDO $db,string $countSql,string $rowsSql,array $args,int
     if ($size<1) throw new InvalidArgumentException('Invalid page size.');
     $read=static function(PDO $db) use($countSql,$rowsSql,$args,$number,$size,$rowArgs,$fetchMode): array {
         $w=cms_page_window((int)cms_query($db,$countSql,$args)->fetchColumn(),$number,$size);
-        $items=cms_query($db,$rowsSql,[...($rowArgs??$args),$size,$w['offset']])->fetchAll($fetchMode);
+        $items=$w['total']===0?[]:cms_query($db,$rowsSql,[...($rowArgs??$args),$size,$w['offset']])->fetchAll($fetchMode);
         return ['items'=>$items,'total'=>$w['total'],'pages'=>$w['pages'],'number'=>$w['number']];
     };
     return $db->inTransaction()?$read($db):cms_transaction($db,$read);

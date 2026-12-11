@@ -187,6 +187,11 @@ for count,expected_entry_queries in [(0,0),(1,1),(20,1),(401,2)]:
     if count: ck(out[items[0]]['title']=='Translated','localized target title')
 out,_=resolve([items[0],direct,secret,closed,pending,future,no_comment],prefer=True)
 ck(out[direct]['block'] is None and out[direct]['title']=='Translated direct','canonical typed address precedence')
+standalone,_=call('direct-locations',[[direct,secret],'de',None])
+ck(standalone=={direct:out[direct]},'standalone typed address uses the same snapshot and visibility')
+for mode,args in [('location',[[]]),('direct-locations',[[]]),('placements',[[],False])]:
+    empty,queries=call(mode,args)
+    ck(empty==[] and not queries,'empty address scope does not query')
 ck(not set(out)&{secret,closed,pending,future},'hidden ACL/catalog/state/time excluded')
 ck(out[no_comment]['slug']=='no-comments','ordinary readable non-discussion')
 out,_=resolve([items[0]],prefer=False);ck(out[items[0]]['block']==fb,'global order unchanged')

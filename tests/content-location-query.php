@@ -11,9 +11,15 @@ require_once dirname(__DIR__).'/system/core/content-feeds.php';
 define('DR',dirname(__DIR__));
 $_GET['lang']='de';
 class LocationFixturePDO extends PDO {
-    public function __construct() {}
-    public function inTransaction(): bool {return true;}
-    public function prepare(string $query,array $options=[]): PDOStatement|false {return new LocationFixtureStatement($query);}
+    public function __construct(private bool $active=true,private bool $requireSnapshot=false) {}
+    public function inTransaction(): bool {return $this->active;}
+    public function beginTransaction(): bool {if($this->active) throw new LogicException('Nested snapshot.');return $this->active=true;}
+    public function commit(): bool {if(!$this->active) throw new LogicException('Missing snapshot.');$this->active=false;return true;}
+    public function rollBack(): bool {return $this->commit();}
+    public function prepare(string $query,array $options=[]): PDOStatement|false {
+        if($this->requireSnapshot&&!$this->active) throw new LogicException('Read outside location snapshot.');
+        return new LocationFixtureStatement($query);
+    }
     public function query(string $query,?int $fetchMode=null,mixed ...$fetchModeArgs): PDOStatement|false {$q=$this->prepare($query);$q->execute();return $q;}
 }
 class LocationFixtureStatement extends PDOStatement {
@@ -162,16 +168,18 @@ function fixture_catalog(PDO $db,?string $profile): array {
     return array_values(cms_structure_block_catalog($db,'https://primary.example.test',$profile,['@content'=>['label'=>'Content']],[],[]));
 }
 try {
+    $snapshot=in_array($request['mode'],['location','single','links','placements','placements-single','direct-locations'],true);
     if (isset($request['native_db'])) {
         if (!cms_sqlite_supported(cms_sqlite_version())) throw new RuntimeException('Target PDO SQLite required.');
         $db=new LocationNativePDO('sqlite:'.$request['native_db'],null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_STRINGIFY_FETCHES=>false]);
         $db->exec('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF; PRAGMA query_only=ON');
-    } else $db=new LocationFixturePDO();
+    } else $db=new LocationFixturePDO(!$snapshot,$snapshot);
     if ($db instanceof LocationNativePDO&&in_array($request['mode'],['api-placement-catalog','api-placement-read','feed-bound'],true)) $db->beginTransaction();
     $out=match($request['mode']) {
         'scope'=>cms_content_selection_scope($request['args'][0]),
         'location'=>cms_content_public_locations($db,...$request['args']),
+        'direct-locations'=>cms_content_page_locations($db,...$request['args']),
         'single'=>cms_content_public_location($db,...$request['args']),
         'links'=>fixture_locations($db,$request['args']),
         'projection'=>cms_content_display_fields_many($db,...$request['args']),
@@ -223,5 +231,6 @@ try {
         'marks'=>cms_media_marks(DR,$request['args'][0],$db),
         default=>throw new InvalidArgumentException('Unknown test operation.')
     };
+    if($snapshot&&$db->inTransaction()) throw new LogicException('Location snapshot was not closed.');
     echo json_encode(['result'=>$out]+($db instanceof LocationNativePDO?['queries'=>$db->queries]:[]),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)."\n";
 } catch(InvalidArgumentException $e) {echo json_encode(['rejected'=>true],JSON_THROW_ON_ERROR)."\n";}

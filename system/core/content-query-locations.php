@@ -34,6 +34,8 @@ function cms_content_public_placement_sql(bool $localOnly,int $count=1,?PDO $db=
 // Decode and validate the same placement scope, then read the live anonymous
 // type and group visibility in sets. Never reuse a snapshot across calls.
 function cms_content_public_placements(PDO $db,array $ids,bool $localOnly): array {
+    if (!$ids) return [];
+    if (!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_content_public_placements($db,$ids,$localOnly));
     $ids=array_values(array_unique($ids));$out=[];
     foreach(array_chunk($ids,400) as $batch) {
         $candidates=[];$types=[];$groups=[];
@@ -130,7 +132,9 @@ function cms_content_public_entries(PDO $db,array $selection,?string $locale=nul
 // Local preference changes ordering, not visibility. No result or permission
 // cache survives this call; a subsequent read evaluates current state again.
 function cms_content_public_locations(PDO $db,array $ids,?string $locale=null,bool $localOnly=false,?int $actor=null,bool $discussion=false,bool $preferLocal=false): array {
-    $remaining=array_fill_keys(array_map('cms_content_id',$ids),true);if (!$remaining) return [];
+    if (!$ids) return [];
+    if (!$db->inTransaction()) return cms_transaction($db,static fn(PDO $db)=>cms_content_public_locations($db,$ids,$locale,$localOnly,$actor,$discussion,$preferLocal));
+    $remaining=array_fill_keys(array_map('cms_content_id',$ids),true);
     $host=cms_site_section_host_key();
     $out=$discussion||($localOnly&&$host!=='')?[]:cms_content_page_locations($db,array_keys($remaining),$locale,$actor);
     $remaining=array_diff_key($remaining,$out);if (!$remaining) return $out;

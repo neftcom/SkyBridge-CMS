@@ -79,6 +79,12 @@ cms_transaction($db,function(PDO $db) use($select) {
     $p=cms_query_page($db,'SELECT count(*)'.$select,'SELECT id'.$select.' ORDER BY id LIMIT ? OFFSET ?',[1],1,2);
     dq_check($db->inTransaction()&&array_column($p['items'],'id')===[2,3],'preserve caller snapshot');
 });
+$empty=cms_query_page($db,'SELECT count(*)'.$select,'SELECT missing'.$select.' LIMIT ? OFFSET ?',[99],999,3);
+dq_check($empty===['items'=>[],'total'=>0,'pages'=>1,'number'=>1]&&!$db->inTransaction(),'empty scope skips row projection');
+cms_transaction($db,function(PDO $db) use($select) {
+    $empty=cms_query_page($db,'SELECT count(*)'.$select,'SELECT missing'.$select.' LIMIT ? OFFSET ?',[99],999,3);
+    dq_check($empty===['items'=>[],'total'=>0,'pages'=>1,'number'=>1]&&$db->inTransaction(),'empty scope preserves caller snapshot');
+});
 $failed=false;
 try {cms_query_page($db,'SELECT count(*)'.$select,'SELECT missing'.$select.' LIMIT ? OFFSET ?',[1],1,3);} catch(PDOException $e) {$failed=true;}
 dq_check($failed&&!$db->inTransaction(),'read rollback on SQL error');

@@ -27,8 +27,8 @@ with tempfile.TemporaryDirectory(prefix='cms-error-http-') as tmp:
     for name in protected:
         f=site/name;f.parent.mkdir(parents=True,exist_ok=True)
         f.write_text('<?php echo "PRIVATE-FIXTURE"; ?>' if name.endswith('.php') else 'PRIVATE-FIXTURE')
-    hooks=['modules/telegram/assistant-hook.php','modules/news-digest/telegram-hook.php']
-    for name in ['system/telegram-webhook.php',*hooks]:
+    hooks=['modules/telegram/assistant-hook.php','modules/news-digest/telegram-hook.php','modules/max/forum-hook.php']
+    for name in ['system/telegram-webhook.php','system/messaging/webhook.php',*hooks]:
         f=site/name;f.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(p/name,f)
 
     with socket.socket() as sock:
