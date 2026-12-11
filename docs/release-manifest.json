@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "6813e30f7cf5cf44e119df05406453e553352c9e",
-  "local_candidate": "Build 20261211013: share house axes, sector widths and classes across chart profiles",
-  "inventory_sha256": "054e92c9595c65a0274288b7fc1c321bbf8f741098c62a9a7c5048dbe2b21c37",
+  "base_code_commit": "f4f343a07d2b23b9800d52855cb8ac1f60ac6160",
+  "local_candidate": "Build 20261211014: reuse the wheel renderer across astrology methods",
+  "inventory_sha256": "78d910c40b9f17f6daf99b458d9a1d63cbe3c2d5733292fe130eade9192be849",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -54,7 +54,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "fc3b254244771912a48e38f3749499ad31803dc6"
+      "git_blob_sha1": "c080768316d3b732b05091f4e408f1baea7f3a97"
     },
     {
       "path": "account.php",
@@ -888,8 +888,8 @@
     },
     {
       "path": "docs/visualizer.md",
-      "bytes": 41797,
-      "git_blob_sha1": "e46a3a6234691448036c0645d58d6d2ae9b7936a"
+      "bytes": 42115,
+      "git_blob_sha1": "7842077bfc2febc4dfe59c7f1f5aab39455f063c"
     },
     {
       "path": "downloads/README.md",
@@ -1233,8 +1233,8 @@
     },
     {
       "path": "modules/astro-calculations/charts.php",
-      "bytes": 13529,
-      "git_blob_sha1": "22fe73dcf51e321023523dc683fd72b5ab8740b8"
+      "bytes": 5810,
+      "git_blob_sha1": "a9261aaa42e4ffc0e093477fcbf99b1572095bb8"
     },
     {
       "path": "modules/astro-calculations/comparison.php",
@@ -5530,6 +5530,11 @@
       "path": "system/core/visualizer/astrocartography-preview.php",
       "bytes": 5370,
       "git_blob_sha1": "f1c1a5a2de0ce7acff2b4ab0d33b9d0aeeee6f86"
+    },
+    {
+      "path": "system/core/visualizer/astrology-wheel.php",
+      "bytes": 8089,
+      "git_blob_sha1": "1684f6750cf3f7d33faf01bc4a872fbe6fefbb7c"
     },
     {
       "path": "system/core/visualizer/browser-linked.php",
