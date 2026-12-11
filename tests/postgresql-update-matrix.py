@@ -83,6 +83,11 @@ def run_matrix(php,bindir):
                     ('postgresql-update-generation.php',),
                     ('postgresql-update-generation.php','host-rollback'),
                     ('postgresql-update-generation.php','host-commit')]
+            def scope_query(command,database='postgres'):
+                return pg('psql','-X','--no-password','-h',socket,'-p',port,'-U',ADMIN,'-d',database,
+                          '-v','ON_ERROR_STOP=1','-Atq','-c',command,capture_output=True,text=True).stdout.strip()
+            runpy.run_path(str(ROOT/'tests/postgresql-site-scope.py'))['isolated'](
+                bindir,socket,port,sql,scope_query)
             failed=[]
             for path,*args in suites:
                 reset()

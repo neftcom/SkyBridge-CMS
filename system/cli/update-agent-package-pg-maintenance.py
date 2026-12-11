@@ -4,7 +4,8 @@
 Only an independently pinned operator endpoint may be opened as root. The
 maintenance process runs as a dedicated non-root identity. No credentials,
 host, command or SQL are taken from the web or from package metadata.
-Current generation SQL still has fixture-only database and role identities.
+Site-scoped SQL requires a separately pinned endpoint namespace. Native
+signed archive verification and real service enrollment remain separate.
 """
 import hashlib
 import os
@@ -17,8 +18,9 @@ import subprocess
 HERE=Path(__file__).resolve().parent
 C=runpy.run_path(str(HERE/'update-agent-contract.py'))
 G=runpy.run_path(str(HERE/'update-agent-package-pg-gate.py'))
-D=G['D'];need=C['require']
+D=G['D'];I=D['PGI'];need=C['require']
 FORMAT='skybridge.cms.postgresql-maintenance/1'
+FORMAT_SITE='skybridge.cms.postgresql-maintenance/2'
 FIELDS={'format','cluster_id','socket_dir','socket_uid','port','admin','psql',
         'psql_sha256','uid','gid'}
 HEX=re.compile(r'[a-f0-9]{64}')
@@ -27,7 +29,8 @@ PATH=re.compile(r'/[A-Za-z0-9._/-]+')
 
 
 def endpoint(value):
-    need(type(value) is dict and set(value)==FIELDS and value['format']==FORMAT,
+    need(type(value) is dict and value.get('format') in (FORMAT,FORMAT_SITE) and
+         set(value)==(FIELDS if value['format']==FORMAT else FIELDS|{'scope'}),
          'Invalid protected PostgreSQL endpoint fields')
     need(type(value['cluster_id']) is str and re.fullmatch(r'[1-9][0-9]{0,19}',value['cluster_id'])
          and int(value['cluster_id'])<2**64,'Invalid enrolled cluster identity')
@@ -42,7 +45,12 @@ def endpoint(value):
         need(type(raw) is str and PATH.fullmatch(raw) and
              all(x not in ('','.','..') for x in raw[1:].split('/')),
              'Invalid enrolled local path')
-    return dict(value)
+    result=dict(value)
+    if value['format']==FORMAT_SITE:
+        result['scope']=I['scope'](value['scope'])
+        need(result['scope']['cluster_id']==value['cluster_id'] and
+             result['scope']['admin']==value['admin'],'Endpoint scope differs from connection identity')
+    return result
 
 
 def digest_file(path,st):
@@ -135,8 +143,7 @@ $cms_controller$;"""
         # durable journal before constructing these exact SQL callbacks.
         # Neither callback accepts arbitrary SQL or caller-provided names.
         G['identity'](plan)
-        need(plan['cluster_id']==self._spec['cluster_id'] and self._spec['admin']==G['ADMIN'],
-             'Generation differs from enrolled maintenance endpoint')
+        I['endpoint_scope'](plan,self._spec.get('scope'),self._spec['admin'],self._spec['cluster_id'])
         mutations={G['admission_sql'](plan,a) for a in ('close','target','source')}
         mutations.update(D['generation_sql'](plan,d) for d in (True,False))
         observations={G['drain_sql'](plan),G['ready_sql'](plan,True),G['ready_sql'](plan,False)}

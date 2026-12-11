@@ -14,6 +14,7 @@ import stat
 from itertools import zip_longest
 from pathlib import Path
 import re
+import runpy
 import sqlite3
 import time
 
@@ -297,10 +298,11 @@ def same_sqlite(host,site,job,expected,E,K):
     return path,row['sha256']==expected
 
 
-# PostgreSQL generation-switch candidate. Only the named disposable local
-# qualification cluster is supported. A production controller, migration
-# plan and common host admission remain independent gates.
-PG_GENERATION='skybridge.cms.postgresql-generation/1'
+# The native signed generation verifier still admits only the disposable
+# fixture. SQL generation also supports an independently scoped namespace;
+# native evidence and host enrollment for that namespace remain separate.
+PGI=runpy.run_path(str(Path(__file__).with_name('update-agent-package-pg-identity.py')))
+PG_GENERATION=PGI['LEGACY']
 PG_ACTIVE='cms_adapter_fixture'
 PG_CANDIDATE='cms_adapter_fixture_candidate'
 PG_PREVIOUS='cms_adapter_fixture_previous'
@@ -426,55 +428,56 @@ def generation_plan(job,j,cluster,source_oid,candidate_oid,opened,*,verify_nativ
 
 
 def generation_sql(plan,forward):
-    """Fixed qualification SQL, never interpolate package names or DDL.
+    """Fixed generation SQL, never interpolate package names or DDL.
 
     Execute from a trusted local maintenance connection in one PostgreSQL
     transaction. Both databases remain closed on either side. Native rename
     locks and the transaction prevent a half-published canonical name.
     """
-    need(type(forward) is bool and plan['format']==PG_GENERATION and plan['owner']==PG_OWNER and
-         type(plan['cluster_id']) is str and re.fullmatch(r'[1-9][0-9]{0,19}',plan['cluster_id']) and
-         all(type(plan[k]) is int and 0<plan[k]<2**32 for k in ('source_oid','candidate_oid')) and
-         plan['source_oid']!=plan['candidate_oid'],'Invalid generation switch plan')
+    need(type(forward) is bool,'Invalid generation switch direction')
+    identity=PGI['plan_scope'](plan)
+    active,candidate,previous,owner,admin=[identity[k] for k in
+        ('active','candidate','previous','owner','admin')]
+    a,c,p=[PGI['sql_name'](plan,n) for n in (active,candidate,previous)]
     cluster=plan['cluster_id'];source=plan['source_oid'];target=plan['candidate_oid']
     old=f"active_oid={source} AND candidate_oid={target} AND previous_oid IS NULL"
     new=f"active_oid={target} AND previous_oid={source} AND candidate_oid IS NULL"
     before,after=(old,new) if forward else (new,old)
-    commands=(f'ALTER DATABASE {PG_ACTIVE} RENAME TO {PG_PREVIOUS}',
-              f'ALTER DATABASE {PG_CANDIDATE} RENAME TO {PG_ACTIVE}') if forward else (
-              f'ALTER DATABASE {PG_ACTIVE} RENAME TO {PG_CANDIDATE}',
-              f'ALTER DATABASE {PG_PREVIOUS} RENAME TO {PG_ACTIVE}')
+    commands=(f'ALTER DATABASE {a} RENAME TO {p}',
+              f'ALTER DATABASE {c} RENAME TO {a}') if forward else (
+              f'ALTER DATABASE {a} RENAME TO {c}',
+              f'ALTER DATABASE {p} RENAME TO {a}')
     return f"""BEGIN;
 SET LOCAL lock_timeout='5s'; SET LOCAL statement_timeout='30s'; SET LOCAL search_path TO pg_catalog,pg_temp;
 SELECT pg_catalog.pg_advisory_xact_lock(483211,912003);
 DO $cms_generation$
 DECLARE active_oid bigint; candidate_oid bigint; previous_oid bigint;
 BEGIN
-    IF current_database()<>'postgres' OR session_user<>'{PG_ADMIN}' OR current_user<>session_user
+    IF current_database()<>'postgres' OR session_user<>'{admin}' OR current_user<>session_user
         OR inet_server_addr() IS NOT NULL OR pg_is_in_recovery()
         OR (SELECT system_identifier::text FROM pg_catalog.pg_control_system())<>'{cluster}'
     THEN RAISE EXCEPTION 'Wrong PostgreSQL qualification controller'; END IF;
     PERFORM pg_catalog.pg_stat_clear_snapshot();
     IF (SELECT count(*) FROM pg_catalog.pg_database WHERE datname IN
-        ('{PG_ACTIVE}','{PG_CANDIDATE}','{PG_PREVIOUS}'))<>2 OR EXISTS (
+        ('{active}','{candidate}','{previous}'))<>2 OR EXISTS (
         SELECT 1 FROM pg_catalog.pg_database d WHERE d.datname IN
-        ('{PG_ACTIVE}','{PG_CANDIDATE}','{PG_PREVIOUS}') AND
+        ('{active}','{candidate}','{previous}') AND
         (d.datallowconn OR d.datconnlimit<>0 OR d.datistemplate OR
-         pg_catalog.pg_get_userbyid(d.datdba)<>'{PG_OWNER}' OR
+         pg_catalog.pg_get_userbyid(d.datdba)<>'{owner}' OR
          EXISTS (SELECT 1 FROM pg_catalog.pg_stat_activity a WHERE a.datid=d.oid) OR
          EXISTS (SELECT 1 FROM pg_catalog.pg_prepared_xacts p WHERE p.database=d.datname)))
     THEN RAISE EXCEPTION 'PostgreSQL generations not closed and drained'; END IF;
-    SELECT oid::bigint INTO active_oid FROM pg_catalog.pg_database WHERE datname='{PG_ACTIVE}';
-    SELECT oid::bigint INTO candidate_oid FROM pg_catalog.pg_database WHERE datname='{PG_CANDIDATE}';
-    SELECT oid::bigint INTO previous_oid FROM pg_catalog.pg_database WHERE datname='{PG_PREVIOUS}';
+    SELECT oid::bigint INTO active_oid FROM pg_catalog.pg_database WHERE datname='{active}';
+    SELECT oid::bigint INTO candidate_oid FROM pg_catalog.pg_database WHERE datname='{candidate}';
+    SELECT oid::bigint INTO previous_oid FROM pg_catalog.pg_database WHERE datname='{previous}';
     IF {after} THEN RETURN; END IF;
     IF NOT COALESCE(({before}),false) THEN
         RAISE EXCEPTION 'PostgreSQL generation identities differ'; END IF;
     EXECUTE '{commands[0]}';
     EXECUTE '{commands[1]}';
-    SELECT oid::bigint INTO active_oid FROM pg_catalog.pg_database WHERE datname='{PG_ACTIVE}';
-    SELECT oid::bigint INTO candidate_oid FROM pg_catalog.pg_database WHERE datname='{PG_CANDIDATE}';
-    SELECT oid::bigint INTO previous_oid FROM pg_catalog.pg_database WHERE datname='{PG_PREVIOUS}';
+    SELECT oid::bigint INTO active_oid FROM pg_catalog.pg_database WHERE datname='{active}';
+    SELECT oid::bigint INTO candidate_oid FROM pg_catalog.pg_database WHERE datname='{candidate}';
+    SELECT oid::bigint INTO previous_oid FROM pg_catalog.pg_database WHERE datname='{previous}';
     IF NOT COALESCE(({after}),false) THEN
         RAISE EXCEPTION 'PostgreSQL generation switch readback differs'; END IF;
 END

@@ -1428,3 +1428,33 @@ roles; the new adapter is not wired into the production LinuxHost or its
 systemd guard. Do not remove any PostgreSQL admission restriction until
 site-specific native identities, protected enrollment and full host tests
 are complete. No module, thematic implementation or live site is changed.
+
+### Protocol 2 — independently enrolled PostgreSQL site namespace
+
+The shared connection gate and atomic rename SQL now accept a distinct
+site-scoped generation format (skybridge.cms.postgresql-generation/2).
+Its independently reviewed scope (skybridge.cms.postgresql-site-scope/1)
+contains site_id, cluster_id, active, candidate, previous, owner, runtime,
+admin and connection_limit. Database and role names are validated and
+nonoverlapping within their namespaces; system databases and reserved
+roles cannot be selected as site data. New SQL identifiers are quoted.
+Preserve the reviewed canonical connection limit across both directions
+rather than always reopening with an unlimited connection policy.
+
+A site-scoped maintenance endpoint (skybridge.cms.postgresql-maintenance/2)
+adds this exact scope to the pinned endpoint receipt. The transport refuses
+legacy plans on the scoped endpoint, scoped plans on a legacy endpoint,
+and any scope, role or cluster mismatch. The ordinary package metadata
+cannot select an endpoint or scope. The existing native signed generation
+verifier still creates fixture generation /1 only; this new SQL contract
+is not an admission grant, nor a substitute for native signed state and
+archive verification with site-specific identities. LinuxHost, systemd
+admission and administrator actions for PostgreSQL remain closed.
+
+The native matrix adds a disposable site namespace with distinct role,
+three database names and canonical connection limit 7. Execute close,
+atomic exchange, open, reverse exchange and reopen through the scoped
+local transport. Reject foreign scope, OID, site and arbitrary SQL, check
+replayed rename, preserved data and unchanged unrelated database. Existing
+fixture generation and SQLite tests remain in the matrix. No production
+credentials, server config, thematic block or module is changed.

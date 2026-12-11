@@ -25,7 +25,7 @@ PRIVILEGED = {'update-agent.py','update-agent-contract.py','update-agent-executo
               'update-agent-package-stage.py','update-agent-package-core.py',
               'update-agent-package-native.py','update-agent-package-data.py',
               'update-agent-package-pg-gate.py','update-agent-package-pg-transaction.py',
-              'update-agent-package-pg-maintenance.py',
+              'update-agent-package-pg-maintenance.py','update-agent-package-pg-identity.py',
               'update-agent-package-rehearsal.py','update-agent-package-switch.py',
               'update-agent-package-transaction.py','update-agent-package-handoff.py',
               'update-agent-package-privileged.py','update-agent-package-isolation.py',

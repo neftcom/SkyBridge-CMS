@@ -15,40 +15,48 @@ D=runpy.run_path(str(Path(__file__).with_name('update-agent-package-data.py')))
 need=D['need']
 ACTIVE,CANDIDATE,PREVIOUS,ADMIN,OWNER=[D[k] for k in
     ('PG_ACTIVE','PG_CANDIDATE','PG_PREVIOUS','PG_ADMIN','PG_OWNER')]
-NAMES=f"('{ACTIVE}','{CANDIDATE}','{PREVIOUS}')"
+I=D['PGI']
+
+
+def names(value):
+    return "("+",".join("'"+value[k]+"'" for k in ('active','candidate','previous'))+")"
 
 
 def identity(plan):
-    need(plan['format']==D['PG_GENERATION'] and plan['backend']=='postgresql' and plan['owner']==OWNER and
-         type(plan['cluster_id']) is str and re.fullmatch(r'[1-9][0-9]{0,19}',plan['cluster_id']) and
-         all(type(plan[k]) is int and 0<plan[k]<2**32 for k in ('source_oid','candidate_oid')) and
-         plan['source_oid']!=plan['candidate_oid'],'Invalid connection gate generation')
+    value=I['plan_scope'](plan)
+    active,candidate,previous,owner,admin=[value[k] for k in
+        ('active','candidate','previous','owner','admin')]
+    namespace=names(value)
     cluster=plan['cluster_id'];source=plan['source_oid'];target=plan['candidate_oid']
-    controller=f"""current_database()='postgres' AND session_user='{ADMIN}' AND current_user=session_user
+    controller=f"""current_database()='postgres' AND session_user='{admin}' AND current_user=session_user
         AND inet_server_addr() IS NULL AND NOT pg_is_in_recovery()
         AND (SELECT system_identifier::text FROM pg_catalog.pg_control_system())='{cluster}'"""
-    def mapping(active,other,oid):
-        return f"""(SELECT count(*) FROM pg_catalog.pg_database WHERE datname IN {NAMES})=2
-          AND EXISTS(SELECT 1 FROM pg_catalog.pg_database WHERE datname='{ACTIVE}' AND oid={active})
+    def mapping(active_oid,other,oid):
+        return f"""(SELECT count(*) FROM pg_catalog.pg_database WHERE datname IN {namespace})=2
+          AND EXISTS(SELECT 1 FROM pg_catalog.pg_database WHERE datname='{active}' AND oid={active_oid})
           AND EXISTS(SELECT 1 FROM pg_catalog.pg_database WHERE datname='{other}' AND oid={oid})
-          AND NOT EXISTS(SELECT 1 FROM pg_catalog.pg_database WHERE datname IN {NAMES}
-                         AND (datistemplate OR pg_catalog.pg_get_userbyid(datdba)<>'{OWNER}'))"""
-    return controller,mapping(source,CANDIDATE,target),mapping(target,PREVIOUS,source)
+          AND NOT EXISTS(SELECT 1 FROM pg_catalog.pg_database WHERE datname IN {namespace}
+                         AND (datistemplate OR pg_catalog.pg_get_userbyid(datdba)<>'{owner}'))"""
+    return controller,mapping(source,candidate,target),mapping(target,previous,source)
 
 
 def admission_sql(plan,action):
     """One native transaction; reject foreign generations before any DDL."""
     need(action in ('close','target','source'),'Invalid connection gate operation')
     controller,old,new=identity(plan)
+    value=I['plan_scope'](plan);namespace=names(value)
+    active,candidate,previous=[value[k] for k in ('active','candidate','previous')]
+    a,c,p=[I['sql_name'](plan,n) for n in (active,candidate,previous)]
+    limit=value['connection_limit']
     mapping=f'(({old}) OR ({new}))' if action=='close' else (new if action=='target' else old)
     closed=f"""NOT EXISTS(SELECT 1 FROM pg_catalog.pg_database
-        WHERE datname IN {NAMES} AND (datallowconn OR datconnlimit<>0))"""
+        WHERE datname IN {namespace} AND (datallowconn OR datconnlimit<>0))"""
     if action=='close':
-        change=f"""EXECUTE 'ALTER DATABASE {ACTIVE} CONNECTION LIMIT 0 ALLOW_CONNECTIONS false';
-    IF EXISTS(SELECT 1 FROM pg_catalog.pg_database WHERE datname='{CANDIDATE}') THEN
-        EXECUTE 'ALTER DATABASE {CANDIDATE} CONNECTION LIMIT 0 ALLOW_CONNECTIONS false';
+        change=f"""EXECUTE 'ALTER DATABASE {a} CONNECTION LIMIT 0 ALLOW_CONNECTIONS false';
+    IF EXISTS(SELECT 1 FROM pg_catalog.pg_database WHERE datname='{candidate}') THEN
+        EXECUTE 'ALTER DATABASE {c} CONNECTION LIMIT 0 ALLOW_CONNECTIONS false';
     ELSE
-        EXECUTE 'ALTER DATABASE {PREVIOUS} CONNECTION LIMIT 0 ALLOW_CONNECTIONS false';
+        EXECUTE 'ALTER DATABASE {p} CONNECTION LIMIT 0 ALLOW_CONNECTIONS false';
     END IF;
     IF NOT COALESCE(({closed}),false) THEN
         RAISE EXCEPTION 'Generation connection closure differs'; END IF;"""
@@ -57,19 +65,19 @@ def admission_sql(plan,action):
         # both databases closed and drained. Replaying a completed open
         # does not evict already connected clients of the canonical DB.
         change=f"""PERFORM pg_catalog.pg_stat_clear_snapshot();
-    IF EXISTS(SELECT 1 FROM pg_catalog.pg_database d WHERE d.datname IN {NAMES}
-         AND d.datname<>'{ACTIVE}' AND
+    IF EXISTS(SELECT 1 FROM pg_catalog.pg_database d WHERE d.datname IN {namespace}
+         AND d.datname<>'{active}' AND
          (d.datallowconn OR d.datconnlimit<>0 OR EXISTS(
              SELECT 1 FROM pg_catalog.pg_stat_activity a WHERE a.datid=d.oid)))
-       OR EXISTS(SELECT 1 FROM pg_catalog.pg_prepared_xacts WHERE database IN {NAMES})
+       OR EXISTS(SELECT 1 FROM pg_catalog.pg_prepared_xacts WHERE database IN {namespace})
     THEN RAISE EXCEPTION 'Retained generation is not closed and drained'; END IF;
-    IF EXISTS(SELECT 1 FROM pg_catalog.pg_database WHERE datname='{ACTIVE}'
-              AND datallowconn AND datconnlimit=-1) THEN RETURN; END IF;
+    IF EXISTS(SELECT 1 FROM pg_catalog.pg_database WHERE datname='{active}'
+              AND datallowconn AND datconnlimit={limit}) THEN RETURN; END IF;
     IF NOT COALESCE(({closed}),false) OR EXISTS(
         SELECT 1 FROM pg_catalog.pg_stat_activity WHERE datid IN ({plan['source_oid']},{plan['candidate_oid']}))
     THEN RAISE EXCEPTION 'Canonical generation is not closed and drained'; END IF;
-    EXECUTE 'ALTER DATABASE {ACTIVE} CONNECTION LIMIT -1 ALLOW_CONNECTIONS true';
-    IF NOT EXISTS(SELECT 1 FROM pg_catalog.pg_database WHERE datname='{ACTIVE}' AND datallowconn AND datconnlimit=-1)
+    EXECUTE 'ALTER DATABASE {a} CONNECTION LIMIT {limit} ALLOW_CONNECTIONS true';
+    IF NOT EXISTS(SELECT 1 FROM pg_catalog.pg_database WHERE datname='{active}' AND datallowconn AND datconnlimit={limit})
     THEN RAISE EXCEPTION 'Canonical admission readback differs'; END IF;"""
     return f"""BEGIN;
 SET LOCAL lock_timeout='5s'; SET LOCAL statement_timeout='30s'; SET LOCAL search_path TO pg_catalog,pg_temp;
@@ -88,15 +96,16 @@ COMMIT;"""
 
 def drain_sql(plan):
     controller,old,new=identity(plan)
+    namespace=names(I['plan_scope'](plan))
     source,target=plan['source_oid'],plan['candidate_oid']
     # Each query is a new maintenance snapshot. Closing admission and
     # waiting for existing sessions are distinct operations: a timeout
     # must not undo the committed closure or terminate another backend.
     return f"""SELECT CASE
         WHEN NOT COALESCE(({controller}) AND (({old}) OR ({new})),false)
-          OR EXISTS(SELECT 1 FROM pg_catalog.pg_database WHERE datname IN {NAMES}
+          OR EXISTS(SELECT 1 FROM pg_catalog.pg_database WHERE datname IN {namespace}
                     AND (datallowconn OR datconnlimit<>0)) THEN 'invalid'
-        WHEN EXISTS(SELECT 1 FROM pg_catalog.pg_prepared_xacts WHERE database IN {NAMES}) THEN 'prepared'
+        WHEN EXISTS(SELECT 1 FROM pg_catalog.pg_prepared_xacts WHERE database IN {namespace}) THEN 'prepared'
         ELSE (SELECT count(*)::text FROM pg_catalog.pg_stat_activity WHERE datid IN ({source},{target}))
         END"""
 
@@ -104,12 +113,14 @@ def drain_sql(plan):
 def ready_sql(plan,forward):
     need(type(forward) is bool,'Invalid canonical direction')
     controller,old,new=identity(plan)
+    value=I['plan_scope'](plan);namespace=names(value)
+    active=value['active'];limit=value['connection_limit']
     mapping=new if forward else old
     return f"""SELECT CASE WHEN COALESCE(({controller}) AND ({mapping}),false)
-        AND EXISTS(SELECT 1 FROM pg_catalog.pg_database WHERE datname='{ACTIVE}' AND datallowconn AND datconnlimit=-1)
-        AND NOT EXISTS(SELECT 1 FROM pg_catalog.pg_database d WHERE datname IN {NAMES} AND datname<>'{ACTIVE}'
+        AND EXISTS(SELECT 1 FROM pg_catalog.pg_database WHERE datname='{active}' AND datallowconn AND datconnlimit={limit})
+        AND NOT EXISTS(SELECT 1 FROM pg_catalog.pg_database d WHERE datname IN {namespace} AND datname<>'{active}'
             AND (datallowconn OR datconnlimit<>0 OR EXISTS(SELECT 1 FROM pg_catalog.pg_stat_activity a WHERE a.datid=d.oid)))
-        AND NOT EXISTS(SELECT 1 FROM pg_catalog.pg_prepared_xacts WHERE database IN {NAMES})
+        AND NOT EXISTS(SELECT 1 FROM pg_catalog.pg_prepared_xacts WHERE database IN {namespace})
         THEN 'ready' ELSE 'closed' END"""
 
 
