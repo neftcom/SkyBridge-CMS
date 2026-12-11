@@ -64,23 +64,9 @@ reviewed operations, live rights, data scopes, explicit selected evidence,
 provider configuration and quotas. No unrestricted code execution, SQL,
 shell or credential grants follow from a conversation.
 
-### Planned stage: reusable spatial scene and vendor integration (VIS-UNIFY)
+### Spatial scene and vendor integration
 
-The first source increment introduces versioned spatial and time-layer bindings,
-the shared selection/time controller and the ECharts adapter. The observation
-uses Astronomy for Earth/local directions and Astrology for signs, aspects and
-house membership. [Layer integration](visualizer.md#spatial-and-time-layer-contributions)
-defines the consumer contract. The common visualizer now owns the lazy vendor loader, CesiumJS
-globe navigation and zoom gestures, and Three.js ENU orbit controls. The
-staged browser fixture exercises these cameras without Veda. Build 20261211001 places the shared scene adapters in `templates/admin/assets/spatial`.
-Position supplies the basemap and places, Astronomy supplies illumination display,
-dated geocentric directions and ecliptic axes, and Astrology supplies house and
-zodiac overlays. The old Veda JavaScript entry points forward to their owners.
-Veda composes these contributions for the site and continues to own its settings,
-permissions, overlays, evidence forms and result navigation. Deployment and
-physical tablet acceptance are separate from source qualification.
-
-Ownership and dependency boundaries:
+The common visualizer owns layer loading, camera navigation, time and selection. Blocks provide typed data, modules compose the workspace, and templates present the results. [Layer integration](visualizer.md#spatial-and-time-layer-contributions) defines the consumer contract.
 
 | Owner | Reusable capabilities |
 | --- | --- |
@@ -92,54 +78,9 @@ Ownership and dependency boundaries:
 | Astrology | Dated zodiac, houses, aspects and other astrological results and their typed scene-layer contributions, without duplicate astronomy or geometry. |
 | Modules (including Veda) | User workflows, method-specific calculations/orchestration, layer configuration, templates, tables and interpretation. Compose admitted contributions through shared APIs; no direct peer-module imports or independent vendor setup. |
 
-Implementation sequence:
+At acceptance, install and activate each component with its declared dependencies. Verify the base template without thematic packages and an independent astrology method without the Veda workspace. Exercise missing and disabled sources, CSP, language switching, touch controls and the 2D fallback. The same object and UTC sample must be identifiable in the scene, chart and table. [Method ownership](veda/astrology.md) · [Workspace model](veda-observer-workspace.md).
 
-1. Inventory reusable Veda rendering code, its data contracts and vendor
-   dependencies. Separate presentation from physical/thematic calculation.
-   Define a versioned neutral scene contribution contract and capability
-   registry for optional renderers, data providers and thematic layers.
-2. Extract the single spatial scene, camera/gestures, independent layer
-   visibility, time, selection and analytical presentation interfaces into
-   the common visualizer. Integrate graphical vendors through shared
-   adapters; load only those required for the selected representation.
-3. Expose Position geographic/terrain contributions, Astronomy celestial
-   and illumination contributions, Astrology thematic contributions, and
-   shared Geometry constructions through the existing typed block API.
-   Place domain-specific vendor adaptation with its owning block. Preserve
-   WGS84/ENU and other numerical frames, exact source receipts, time and
-   object identity; no duplicate calculations or extra local-sky renderer.
-4. Refactor Veda to consume these common services without altering its
-   intended interface, layer controls, observer, timeline, regional
-   detail, projections, section views or analytical evidence. Retain
-   independent module activation and optional dependency handling.
-5. Demonstrate reuse by an independent test consumer with Veda disabled:
-   compose Earth/observer, astronomy and optional astrological layers
-   in one scene; also exercise a neutral non-astronomical spatial model.
-   Each astrology type has one independently installable module covering its
-   specific calculations, evaluation, rule-based interpretation and optional
-   AI interpretation. Domain operations shared by two or more modules belong
-   to the owning thematic block. See the [method ownership and shared operations](veda/astrology.md).
-6. Qualify exact package composition, missing/disabled vendor and block
-   behavior, version compatibility, six-language localization, CSP and
-   Trusted Types, data rights, source receipts, time/selection consistency,
-   one spatial canvas, independent layers, tablet gestures, regional
-   detail, analytical views, AI selected evidence, installation and
-   rollback. Require browser and deployed tablet acceptance before
-   publishing the next candidate. Preserve the standalone CMS without
-   requiring Astronomy, Astrology or Veda.
-
-Acceptance: reusable APIs and documentation, no Veda-specific dependency
-in the common visualizer, no duplicated vendor distributions or physical
-formulas, one spatial scene for a composed observation, and independent
-installation/activation of blocks and modules. Keep existing tested
-security and database contracts. No schema change is assumed for this
-extraction; any necessary persistence change must be reviewed separately.
-
-### Planned stage: public observation and tablet presentation (VEDA-UX-PUBLIC)
-
-Status: source increment 20261210012 prepared for qualification,
-following deployed build 20261210009. Keep the one native spatial scene
-and independent layer switches. The already published package is immutable.
+### Public observation and tablet presentation
 
 - Remove experimental-observation confirmation from the normal authorized
   workflow; calculate the permitted sky automatically after the visitor
@@ -151,8 +92,7 @@ and independent layer switches. The already published package is immutable.
   and astrological calculations to visitors by administrator-configured
   common access policy. Keep administration, private data/DEM catalogues,
   editing and account-specific evidence behind their existing boundaries.
-- Build 20261210047 adds Position's global GEBCO land relief to the guest
-  globe and calculated scene. A reviewed regional mesh takes precedence.
+- Display Position's global GEBCO land relief on the guest globe and calculated scene. A reviewed regional mesh takes precedence.
   The overview has a 10 arc-minute grid and serves geographic display only.
 - Improve initial native drawing resolution, framing and celestial line
   and label legibility before the first gesture. Verify the actual tablet.
@@ -178,19 +118,11 @@ and independent layer switches. The already published package is immutable.
   narrow and tablet layouts, date changes, midnight and the existing
   numerical and terrain analysis contracts.
 
-### Planned stage: shared feature access and interpretation services (ACCESS-SERVICES)
+### Shared feature access and interpretation services
 
-Status: requested. Implement using the common CMS permission catalog,
-roles, groups, individual policies and the existing paid entitlement
-kernel described in [Purchased service rights](paid-access.md). Do not
-create a Veda-specific user, role, subscription or balance subsystem.
+Use the common CMS permission catalogue, roles, groups, individual policies and [purchased service rights](paid-access.md). The following requirements cover free, trial and paid services.
 
-ACCESS-SERVICES-01 — shared feature permissions
-
-First source increment (20261210010, corrected in 20261210011): manifest public eligibility, shared
-unassignable policy row in the existing role store, core Access editor
-and three independent Veda reference capabilities. Qualification and
-operator activation pending. No new schema or automatic module grant.
+#### Feature permissions
 
 The module manifest declares stable, localized permission names, never
 grants itself permissions. Register separately controllable capabilities
@@ -208,13 +140,7 @@ administration remain independently governed. Check rights at each
 server operation as well as in the UI. A hidden button is not a security
 boundary. Revocation applies to future reads and calls, including AI.
 
-ACCESS-SERVICES-02 — method, question and interpretation capabilities
-
-First implementation in 20261210011, carried into 20261210012: seven independent question-topic
-and three profile account permissions for deterministic rule evaluation,
-filtered catalogue, no-focus general gate and direct/composed API checks.
-No automatic grants. Account AI execution, reviewed cross-topic source
-classification, commercial scopes and tariff policies remain open.
+#### Methods, questions and interpretation
 
 The existing interpretation module has three profiles
 (jyotish-natal, prashna, western-horary) and these exact topic identifiers:
@@ -234,7 +160,7 @@ Retain approved source provenance, model consent, source rights,
 privacy and uncertainty safeguards; traditional interpretations are not
 established predictions.
 
-ACCESS-SERVICES-03 — trial and staged access
+#### Trial access
 
 Support centrally configured free access and limited test access for
 selected accounts or groups, separately by capability and question
@@ -247,34 +173,9 @@ access. Trial expiry must not disable independent public visualization
 or erase previous permitted results. Record grant provenance and audit
 administrator changes; no user-controlled test-mode bypass.
 
-Historical boundary (schema 69): the purchased
-entitlement table has a mandatory verified settlement receipt, immutable
-tariff revision and quote digest. Do not populate those fields with
-synthetic payments for trials. Extend the common service entitlement
-model with an explicitly typed administrative trial grant, independent
-of a payment provider. Review the required schema migration and
-backup/restore contract before enabling it; the schema-69 observation
-candidate is not that migration. Schema 70 implements the common storage
-and local transactional issue/use boundary. Native qualification,
-operator-facing grant routes and durable external AI execution remain
-separate gates.
+Schema 70 distinguishes an administrative trial grant from a paid entitlement with a verified settlement, tariff revision and quote digest. Qualify operator grants, durable external execution and recovery separately.
 
-A trial policy must bind a stable service/action, eligible account or
-group, allowed profiles/topics/methods, an exclusive expiry and/or a
-positive usage allowance. Group eligibility is resolved against live
-membership; the allowance is per eligible account, never an implicitly
-shared group balance. A request may consume only one applicable grant.
-A preview, catalogue read, rejected input, replay or failed local
-transaction consumes nothing. Assign immutable execution/request
-identities; reserve and claim before external AI dispatch and reconcile
-ambiguous outcomes rather than retrying a provider automatically.
-Revocation and expiry apply to subsequent use without cancelling
-independent public features. An administrative grant must have explicit
-issuer and revision/receipt provenance, and must never be treated as
-settlement evidence by Payments. No trial or monetary execution route
-is enabled until its native and recovery checks are complete.
-
-ACCESS-SERVICES-04 — two independent commercial approaches
+#### Pay per question and subscriptions
 
 Both approaches can coexist for the same site, and the administrator
 chooses which services/categories/methods are offered through each.
@@ -298,7 +199,7 @@ source rights, private-data scope, provider budget or administrative
 permission. Free and trial access remain configurable alternatives,
 not extra mandatory purchases.
 
-ACCESS-SERVICES-05 — payments, execution and recovery
+#### Payment, execution and recovery
 
 Reuse the Payments module for offers, tariffs, orders, gateway adapters
 and verified settlement; the core owns durable rights, expiry, usage
@@ -327,16 +228,14 @@ reconciliation of commercial rights and audit history. Support the
 same verified commercial workflow from a page or the common chat
 service without introducing a second checkout or accounting system.
 
-ACCESS-SERVICES-06 — qualification
+#### Access qualification
 
 Exercise anonymous, registered, role/group and individual grants,
 explicit revocation, every question category and profile, omitted-topic
 and alternate-endpoint bypass attempts, free/trial expiry and exhaustion,
 one-question and subscription scope, renewal/cancellation, simultaneous
 rights, duplicate requests and settlements, failure recovery, refund,
-backup/restore, localization, and real provider integration. Keep
-unqualified paid execution disabled. The currently published
-20261210009 package does not implement these stages.
+backup/restore, localization, and real provider integration. Enable paid execution only after the relevant scenario passes.
 
 ## Localization and source quality
 
@@ -355,12 +254,6 @@ runtime and browser operation. Review external source licenses and do not
 publish credentials or private deployment data. Use the
 [verification procedures](acceptance-stand.md) and [version policy](versioning.md).
 
-### Integrated installer and astrology roadmap — 2026-12-11
+## Integration acceptance
 
-The integration on `work/cms-20261210` combines the sky-first workspace with
-the main-branch installer at logical schema 70. For a new site, initialize the complete schema 70 in an empty database.
-Qualify the clean package with the base template and Veda, check that
-the update history is empty, then reopen the site and verify the same
-baseline. Site installation on PostgreSQL has its own acceptance result.
-
-[Implementation sequence, site and administration interfaces, terrain and charts by method](veda/development-roadmap.md)
+Install the base template and the Veda composition from the same clean package. Check schema 70, empty update history, selected components and rights after reopening the site. Test each backend independently. The [Veda roadmap](veda/development-roadmap.md) defines acceptance criteria for terrain, maps, interpretations and the test site.

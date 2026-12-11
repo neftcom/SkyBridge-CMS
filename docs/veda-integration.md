@@ -1,15 +1,19 @@
 # Veda: thematic site composition
 
-Veda is a selectable open CMS composition. It uses the common core, four independently selectable technical blocks (Geometry, Position, Astronomy and Astrology), four thematic application modules and the Veda theme. Astrology owns reusable traditional computational methods; it does not depend on Veda or any application module. Each application has its own manifest, settings, locales and authorized surfaces. The core remains subject-neutral.
+Veda is a selectable open CMS composition. It uses the common core, four independently selectable technical blocks (Geometry, Position, Astronomy and Astrology), the observer, four independent astrology methods, supporting applications and the Veda theme. Astrology owns reusable traditional computational methods; it does not depend on Veda or any application module. Each application has its own manifest, settings, locales and authorized surfaces. The core remains subject-neutral.
 
 ## Module and theme requirements
 
 | Component | Role |
 |---|---|
-| [veda](../modules/veda/module.json) | Owner observation workspace, renderer adapters, synchronized selection and time. No separate storage or numerical engine. |
+| [veda](../modules/veda/module.json) | Public observation workspace, renderer adapters, synchronized selection and time. Reviewed terrain preview requires the owner. No separate storage or numerical engine. |
 | [astro-calculations](../modules/astro-calculations/module.json) | Chart calculations, private saved charts, typed interpretation facts and comparison. |
 | [astro-calendar](../modules/astro-calendar/module.json) | Local civil-time rendering of typed lunar boundaries, Panchang and lunar months. |
 | [astro-interpretation](../modules/astro-interpretation/module.json) | Versioned traditional rules, explicit approval, evaluation and authorized AI explanation. |
+| [astro-horary](../modules/astro-horary/module.json) | Western horary wheel, topic permissions, significators and their aspects. |
+| [astro-natal](../modules/astro-natal/module.json) | Western natal wheel, aspect patterns and private chart comparisons. |
+| [astro-prashna](../modules/astro-prashna/module.json) | Prashna D1 and D9 charts and lunar calendar boundaries for the question. |
+| [astro-jyotish](../modules/astro-jyotish/module.json) | Natal divisional charts, periods, planetary strength and Ashtakavarga. |
 | [veda theme](../templates/veda/template.json) | Localized appearance and reviewed setup, including Library and Astrology placements. |
 
 The module manager installs and enables the components through normal CMS contracts. The theme setup requires Geometry 0.1.13, Position 0.1.31, Astronomy 0.1.27 and Astrology 0.1.23, API 1. Its module list is:
@@ -32,7 +36,7 @@ The module manager installs and enables the components through normal CMS contra
 | `max` | 0.2.0-dev.3 | yes |
 | `veda` | 0.1.0-dev.49 | yes |
 
-A neutral installation needs none of the Veda modules. The theme is selected explicitly. The setup creates `/library`, `/astrology` and `/horary` placements; the chart placement has `candidate_mode: off` by default. Calculation grants are separate from module activation. No personal site records or provider credentials are included in the recipe.
+A neutral installation needs none of the Veda modules. The theme is selected explicitly. The recipe declares the six public-facing placements listed below. The private archive placement defaults to `candidate_mode: off`. Calculation grants are separate from module activation. No personal site records or provider credentials are included in the recipe.
 
 ## Output blocks
 
@@ -42,11 +46,14 @@ A neutral installation needs none of the Veda modules. The theme is selected exp
 | Observer workspace | Earth-fixed globe, local sky, reference equator/ecliptic/longitude, time cursor and linked selection. | Shared `block.astronomy.observer_track` v1; optional verified renderer assets. |
 | Timeline | Altitude chart and body/altitude/azimuth/distance table; 2D fallback. | Same observer track, no renderer-side recalculation. |
 | Terrain preview | Automatic selection of a reviewed ellipsoidal DTM and, when actual coverage improves, compatible neighbouring aligned windows; height offset, radial section and display shadows. | Owner HTTPS preview only; exact approved sources, catalogue and coverage/region receipt. Missing WGS84 stations are retained for operator planning, never fabricated. |
-| Ground viewport | Pan, zoom and reset the native terrain lattice with automatic bounded display stride. | Same full physical region and observer; current-plan binding, existing Position viewport mesh and shared navigation controls. No camera-driven download. |
+| Ground viewport | Pan, zoom and reset the native terrain lattice with automatic bounded display stride. | Same full physical region and observer; current-plan binding, existing Position viewport mesh and shared navigation controls. Camera movement can request another viewport of an admitted local source. |
 | DEM acquisition and preparation | Route missing stations to reviewed GeoTIFF windows; stage exact source bytes, prepare bounded point grids and normalize orthometric heights. | Operator CLI, explicit review and plan digests, shared transport and storage; optional offline GDAL/rasterio/PROJ. Position owns numerical normalization; no automatic installation or display grant. |
 | Daylight | Sampled solar-centre appearances/disappearances and estimated direct visibility duration over the selected UTC interval. | Existing Astronomy single or regional terrain solar window; unknown gaps make duration undetermined. Mesh shading is illustrative, not a continuous shadow-boundary certificate. |
 | Solar section | Height profile with colored solar visibility samples, obstacle angle, angular clearance, obstruction distance and adjacent transition brackets at an explicitly selected UTC frame. | One `block.astronomy.equatorial_sample` v1, batched `block.astronomy.local_directions` v1 and `block.position.terrain_region_ray_checks` v1 over the same reviewed tile or assembled region; no second numerical kernel. Owner preview, no stored observer data. |
 | `/horary` | Western horary chart and topic selection. | Public chart grant. Topic permissions and local/AI interpretation rights are independent. |
+| `/natal` | Western natal wheel, aspect matrix and configurations. | Public chart grant. Saved data, history and comparison belong to the account. |
+| `/prashna` | D1 and D9 charts for the moment of the question. | Public chart grant. Local interpretation and AI have separate permissions. |
+| `/jyotish` | Natal divisional charts, planetary strength and period diagrams. | Public chart grant. The account tab provides private data, history and analysis. |
 | `/astrology` | Existing saved-chart workspace, linked from the astrology observer page when authorized; chart visualization, pagination and comparison. | Account permission `interact`; calculation requires separate `candidate_calculate`. |
 | Administration → Astro calendar | Lunar boundary, Panchang and month rendering. | Typed astronomical window supplied to owner operations; no repeated ephemeris. |
 | Administration → Astro interpretation | Rule set administration and evaluation. | Approved versioned rules, exact source evidence and separate `evaluate` account permission. |
@@ -117,7 +124,7 @@ See [module reference](modules-reference.md) for all externally declared module 
 | Optional dependency | Function | License |
 |---|---|---|
 | CesiumJS 1.148.1 | Earth globe and geographic overlays | Apache-2.0 |
-| Three.js 0.187.0 | Local spatial scene | MIT |
+| Three.js 0.187.0 | Isolated renderer comparison fixture | MIT |
 | Apache ECharts 6.1.0 | Charts | Apache-2.0 |
 
 The module expects reviewed receipt-pinned vendor packages under `vendor/` and a deployment-generated browser subset under `vendor/spatial-renderers/assets/`. The asset receipt binds exact members and the current build. Explicit `CMS_VISUALIZER_CANDIDATE` admission and integrity validation are required. All three pinned original renderer packages are stored directly under `vendor/<id>/`. Verify the original bytes and optionally copy the verified trees into a separate directory using the CMS offline tool before staging browser assets. No old Veda repository or network access is required. See [setup](veda/setup.md) and [vendor localization](vendor-localization.md). The deterministic fallback does not require them. Ephemerides, map/terrain datasets and separate rights to content must be independently supplied and reviewed. Preserve vendor license/NOTICE files, modification notices and provenance in all distributed copies. No vendor receives an automatic execution grant.

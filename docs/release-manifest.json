@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "a637e109d355eda826f92d88eb8ff316360ea48f",
-  "local_candidate": "Align platform guides with fresh schema 70 installation and backend selection",
-  "inventory_sha256": "64e6912f7305864499f1c043e302d77bba0c5e4377eae1b0c7247764b3e399b7",
+  "base_code_commit": "09d08b65cba7dd0ba0dcfc7fc9e74ade89aec23e",
+  "local_candidate": "Organize Veda operator and method guides while preserving exact installation members",
+  "inventory_sha256": "6bda3383895c7c337b81dea7dad2bbe6b52867411db6371959a63581e4284462",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -48,8 +48,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 1500,
-      "git_blob_sha1": "94db8920ca9b9851d20ecf1e8082dca9192d1fd9"
+      "bytes": 1400,
+      "git_blob_sha1": "978acd6b39658f6a3ad7e31fbd8d22d8deb63298"
     },
     {
       "path": "VERSION",
@@ -153,13 +153,13 @@
     },
     {
       "path": "docs/README.md",
-      "bytes": 5430,
-      "git_blob_sha1": "9e42e8c7da9dd985ee7284089c45dddc52d4f5f1"
+      "bytes": 5490,
+      "git_blob_sha1": "a64bc6a36e356d7a34c8ccc6ae6b1a0578ac48ff"
     },
     {
       "path": "docs/acceptance-stand.md",
-      "bytes": 17401,
-      "git_blob_sha1": "deb65b7be60776388830523b92407a6287eb3b3f"
+      "bytes": 17649,
+      "git_blob_sha1": "cf367b53fa24c4e273d610c19bd630855eab0217"
     },
     {
       "path": "docs/admin-updates.md",
@@ -268,8 +268,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 24217,
-      "git_blob_sha1": "a05b968ec0940d417cdc70eabfb8cc1726186f14"
+      "bytes": 18012,
+      "git_blob_sha1": "2efab8915276297c57794f49d8e0487e32cd463d"
     },
     {
       "path": "docs/en/README.md",
@@ -788,18 +788,18 @@
     },
     {
       "path": "docs/veda-integration.md",
-      "bytes": 20227,
-      "git_blob_sha1": "11dac5bbb7e448c52ffd63a6d5a6d8e2e0c20579"
+      "bytes": 21360,
+      "git_blob_sha1": "8dbaa1ab5c91ffae2c47250024c7b530fe462c9c"
     },
     {
       "path": "docs/veda-observer-workspace.md",
-      "bytes": 63695,
-      "git_blob_sha1": "4d4ddd812a24a8df4ea68052e77e9c1500631e16"
+      "bytes": 14047,
+      "git_blob_sha1": "df443775bdc67d016633bead853f92c4d176eebd"
     },
     {
       "path": "docs/veda/README.md",
-      "bytes": 816,
-      "git_blob_sha1": "748f5256054164a512c84230841071b6b67ea125"
+      "bytes": 2647,
+      "git_blob_sha1": "3da621978d740de30f4dd9730145ff5afe14b3c1"
     },
     {
       "path": "docs/veda/ai.md",
@@ -813,8 +813,8 @@
     },
     {
       "path": "docs/veda/astrology.md",
-      "bytes": 16286,
-      "git_blob_sha1": "da6016446ac2ef4c496c4c929cf0ad768caf1905"
+      "bytes": 12337,
+      "git_blob_sha1": "46ea04a7e796a7367a2dadbc0d5b734934df67c4"
     },
     {
       "path": "docs/veda/chart-style.svg",
@@ -843,18 +843,23 @@
     },
     {
       "path": "docs/veda/development-roadmap.md",
-      "bytes": 39260,
-      "git_blob_sha1": "b1d666c2a8950afc7e6bf9a8a44124d77eef7241"
+      "bytes": 15866,
+      "git_blob_sha1": "5af6a8be66cad65d88495d4b9130eaeffc5cd4ce"
     },
     {
       "path": "docs/veda/interpretation-implementation.md",
-      "bytes": 9654,
-      "git_blob_sha1": "004c340739532641268f52d28496e36b291d4f23"
+      "bytes": 9777,
+      "git_blob_sha1": "a89e1021d2ec63dfd3d95882fbd3219f77be1281"
     },
     {
       "path": "docs/veda/library.md",
       "bytes": 7949,
       "git_blob_sha1": "f70b93a1b9f1a3940a3c4cb7359b86ad54bafb33"
+    },
+    {
+      "path": "docs/veda/qualification.md",
+      "bytes": 5751,
+      "git_blob_sha1": "6c70370a6fb4021d043a545ae7ee6f3417402b80"
     },
     {
       "path": "docs/veda/references.md",
@@ -868,13 +873,23 @@
     },
     {
       "path": "docs/veda/setup.md",
-      "bytes": 43622,
-      "git_blob_sha1": "3898b2998b43daf693f537d23ae713d148a679e4"
+      "bytes": 8738,
+      "git_blob_sha1": "806d24e348f980a22e99b3e4c087f6335cd8e051"
+    },
+    {
+      "path": "docs/veda/terrain.md",
+      "bytes": 14358,
+      "git_blob_sha1": "7d61f49b7dcefdf47da41dc83005b68e54f7ea9a"
     },
     {
       "path": "docs/veda/test-install-release.json",
       "bytes": 410,
       "git_blob_sha1": "2d2af34d1a7a811446336fae2cae86ac0ff84c81"
+    },
+    {
+      "path": "docs/veda/test-installation.md",
+      "bytes": 11356,
+      "git_blob_sha1": "293c87cb3d7f915b9195cff5e928bf83a8789779"
     },
     {
       "path": "docs/veda/third-party/CesiumJS-LICENSE.md",

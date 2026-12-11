@@ -14,7 +14,7 @@ theme and Veda are two selectable compositions of this same platform.
 | Operate an installed site | [Administration and updates](admin-updates.md) and [protected update service](update-agent.md) |
 | Develop a module, block or theme | [Platform description and API](#platform-description-and-api) |
 | Work on sky, terrain, charts or interpretation | [Veda guide](veda/README.md) and [component and output reference](veda-integration.md) |
-| Qualify a build | [Isolated acceptance stand](acceptance-stand.md) |
+| Qualify a build | [Isolated acceptance stand](acceptance-stand.md) and [Veda test-site replacement](veda/test-installation.md) |
 
 ## Runtime at a glance
 

@@ -2,6 +2,8 @@
 
 Use a new checkout of the exact source SHA under a non-root test account, outside every live site. A passing receipt applies only to its SHA and build. Never run destructive fixtures on production or weaken the gate to obtain a pass.
 
+For the dedicated Veda test site, use the [release operator and SSH reconnect procedure](veda/test-installation.md). That procedure runs server qualification before replacing the site. The steps below describe a general isolated acceptance stand.
+
 ## Prepare a clean candidate
 
 ```sh
