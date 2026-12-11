@@ -13,9 +13,15 @@ function svgNode(doc,tag,attributes,text){
     if(text!==undefined)node.textContent=text;
     return node;
 }
-function buildPlan(svg,geometry,frame,format,label,contours){
-    const doc=svg.ownerDocument,nodes=[],add=(tag,attrs,text)=>{
-        const node=svgNode(doc,tag,attrs,text);nodes.push(node);return node;
+// Navigation changes only the axes and a single transform of the admitted
+// mesh. The observer symbol stays in screen coordinates, not mesh scale.
+function updateAxes(axes,frame,format){
+    const doc=axes.ownerDocument;let i=0;
+    const add=(tag,attrs,text)=>{
+        const node=axes.children[i++];
+        if(!node){axes.append(svgNode(doc,tag,attrs,text));return;}
+        for(const [k,v] of Object.entries(attrs))if(node.getAttribute(k)!==String(v))node.setAttribute(k,String(v));
+        if(text!==undefined&&node.textContent!==text)node.textContent=text;
     };
     const km=Math.max(...[frame.west,frame.east,frame.south,frame.north].map(Math.abs))>=10000;
     const unit=km?'km':'m',axis=v=>format.format(v/(km?1000:1));
@@ -30,24 +36,30 @@ function buildPlan(svg,geometry,frame,format,label,contours){
     }
     add('text',{x:320,y:465,'text-anchor':'middle'},'E ('+unit+')');
     add('text',{x:60,y:31},'N ('+unit+') ↑');
+}
+function buildPlan(svg,geometry,base,format,label,contours){
+    const doc=svg.ownerDocument,nodes=[],add=(tag,attrs,text)=>{
+        const node=svgNode(doc,tag,attrs,text);nodes.push(node);return node;
+    };
+    const axes=add('g',{'data-terrain-plan-axes':''});
     // A nested SVG clips zoomed/panned geometry to the labelled plot area.
     const plot=add('svg',{x:60,y:48,width:520,height:376,viewBox:'60 48 520 376',overflow:'hidden'});
-    const group=svgNode(doc,'g',{'data-terrain-plan-faces':''}),byId=new Map();plot.append(group);
+    const group=svgNode(doc,'g',{'data-terrain-plan-faces':'',stroke:'#466b61','stroke-width':.6}),byId=new Map();plot.append(group);
     for(const [id,f] of geometry.faces){
         const polygon=svgNode(doc,'polygon',{'data-terrain-plan-object':id,
-            points:f.points.map(p=>frame.project(p).map(v=>v.toFixed(5)).join(',')).join(' '),
-            fill:terrainPlanColor(f.meanU,geometry.minU,geometry.maxU),stroke:'#466b61','stroke-width':.6});
+            points:f.points.map(p=>base.project(p).join(',')).join(' '),
+            fill:terrainPlanColor(f.meanU,geometry.minU,geometry.maxU),stroke:'#466b61'});
         polygon.append(svgNode(doc,'title',{},id));group.append(polygon);byId.set(id,polygon);
     }
     const lines=svgNode(doc,'g',{'data-terrain-contour-lines':'','pointer-events':'none'});group.append(lines);
     for(const level of contours.levels){
-        const d=level.paths.map(path=>path.map((p,i)=>(i?'L':'M')+frame.project(p).map(v=>v.toFixed(5)).join(' ')).join(' ')).join(' ');
+        const d=level.paths.map(path=>path.map((p,i)=>(i?'L':'M')+base.project(p).join(' ')).join(' ')).join(' ');
         const attrs={d,fill:'none','stroke-linecap':'round','stroke-linejoin':'round','vector-effect':'non-scaling-stroke'};
         lines.append(svgNode(doc,'path',{...attrs,stroke:'#f9faf3','stroke-width':level.major?3.2:2.2,'stroke-opacity':.88}));
         const path=svgNode(doc,'path',{...attrs,'data-terrain-contour':level.height,stroke:level.major?'#364335':'#52614b','stroke-width':level.major?1.55:.85});
         path.append(svgNode(doc,'title',{},'U = '+format.format(level.height)+' m'));lines.append(path);
     }
-    const [x,y]=frame.project([0,0]);
+    const [x,y]=base.project([0,0]);
     const observer=svgNode(doc,'g',{'data-terrain-plan-observer':'',transform:`translate(${x} ${y})`,'aria-label':label,'pointer-events':'none'});
     for(const [stroke,width] of [['#fff',6],['#c2410c',3]])observer.append(svgNode(doc,'path',{d:'M0 -16V-8 M-6 -12L0 -16 6 -12 M0 -8L-5 0 M0 -8L5 0',
         fill:'none',stroke,'stroke-width':width,'stroke-linecap':'round','stroke-linejoin':'round'}));
@@ -61,7 +73,18 @@ function buildPlan(svg,geometry,frame,format,label,contours){
     heightNode('text',{x:390,y:512,'text-anchor':'end'},format.format(geometry.maxU));
     if(contours.levels.length)add('text',{x:580,y:493,'text-anchor':'end'},'ΔU = '+format.format(contours.step)+' m');
     svg.replaceChildren(...nodes);
-    return {group,byId,lines,heightLegend};
+    return {axes,group,byId,lines,heightLegend,observer};
+}
+function updatePlanFrame(rendered,base,frame,format,selected){
+    const {axes,group,byId,observer}=rendered;
+    updateAxes(axes,frame,format);
+    const k=frame.scale/base.scale,[x,y]=frame.project([0,0]),[bx,by]=base.project([0,0]);
+    group.setAttribute('transform',`translate(${x-k*bx} ${y-k*by}) scale(${k})`);
+    // Match the former unscaled plot stroke widths even at maximum zoom.
+    group.setAttribute('stroke-width',String(.6/k));
+    if(selected&&byId.has(selected))byId.get(selected).setAttribute('stroke-width',String(3/k));
+    observer.setAttribute('transform',`translate(${x} ${y})`);
+    return k;
 }
 export function attachTerrainPlan(root,models,adapter,select,signal){
     const host=root.querySelector('[data-terrain-plan]');if(!host)return null;
@@ -72,38 +95,48 @@ export function attachTerrainPlan(root,models,adapter,select,signal){
     const geometry=terrainPlanGeometry(models),base=geometry&&terrainPlanFrame(geometry.samples);
     if(!svg||!chooser||!table||!summary)return null;
     const doc=svg.ownerDocument,option=doc.createElement('option');option.value='';option.textContent='—';
-    chooser.replaceChildren(option);table.replaceChildren();svg.replaceChildren();summary.textContent='';
+    chooser.replaceChildren(option);table.replaceChildren();svg.replaceChildren();summary.textContent='';if(heightNotice)heightNotice.hidden=false;
     svg.toggleAttribute('hidden',!base);chooser.disabled=!base;if(missing)missing.hidden=!!base;
     if(nav)nav.hidden=!base;if(toggle)toggle.disabled=true;
     if(!base)return null;
     const locale=root.lang||doc.documentElement.lang||'en';
     const format=new Intl.NumberFormat(locale,{maximumFractionDigits:2,useGrouping:false});
     const plotFormat=new Intl.NumberFormat(locale,{maximumSignificantDigits:5,useGrouping:false});
-    const contours=terrainContourLines(geometry),label=root.dataset.observerLabel||'Observer';
-    if(toggle)toggle.disabled=!contours.levels.length;
-    let view={zoom:0,e:0,n:0},frame=base,rendered=buildPlan(svg,geometry,frame,plotFormat,label,contours);
-    summary.textContent=`△ ${geometry.faces.size} / ${geometry.faces.size+geometry.omitted} · SHA-256 ${geometry.source}`;
-    for(const id of geometry.faces.keys()){
-        const option=doc.createElement('option');option.value=id;option.textContent=id;chooser.append(option);
-    }
-    let last=null,analysisColors=null,painted=null,paintedRender=null;
+    const label=root.dataset.observerLabel||'Observer';
+    let contours=null,view={zoom:0,e:0,n:0},frame=base,rendered=null,scale=1;
+    let last=null,analysisColors=null,painted=null,shown=null,contourShown=null;
+    const getContours=()=>contours??=terrainContourLines(geometry);
+    const ensureRendered=()=>{
+        if(rendered)return;
+        const cuts=getContours();
+        if(toggle)toggle.disabled=!cuts.levels.length;
+        rendered=buildPlan(svg,geometry,base,plotFormat,label,cuts);
+        scale=updatePlanFrame(rendered,base,frame,plotFormat,last);
+        summary.textContent=`△ ${geometry.faces.size} / ${geometry.faces.size+geometry.omitted} · SHA-256 ${geometry.source}`;
+        for(const id of geometry.faces.keys()){
+            const option=doc.createElement('option');option.value=id;option.textContent=id;chooser.append(option);
+        }
+    };
     const draw=()=>{
         if(signal.aborted||root.dataset.activeView!=='ground')return;
+        ensureRendered();
         const {group,byId,lines,heightLegend}=rendered,visible=adapter.spatialLayers().terrain===true;
-        heightLegend.setAttribute('display',analysisColors?'none':'inline');if(heightNotice)heightNotice.hidden=!!analysisColors;
-        const changed=paintedRender!==rendered?[...byId.keys()]:terrainPaletteChanges(painted,analysisColors,byId.keys());
-        for(const id of changed){
-            const f=geometry.faces.get(id);
-            byId.get(id).setAttribute('fill',analysisColors?.get(id)??terrainPlanColor(f.meanU,geometry.minU,geometry.maxU));
+        if(painted!==analysisColors){
+            heightLegend.setAttribute('display',analysisColors?'none':'inline');if(heightNotice)heightNotice.hidden=!!analysisColors;
+            for(const id of terrainPaletteChanges(painted,analysisColors,byId.keys())){
+                const f=geometry.faces.get(id);
+                byId.get(id).setAttribute('fill',analysisColors?.get(id)??terrainPlanColor(f.meanU,geometry.minU,geometry.maxU));
+            }
+            painted=analysisColors;
         }
-        painted=analysisColors;paintedRender=rendered;
-        group.setAttribute('display',visible?'inline':'none');
-        lines.setAttribute('display',toggle?.checked?'inline':'none');
+        if(visible!==shown){group.setAttribute('display',visible?'inline':'none');shown=visible;}
+        const cutsVisible=toggle?.checked===true;
+        if(cutsVisible!==contourShown){lines.setAttribute('display',cutsVisible?'inline':'none');contourShown=cutsVisible;}
         const id=geometry.faces.has(adapter.selected())?adapter.selected():null;
         if(id===last)return;
-        if(last&&byId.has(last)){const p=byId.get(last);p.setAttribute('stroke','#466b61');p.setAttribute('stroke-width','.6');}
+        if(last&&byId.has(last)){const p=byId.get(last);p.setAttribute('stroke','#466b61');p.removeAttribute('stroke-width');}
         last=id;chooser.value=id??'';
-        if(id){const p=byId.get(id);p.setAttribute('stroke','#f59e0b');p.setAttribute('stroke-width','3');group.insertBefore(p,lines);}
+        if(id){const p=byId.get(id);p.setAttribute('stroke','#f59e0b');p.setAttribute('stroke-width',String(3/scale));group.insertBefore(p,lines);}
         const rows=(geometry.faces.get(id)?.points??[]).map((point,i)=>{
             const tr=doc.createElement('tr');for(const v of [i+1,...point]){
                 const td=doc.createElement('td');td.textContent=format.format(v);tr.append(td);
@@ -137,18 +170,28 @@ export function attachTerrainPlan(root,models,adapter,select,signal){
         }else return;
         const factor=1-1/1.5**next.zoom,limitE=260/base.scale*factor,limitN=188/base.scale*factor;
         next.e=Math.max(-limitE,Math.min(limitE,next.e));next.n=Math.max(-limitN,Math.min(limitN,next.n));
+        if(next.zoom===view.zoom&&next.e===view.e&&next.n===view.n)return;
         view=next;frame=terrainPlanFrame(geometry.samples,view);
-        rendered=buildPlan(svg,geometry,frame,plotFormat,label,contours);last=null;draw();syncNav();
+        if(rendered)scale=updatePlanFrame(rendered,base,frame,plotFormat,last);
+        draw();syncNav();
         root.dispatchEvent(new Event('veda:terrain-plan-view'));
     };
     for(const b of buttons)b.addEventListener('click',()=>navigate(b.dataset.terrainPlanNav),{signal});
     toggle?.addEventListener('change',draw,{signal});syncNav();
     for(const event of ['veda:selection','veda:spatial-presentation','veda:analysis-view'])root.addEventListener(event,draw,{signal});
-    draw();return {update:draw,geometry,contours,view:()=>({...view}),setZoom:level=>navigate('zoom',level),
-        visibleFaces:()=>[...geometry.faces].filter(([,f])=>{
-            const xs=f.points.map(p=>p[0]),ys=f.points.map(p=>p[1]);
-            return Math.max(...xs)>=frame.west&&Math.min(...xs)<=frame.east&&Math.max(...ys)>=frame.south&&Math.min(...ys)<=frame.north;
-        }).map(([id])=>id),
+    let visibleFrame=null,visibleIds=[];
+    const visibleFaces=()=>{
+        if(visibleFrame!==frame){
+            visibleIds=[...geometry.faces].filter(([,f])=>{
+                const xs=f.points.map(p=>p[0]),ys=f.points.map(p=>p[1]);
+                return Math.max(...xs)>=frame.west&&Math.min(...xs)<=frame.east&&Math.max(...ys)>=frame.south&&Math.min(...ys)<=frame.north;
+            }).map(([id])=>id);
+            visibleFrame=frame;
+        }
+        return visibleIds.slice();
+    };
+    draw();return {update:draw,geometry,get contours(){return getContours();},view:()=>({...view}),setZoom:level=>navigate('zoom',level),
+        visibleFaces,
         setTerrainColors(value){
             const next=terrainColorMap(value,models.local.surface.faces.map(f=>f.id));
             if(next===false)return false;

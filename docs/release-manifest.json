@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "fd3204fdce30b90a1344e511802018c9ed139df8",
-  "local_candidate": "Unpublished work-branch visualizer audit checkpoint; reuse scene-owned solar lines and same-topology Three.js stroke buffers; full qualification pending.",
-  "inventory_sha256": "3b676e3917894994f3815279d37d1e7f3d882edba01bf4df4ac773c2db40db5f",
+  "base_code_commit": "d4f6a2ca2e62630c0e62939d26b5db84e75f44ee",
+  "local_candidate": "Unpublished work-branch visualizer audit checkpoint; defer terrain plan construction and retain exact SVG geometry across navigation; full qualification pending.",
+  "inventory_sha256": "73d8d13e8f8cec4c28537b6a1338c7de59a8d6a50d7d8b485208b03b92985363",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -938,8 +938,8 @@
     },
     {
       "path": "docs/visualizer.md",
-      "bytes": 45099,
-      "git_blob_sha1": "d57c04885d482c313b9ab18b3f2a7d8778cfe126"
+      "bytes": 45598,
+      "git_blob_sha1": "3345a34a4c9a29cdf310f09c0e607e8e085e21bf"
     },
     {
       "path": "downloads/README.md",
@@ -7998,8 +7998,8 @@
     },
     {
       "path": "templates/admin/modules/veda/terrain-plan.js",
-      "bytes": 11099,
-      "git_blob_sha1": "5f634d9d8ead69a44f2ee32432818a527dc52058"
+      "bytes": 13118,
+      "git_blob_sha1": "78f82fbd3faf9cc600464a436f57741bbaf75d51"
     },
     {
       "path": "templates/admin/modules/veda/terrain-plan.php",
@@ -13028,8 +13028,8 @@
     },
     {
       "path": "tests/veda-terrain-plan-browser.py",
-      "bytes": 6781,
-      "git_blob_sha1": "037fb33381cf350b6754ceca2ffff9a060b8b8f6"
+      "bytes": 12603,
+      "git_blob_sha1": "834316823d8bf3dc7e75a1edd421922504ba4b80"
     },
     {
       "path": "tests/veda-terrain-plan.mjs",
