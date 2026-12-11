@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "74fd21b17b98428aa0a4c858e257b9474423fd6d",
-  "local_candidate": "Integrated main development build 20261210051, logical schema 70. Separately signed exact Git protocol-2 protected agent slot and independent root-owned intake, pinned enrolled trust and development qualification, no automatic activation. Build 050 publication proposal passed 21 checks and packaging passed 68 checks. New agent-slot contract and root intake tests pending; production signing, publication, service enrollment and live site remain unchanged. No thematic implementation changes.",
-  "inventory_sha256": "f629b271b7797b4210b54c86b90f408c9d01e358f9c8e7a6f64c09d6a0a16323",
+  "base_code_commit": "5760be0de59a713cf76ad8291acc487dbac3304a",
+  "local_candidate": "Integrated main development build 20261210052, logical schema 70. Admin update centre preserves catalogue and history pages on POST, retains exact typed command receipt across lost acknowledgements and reconciles only matching protected commands. No automatic replay, no admission expansion or thematic implementation changes. Build 051 update centre contracts and native PostgreSQL candidate gate passed; integrated qualification blocked by unrelated paid-entitlements schema fixture and Veda browser assertions. Build 052 contract and browser qualification pending; no actual signing, publication, service enrollment or live site change.",
+  "inventory_sha256": "c83cdd857ce5da63102ca10461b68bc73064806dd1313498df36f16d0288495d",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -54,7 +54,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "8767154cd6511da79518d0e230069594c4090b6b"
+      "git_blob_sha1": "cee71c595963e7decb3b545b934517689c9a205e"
     },
     {
       "path": "account.php",
@@ -163,8 +163,8 @@
     },
     {
       "path": "docs/admin-updates.md",
-      "bytes": 92895,
-      "git_blob_sha1": "0ee8c6bcd900028e7c6ac06e26901e606dce9196"
+      "bytes": 93954,
+      "git_blob_sha1": "f512c5cfb104ef50655419303818c0b277ddc175"
     },
     {
       "path": "docs/ai-core-api.md",
@@ -2663,8 +2663,8 @@
     },
     {
       "path": "system/admin-update-centre.php",
-      "bytes": 10816,
-      "git_blob_sha1": "1e7ebf55ae091aed4d863de68d21c933c44cccc2"
+      "bytes": 11970,
+      "git_blob_sha1": "51b3ac613719a47fc46ab8dea13139e8966c0b86"
     },
     {
       "path": "system/admin-update-inventory.php",
@@ -7033,13 +7033,13 @@
     },
     {
       "path": "templates/admin/components/update-centre-action.php",
-      "bytes": 988,
-      "git_blob_sha1": "7382a6bb1e87eb1e96e29ac36cf8c71983df45bc"
+      "bytes": 1023,
+      "git_blob_sha1": "53c735bd4ff689bc2e7381a22cffcd31fc2aa4f2"
     },
     {
       "path": "templates/admin/components/update-centre.php",
-      "bytes": 4590,
-      "git_blob_sha1": "750a62b762dfd6cd19df2f0d469fd16b5b3908d3"
+      "bytes": 4993,
+      "git_blob_sha1": "67e8fd5c0130b96f9b0ec70dd2b6c7a05d60ff67"
     },
     {
       "path": "templates/admin/components/update-inventory.php",
@@ -9058,8 +9058,8 @@
     },
     {
       "path": "tests/admin-update-centre.php",
-      "bytes": 7930,
-      "git_blob_sha1": "f1701e5bf726cf4afd9f95f9c09f49dae380c8d2"
+      "bytes": 9875,
+      "git_blob_sha1": "94db4eda5ab11a8ff22e49ec529a50d47d753061"
     },
     {
       "path": "tests/admin-update-intake.php",
@@ -13978,8 +13978,8 @@
     },
     {
       "path": "vid/update.php",
-      "bytes": 9147,
-      "git_blob_sha1": "5779892709f5fe7add81beba02be9db84a397922"
+      "bytes": 9703,
+      "git_blob_sha1": "2fb4cebd0327cdbad28305db6c4b5c6d357ee814"
     },
     {
       "path": "vid/upload.php",
