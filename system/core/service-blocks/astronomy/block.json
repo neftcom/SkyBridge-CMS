@@ -1,0 +1,3363 @@
+{
+  "format": 1,
+  "id": "astronomy",
+  "api": 1,
+  "version": "0.1.27",
+  "operations": {
+    "identity": {
+      "version": 1,
+      "description": "Read the verified candidate ephemeris identity.",
+      "fields": {},
+      "required": [],
+      "result": {
+        "provider": "string",
+        "version": "string",
+        "commit": "string",
+        "data_sha256": "string",
+        "frame": "string"
+      }
+    },
+    "ephemeris_sample": {
+      "version": 1,
+      "description": "Raw tropical ephemeris and house geometry at a UTC instant.",
+      "fields": {
+        "utc": "integer",
+        "latitude": "string",
+        "longitude": "string",
+        "ayanamsa": "string",
+        "houses": "string",
+        "nodes": "string"
+      },
+      "required": [
+        "utc",
+        "latitude",
+        "longitude",
+        "ayanamsa",
+        "houses",
+        "nodes"
+      ],
+      "result": {
+        "provider": "string",
+        "version": "string",
+        "commit": "string",
+        "data_sha256": "string",
+        "frame": "string",
+        "jd_tt": "string",
+        "jd_ut1": "string",
+        "ayanamsa": "string",
+        "ayanamsa_delta": "string",
+        "ascendant": "string",
+        "midheaven": "string",
+        "cusps": {
+          "$list": {
+            "house": "positive",
+            "longitude": "string"
+          }
+        },
+        "positions": {
+          "$list": {
+            "body": "string",
+            "longitude": "string",
+            "latitude": "string",
+            "speed": "string"
+          }
+        }
+      }
+    },
+    "angular_sample": {
+      "version": 1,
+      "description": "Raw tropical positions and ayanamsa delta for selected bodies.",
+      "fields": {
+        "utc": "integer",
+        "ayanamsa": "string",
+        "bodies": {
+          "$list": "string"
+        }
+      },
+      "required": [
+        "utc",
+        "ayanamsa",
+        "bodies"
+      ],
+      "result": {
+        "ayanamsa": "string",
+        "ayanamsa_delta": "string",
+        "positions": {
+          "$list": {
+            "body": "string",
+            "longitude": "string",
+            "latitude": "string",
+            "speed": "string"
+          }
+        }
+      }
+    },
+    "solar_altitude": {
+      "version": 1,
+      "description": "Geometric topocentric solar centre altitude at sea level.",
+      "fields": {
+        "utc": "integer",
+        "latitude": "string",
+        "longitude": "string"
+      },
+      "required": [
+        "utc",
+        "latitude",
+        "longitude"
+      ],
+      "result": {
+        "altitude": "string"
+      }
+    },
+    "solar_window": {
+      "version": 1,
+      "description": "Search sampled geometric solar altitude threshold crossings in a bounded UTC interval.",
+      "fields": {
+        "start_utc": "integer",
+        "end_utc": "integer",
+        "latitude": "string",
+        "longitude": "string",
+        "threshold_degrees": "string"
+      },
+      "required": [
+        "start_utc",
+        "end_utc",
+        "latitude",
+        "longitude",
+        "threshold_degrees"
+      ],
+      "result": {
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "algorithm": "string",
+        "coverage": "string",
+        "step_seconds": "positive",
+        "scan": {
+          "state": "string",
+          "initial_side": "string",
+          "events": {
+            "$list": {
+              "kind": "string",
+              "from_utc": "string",
+              "to_utc": "string"
+            }
+          },
+          "samples": "positive"
+        }
+      }
+    },
+    "angular_window": {
+      "version": 1,
+      "description": "Search sampled crossings of a declared celestial longitude phase in a bounded UTC interval.",
+      "fields": {
+        "start_utc": "integer",
+        "end_utc": "integer",
+        "step_seconds": "positive",
+        "ayanamsa": "string",
+        "phase": "string",
+        "bodies": {
+          "$list": "string"
+        },
+        "reference_degrees": "string",
+        "targets": {
+          "$list": {
+            "id": "string",
+            "degrees": "string"
+          }
+        }
+      },
+      "required": [
+        "start_utc",
+        "end_utc",
+        "step_seconds",
+        "ayanamsa",
+        "phase",
+        "bodies",
+        "reference_degrees",
+        "targets"
+      ],
+      "result": {
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "scan": {
+          "events": {
+            "$list": {
+              "target": "string",
+              "angle": "string",
+              "from_utc": "string",
+              "to_utc": "string",
+              "direction": "string"
+            }
+          },
+          "samples": "positive",
+          "step_seconds": "positive",
+          "algorithm": "string",
+          "coverage": "string"
+        }
+      }
+    },
+    "equatorial_sample": {
+      "version": 1,
+      "description": "Pinned apparent geocentric equatorial positions and UT1-based Greenwich apparent sidereal time.",
+      "fields": {
+        "utc": "integer",
+        "bodies": {
+          "$list": "string"
+        }
+      },
+      "required": [
+        "utc",
+        "bodies"
+      ],
+      "result": {
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "equatorial_frame": "string",
+        "utc": "integer",
+        "jd_tt": "string",
+        "jd_ut1": "string",
+        "gast_degrees": "string",
+        "positions": {
+          "$list": {
+            "body": "string",
+            "right_ascension_degrees": "string",
+            "declination_degrees": "string",
+            "distance_km": "nullable_string"
+          }
+        }
+      }
+    },
+    "angular_loci": {
+      "version": 2,
+      "description": "Sample fixed-instant geographic horizon and meridian loci of an explicit apparent equatorial direction.",
+      "fields": {
+        "right_ascension_degrees": "string",
+        "declination_degrees": "string",
+        "distance_km": "nullable_string",
+        "gast_degrees": "string",
+        "mode": "string",
+        "latitude_limit_degrees": "string",
+        "samples_per_arc": "positive",
+        "max_arc_step_m": "nullable_string"
+      },
+      "required": [
+        "right_ascension_degrees",
+        "declination_degrees",
+        "distance_km",
+        "gast_degrees",
+        "mode",
+        "latitude_limit_degrees",
+        "samples_per_arc"
+      ],
+      "result": {
+        "algorithm": "string",
+        "mode": "string",
+        "coordinate_frame": "string",
+        "latitude_limit_degrees": "string",
+        "samples_per_arc": "positive",
+        "submeridian_longitude": "nullable_string",
+        "seam_policy": "string",
+        "lines": {
+          "$list": {
+            "kind": "string",
+            "state": "string",
+            "vertices": {
+              "$list": {
+                "latitude": "string",
+                "longitude": "string"
+              }
+            },
+            "parts": {
+              "$list": {
+                "$list": {
+                  "latitude": "string",
+                  "longitude": "string"
+                }
+              }
+            },
+            "sample_intervals": "integer",
+            "sampling_state": "string",
+            "max_arc_step_bound_m": "nullable_string",
+            "seam_state": "string"
+          }
+        },
+        "requested_max_arc_step_m": "nullable_string"
+      }
+    },
+    "astrocartography": {
+      "version": 2,
+      "description": "Sample physical angular loci for selected pinned ephemeris bodies at a UTC instant.",
+      "fields": {
+        "utc": "integer",
+        "bodies": {
+          "$list": "string"
+        },
+        "mode": "string",
+        "latitude_limit_degrees": "string",
+        "samples_per_arc": "positive",
+        "max_arc_step_m": "nullable_string"
+      },
+      "required": [
+        "utc",
+        "bodies",
+        "mode",
+        "latitude_limit_degrees",
+        "samples_per_arc"
+      ],
+      "result": {
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "equatorial_frame": "string",
+        "utc": "integer",
+        "jd_tt": "string",
+        "jd_ut1": "string",
+        "gast_degrees": "string",
+        "positions": {
+          "$list": {
+            "body": "string",
+            "right_ascension_degrees": "string",
+            "declination_degrees": "string",
+            "distance_km": "nullable_string"
+          }
+        },
+        "maps": {
+          "$list": {
+            "body": "string",
+            "map": {
+              "algorithm": "string",
+              "mode": "string",
+              "coordinate_frame": "string",
+              "latitude_limit_degrees": "string",
+              "samples_per_arc": "positive",
+              "submeridian_longitude": "nullable_string",
+              "seam_policy": "string",
+              "lines": {
+                "$list": {
+                  "kind": "string",
+                  "state": "string",
+                  "vertices": {
+                    "$list": {
+                      "latitude": "string",
+                      "longitude": "string"
+                    }
+                  },
+                  "parts": {
+                    "$list": {
+                      "$list": {
+                        "latitude": "string",
+                        "longitude": "string"
+                      }
+                    }
+                  },
+                  "sample_intervals": "integer",
+                  "sampling_state": "string",
+                  "max_arc_step_bound_m": "nullable_string",
+                  "seam_state": "string"
+                }
+              },
+              "requested_max_arc_step_m": "nullable_string"
+            }
+          }
+        }
+      }
+    },
+    "local_directions": {
+      "version": 1,
+      "description": "Compute local geometric altitude, azimuth and ENU direction for explicit apparent equatorial directions.",
+      "fields": {
+        "observer": {
+          "latitude": "string",
+          "longitude": "string",
+          "height_m": "string"
+        },
+        "mode": "string",
+        "gast_degrees": "string",
+        "directions": {
+          "$list": {
+            "id": "string",
+            "right_ascension_degrees": "string",
+            "declination_degrees": "string",
+            "distance_km": "nullable_string"
+          }
+        }
+      },
+      "required": [
+        "observer",
+        "mode",
+        "gast_degrees",
+        "directions"
+      ],
+      "result": {
+        "algorithm": "string",
+        "coordinate_frame": "string",
+        "mode": "string",
+        "observer": {
+          "latitude": "string",
+          "longitude": "string",
+          "height_m": "string"
+        },
+        "directions": {
+          "$list": {
+            "id": "string",
+            "state": "string",
+            "altitude_degrees": "string",
+            "azimuth_degrees": "nullable_string",
+            "distance_km": "nullable_string",
+            "enu_unit": {
+              "$list": "string"
+            }
+          }
+        }
+      }
+    },
+    "observer_directions": {
+      "version": 1,
+      "description": "Compute local sky directions from one pinned equatorial ephemeris sample and a WGS84 observer.",
+      "fields": {
+        "utc": "integer",
+        "bodies": {
+          "$list": "string"
+        },
+        "mode": "string",
+        "observer": {
+          "latitude": "string",
+          "longitude": "string",
+          "height_m": "string"
+        }
+      },
+      "required": [
+        "utc",
+        "bodies",
+        "mode",
+        "observer"
+      ],
+      "result": {
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "equatorial_frame": "string",
+        "utc": "integer",
+        "jd_tt": "string",
+        "jd_ut1": "string",
+        "gast_degrees": "string",
+        "positions": {
+          "$list": {
+            "body": "string",
+            "right_ascension_degrees": "string",
+            "declination_degrees": "string",
+            "distance_km": "nullable_string"
+          }
+        },
+        "local": {
+          "algorithm": "string",
+          "coordinate_frame": "string",
+          "mode": "string",
+          "observer": {
+            "latitude": "string",
+            "longitude": "string",
+            "height_m": "string"
+          },
+          "directions": {
+            "$list": {
+              "id": "string",
+              "state": "string",
+              "altitude_degrees": "string",
+              "azimuth_degrees": "nullable_string",
+              "distance_km": "nullable_string",
+              "enu_unit": {
+                "$list": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "angular_intersections": {
+      "version": 1,
+      "description": "Find discrete intersections of two selected physical angular constraints on the same geographic model.",
+      "fields": {
+        "gast_degrees": "string",
+        "mode": "string",
+        "latitude_limit_degrees": "string",
+        "a": {
+          "right_ascension_degrees": "string",
+          "declination_degrees": "string",
+          "distance_km": "nullable_string",
+          "kind": "string"
+        },
+        "b": {
+          "right_ascension_degrees": "string",
+          "declination_degrees": "string",
+          "distance_km": "nullable_string",
+          "kind": "string"
+        }
+      },
+      "required": [
+        "gast_degrees",
+        "mode",
+        "latitude_limit_degrees",
+        "a",
+        "b"
+      ],
+      "result": {
+        "algorithm": "string",
+        "mode": "string",
+        "state": "string",
+        "points": {
+          "$list": {
+            "latitude": "string",
+            "longitude": "string"
+          }
+        }
+      }
+    },
+    "body_line_intersections": {
+      "version": 1,
+      "description": "Find bounded pairs of physical angular-line intersections using one pinned ephemeris sample.",
+      "fields": {
+        "utc": "integer",
+        "bodies": {
+          "$list": "string"
+        },
+        "mode": "string",
+        "latitude_limit_degrees": "string",
+        "pairs": {
+          "$list": {
+            "body_a": "string",
+            "kind_a": "string",
+            "body_b": "string",
+            "kind_b": "string"
+          }
+        }
+      },
+      "required": [
+        "utc",
+        "bodies",
+        "mode",
+        "latitude_limit_degrees",
+        "pairs"
+      ],
+      "result": {
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "equatorial_frame": "string",
+        "utc": "integer",
+        "jd_tt": "string",
+        "jd_ut1": "string",
+        "gast_degrees": "string",
+        "positions": {
+          "$list": {
+            "body": "string",
+            "right_ascension_degrees": "string",
+            "declination_degrees": "string",
+            "distance_km": "nullable_string"
+          }
+        },
+        "algorithm": "string",
+        "mode": "string",
+        "intersections": {
+          "$list": {
+            "body_a": "string",
+            "kind_a": "string",
+            "body_b": "string",
+            "kind_b": "string",
+            "state": "string",
+            "points": {
+              "$list": {
+                "latitude": "string",
+                "longitude": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "angular_locus_distances": {
+      "version": 1,
+      "description": "Estimate WGS84 distances to latitude-clipped angular loci from physical vertices and a bounded sampling gap.",
+      "fields": {
+        "right_ascension_degrees": "string",
+        "declination_degrees": "string",
+        "distance_km": "nullable_string",
+        "gast_degrees": "string",
+        "mode": "string",
+        "latitude_limit_degrees": "string",
+        "samples_per_arc": "positive",
+        "observer": {
+          "latitude": "string",
+          "longitude": "string"
+        },
+        "max_arc_step_m": "nullable_string"
+      },
+      "required": [
+        "right_ascension_degrees",
+        "declination_degrees",
+        "distance_km",
+        "gast_degrees",
+        "mode",
+        "latitude_limit_degrees",
+        "samples_per_arc",
+        "observer"
+      ],
+      "result": {
+        "algorithm": "string",
+        "mode": "string",
+        "observer": {
+          "latitude": "string",
+          "longitude": "string"
+        },
+        "latitude_limit_degrees": "string",
+        "distances": {
+          "$list": {
+            "kind": "string",
+            "state": "string",
+            "nearest_vertex": {
+              "$list": {
+                "latitude": "string",
+                "longitude": "string"
+              }
+            },
+            "distance_m": "nullable_string",
+            "lower_estimate_m": "nullable_string",
+            "sampling_gap_bound_m": "nullable_string"
+          }
+        }
+      }
+    },
+    "earth_orientation": {
+      "version": 1,
+      "description": "Report the pinned ephemeris time, sidereal, precession and nutation model at a UTC instant.",
+      "fields": {
+        "utc": "integer"
+      },
+      "required": [
+        "utc"
+      ],
+      "result": {
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "utc": "integer",
+        "time_model": "string",
+        "time_coverage": "string",
+        "observed_until_jd": "string",
+        "jd_tt": "string",
+        "jd_ut1": "string",
+        "tai_minus_utc_seconds": "nullable_integer",
+        "ut1_minus_utc_seconds": "nullable_string",
+        "delta_t_model_seconds": "string",
+        "tt_minus_ut1_jd_seconds": "string",
+        "gmst_degrees": "string",
+        "gast_degrees": "string",
+        "precession_model": "string",
+        "general_precession_arcsec": "string",
+        "nutation_model": "string",
+        "nutation_longitude_arcsec": "string",
+        "nutation_obliquity_arcsec": "string",
+        "obliquity_model": "string",
+        "mean_obliquity_j2000_degrees": "string",
+        "mean_obliquity_degrees": "string",
+        "true_obliquity_degrees": "string",
+        "mean_ecliptic_j2000_to_date": {
+          "$list": {
+            "$list": "string"
+          }
+        }
+      }
+    },
+    "celestial_transform": {
+      "version": 1,
+      "description": "Rotate unit directions between explicit ICRS, Galactic, mean/true equatorial/ecliptic and Earth-rotating axes.",
+      "fields": {
+        "source_frame": "string",
+        "target_frame": "string",
+        "utc": "nullable_integer",
+        "directions": {
+          "$list": {
+            "id": "string",
+            "longitude_degrees": "nullable_string",
+            "latitude_degrees": "string"
+          }
+        }
+      },
+      "required": [
+        "source_frame",
+        "target_frame",
+        "utc",
+        "directions"
+      ],
+      "result": {
+        "algorithm": "string",
+        "source_frame": "string",
+        "target_frame": "string",
+        "utc": "nullable_integer",
+        "model": "string",
+        "orientation": {
+          "$list": {
+            "engine": {
+              "provider": "string",
+              "version": "string",
+              "commit": "string",
+              "data_sha256": "string",
+              "frame": "string"
+            },
+            "utc": "integer",
+            "time_model": "string",
+            "time_coverage": "string",
+            "observed_until_jd": "string",
+            "jd_tt": "string",
+            "jd_ut1": "string",
+            "tai_minus_utc_seconds": "nullable_integer",
+            "ut1_minus_utc_seconds": "nullable_string",
+            "delta_t_model_seconds": "string",
+            "tt_minus_ut1_jd_seconds": "string",
+            "gmst_degrees": "string",
+            "gast_degrees": "string",
+            "precession_model": "string",
+            "general_precession_arcsec": "string",
+            "nutation_model": "string",
+            "nutation_longitude_arcsec": "string",
+            "nutation_obliquity_arcsec": "string",
+            "obliquity_model": "string",
+            "mean_obliquity_j2000_degrees": "string",
+            "mean_obliquity_degrees": "string",
+            "true_obliquity_degrees": "string",
+            "mean_ecliptic_j2000_to_date": {
+              "$list": {
+                "$list": "string"
+              }
+            }
+          }
+        },
+        "matrix": {
+          "$list": {
+            "$list": "string"
+          }
+        },
+        "directions": {
+          "$list": {
+            "id": "string",
+            "state": "string",
+            "longitude_degrees": "nullable_string",
+            "latitude_degrees": "string",
+            "vector": {
+              "$list": "string"
+            }
+          }
+        }
+      }
+    },
+    "local_to_equatorial": {
+      "version": 1,
+      "description": "Invert local geometric altitude/azimuth and finite-distance parallax using the shared ENU basis.",
+      "fields": {
+        "observer": {
+          "latitude": "string",
+          "longitude": "string",
+          "height_m": "string"
+        },
+        "mode": "string",
+        "gast_degrees": "string",
+        "directions": {
+          "$list": {
+            "id": "string",
+            "altitude_degrees": "string",
+            "azimuth_degrees": "nullable_string",
+            "distance_km": "nullable_string"
+          }
+        }
+      },
+      "required": [
+        "observer",
+        "mode",
+        "gast_degrees",
+        "directions"
+      ],
+      "result": {
+        "algorithm": "string",
+        "equatorial_frame": "string",
+        "mode": "string",
+        "observer": {
+          "latitude": "string",
+          "longitude": "string",
+          "height_m": "string"
+        },
+        "directions": {
+          "$list": {
+            "id": "string",
+            "state": "string",
+            "right_ascension_degrees": "nullable_string",
+            "declination_degrees": "string",
+            "distance_km": "nullable_string"
+          }
+        }
+      }
+    },
+    "visibility_sample": {
+      "version": 1,
+      "description": "Apply explicit altitude, twilight and solar-separation filters to one pinned body/observer sample.",
+      "fields": {
+        "utc": "integer",
+        "bodies": {
+          "$list": "string"
+        },
+        "mode": "string",
+        "observer": {
+          "latitude": "string",
+          "longitude": "string",
+          "height_m": "string"
+        },
+        "minimum_altitude_degrees": "string",
+        "maximum_solar_altitude_degrees": "string",
+        "minimum_solar_separation_degrees": "string"
+      },
+      "required": [
+        "utc",
+        "bodies",
+        "mode",
+        "observer",
+        "minimum_altitude_degrees",
+        "maximum_solar_altitude_degrees",
+        "minimum_solar_separation_degrees"
+      ],
+      "result": {
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "utc": "integer",
+        "mode": "string",
+        "observer": {
+          "latitude": "string",
+          "longitude": "string",
+          "height_m": "string"
+        },
+        "jd_tt": "string",
+        "jd_ut1": "string",
+        "gast_degrees": "string",
+        "algorithm": "string",
+        "solar_altitude_degrees": "string",
+        "minimum_altitude_degrees": "string",
+        "maximum_solar_altitude_degrees": "string",
+        "minimum_solar_separation_degrees": "string",
+        "directions": {
+          "$list": {
+            "id": "string",
+            "state": "string",
+            "altitude_degrees": "string",
+            "azimuth_degrees": "nullable_string",
+            "distance_km": "nullable_string",
+            "enu_unit": {
+              "$list": "string"
+            },
+            "solar_separation_degrees": "string",
+            "above_altitude_threshold": "boolean",
+            "sun_below_threshold": "boolean",
+            "meets_separation_threshold": "boolean",
+            "passes_geometry_filter": "boolean"
+          }
+        }
+      }
+    },
+    "visibility_window": {
+      "version": 1,
+      "description": "Search bounded sampled changes of geometric visibility for multiple bodies at one observer.",
+      "fields": {
+        "start_utc": "integer",
+        "end_utc": "integer",
+        "step_seconds": "positive",
+        "bodies": {
+          "$list": "string"
+        },
+        "mode": "string",
+        "observer": {
+          "latitude": "string",
+          "longitude": "string",
+          "height_m": "string"
+        },
+        "minimum_altitude_degrees": "string",
+        "maximum_solar_altitude_degrees": "string",
+        "minimum_solar_separation_degrees": "string"
+      },
+      "required": [
+        "start_utc",
+        "end_utc",
+        "step_seconds",
+        "bodies",
+        "mode",
+        "observer",
+        "minimum_altitude_degrees",
+        "maximum_solar_altitude_degrees",
+        "minimum_solar_separation_degrees"
+      ],
+      "result": {
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "mode": "string",
+        "observer": {
+          "latitude": "string",
+          "longitude": "string",
+          "height_m": "string"
+        },
+        "minimum_altitude_degrees": "string",
+        "maximum_solar_altitude_degrees": "string",
+        "minimum_solar_separation_degrees": "string",
+        "scan": {
+          "algorithm": "string",
+          "coverage": "string",
+          "start_utc": "integer",
+          "end_utc_exclusive": "integer",
+          "step_seconds": "positive",
+          "coarse_samples": "positive",
+          "evaluations": "positive",
+          "targets": {
+            "$list": {
+              "id": "string",
+              "initial_active": "boolean",
+              "final_active": "boolean",
+              "events": {
+                "$list": {
+                  "kind": "string",
+                  "from_utc": "integer",
+                  "to_utc": "integer"
+                }
+              },
+              "intervals": {
+                "$list": {
+                  "from_utc": "integer",
+                  "start_bracket": {
+                    "$list": "integer"
+                  },
+                  "start_clipped": "boolean",
+                  "to_utc_exclusive": "integer",
+                  "end_bracket": {
+                    "$list": "integer"
+                  },
+                  "end_clipped": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "body_pair_sample": {
+      "version": 1,
+      "description": "Compute pinned apparent spherical disc geometry, angular separation and explicit pair conditions.",
+      "fields": {
+        "utc": "integer",
+        "bodies": {
+          "$list": "string"
+        },
+        "mode": "string",
+        "observer": {
+          "latitude": "string",
+          "longitude": "string",
+          "height_m": "string"
+        },
+        "pairs": {
+          "$list": {
+            "id": "string",
+            "body_a": "string",
+            "body_b": "string",
+            "condition": "string",
+            "maximum_separation_degrees": "nullable_string"
+          }
+        }
+      },
+      "required": [
+        "utc",
+        "bodies",
+        "mode",
+        "observer",
+        "pairs"
+      ],
+      "result": {
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "mode": "string",
+        "observer": {
+          "latitude": "string",
+          "longitude": "string",
+          "height_m": "string"
+        },
+        "utc": "integer",
+        "jd_tt": "string",
+        "jd_ut1": "string",
+        "gast_degrees": "string",
+        "algorithm": "string",
+        "discs": {
+          "$list": {
+            "body": "string",
+            "range_km": "string",
+            "physical_radius_km": "string",
+            "semidiameter_degrees": "string",
+            "altitude_degrees": "string"
+          }
+        },
+        "pairs": {
+          "$list": {
+            "id": "string",
+            "body_a": "string",
+            "body_b": "string",
+            "condition": "string",
+            "maximum_separation_degrees": "nullable_string",
+            "separation_degrees": "string",
+            "foreground_body": "nullable_string",
+            "active": "boolean",
+            "relation": "string",
+            "overlap": "boolean",
+            "limb_gap_degrees": "string",
+            "internal_gap_degrees": "string"
+          }
+        }
+      }
+    },
+    "body_pair_window": {
+      "version": 1,
+      "description": "Search sampled angular proximity, disc-overlap or disc-containment intervals for selected body pairs.",
+      "fields": {
+        "start_utc": "integer",
+        "end_utc": "integer",
+        "step_seconds": "positive",
+        "bodies": {
+          "$list": "string"
+        },
+        "mode": "string",
+        "observer": {
+          "latitude": "string",
+          "longitude": "string",
+          "height_m": "string"
+        },
+        "pairs": {
+          "$list": {
+            "id": "string",
+            "body_a": "string",
+            "body_b": "string",
+            "condition": "string",
+            "maximum_separation_degrees": "nullable_string"
+          }
+        }
+      },
+      "required": [
+        "start_utc",
+        "end_utc",
+        "step_seconds",
+        "bodies",
+        "mode",
+        "observer",
+        "pairs"
+      ],
+      "result": {
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "mode": "string",
+        "observer": {
+          "latitude": "string",
+          "longitude": "string",
+          "height_m": "string"
+        },
+        "pairs": {
+          "$list": {
+            "id": "string",
+            "body_a": "string",
+            "body_b": "string",
+            "condition": "string",
+            "maximum_separation_degrees": "nullable_string"
+          }
+        },
+        "scan": {
+          "algorithm": "string",
+          "coverage": "string",
+          "start_utc": "integer",
+          "end_utc_exclusive": "integer",
+          "step_seconds": "positive",
+          "coarse_samples": "positive",
+          "evaluations": "positive",
+          "targets": {
+            "$list": {
+              "id": "string",
+              "initial_active": "boolean",
+              "final_active": "boolean",
+              "events": {
+                "$list": {
+                  "kind": "string",
+                  "from_utc": "integer",
+                  "to_utc": "integer"
+                }
+              },
+              "intervals": {
+                "$list": {
+                  "from_utc": "integer",
+                  "start_bracket": {
+                    "$list": "integer"
+                  },
+                  "start_clipped": "boolean",
+                  "to_utc_exclusive": "integer",
+                  "end_bracket": {
+                    "$list": "integer"
+                  },
+                  "end_clipped": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "solar_shadow_axis_sample": {
+      "version": 1,
+      "description": "Instantaneous apparent Sun-Moon centre-line preview on WGS84; not eclipse circumstances.",
+      "fields": {
+        "utc": "integer"
+      },
+      "required": [
+        "utc"
+      ],
+      "result": {
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "utc": "integer",
+        "jd_tt": "string",
+        "jd_ut1": "string",
+        "gast_degrees": "string",
+        "algorithm": "string",
+        "coverage": "string",
+        "sun_ecef_m": {
+          "$list": "string"
+        },
+        "moon_ecef_m": {
+          "$list": "string"
+        },
+        "direction": {
+          "$list": "string"
+        },
+        "state": "string",
+        "surface": {
+          "ellipsoid": "string",
+          "state": "string",
+          "points": {
+            "$list": {
+              "vector_m": {
+                "$list": "string"
+              },
+              "distance_m": "string",
+              "latitude": "string",
+              "longitude": "nullable_string",
+              "height_m": "string"
+            }
+          }
+        },
+        "entry": {
+          "$list": {
+            "vector_m": {
+              "$list": "string"
+            },
+            "distance_m": "string",
+            "latitude": "string",
+            "longitude": "nullable_string",
+            "height_m": "string"
+          }
+        }
+      }
+    },
+    "lunar_shadow_sample": {
+      "version": 1,
+      "description": "Sample instantaneous apparent spherical Earth shadow geometry at the Moon; preliminary model, not an eclipse prediction.",
+      "fields": {
+        "utc": "integer"
+      },
+      "required": [
+        "utc"
+      ],
+      "result": {
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "utc": "integer",
+        "jd_tt": "string",
+        "jd_ut1": "string",
+        "gast_degrees": "string",
+        "algorithm": "string",
+        "coverage": "string",
+        "earth_model": "string",
+        "earth_radius_m": "string",
+        "sun_radius_m": "string",
+        "moon_radius_m": "string",
+        "state": "string",
+        "cones": {
+          "source_distance": "string",
+          "axial_distance": "string",
+          "radial_distance": "string",
+          "inner_apex_distance": "string",
+          "inner_half_angle_degrees": "string",
+          "outer_half_angle_degrees": "string",
+          "contact_band": "string",
+          "domain": "string",
+          "inner_region": "string",
+          "inner_margin": "nullable_string",
+          "outer_margin": "nullable_string",
+          "inner_state": "string",
+          "outer_state": "string"
+        }
+      }
+    },
+    "lunar_shadow_window": {
+      "version": 1,
+      "description": "Bounded sampled lunar shadow candidate contacts and reconstructed phase spans in the spherical Earth model.",
+      "fields": {
+        "start_utc": "integer",
+        "end_utc": "integer",
+        "step_seconds": "positive"
+      },
+      "required": [
+        "start_utc",
+        "end_utc",
+        "step_seconds"
+      ],
+      "result": {
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "model": "string",
+        "coverage": "string",
+        "earth_model": "string",
+        "earth_radius_m": "string",
+        "sun_radius_m": "string",
+        "moon_radius_m": "string",
+        "contact_policy": "string",
+        "scan": {
+          "algorithm": "string",
+          "coverage": "string",
+          "start_utc": "integer",
+          "end_utc_exclusive": "integer",
+          "step_seconds": "positive",
+          "coarse_samples": "positive",
+          "evaluations": "positive",
+          "targets": {
+            "$list": {
+              "id": "string",
+              "initial_active": "boolean",
+              "final_active": "boolean",
+              "events": {
+                "$list": {
+                  "kind": "string",
+                  "from_utc": "integer",
+                  "to_utc": "integer",
+                  "candidate_contact": "string"
+                }
+              },
+              "intervals": {
+                "$list": {
+                  "from_utc": "integer",
+                  "start_bracket": {
+                    "$list": "integer"
+                  },
+                  "start_clipped": "boolean",
+                  "to_utc_exclusive": "integer",
+                  "end_bracket": {
+                    "$list": "integer"
+                  },
+                  "end_clipped": "boolean",
+                  "sampled_span_seconds": "positive"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "body_pair_extrema": {
+      "version": 1,
+      "description": "Refine detected interior sampled minima of apparent angular separations or limb gaps; heuristic coverage, not a certified event search.",
+      "fields": {
+        "start_utc": "integer",
+        "end_utc": "integer",
+        "step_seconds": "positive",
+        "bodies": {
+          "$list": "string"
+        },
+        "mode": "string",
+        "observer": {
+          "latitude": "string",
+          "longitude": "string",
+          "height_m": "string"
+        },
+        "pairs": {
+          "$list": {
+            "id": "string",
+            "body_a": "string",
+            "body_b": "string",
+            "condition": "string",
+            "maximum_separation_degrees": "nullable_string"
+          }
+        }
+      },
+      "required": [
+        "start_utc",
+        "end_utc",
+        "step_seconds",
+        "bodies",
+        "mode",
+        "observer",
+        "pairs"
+      ],
+      "result": {
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "mode": "string",
+        "observer": {
+          "latitude": "string",
+          "longitude": "string",
+          "height_m": "string"
+        },
+        "pairs": {
+          "$list": {
+            "id": "string",
+            "body_a": "string",
+            "body_b": "string",
+            "condition": "string",
+            "maximum_separation_degrees": "nullable_string"
+          }
+        },
+        "scan": {
+          "algorithm": "string",
+          "coverage": "string",
+          "start_utc": "integer",
+          "end_utc_exclusive": "integer",
+          "step_seconds": "positive",
+          "coarse_samples": "positive",
+          "evaluations": "positive",
+          "targets": {
+            "$list": {
+              "id": "string",
+              "candidates": {
+                "$list": {
+                  "coarse_from_utc": "integer",
+                  "coarse_to_utc": "integer",
+                  "from_utc": "integer",
+                  "to_utc": "integer",
+                  "best_from_utc": "integer",
+                  "best_to_utc": "integer",
+                  "minimum_value": "string",
+                  "state": "string"
+                }
+              },
+              "metric": "string"
+            }
+          }
+        }
+      }
+    },
+    "body_pair_contact_window": {
+      "version": 1,
+      "description": "Combine sampled apparent-disc minima and observed contact transitions, sharing the bounded physical sample cache across every requested pair.",
+      "fields": {
+        "start_utc": "integer",
+        "end_utc": "integer",
+        "step_seconds": "positive",
+        "bodies": {
+          "$list": "string"
+        },
+        "mode": "string",
+        "observer": {
+          "latitude": "string",
+          "longitude": "string",
+          "height_m": "string"
+        },
+        "pairs": {
+          "$list": {
+            "id": "string",
+            "body_a": "string",
+            "body_b": "string",
+            "condition": "string",
+            "maximum_separation_degrees": "nullable_string"
+          }
+        }
+      },
+      "required": [
+        "start_utc",
+        "end_utc",
+        "step_seconds",
+        "bodies",
+        "mode",
+        "observer",
+        "pairs"
+      ],
+      "result": {
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "mode": "string",
+        "observer": {
+          "latitude": "string",
+          "longitude": "string",
+          "height_m": "string"
+        },
+        "pairs": {
+          "$list": {
+            "id": "string",
+            "body_a": "string",
+            "body_b": "string",
+            "condition": "string",
+            "maximum_separation_degrees": "nullable_string"
+          }
+        },
+        "coverage": "string",
+        "extrema": {
+          "algorithm": "string",
+          "coverage": "string",
+          "start_utc": "integer",
+          "end_utc_exclusive": "integer",
+          "step_seconds": "positive",
+          "coarse_samples": "positive",
+          "evaluations": "positive",
+          "targets": {
+            "$list": {
+              "id": "string",
+              "candidates": {
+                "$list": {
+                  "coarse_from_utc": "integer",
+                  "coarse_to_utc": "integer",
+                  "from_utc": "integer",
+                  "to_utc": "integer",
+                  "best_from_utc": "integer",
+                  "best_to_utc": "integer",
+                  "minimum_value": "string",
+                  "state": "string"
+                }
+              },
+              "metric": "string"
+            }
+          }
+        },
+        "contacts": {
+          "algorithm": "string",
+          "coverage": "string",
+          "start_utc": "integer",
+          "end_utc_exclusive": "integer",
+          "step_seconds": "positive",
+          "coarse_samples": "positive",
+          "evaluations": "positive",
+          "targets": {
+            "$list": {
+              "id": "string",
+              "initial_active": "boolean",
+              "final_active": "boolean",
+              "events": {
+                "$list": {
+                  "kind": "string",
+                  "from_utc": "integer",
+                  "to_utc": "integer"
+                }
+              },
+              "intervals": {
+                "$list": {
+                  "from_utc": "integer",
+                  "start_bracket": {
+                    "$list": "integer"
+                  },
+                  "start_clipped": "boolean",
+                  "to_utc_exclusive": "integer",
+                  "end_bracket": {
+                    "$list": "integer"
+                  },
+                  "end_clipped": "boolean"
+                }
+              }
+            }
+          }
+        },
+        "physical_evaluations": "positive",
+        "contact_passes": "positive"
+      }
+    },
+    "solar_period": {
+      "version": 1,
+      "description": "Find adjacent sampled solar threshold crossings bracketing an anchor UTC instant, with explicit ambiguity and missing-boundary states.",
+      "fields": {
+        "utc": "integer",
+        "latitude": "string",
+        "longitude": "string",
+        "threshold_degrees": "string"
+      },
+      "required": [
+        "utc",
+        "latitude",
+        "longitude",
+        "threshold_degrees"
+      ],
+      "result": {
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "latitude": "string",
+        "longitude": "string",
+        "algorithm": "string",
+        "coverage": "string",
+        "utc": "integer",
+        "start_utc": "integer",
+        "end_utc_exclusive": "integer",
+        "step_seconds": "positive",
+        "threshold_degrees": "string",
+        "altitude_degrees": "string",
+        "evaluations": "positive",
+        "state": "string",
+        "intervals": {
+          "$list": {
+            "period": "string",
+            "start_bracket": {
+              "from_epoch": "integer",
+              "to_epoch": "integer"
+            },
+            "end_bracket": {
+              "from_epoch": "integer",
+              "to_epoch": "integer"
+            }
+          }
+        }
+      }
+    },
+    "solar_shadow_contours": {
+      "version": 1,
+      "description": "Preview common-epoch apparent solar shadow boundary samples on WGS84; not complete eclipse visibility regions.",
+      "fields": {
+        "utc": "integer",
+        "samples_per_cone": "positive"
+      },
+      "required": [
+        "utc",
+        "samples_per_cone"
+      ],
+      "result": {
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "utc": "integer",
+        "jd_tt": "string",
+        "jd_ut1": "string",
+        "gast_degrees": "string",
+        "algorithm": "string",
+        "coverage": "string",
+        "sun_ecef_m": {
+          "$list": "string"
+        },
+        "moon_ecef_m": {
+          "$list": "string"
+        },
+        "sun_radius_m": "string",
+        "moon_radius_m": "string",
+        "surface": {
+          "ellipsoid": "string",
+          "coverage": "string",
+          "samples_per_cone": "positive",
+          "axis": {
+            "$list": "string"
+          },
+          "basis_u": {
+            "$list": "string"
+          },
+          "basis_v": {
+            "$list": "string"
+          },
+          "contours": {
+            "$list": {
+              "kind": "string",
+              "slope_degrees": "string",
+              "reference_radius_m": "string",
+              "rays": {
+                "$list": {
+                  "azimuth_degrees": "string",
+                  "state": "string",
+                  "branch": "nullable_string",
+                  "points": {
+                    "$list": {
+                      "vector_m": {
+                        "$list": "string"
+                      },
+                      "distance_m": "string",
+                      "latitude": "string",
+                      "longitude": "nullable_string",
+                      "height_m": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "solar_shadow_contours_refined": {
+      "version": 1,
+      "description": "Preview refined apparent solar shadow boundary samples and geographic display paths on WGS84.",
+      "fields": {
+        "utc": "integer",
+        "samples_per_cone": "positive",
+        "refinement_depth": "positive"
+      },
+      "required": [
+        "utc",
+        "samples_per_cone",
+        "refinement_depth"
+      ],
+      "result": {
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "utc": "integer",
+        "jd_tt": "string",
+        "jd_ut1": "string",
+        "gast_degrees": "string",
+        "algorithm": "string",
+        "coverage": "string",
+        "sun_ecef_m": {
+          "$list": "string"
+        },
+        "moon_ecef_m": {
+          "$list": "string"
+        },
+        "sun_radius_m": "string",
+        "moon_radius_m": "string",
+        "surface": {
+          "ellipsoid": "string",
+          "coverage": "string",
+          "samples_per_cone": "positive",
+          "axis": {
+            "$list": "string"
+          },
+          "basis_u": {
+            "$list": "string"
+          },
+          "basis_v": {
+            "$list": "string"
+          },
+          "contours": {
+            "$list": {
+              "kind": "string",
+              "slope_degrees": "string",
+              "reference_radius_m": "string",
+              "rays": {
+                "$list": {
+                  "azimuth_degrees": "string",
+                  "state": "string",
+                  "branch": "nullable_string",
+                  "points": {
+                    "$list": {
+                      "vector_m": {
+                        "$list": "string"
+                      },
+                      "distance_m": "string",
+                      "latitude": "string",
+                      "longitude": "nullable_string",
+                      "height_m": "string"
+                    }
+                  }
+                }
+              },
+              "evaluations": "positive",
+              "transition_brackets": {
+                "$list": {
+                  "from_azimuth_degrees": "string",
+                  "to_azimuth_degrees": "string",
+                  "from_state": "string",
+                  "to_state": "string",
+                  "from_branch": "nullable_string",
+                  "to_branch": "nullable_string"
+                }
+              },
+              "paths": {
+                "$list": {
+                  "branch": "string",
+                  "points": {
+                    "$list": {
+                      "latitude": "string",
+                      "longitude": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "refinement_depth": "positive",
+          "transition_step_degrees": "string",
+          "path_model": "string"
+        }
+      }
+    },
+    "solar_local_sample": {
+      "version": 1,
+      "description": "Sample topocentric spherical Sun-Moon disc relations and separate geometric horizon predicates at an observer.",
+      "fields": {
+        "utc": "integer",
+        "observer": {
+          "latitude": "string",
+          "longitude": "string",
+          "height_m": "string"
+        }
+      },
+      "required": [
+        "utc",
+        "observer"
+      ],
+      "result": {
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "observer": {
+          "latitude": "string",
+          "longitude": "string",
+          "height_m": "string"
+        },
+        "mode": "string",
+        "algorithm": "string",
+        "coverage": "string",
+        "horizon_model": "string",
+        "utc": "integer",
+        "jd_tt": "string",
+        "jd_ut1": "string",
+        "gast_degrees": "string",
+        "discs": {
+          "$list": {
+            "body": "string",
+            "range_km": "string",
+            "physical_radius_km": "string",
+            "semidiameter_degrees": "string",
+            "altitude_degrees": "string"
+          }
+        },
+        "pair": {
+          "id": "string",
+          "body_a": "string",
+          "body_b": "string",
+          "condition": "string",
+          "maximum_separation_degrees": "nullable_string",
+          "separation_degrees": "string",
+          "foreground_body": "nullable_string",
+          "active": "boolean",
+          "relation": "string",
+          "overlap": "boolean",
+          "limb_gap_degrees": "string",
+          "internal_gap_degrees": "string"
+        },
+        "phase": "string",
+        "solar_horizon_state": "string",
+        "solar_upper_limb_altitude_degrees": "string",
+        "solar_lower_limb_altitude_degrees": "string",
+        "predicates": {
+          "$list": {
+            "id": "string",
+            "metric": "string",
+            "margin_degrees": "string",
+            "active": "boolean"
+          }
+        }
+      }
+    },
+    "solar_local_window": {
+      "version": 1,
+      "description": "Find sampled candidate C1-C4 contacts and separate solar horizon/phase intervals with one shared physical cache.",
+      "fields": {
+        "start_utc": "integer",
+        "end_utc": "integer",
+        "step_seconds": "positive",
+        "observer": {
+          "latitude": "string",
+          "longitude": "string",
+          "height_m": "string"
+        }
+      },
+      "required": [
+        "start_utc",
+        "end_utc",
+        "step_seconds",
+        "observer"
+      ],
+      "result": {
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "observer": {
+          "latitude": "string",
+          "longitude": "string",
+          "height_m": "string"
+        },
+        "mode": "string",
+        "algorithm": "string",
+        "coverage": "string",
+        "horizon_model": "string",
+        "extrema": {
+          "algorithm": "string",
+          "coverage": "string",
+          "start_utc": "integer",
+          "end_utc_exclusive": "integer",
+          "step_seconds": "positive",
+          "coarse_samples": "positive",
+          "evaluations": "positive",
+          "targets": {
+            "$list": {
+              "id": "string",
+              "candidates": {
+                "$list": {
+                  "coarse_from_utc": "integer",
+                  "coarse_to_utc": "integer",
+                  "from_utc": "integer",
+                  "to_utc": "integer",
+                  "best_from_utc": "integer",
+                  "best_to_utc": "integer",
+                  "minimum_value": "string",
+                  "state": "string"
+                }
+              },
+              "metric": "string"
+            }
+          }
+        },
+        "contacts": {
+          "algorithm": "string",
+          "coverage": "string",
+          "start_utc": "integer",
+          "end_utc_exclusive": "integer",
+          "step_seconds": "positive",
+          "coarse_samples": "positive",
+          "evaluations": "positive",
+          "targets": {
+            "$list": {
+              "id": "string",
+              "initial_active": "boolean",
+              "final_active": "boolean",
+              "events": {
+                "$list": {
+                  "kind": "string",
+                  "from_utc": "integer",
+                  "to_utc": "integer",
+                  "candidate_contact": "nullable_string"
+                }
+              },
+              "intervals": {
+                "$list": {
+                  "from_utc": "integer",
+                  "start_bracket": {
+                    "$list": "integer"
+                  },
+                  "start_clipped": "boolean",
+                  "to_utc_exclusive": "integer",
+                  "end_bracket": {
+                    "$list": "integer"
+                  },
+                  "end_clipped": "boolean",
+                  "sampled_span_seconds": "positive"
+                }
+              }
+            }
+          }
+        },
+        "physical_evaluations": "positive",
+        "contact_passes": "positive"
+      }
+    },
+    "solar_local_obscuration": {
+      "version": 1,
+      "description": "Local geometric solar disc sample with planar angular whole-disc obscuration and separate diameter measures.",
+      "fields": {
+        "utc": "integer",
+        "observer": {
+          "latitude": "string",
+          "longitude": "string",
+          "height_m": "string"
+        }
+      },
+      "required": [
+        "utc",
+        "observer"
+      ],
+      "result": {
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "observer": {
+          "latitude": "string",
+          "longitude": "string",
+          "height_m": "string"
+        },
+        "mode": "string",
+        "algorithm": "string",
+        "coverage": "string",
+        "horizon_model": "string",
+        "utc": "integer",
+        "jd_tt": "string",
+        "jd_ut1": "string",
+        "gast_degrees": "string",
+        "discs": {
+          "$list": {
+            "body": "string",
+            "range_km": "string",
+            "physical_radius_km": "string",
+            "semidiameter_degrees": "string",
+            "altitude_degrees": "string"
+          }
+        },
+        "pair": {
+          "id": "string",
+          "body_a": "string",
+          "body_b": "string",
+          "condition": "string",
+          "maximum_separation_degrees": "nullable_string",
+          "separation_degrees": "string",
+          "foreground_body": "nullable_string",
+          "active": "boolean",
+          "relation": "string",
+          "overlap": "boolean",
+          "limb_gap_degrees": "string",
+          "internal_gap_degrees": "string"
+        },
+        "phase": "string",
+        "solar_horizon_state": "string",
+        "solar_upper_limb_altitude_degrees": "string",
+        "solar_lower_limb_altitude_degrees": "string",
+        "predicates": {
+          "$list": {
+            "id": "string",
+            "metric": "string",
+            "margin_degrees": "string",
+            "active": "boolean"
+          }
+        },
+        "obscuration": {
+          "model": "string",
+          "overlap": {
+            "model": "string",
+            "state": "string",
+            "overlap_area": "string",
+            "fraction_a": "string",
+            "fraction_b": "string"
+          },
+          "solar_obscured_area_fraction": "string",
+          "solar_covered_diameter_fraction": "string",
+          "moon_to_sun_diameter_ratio": "string",
+          "horizon_clipping": "string",
+          "photometry": "string"
+        }
+      }
+    },
+    "terrain_visibility_sample": {
+      "version": 1,
+      "description": "Compare topocentric geometric directions with a Position-derived sampled terrain horizon for the same observer; no continuous visibility claim.",
+      "fields": {
+        "utc": "integer",
+        "bodies": {
+          "$list": "string"
+        },
+        "mode": "string",
+        "observer": {
+          "latitude": "string",
+          "longitude": "string",
+          "height_m": "string"
+        },
+        "minimum_altitude_degrees": "string",
+        "maximum_solar_altitude_degrees": "string",
+        "minimum_solar_separation_degrees": "string",
+        "terrain": {
+          "model_id": "string",
+          "revision": "string",
+          "source_sha256": "string",
+          "source_kind": "string",
+          "horizontal_frame": "string",
+          "vertical_reference": "string",
+          "vertical_datum": "string",
+          "grid_registration": "string",
+          "vertical_accuracy_m": "nullable_string",
+          "grid": {
+            "latitude_south": "string",
+            "longitude_west": "string",
+            "latitude_step": "string",
+            "longitude_step": "string",
+            "periodic_longitude": "boolean",
+            "values_m": {
+              "$list": {
+                "$list": "nullable_string"
+              }
+            }
+          }
+        },
+        "azimuths_degrees": {
+          "$list": "string"
+        },
+        "distances_m": {
+          "$list": "string"
+        },
+        "maximum_azimuth_gap_degrees": "string"
+      },
+      "required": [
+        "utc",
+        "bodies",
+        "mode",
+        "observer",
+        "minimum_altitude_degrees",
+        "maximum_solar_altitude_degrees",
+        "minimum_solar_separation_degrees",
+        "terrain",
+        "azimuths_degrees",
+        "distances_m",
+        "maximum_azimuth_gap_degrees"
+      ],
+      "result": {
+        "algorithm": "string",
+        "coverage": "string",
+        "maximum_azimuth_gap_degrees": "string",
+        "profile": {
+          "algorithm": "string",
+          "coverage": "string",
+          "azimuth_reference": "string",
+          "reference": {
+            "model_id": "string",
+            "revision": "string",
+            "source_sha256": "string",
+            "source_kind": "string",
+            "horizontal_frame": "string",
+            "vertical_reference": "string",
+            "vertical_datum": "string",
+            "grid_registration": "string",
+            "vertical_accuracy_m": "nullable_string"
+          },
+          "observer": {
+            "latitude": "string",
+            "longitude": "string",
+            "height_m": "string"
+          },
+          "observer_surface_state": "string",
+          "observer_surface_height_m": "nullable_string",
+          "observer_height_above_surface_m": "nullable_string",
+          "maximum_distance_m": "string",
+          "requested_samples": "positive",
+          "available_samples": "integer",
+          "state": "string",
+          "rays": {
+            "$list": {
+              "azimuth_degrees": "string",
+              "state": "string",
+              "available_samples": "integer",
+              "maximum_sampled_altitude_degrees": "nullable_string",
+              "peak_index": "nullable_integer",
+              "samples": {
+                "$list": {
+                  "distance_m": "string",
+                  "latitude": "string",
+                  "longitude": "string",
+                  "state": "string",
+                  "height_m": "nullable_string",
+                  "elevation_degrees": "nullable_string",
+                  "bearing_degrees": "nullable_string"
+                }
+              }
+            }
+          }
+        },
+        "sample": {
+          "engine": {
+            "provider": "string",
+            "version": "string",
+            "commit": "string",
+            "data_sha256": "string",
+            "frame": "string"
+          },
+          "utc": "integer",
+          "mode": "string",
+          "observer": {
+            "latitude": "string",
+            "longitude": "string",
+            "height_m": "string"
+          },
+          "jd_tt": "string",
+          "jd_ut1": "string",
+          "gast_degrees": "string",
+          "algorithm": "string",
+          "solar_altitude_degrees": "string",
+          "minimum_altitude_degrees": "string",
+          "maximum_solar_altitude_degrees": "string",
+          "minimum_solar_separation_degrees": "string",
+          "directions": {
+            "$list": {
+              "id": "string",
+              "state": "string",
+              "altitude_degrees": "string",
+              "azimuth_degrees": "nullable_string",
+              "distance_km": "nullable_string",
+              "enu_unit": {
+                "$list": "string"
+              },
+              "solar_separation_degrees": "string",
+              "above_altitude_threshold": "boolean",
+              "sun_below_threshold": "boolean",
+              "meets_separation_threshold": "boolean",
+              "passes_geometry_filter": "boolean",
+              "sampled_horizon_degrees": "nullable_string",
+              "sampled_clearance_degrees": "nullable_string",
+              "passes_sampled_terrain_filter": "nullable_boolean"
+            }
+          }
+        }
+      }
+    },
+    "terrain_solar_window": {
+      "version": 1,
+      "description": "Sample appearances and disappearances of the topocentric geometric solar centre against the Position terrain profile; preserve unknown samples and separate from conventional sunrise.",
+      "fields": {
+        "start_utc": "integer",
+        "end_utc": "integer",
+        "step_seconds": "positive",
+        "observer": {
+          "latitude": "string",
+          "longitude": "string",
+          "height_m": "string"
+        },
+        "terrain": {
+          "model_id": "string",
+          "revision": "string",
+          "source_sha256": "string",
+          "source_kind": "string",
+          "horizontal_frame": "string",
+          "vertical_reference": "string",
+          "vertical_datum": "string",
+          "grid_registration": "string",
+          "vertical_accuracy_m": "nullable_string",
+          "grid": {
+            "latitude_south": "string",
+            "longitude_west": "string",
+            "latitude_step": "string",
+            "longitude_step": "string",
+            "periodic_longitude": "boolean",
+            "values_m": {
+              "$list": {
+                "$list": "nullable_string"
+              }
+            }
+          }
+        },
+        "azimuths_degrees": {
+          "$list": "string"
+        },
+        "distances_m": {
+          "$list": "string"
+        },
+        "maximum_azimuth_gap_degrees": "string"
+      },
+      "required": [
+        "start_utc",
+        "end_utc",
+        "step_seconds",
+        "observer",
+        "terrain",
+        "azimuths_degrees",
+        "distances_m",
+        "maximum_azimuth_gap_degrees"
+      ],
+      "result": {
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "observer": {
+          "latitude": "string",
+          "longitude": "string",
+          "height_m": "string"
+        },
+        "convention": "string",
+        "maximum_azimuth_gap_degrees": "string",
+        "profile": {
+          "algorithm": "string",
+          "coverage": "string",
+          "azimuth_reference": "string",
+          "reference": {
+            "model_id": "string",
+            "revision": "string",
+            "source_sha256": "string",
+            "source_kind": "string",
+            "horizontal_frame": "string",
+            "vertical_reference": "string",
+            "vertical_datum": "string",
+            "grid_registration": "string",
+            "vertical_accuracy_m": "nullable_string"
+          },
+          "observer": {
+            "latitude": "string",
+            "longitude": "string",
+            "height_m": "string"
+          },
+          "observer_surface_state": "string",
+          "observer_surface_height_m": "nullable_string",
+          "observer_height_above_surface_m": "nullable_string",
+          "maximum_distance_m": "string",
+          "requested_samples": "positive",
+          "available_samples": "integer",
+          "state": "string",
+          "rays": {
+            "$list": {
+              "azimuth_degrees": "string",
+              "state": "string",
+              "available_samples": "integer",
+              "maximum_sampled_altitude_degrees": "nullable_string",
+              "peak_index": "nullable_integer",
+              "samples": {
+                "$list": {
+                  "distance_m": "string",
+                  "latitude": "string",
+                  "longitude": "string",
+                  "state": "string",
+                  "height_m": "nullable_string",
+                  "elevation_degrees": "nullable_string",
+                  "bearing_degrees": "nullable_string"
+                }
+              }
+            }
+          }
+        },
+        "scan": {
+          "algorithm": "string",
+          "coverage": "string",
+          "start_utc": "integer",
+          "end_utc_exclusive": "integer",
+          "step_seconds": "positive",
+          "coarse_samples": "positive",
+          "evaluations": "positive",
+          "unknown_samples": "integer",
+          "initial_above": "nullable_boolean",
+          "final_above": "nullable_boolean",
+          "state": "string",
+          "events": {
+            "$list": {
+              "kind": "string",
+              "from_epoch": "integer",
+              "to_epoch": "integer"
+            }
+          },
+          "gaps": {
+            "$list": {
+              "from_epoch": "integer",
+              "to_epoch": "integer",
+              "reason": "string"
+            }
+          }
+        }
+      },
+      "dataset_fields": [
+        "terrain"
+      ]
+    },
+    "observer_track": {
+      "version": 1,
+      "description": "Sample ordered local observer directions for selected physical bodies over one bounded UTC interval with one prepared observer and one verified ephemeris.",
+      "fields": {
+        "start_utc": "integer",
+        "end_utc": "integer",
+        "step_seconds": "positive",
+        "bodies": {
+          "$list": "string"
+        },
+        "mode": "string",
+        "observer": {
+          "latitude": "string",
+          "longitude": "string",
+          "height_m": "string"
+        }
+      },
+      "required": [
+        "start_utc",
+        "end_utc",
+        "step_seconds",
+        "bodies",
+        "mode",
+        "observer"
+      ],
+      "result": {
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "algorithm": "string",
+        "coverage": "string",
+        "coordinate_frame": "string",
+        "mode": "string",
+        "observer": {
+          "latitude": "string",
+          "longitude": "string",
+          "height_m": "string"
+        },
+        "start_utc": "integer",
+        "end_utc_exclusive": "integer",
+        "step_seconds": "positive",
+        "epochs": "positive",
+        "tracks": {
+          "$list": {
+            "id": "string",
+            "samples": {
+              "$list": {
+                "utc": "integer",
+                "state": "string",
+                "altitude_degrees": "string",
+                "azimuth_degrees": "nullable_string",
+                "distance_km": "nullable_string",
+                "enu_unit": {
+                  "$list": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "terrain_region_visibility_sample": {
+      "version": 1,
+      "description": "Compare geometric directions with a Position-derived regional sampled horizon for the same observer; preserve missing rays.",
+      "fields": {
+        "region": {
+          "latitude_south": "string",
+          "longitude_west": "string",
+          "latitude_step": "string",
+          "longitude_step": "string",
+          "rows": "positive",
+          "columns": "positive"
+        },
+        "anchor_longitude": "string",
+        "window_rows": "positive",
+        "window_columns": "positive",
+        "tiles": {
+          "$list": {
+            "index": "integer",
+            "terrain": {
+              "model_id": "string",
+              "revision": "string",
+              "source_sha256": "string",
+              "source_kind": "string",
+              "horizontal_frame": "string",
+              "vertical_reference": "string",
+              "vertical_datum": "string",
+              "grid_registration": "string",
+              "vertical_accuracy_m": "nullable_string",
+              "grid": {
+                "latitude_south": "string",
+                "longitude_west": "string",
+                "latitude_step": "string",
+                "longitude_step": "string",
+                "periodic_longitude": "boolean",
+                "values_m": {
+                  "$list": {
+                    "$list": "nullable_string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "utc": "integer",
+        "bodies": {
+          "$list": "string"
+        },
+        "mode": "string",
+        "observer": {
+          "latitude": "string",
+          "longitude": "string",
+          "height_m": "string"
+        },
+        "minimum_altitude_degrees": "string",
+        "maximum_solar_altitude_degrees": "string",
+        "minimum_solar_separation_degrees": "string",
+        "azimuths_degrees": {
+          "$list": "string"
+        },
+        "distances_m": {
+          "$list": "string"
+        },
+        "maximum_azimuth_gap_degrees": "string"
+      },
+      "required": [
+        "region",
+        "anchor_longitude",
+        "window_rows",
+        "window_columns",
+        "tiles",
+        "utc",
+        "bodies",
+        "mode",
+        "observer",
+        "minimum_altitude_degrees",
+        "maximum_solar_altitude_degrees",
+        "minimum_solar_separation_degrees",
+        "azimuths_degrees",
+        "distances_m",
+        "maximum_azimuth_gap_degrees"
+      ],
+      "result": {
+        "algorithm": "string",
+        "coverage": "string",
+        "maximum_azimuth_gap_degrees": "string",
+        "profile": {
+          "algorithm": "string",
+          "coverage": "string",
+          "azimuth_reference": "string",
+          "observer": {
+            "latitude": "string",
+            "longitude": "string",
+            "height_m": "string"
+          },
+          "observer_surface_state": "string",
+          "observer_surface_height_m": "nullable_string",
+          "observer_height_above_surface_m": "nullable_string",
+          "maximum_distance_m": "string",
+          "requested_samples": "positive",
+          "available_samples": "integer",
+          "state": "string",
+          "rays": {
+            "$list": {
+              "azimuth_degrees": "string",
+              "state": "string",
+              "available_samples": "integer",
+              "maximum_sampled_altitude_degrees": "nullable_string",
+              "peak_index": "nullable_integer",
+              "samples": {
+                "$list": {
+                  "distance_m": "string",
+                  "latitude": "string",
+                  "longitude": "string",
+                  "state": "string",
+                  "height_m": "nullable_string",
+                  "elevation_degrees": "nullable_string",
+                  "bearing_degrees": "nullable_string",
+                  "window_indices": {
+                    "$list": "integer"
+                  },
+                  "sampled_line_state": "string"
+                }
+              }
+            }
+          },
+          "references": {
+            "$list": {
+              "index": "integer",
+              "reference": {
+                "model_id": "string",
+                "revision": "string",
+                "source_sha256": "string",
+                "source_kind": "string",
+                "horizontal_frame": "string",
+                "vertical_reference": "string",
+                "vertical_datum": "string",
+                "grid_registration": "string",
+                "vertical_accuracy_m": "nullable_string"
+              }
+            }
+          },
+          "observer_window_indices": {
+            "$list": "integer"
+          }
+        },
+        "sample": {
+          "engine": {
+            "provider": "string",
+            "version": "string",
+            "commit": "string",
+            "data_sha256": "string",
+            "frame": "string"
+          },
+          "utc": "integer",
+          "mode": "string",
+          "observer": {
+            "latitude": "string",
+            "longitude": "string",
+            "height_m": "string"
+          },
+          "jd_tt": "string",
+          "jd_ut1": "string",
+          "gast_degrees": "string",
+          "algorithm": "string",
+          "solar_altitude_degrees": "string",
+          "minimum_altitude_degrees": "string",
+          "maximum_solar_altitude_degrees": "string",
+          "minimum_solar_separation_degrees": "string",
+          "directions": {
+            "$list": {
+              "id": "string",
+              "state": "string",
+              "altitude_degrees": "string",
+              "azimuth_degrees": "nullable_string",
+              "distance_km": "nullable_string",
+              "enu_unit": {
+                "$list": "string"
+              },
+              "solar_separation_degrees": "string",
+              "above_altitude_threshold": "boolean",
+              "sun_below_threshold": "boolean",
+              "meets_separation_threshold": "boolean",
+              "passes_geometry_filter": "boolean",
+              "sampled_horizon_degrees": "nullable_string",
+              "sampled_clearance_degrees": "nullable_string",
+              "passes_sampled_terrain_filter": "nullable_boolean"
+            }
+          }
+        }
+      }
+    },
+    "terrain_region_solar_window": {
+      "version": 1,
+      "description": "Find sampled solar-centre appearances and disappearances using validated regional terrain; preserve unknown brackets.",
+      "fields": {
+        "region": {
+          "latitude_south": "string",
+          "longitude_west": "string",
+          "latitude_step": "string",
+          "longitude_step": "string",
+          "rows": "positive",
+          "columns": "positive"
+        },
+        "anchor_longitude": "string",
+        "window_rows": "positive",
+        "window_columns": "positive",
+        "tiles": {
+          "$list": {
+            "index": "integer",
+            "terrain": {
+              "model_id": "string",
+              "revision": "string",
+              "source_sha256": "string",
+              "source_kind": "string",
+              "horizontal_frame": "string",
+              "vertical_reference": "string",
+              "vertical_datum": "string",
+              "grid_registration": "string",
+              "vertical_accuracy_m": "nullable_string",
+              "grid": {
+                "latitude_south": "string",
+                "longitude_west": "string",
+                "latitude_step": "string",
+                "longitude_step": "string",
+                "periodic_longitude": "boolean",
+                "values_m": {
+                  "$list": {
+                    "$list": "nullable_string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "start_utc": "integer",
+        "end_utc": "integer",
+        "step_seconds": "positive",
+        "observer": {
+          "latitude": "string",
+          "longitude": "string",
+          "height_m": "string"
+        },
+        "azimuths_degrees": {
+          "$list": "string"
+        },
+        "distances_m": {
+          "$list": "string"
+        },
+        "maximum_azimuth_gap_degrees": "string"
+      },
+      "required": [
+        "region",
+        "anchor_longitude",
+        "window_rows",
+        "window_columns",
+        "tiles",
+        "start_utc",
+        "end_utc",
+        "step_seconds",
+        "observer",
+        "azimuths_degrees",
+        "distances_m",
+        "maximum_azimuth_gap_degrees"
+      ],
+      "result": {
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "observer": {
+          "latitude": "string",
+          "longitude": "string",
+          "height_m": "string"
+        },
+        "convention": "string",
+        "maximum_azimuth_gap_degrees": "string",
+        "profile": {
+          "algorithm": "string",
+          "coverage": "string",
+          "azimuth_reference": "string",
+          "observer": {
+            "latitude": "string",
+            "longitude": "string",
+            "height_m": "string"
+          },
+          "observer_surface_state": "string",
+          "observer_surface_height_m": "nullable_string",
+          "observer_height_above_surface_m": "nullable_string",
+          "maximum_distance_m": "string",
+          "requested_samples": "positive",
+          "available_samples": "integer",
+          "state": "string",
+          "rays": {
+            "$list": {
+              "azimuth_degrees": "string",
+              "state": "string",
+              "available_samples": "integer",
+              "maximum_sampled_altitude_degrees": "nullable_string",
+              "peak_index": "nullable_integer",
+              "samples": {
+                "$list": {
+                  "distance_m": "string",
+                  "latitude": "string",
+                  "longitude": "string",
+                  "state": "string",
+                  "height_m": "nullable_string",
+                  "elevation_degrees": "nullable_string",
+                  "bearing_degrees": "nullable_string",
+                  "window_indices": {
+                    "$list": "integer"
+                  },
+                  "sampled_line_state": "string"
+                }
+              }
+            }
+          },
+          "references": {
+            "$list": {
+              "index": "integer",
+              "reference": {
+                "model_id": "string",
+                "revision": "string",
+                "source_sha256": "string",
+                "source_kind": "string",
+                "horizontal_frame": "string",
+                "vertical_reference": "string",
+                "vertical_datum": "string",
+                "grid_registration": "string",
+                "vertical_accuracy_m": "nullable_string"
+              }
+            }
+          },
+          "observer_window_indices": {
+            "$list": "integer"
+          }
+        },
+        "scan": {
+          "algorithm": "string",
+          "coverage": "string",
+          "start_utc": "integer",
+          "end_utc_exclusive": "integer",
+          "step_seconds": "positive",
+          "coarse_samples": "positive",
+          "evaluations": "positive",
+          "unknown_samples": "integer",
+          "initial_above": "nullable_boolean",
+          "final_above": "nullable_boolean",
+          "state": "string",
+          "events": {
+            "$list": {
+              "kind": "string",
+              "from_epoch": "integer",
+              "to_epoch": "integer"
+            }
+          },
+          "gaps": {
+            "$list": {
+              "from_epoch": "integer",
+              "to_epoch": "integer",
+              "reason": "string"
+            }
+          }
+        }
+      }
+    },
+    "terrain_region_solar_incidence": {
+      "version": 1,
+      "description": "Compute topocentric solar-centre incidence on native WGS84 terrain cell slopes at one UTC epoch, without claiming terrain shadow or irradiance.",
+      "fields": {
+        "utc": "integer",
+        "region": {
+          "latitude_south": "string",
+          "longitude_west": "string",
+          "latitude_step": "string",
+          "longitude_step": "string",
+          "rows": "positive",
+          "columns": "positive"
+        },
+        "anchor_longitude": "string",
+        "window_rows": "positive",
+        "window_columns": "positive",
+        "tiles": {
+          "$list": {
+            "index": "integer",
+            "terrain": {
+              "model_id": "string",
+              "revision": "string",
+              "source_sha256": "string",
+              "source_kind": "string",
+              "horizontal_frame": "string",
+              "vertical_reference": "string",
+              "vertical_datum": "string",
+              "grid_registration": "string",
+              "vertical_accuracy_m": "nullable_string",
+              "grid": {
+                "latitude_south": "string",
+                "longitude_west": "string",
+                "latitude_step": "string",
+                "longitude_step": "string",
+                "periodic_longitude": "boolean",
+                "values_m": {
+                  "$list": {
+                    "$list": "nullable_string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "viewport": {
+          "column_start": "integer",
+          "column_end": "integer",
+          "row_start": "integer",
+          "row_end": "integer"
+        }
+      },
+      "required": [
+        "utc",
+        "region",
+        "anchor_longitude",
+        "window_rows",
+        "window_columns",
+        "tiles",
+        "viewport"
+      ],
+      "result": {
+        "algorithm": "string",
+        "coverage": "string",
+        "shadow_model": "string",
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "utc": "integer",
+        "viewport": {
+          "column_start": "integer",
+          "column_end": "integer",
+          "row_start": "integer",
+          "row_end": "integer"
+        },
+        "references": {
+          "$list": {
+            "index": "integer",
+            "reference": {
+              "model_id": "string",
+              "revision": "string",
+              "source_sha256": "string",
+              "source_kind": "string",
+              "horizontal_frame": "string",
+              "vertical_reference": "string",
+              "vertical_datum": "string",
+              "grid_registration": "string",
+              "vertical_accuracy_m": "nullable_string"
+            }
+          }
+        },
+        "total_cells": "positive",
+        "available_cells": "integer",
+        "state": "string",
+        "cells": {
+          "$list": {
+            "row": "integer",
+            "column": "integer",
+            "window_index": "integer",
+            "center": {
+              "latitude": "string",
+              "longitude": "string"
+            },
+            "state": "string",
+            "center_height_m": "nullable_string",
+            "slope_degrees": "nullable_string",
+            "aspect_degrees": "nullable_string",
+            "solar_altitude_degrees": "nullable_string",
+            "solar_azimuth_degrees": "nullable_string",
+            "incidence_cosine": "nullable_string",
+            "unoccluded_projected_factor": "nullable_string",
+            "above_local_horizontal": "nullable_boolean"
+          }
+        }
+      }
+    },
+    "terrain_region_solar_shadows": {
+      "version": 1,
+      "description": "Sample solar-centre terrain shadow candidates at native WGS84 cell centres, preserving gap uncertainty and known obstruction; not a continuous shadow or irradiance model.",
+      "fields": {
+        "utc": "integer",
+        "region": {
+          "latitude_south": "string",
+          "longitude_west": "string",
+          "latitude_step": "string",
+          "longitude_step": "string",
+          "rows": "positive",
+          "columns": "positive"
+        },
+        "anchor_longitude": "string",
+        "window_rows": "positive",
+        "window_columns": "positive",
+        "tiles": {
+          "$list": {
+            "index": "integer",
+            "terrain": {
+              "model_id": "string",
+              "revision": "string",
+              "source_sha256": "string",
+              "source_kind": "string",
+              "horizontal_frame": "string",
+              "vertical_reference": "string",
+              "vertical_datum": "string",
+              "grid_registration": "string",
+              "vertical_accuracy_m": "nullable_string",
+              "grid": {
+                "latitude_south": "string",
+                "longitude_west": "string",
+                "latitude_step": "string",
+                "longitude_step": "string",
+                "periodic_longitude": "boolean",
+                "values_m": {
+                  "$list": {
+                    "$list": "nullable_string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "viewport": {
+          "column_start": "integer",
+          "column_end": "integer",
+          "row_start": "integer",
+          "row_end": "integer"
+        },
+        "distances_m": {
+          "$list": "string"
+        }
+      },
+      "required": [
+        "utc",
+        "region",
+        "anchor_longitude",
+        "window_rows",
+        "window_columns",
+        "tiles",
+        "viewport",
+        "distances_m"
+      ],
+      "result": {
+        "algorithm": "string",
+        "coverage": "string",
+        "shadow_model": "string",
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "utc": "integer",
+        "viewport": {
+          "column_start": "integer",
+          "column_end": "integer",
+          "row_start": "integer",
+          "row_end": "integer"
+        },
+        "references": {
+          "$list": {
+            "index": "integer",
+            "reference": {
+              "model_id": "string",
+              "revision": "string",
+              "source_sha256": "string",
+              "source_kind": "string",
+              "horizontal_frame": "string",
+              "vertical_reference": "string",
+              "vertical_datum": "string",
+              "grid_registration": "string",
+              "vertical_accuracy_m": "nullable_string"
+            }
+          }
+        },
+        "total_cells": "positive",
+        "available_cells": "integer",
+        "state": "string",
+        "cells": {
+          "$list": {
+            "row": "integer",
+            "column": "integer",
+            "window_index": "integer",
+            "center": {
+              "latitude": "string",
+              "longitude": "string"
+            },
+            "state": "string",
+            "center_height_m": "nullable_string",
+            "slope_degrees": "nullable_string",
+            "aspect_degrees": "nullable_string",
+            "solar_altitude_degrees": "nullable_string",
+            "solar_azimuth_degrees": "nullable_string",
+            "incidence_cosine": "nullable_string",
+            "unoccluded_projected_factor": "nullable_string",
+            "above_local_horizontal": "nullable_boolean",
+            "shadow_state": "string",
+            "sampled_direct_factor": "nullable_string",
+            "sampled_clearance_degrees": "nullable_string",
+            "maximum_sampled_altitude_degrees": "nullable_string",
+            "peak_distance_m": "nullable_string",
+            "peak_window_indices": {
+              "$list": "integer"
+            },
+            "available_radial_samples": "integer"
+          }
+        },
+        "observer_offset_m": "string",
+        "maximum_distance_m": "string",
+        "requested_radial_samples": "integer",
+        "sampled_clear_cells": "integer",
+        "sampled_obstructed_cells": "integer",
+        "back_facing_cells": "integer",
+        "unknown_cells": "integer"
+      }
+    },
+    "terrain_region_solar_duration": {
+      "version": 1,
+      "description": "Estimate midpoint-bin direct solar illumination duration and temporal shadow states on native regional WGS84 cells. Unknown bins remain separate; not continuous exposure, physical bounds or irradiance.",
+      "fields": {
+        "start_utc": "integer",
+        "end_utc": "integer",
+        "step_seconds": "positive",
+        "region": {
+          "latitude_south": "string",
+          "longitude_west": "string",
+          "latitude_step": "string",
+          "longitude_step": "string",
+          "rows": "positive",
+          "columns": "positive"
+        },
+        "anchor_longitude": "string",
+        "window_rows": "positive",
+        "window_columns": "positive",
+        "tiles": {
+          "$list": {
+            "index": "integer",
+            "terrain": {
+              "model_id": "string",
+              "revision": "string",
+              "source_sha256": "string",
+              "source_kind": "string",
+              "horizontal_frame": "string",
+              "vertical_reference": "string",
+              "vertical_datum": "string",
+              "grid_registration": "string",
+              "vertical_accuracy_m": "nullable_string",
+              "grid": {
+                "latitude_south": "string",
+                "longitude_west": "string",
+                "latitude_step": "string",
+                "longitude_step": "string",
+                "periodic_longitude": "boolean",
+                "values_m": {
+                  "$list": {
+                    "$list": "nullable_string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "viewport": {
+          "column_start": "integer",
+          "column_end": "integer",
+          "row_start": "integer",
+          "row_end": "integer"
+        },
+        "distances_m": {
+          "$list": "string"
+        }
+      },
+      "required": [
+        "start_utc",
+        "end_utc",
+        "step_seconds",
+        "region",
+        "anchor_longitude",
+        "window_rows",
+        "window_columns",
+        "tiles",
+        "viewport",
+        "distances_m"
+      ],
+      "result": {
+        "algorithm": "string",
+        "coverage": "string",
+        "shadow_model": "string",
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "start_utc": "integer",
+        "end_utc_exclusive": "integer",
+        "step_seconds": "positive",
+        "duration_seconds": "positive",
+        "time_bins": {
+          "$list": {
+            "start_utc": "integer",
+            "end_utc_exclusive": "integer",
+            "sample_utc": "integer"
+          }
+        },
+        "viewport": {
+          "column_start": "integer",
+          "column_end": "integer",
+          "row_start": "integer",
+          "row_end": "integer"
+        },
+        "references": {
+          "$list": {
+            "index": "integer",
+            "reference": {
+              "model_id": "string",
+              "revision": "string",
+              "source_sha256": "string",
+              "source_kind": "string",
+              "horizontal_frame": "string",
+              "vertical_reference": "string",
+              "vertical_datum": "string",
+              "grid_registration": "string",
+              "vertical_accuracy_m": "nullable_string"
+            }
+          }
+        },
+        "total_cells": "positive",
+        "available_cells": "integer",
+        "total_cell_bins": "positive",
+        "known_cell_bins": "integer",
+        "state": "string",
+        "observer_offset_m": "string",
+        "maximum_distance_m": "string",
+        "requested_radial_samples": "integer",
+        "cells": {
+          "$list": {
+            "row": "integer",
+            "column": "integer",
+            "window_index": "integer",
+            "center": {
+              "latitude": "string",
+              "longitude": "string"
+            },
+            "state": "string",
+            "center_height_m": "nullable_string",
+            "slope_degrees": "nullable_string",
+            "aspect_degrees": "nullable_string",
+            "samples": {
+              "$list": {
+                "solar_altitude_degrees": "nullable_string",
+                "solar_azimuth_degrees": "nullable_string",
+                "shadow_state": "string",
+                "sampled_direct_factor": "nullable_string",
+                "sampled_clearance_degrees": "nullable_string",
+                "maximum_sampled_altitude_degrees": "nullable_string",
+                "peak_distance_m": "nullable_string",
+                "peak_window_indices": {
+                  "$list": "integer"
+                },
+                "available_radial_samples": "integer"
+              }
+            },
+            "sampled_lit_bin_seconds": "integer",
+            "sampled_dark_bin_seconds": "integer",
+            "unknown_bin_seconds": "integer",
+            "known_bins": "integer",
+            "sampled_lit_fraction": "nullable_string",
+            "known_bin_projected_seconds": "nullable_string"
+          }
+        }
+      }
+    },
+    "celestial_observer_vectors": {
+      "version": 1,
+      "description": "Project identified celestial directions at one UTC epoch into Earth-rotating and observer ENU unit vectors with the original transform receipt.",
+      "fields": {
+        "source_frame": "string",
+        "utc": "integer",
+        "latitude": "string",
+        "longitude": "string",
+        "directions": {
+          "$list": {
+            "id": "string",
+            "longitude_degrees": "nullable_string",
+            "latitude_degrees": "string"
+          }
+        }
+      },
+      "required": [
+        "source_frame",
+        "utc",
+        "latitude",
+        "longitude",
+        "directions"
+      ],
+      "result": {
+        "utc": "integer",
+        "source_frame": "string",
+        "transform_sha256": "string",
+        "directions": {
+          "$list": {
+            "id": "string",
+            "earth": {
+              "$list": "string"
+            },
+            "local": {
+              "$list": "string"
+            }
+          }
+        }
+      }
+    },
+    "sky_overview": {
+      "version": 1,
+      "description": "Return dated geocentric body directions in the Earth-rotating equatorial frame before an observer is known.",
+      "fields": {
+        "utc": "integer",
+        "bodies": {
+          "$list": "string"
+        }
+      },
+      "required": [
+        "utc",
+        "bodies"
+      ],
+      "result": {
+        "utc": "integer",
+        "frame": "string",
+        "engine": {
+          "provider": "string",
+          "version": "string",
+          "commit": "string",
+          "data_sha256": "string",
+          "frame": "string"
+        },
+        "directions": {
+          "$list": {
+            "id": "string",
+            "vector": {
+              "$list": "string"
+            }
+          }
+        }
+      }
+    },
+    "ecliptic_bases": {
+      "version": 1,
+      "description": "Project the reference and offset ecliptic axes into Earth-fixed and local ENU frames at one epoch.",
+      "fields": {
+        "utc": "integer",
+        "latitude": "string",
+        "longitude": "string",
+        "offset_degrees": "string"
+      },
+      "required": [
+        "utc",
+        "latitude",
+        "longitude",
+        "offset_degrees"
+      ],
+      "result": {
+        "utc": "integer",
+        "earth": {
+          "$list": {
+            "$list": "string"
+          }
+        },
+        "local": {
+          "$list": {
+            "$list": "string"
+          }
+        }
+      }
+    }
+  },
+  "dependencies": {
+    "geometry": {
+      "api": 1,
+      "min_version": "0.1.10",
+      "operations": {
+        "normalize_exact": 1,
+        "plane_sphere": 1,
+        "affine_transform": 1,
+        "spherical_to_cartesian": 1,
+        "cartesian_to_spherical": 1,
+        "vector_metrics": 1,
+        "plane_plane": 1,
+        "line_sphere": 1,
+        "matrix_product": 1,
+        "sphere_tangent_cones": 1,
+        "sampled_extrema": 1,
+        "disc_overlap": 1
+      }
+    },
+    "position": {
+      "api": 1,
+      "min_version": "0.1.29",
+      "operations": {
+        "coordinate_exact": 1,
+        "ellipsoid": 1,
+        "geodetic_to_ecef": 1,
+        "ecef_to_geodetic": 1,
+        "ecef_to_geocentric": 1,
+        "split_antimeridian": 1,
+        "local_vectors": 1,
+        "geodesic_inverse": 2,
+        "ellipsoid_line": 1,
+        "tangent_cone_contours": 1,
+        "tangent_cone_contours_refined": 1,
+        "terrain_horizon": 1,
+        "terrain_region_horizon": 1,
+        "terrain_region_surface_metrics": 1,
+        "terrain_region_ray_checks": 1
+      }
+    }
+  },
+  "assets": [
+    "provider-pin.json"
+  ],
+  "sources": [
+    "provider.php",
+    "solar-events.php",
+    "angular-events.php",
+    "cartography-model.php",
+    "cartography-paths.php",
+    "cartography-intersections.php",
+    "observer.php",
+    "celestial-frames.php",
+    "visibility.php",
+    "disc-pairs.php",
+    "shadow-geometry.php",
+    "sampled-extrema.php",
+    "solar-period.php",
+    "solar-local.php",
+    "terrain.php",
+    "observer-track.php",
+    "terrain-shadows.php",
+    "celestial-observer-vectors.php"
+  ]
+}

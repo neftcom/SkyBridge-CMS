@@ -1,7 +1,7 @@
 {
   "id": "astro-calculations",
   "api": 1,
-  "version": "0.1.0-dev.47",
+  "version": "0.1.0-dev.48",
   "schema_version": 1,
   "storage": "sql",
   "requires": [],
@@ -36,7 +36,7 @@
     },
     "astrology": {
       "api": 1,
-      "min_version": "0.1.20"
+      "min_version": "0.1.21"
     }
   },
   "title": "Astrology calculations",
@@ -933,7 +933,9 @@
     "block.astrology.western_natal_indicators": 1,
     "block.astrology.panchang_indices": 1,
     "block.astrology.panchang_targets": 1,
-    "block.astrology.panchang_boundaries": 1
+    "block.astrology.panchang_boundaries": 1,
+    "block.astrology.zodiac_sectors": 1,
+    "block.astrology.uniform_cusps": 1
   },
   "database_candidates": {
     "postgresql": {

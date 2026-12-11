@@ -16,6 +16,10 @@ catalog = read("system/core/service-blocks.json")
 assert catalog["format"] == 2
 assert set(catalog["blocks"]) == {"geometry", "position", "astronomy", "astrology"}
 assert catalog["selected"] == ["geometry", "position", "astronomy", "astrology"]
+for name in catalog["blocks"]:
+    descriptor=read(f"system/core/service-blocks/{name}/block.json")
+    assert descriptor.pop("format")==1 and descriptor.pop("id")==name
+    catalog["blocks"][name]=descriptor
 for name, block in catalog["blocks"].items():
     directory = ROOT / "system/core/service-blocks" / name
     for member in ["service.php", "api.php", *block.get("sources", []), *block.get("assets", [])]:
@@ -65,14 +69,14 @@ assert (ROOT / "templates/veda/template.json").is_file()
 assert set(read("templates/veda/template.json")["setup"]["core_blocks"]) == set(catalog["blocks"])
 astrology = catalog["blocks"]["astrology"]
 consumer = modules["astro-calculations"]
-assert consumer["core_blocks"]["astrology"] == {"api": 1, "min_version": "0.1.18"}
-assert modules["astro-prashna"]["core_blocks"]["astrology"] == {"api": 1, "min_version": astrology["version"]}
+assert consumer["core_blocks"]["astrology"] == {"api": 1, "min_version": astrology["version"]}
+assert modules["astro-prashna"]["core_blocks"]["astrology"] == {"api": 1, "min_version": "0.1.20"}
 assert "astrology" in consumer["uses"]
-assert len(astrology["operations"]) == 44
+assert len(astrology["operations"]) == 48
 assert {op: ver for op, ver in consumer["api_operations"].items() if op.startswith("block.astrology.")} == {
     "block.astrology." + op: spec["version"] for op, spec in astrology["operations"].items() if op not in {"scene_frame", "scene_houses", "western_figure", "sidereal_figure"}}
 assert not (ROOT / "modules/astro-calculations/astrology").exists()
 assert modules["veda"]["core_blocks"]["astrology"] == {"api": 1, "min_version": "0.1.13"}
 assert {op for op in modules["veda"]["api_operations"] if op.startswith("block.astrology.")} == {
     "block.astrology.scene_frame", "block.astrology.scene_houses"}
-print("COMMON_EDITION_CONTRACT=PASS modules=16 technical_blocks=4")
+print(f"COMMON_EDITION_CONTRACT=PASS modules={len(modules)} technical_blocks={len(catalog['blocks'])}")

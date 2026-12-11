@@ -24,7 +24,8 @@ function cms_astrology_sidereal_figure(array $in): array {
         $signs=[];
         foreach(cms_astrology_varga_ids() as $n) $signs[]=['division'=>$n,'sign'=>cms_astrology_varga_sign($longitude,$n)];
         $map=array_column($signs,'sign','division');
-        if($map[1]!==1+((int)floor($raw/30)%12)||$map[9]!==1+((int)floor($raw*9/30)%12)) $boundary=true;
+        $sectors=cms_astrology_zodiac_sectors($raw);
+        if($map[1]!==$sectors['sign']||$map[9]!==$sectors['navamsa']) $boundary=true;
         $maps[]=['body'=>$name,'signs'=>$signs];
         if($name==='ascendant') {$ascSign=$map[1];$asc=$longitude;continue;}
         $positions[]=['body'=>$name,'sign'=>$map[1],'navamsa'=>$map[9],'house'=>1+(($map[1]-$ascSign+12)%12),'longitude'=>$longitude];

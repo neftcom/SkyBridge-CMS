@@ -12,7 +12,7 @@ Veda is a selectable open CMS composition. It uses the common core, four indepen
 | [astro-interpretation](../modules/astro-interpretation/module.json) | Versioned traditional rules, explicit approval, evaluation and authorized AI explanation. |
 | [veda theme](../templates/veda/template.json) | Localized appearance and reviewed setup, including Library and Astrology placements. |
 
-The module manager installs and enables the components through normal CMS contracts. The theme setup requires Geometry 0.1.13, Position 0.1.31, Astronomy 0.1.27 and Astrology 0.1.20, API 1. Its module list is:
+The module manager installs and enables the components through normal CMS contracts. The theme setup requires Geometry 0.1.13, Position 0.1.31, Astronomy 0.1.27 and Astrology 0.1.21, API 1. Its module list is:
 
 | Module | Minimum version | Recipe activation |
 |---|---|---|
@@ -56,7 +56,7 @@ The common visualizer owns neutral models. The module's browser adapters render 
 
 ## Typed Astrology library API
 
-Source of truth: the `astrology` entry of [service-blocks.json](../system/core/service-blocks.json), version 0.1.20, API 1. All 46 operations are registered through the same shared typed dispatcher: `cms_core_api_call('block.astrology.'.$operation, $input, $context, $version)`. The calculation module declares the block and its consumed operation versions. The block pins Geometry and Position for exact normalization and geographic transport, and uses the existing dependency checks. No generic HTTP, native, calculation-scheduler or AI execution grant is implied. Personal chart access remains in the application.
+Source of truth: the [Astrology package manifest](../system/core/service-blocks/astrology/block.json), version 0.1.21, API 1. All 48 operations are registered through the same shared typed dispatcher: `cms_core_api_call('block.astrology.'.$operation, $input, $context, $version)`. The calculation module declares the block and its consumed operation versions. The block pins Geometry and Position for exact normalization and geographic transport, and uses the existing dependency checks. No generic HTTP, native, calculation-scheduler or AI execution grant is implied. Personal chart access remains in the application.
 
 | Operation | Version | Required fields | Result fields | Description |
 |---|---:|---|---|---|
@@ -105,6 +105,8 @@ Source of truth: the `astrology` entry of [service-blocks.json](../system/core/s
 | `panchang_indices` | 1 | `elongation`, `nakshatra`, `yoga` | `tithi`, `karana_half`, `nakshatra`, `yoga` | Classify elongation, sidereal lunar longitude and the solar-lunar sum into four panchang indices. |
 | `panchang_targets` | 1 | — | `phases` | List the lunar phases, bodies and directed targets for panchang boundary scans. |
 | `panchang_boundaries` | 1 | `elongation`, `nakshatra`, `yoga` | `events` | Classify sampled lunar crossings into chronological panchang boundaries. |
+| `zodiac_sectors` | 1 | `longitude` | `sign`, `nakshatra`, `pada`, `navamsa` | Classify a full-precision zodiac longitude into sign, lunar mansion, quarter and Navamsa. |
+| `uniform_cusps` | 1 | `system`, `ascendant` | `cusps` | Construct the twelve equal or whole-sign house cusps from a zodiac ascendant. |
 | `sidereal_figure` | 1 | `ascendant`, `midheaven`, `ayanamsa`, `positions` | `ascendant`, `midheaven`, `asc_ruler`, `positions`, `maps`, `initial`, `rounded_boundary_disagreement` | Build whole-sign sidereal positions, sixteen divisional sign maps and four lunar indices from supplied tropical angles and ayanamsa. |
 
 See [module reference](modules-reference.md) for all externally declared module operations and permissions. The classical methods are traditional conventions, not scientifically established predictions.

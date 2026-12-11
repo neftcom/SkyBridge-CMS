@@ -57,8 +57,8 @@ $reject=static function(callable $fn):void {
     throw new LogicException('Expected block rejection');
 };
 $contract=cms_core_service_blocks()['astrology'];
-astro_contract_check(count($contract['operations'])===44&&
-    $p['core_blocks']['astrology']===['api'=>1,'min_version'=>'0.1.18']&&
+astro_contract_check(count($contract['operations'])===48&&
+    $p['core_blocks']['astrology']===['api'=>1,'min_version'=>$contract['version']]&&
     in_array('astrology',$p['uses'],true),'Independent selectable Astrology block');
 astro_contract_check(!function_exists('cms_astrology_varga_sign'),'Catalogue discovery does not execute Astrology');
 foreach($contract['operations'] as $name=>$spec) {

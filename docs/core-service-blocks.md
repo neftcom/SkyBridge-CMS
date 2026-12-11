@@ -2,7 +2,7 @@
 
 The common CMS catalogue contains four selectable technical libraries. The core owns registration, dependency validation, site selection, versioned dispatch, rights and data admission. A technical block is not a user-facing module and owns no account, business records, network connection or UI. A theme selects existing compatible blocks through setup. A module declares its direct requirements in `uses`, `core_blocks` and `api_operations`. Every technical block follows the same registration, dependency and selection contract. Adding a block changes the deployment declaration and the block's own files, not the executable core.
 
-The authoritative declaration is [service-blocks.json](../system/core/service-blocks.json); every operation, input and result is indexed in the [unified API reference](core-api-reference.md).
+Each installed block owns its contract in its package manifest. The core retains the [bundled baseline](../system/core/service-blocks.json). The [unified API reference](core-api-reference.md) indexes the installed operations, inputs and results.
 
 ## Catalogue and ownership
 
@@ -11,7 +11,7 @@ The authoritative declaration is [service-blocks.json](../system/core/service-bl
 | Geometry | 1 | 0.1.13 | Pure spatial and numerical primitives: vectors, matrices, affine transforms, angles, intersections, topology, mesh camera and disc overlap. |
 | Position | 1 | 0.1.31 | Civil time, geographic coordinates, ellipsoid and reference frames, geodesics, projections, prepared maps, regional terrain, profiles, horizon and ray checks. |
 | Astronomy | 1 | 0.1.27 | Physical celestial coordinates, observer tracks, celestial events, angular loci, visibility, sampled solar/lunar shadows and terrain illumination. |
-| Astrology | 1 | 0.1.20 | Pure traditional astrological classifications, periods, relationships, dignity, strength, Ashtakavarga, yoga conditions and aspects; not physical ephemeris or predictions. |
+| Astrology | 1 | 0.1.21 | Pure traditional astrological classifications, periods, relationships, dignity, strength, Ashtakavarga, yoga conditions and aspects; not physical ephemeris or predictions. |
 
 The libraries accept typed values and return typed data, not HTML. Geometry is independent; Position uses Geometry; Astronomy and Astrology each use Geometry and Position. Astrology consumes explicit astronomical values supplied by the caller; it does not depend on the Astronomy provider. The neutral theme can operate without any of them.
 
@@ -251,6 +251,8 @@ These are bounded traditional methods on supplied values; the shared dispatcher 
 | `panchang_indices` | 1 | Classify elongation, sidereal lunar longitude and the solar-lunar sum into four panchang indices. |
 | `panchang_targets` | 1 | List the lunar phases, bodies and directed targets for panchang boundary scans. |
 | `panchang_boundaries` | 1 | Classify sampled lunar crossings into chronological panchang boundaries. |
+| `zodiac_sectors` | 1 | Classify a full-precision zodiac longitude into sign, lunar mansion, quarter and Navamsa. |
+| `uniform_cusps` | 1 | Construct the twelve equal or whole-sign house cusps from a zodiac ascendant. |
 | `sidereal_figure` | 1 | Build whole-sign sidereal positions, sixteen divisional sign maps and four lunar indices from supplied tropical angles and ayanamsa. |
 
 ## Deployment-owned data assets
@@ -261,7 +263,7 @@ Astronomy ephemeris data, terrain grids, map tiles and geoid inputs are separate
 
 Reuse existing blocks for common calculations. A new technical block declares its
 API, version, pure operations, exact dependency pins, source files and fixed data
-assets in the same catalogue. The deployment declares which blocks are present;
+assets in its own package manifest. The deployment declares which blocks are present;
 the site selects compatible blocks through the existing composition mechanism.
 No block is mandatory for the neutral core. A block never depends on a particular
 application module or theme. Application-specific workflows, personal records,

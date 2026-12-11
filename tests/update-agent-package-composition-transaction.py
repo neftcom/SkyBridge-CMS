@@ -123,6 +123,8 @@ def scenario(family,mode,fresh=False):
         spec={'api':1,'version':'1.0.0','operations':{'angle':{'version':1}},'dependencies':{},
               'sources':['extra.php'],'assets':['data.json']}
         block_catalog={'format':2,'selected':['geometry'],'blocks':{'geometry':spec}}
+        if fresh and family=='block':
+            block_catalog={'format':2,'selected':[],'blocks':{}}
         core_files=dict(F['OLD_FILES'],**{'templates/themes.json':M['canonical'](theme_catalog),
             'templates/admin/index.php':b'core admin','system/core/service-blocks.json':M['canonical'](block_catalog)})
         theme={THEME+'template.json':M['canonical']({'schema':'sps.theme','version':'1.0.0','files':{}}),
@@ -141,6 +143,8 @@ def scenario(family,mode,fresh=False):
             if not fresh: retained[THEME+'modules/fixture/block.php']=b'owned module fragment'
         else:
             ident='geometry';old={} if fresh else block;new=target_block;version='1.0.0'
+            if fresh:
+                new={**new,BLOCK+'block.json':M['canonical'](dict(spec,format=1,id=ident))}
             retained.update(theme);retained[THEME+'modules/fixture/block.php']=b'owned module fragment'
         source=None if fresh else F['receipt']('1.0.0',20261209023,old)
         f=Fixture(Path(name),core_files,{**retained,**old})

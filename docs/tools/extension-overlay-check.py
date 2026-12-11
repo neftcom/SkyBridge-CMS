@@ -74,6 +74,10 @@ def audit(base, source, old, new, modules, themes, vendors):
             set(new_themes) - set(old_themes) != theme_ids):
         issues.append('Theme catalogue must retain existing entries and add only selected themes')
     catalogue = read_json(base, old, BLOCKS)['blocks']
+    for path in before:
+        match=re.fullmatch(r'system/core/service-blocks/([^/]+)/block\.json',path)
+        if match:
+            catalogue[match[1]]=read_json(base,old,path)
     for mid in sorted(module_ids):
         path = f'modules/{mid}/module.json'
         if path not in after or path in before:

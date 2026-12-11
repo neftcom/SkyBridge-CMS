@@ -171,7 +171,7 @@ All four technical blocks are present in the standalone source catalogue, API ge
 | `geometry` | 0.1.13 | 1 | None | 26 |
 | `position` | 0.1.31 | 1 | `geometry` | 58 |
 | `astronomy` | 0.1.27 | 1 | `geometry`, `position` | 44 |
-| `astrology` | 0.1.20 | 1 | `geometry`, `position` | 46 |
+| `astrology` | 0.1.21 | 1 | `geometry`, `position` | 48 |
 
 The operation name in each subsection is relative to the indicated prefix. Use the complete name when declaring/calling it. The exact nested input/result schema is in [service-blocks.json](../system/core/service-blocks.json); tables expose every operation, its exact version, required/optional top-level input names, result names and description. For semantics, numerical restrictions, model coverage and provenance, consult [core-service-blocks.md](core-service-blocks.md). The calculation marker indicates explicit opt-in to the common calculation facade, not automatic external exposure. A dash means no fields/opt-in.
 
@@ -367,6 +367,8 @@ The operation name in each subsection is relative to the indicated prefix. Use t
 | `sidereal_figure` | 1 | `ascendant`, `midheaven`, `ayanamsa`, `positions` | — | `ascendant`, `midheaven`, `asc_ruler`, `positions`, `maps`, `initial`, `rounded_boundary_disagreement` | — | Build whole-sign sidereal positions, sixteen divisional sign maps and four lunar indices from supplied tropical angles and ayanamsa. |
 | `panchang_targets` | 1 | — | — | `phases` | — | List the lunar phases, bodies and directed targets for panchang boundary scans. |
 | `panchang_boundaries` | 1 | `elongation`, `nakshatra`, `yoga` | — | `events` | — | Classify sampled lunar crossings into chronological panchang boundaries. |
+| `zodiac_sectors` | 1 | `longitude` | — | `sign`, `nakshatra`, `pada`, `navamsa` | — | Classify a full-precision zodiac longitude into sign, lunar mansion, quarter and Navamsa. |
+| `uniform_cusps` | 1 | `system`, `ascendant` | — | `cusps` | — | Construct the twelve equal or whole-sign house cusps from a zodiac ascendant. |
 
 ### Example: explicit contract and consumer declaration
 

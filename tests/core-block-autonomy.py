@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
-catalog=json.loads((root/"system/core/service-blocks.json").read_text())
+catalog={"blocks":{p.parent.name:json.loads(p.read_text()) for p in (root/"system/core/service-blocks").glob("*/block.json")}}
 folder=root/"system/core/service-blocks"
 sources={}
 functions={}

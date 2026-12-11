@@ -58,6 +58,28 @@ function cms_astrology_scene_frame(array $input): array {
     return ['epoch' => $input['epoch'], 'positions' => $rows, 'aspects' => $aspects];
 }
 
+// These sectors use the original binary64 longitude before the display or
+// archived longitude is rounded to ten decimal places.
+function cms_astrology_zodiac_sectors(float $longitude): array {
+    $angle=$longitude===360.0?0.0:$longitude;
+    $mansion=$angle*27.0/360.0;
+    $index=(int)floor($mansion);
+    return ['sign'=>1+(int)floor($angle/30.0),'nakshatra'=>1+$index,
+        'pada'=>min(4,1+(int)floor(($mansion-$index)*4.0)),
+        'navamsa'=>1+(int)floor(fmod($angle*9.0,360.0)/30.0)];
+}
+
+function cms_astrology_uniform_cusps(string $system,float $ascendant): array {
+    $first=match ($system) {
+        'whole-sign'=>floor($ascendant/30.0)*30.0,
+        'equal'=>$ascendant,
+        default=>throw new InvalidArgumentException('astrology_house_system')
+    };
+    $angles=[];
+    for ($i=0;$i<12;++$i) $angles[]=$first+$i*30.0;
+    return array_map(static fn(array $row):string=>cms_astrology_exact($row['unsigned']),cms_astrology_geometry($angles));
+}
+
 function cms_astrology_house_partition(array $starts, array $longitudes): array {
     return cms_core_api_call('block.geometry.circular_partition', [
         'starts' => $starts, 'angles' => $longitudes, 'minimum_width' => '0.00000001'
@@ -118,9 +140,8 @@ function cms_astrology_scene_houses(array $input): array {
         foreach ($partition['widths'] as $width)
             if (abs((float)$width - 30) > 1e-7) throw new InvalidArgumentException('astrology_equal_cusps');
         if ($system === 'whole-sign') {
-            $sign = cms_astrology_varga_sign($ascendant, 1);
-            $cusps = [];
-            for ($i = 0; $i < 12; ++$i) $cusps[] = number_format((($sign - 1 + $i) % 12) * 30, 10, '.', '');
+            $cusps = array_map(static fn(string $angle):string=>number_format((float)$angle,10,'.',''),
+                cms_astrology_uniform_cusps($system,(float)$ascendant));
             $partition = cms_astrology_house_partition($cusps, $longitudes);
         }
         $members = [];

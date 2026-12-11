@@ -113,4 +113,14 @@ $bad=$source;$bad['at_sunrise']=[];$reject(fn()=>mod_astro_calendar__panchang($b
 $bad=$source;$bad['tzdb']='unavailable';$reject(fn()=>mod_astro_calendar__panchang($bad),'invalid_solar_day');
 $bad=$source;$bad['day']['events'][1]['kind']='sunrise';$reject(fn()=>mod_astro_calendar__panchang($bad),'invalid_solar_day');
 $bad=$source;$bad['at_sunrise'][0]['from_indices']['tithi']=30;$reject(fn()=>mod_astro_calendar__panchang($bad),'invalid_sequence');
+$event=['target'=>'b1','angle'=>'0.0000000000','from_utc'=>'2026-01-01T00:00:00Z',
+    'to_utc'=>'2026-01-01T00:00:01Z','direction'=>'increasing'];
+$scans=array_fill_keys(['elongation','nakshatra','yoga'],[$event]);
+$read=static fn(array $input):array=>mod_astro_calculations__traditional_call('panchang_boundaries',$input)['events'];
+astro_check(array_column($read($scans),'kind')===['karana-half','nakshatra','tithi','yoga'],'Stable coincident boundary labels');
+$scans['yoga'][0]['target']='b28';
+astro_reject(fn()=>$read($scans),'invalid_event_target');
+$scans['yoga']=[];
+$scans['elongation'][0]['direction']='decreasing';
+astro_reject(fn()=>$read($scans),'event_unwrap');
 echo "ASTRO_LOCAL_PANCHANG_DAYLIGHT_AND_DST=PASS\n";

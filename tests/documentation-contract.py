@@ -115,7 +115,9 @@ for mid,m in sorted(modules.items()):
 presentation = read('docs/presentation-reference.md')
 for name in catalog['collections']: assert f'| `{name}` |' in presentation
 for name in catalog['output']: assert f'| `{name}` |' in presentation
-astrology = json.loads(read('system/core/service-blocks.json'))['blocks']['astrology']
+blocks=json.loads(subprocess.check_output(['php','-r',
+    'require $argv[1]; echo json_encode(cms_core_service_blocks(),JSON_THROW_ON_ERROR);',str(root/'system/core/service-blocks.php')]))
+astrology=blocks['astrology']
 veda = read('docs/veda-integration.md')
 for name,spec in astrology['operations'].items(): assert f'| `{name}` | {spec["version"]} |' in veda
 
@@ -139,7 +141,6 @@ common_rows=re.findall(r'^\| `([^`]+)` \| (\d+) \| (read|write) / (public|viewer
 common_expected=[(k,str(v['version']),v['effect'],v['access'],v.get('transport','internal'))
                  for k,v in api.items() if not k.startswith('block.')]
 assert common_rows==common_expected,'Unified common API reference is stale'
-blocks=json.loads(read('system/core/service-blocks.json'))['blocks']
 def documented_fields(cell):
     return re.findall(r'`([^`]+)`',cell)
 for block_id, block in blocks.items():
