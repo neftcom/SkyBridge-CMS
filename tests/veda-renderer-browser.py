@@ -16,8 +16,9 @@ from urllib.request import urlopen
 
 from playwright.sync_api import sync_playwright
 from browser_runtime import executable
+from veda_viewport_browser import canvas_fits,check_cities
 from visualizer_camera_browser import check_independent_cameras, relief_files
-from veda_places_browser import city_markup, check_cities, check_display, check_spatial_panel_controls, check_unified_scene, fixture_markup, LABELS
+from veda_places_browser import city_markup, check_display, check_spatial_panel_controls, check_unified_scene, fixture_markup, LABELS
 from veda_solar_surface_browser import SOLAR_LABELS, add_solar_fixture, check_solar_surface
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -58,17 +59,8 @@ def browser_check(origin, model):
             assert page.evaluate('() => fixture.error || null') is None, (errors, responses, page.evaluate('() => fixture.engines'))
             assert page.evaluate('() => fixture.engines') == {'cesium':'ready','three':'ready','chart':'ready'}
             assert page.locator('.pane canvas').count() >= 3
-            def canvas_fits(selector, square=True):
-                page.wait_for_function("""([selector,square]) => {
-                    const host=document.querySelector(selector),c=host?.querySelector('canvas');
-                    if(!c)return false;
-                    const h=host.getBoundingClientRect(),r=c.getBoundingClientRect();
-                    return h.width>100&&h.height>100&&(!square||Math.abs(h.width-h.height)<2)&&
-                        Math.abs(r.width-h.width)<2&&Math.abs(r.height-h.height)<2&&
-                        Math.abs(r.x-h.x)<2&&Math.abs(r.y-h.y)<2;
-                }""",arg=[selector,square])
-            canvas_fits('[data-renderer="cesium"]')
-            canvas_fits('[data-renderer="three"]')
+            canvas_fits(page,'[data-renderer="cesium"]')
+            canvas_fits(page,'[data-renderer="three"]')
             assert page.evaluate('() => fixture.adapters.cesium.basemapReady') is True
             assert page.evaluate('() => fixture.adapters.cesium.earthPlaceCount()')==243
             assert page.locator('[data-renderer="cesium"]').get_attribute('data-basemap') == 'ready'
@@ -264,9 +256,9 @@ def browser_check(origin, model):
             marker=grid.locator('[data-observer-coordinate-marker]')
             assert globe.get_attribute('data-basemap-status')=='ready'
             assert globe.locator('canvas').count()==1
-            canvas_fits('[data-observer-location-globe]', square=False)
+            canvas_fits(page,'[data-observer-location-globe]', square=False)
             page.set_viewport_size({'width':800,'height':1000})
-            canvas_fits('[data-observer-location-globe]', square=False)
+            canvas_fits(page,'[data-observer-location-globe]', square=False)
             assert grid.evaluate("(e) => getComputedStyle(e).display")=='none'
             assert marker.get_attribute('visibility')=='hidden'
             assert not marker.is_visible()

@@ -167,6 +167,17 @@ export function createLocationPreview(C,widget,marker,navigation=createEarthNavi
         navigation.navigate('overview',false);visibility();return true;
     };
 }
+// Only notify slider and terrain controls when a rendered camera pose changes.
+export function observeEarthCamera(widget,pose,changed,gesture=()=>{}){
+    let last=JSON.stringify(pose());
+    const render=widget.scene.postRender.addEventListener(()=>{
+        const next=JSON.stringify(pose());
+        if(next!==last){last=next;changed();}
+    });
+    const start=widget.camera.moveStart.addEventListener(()=>gesture(true));
+    const end=widget.camera.moveEnd.addEventListener(()=>gesture(false));
+    return ()=>{render();start();end();};
+}
 // Reuse one closed set of controls in the initial and calculated scenes.
 export function attachEarthControls(root,adapter,signal){
     const tools=root?.querySelector('[data-earth-controls]');

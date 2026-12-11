@@ -108,7 +108,7 @@ $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$pla
                 </div>
                 <small><?=$vw('custom_plane_notice')?></small>
             </div>
-            <svg class="veda-analysis-plane" data-plane-svg viewBox="0 0 520 520" role="group"></svg>
+            <div class="veda-diagram-scroll" data-diagram-scroll><svg class="veda-analysis-plane" data-plane-svg viewBox="0 0 520 520" role="group"></svg></div>
             <p class="veda-plane-caption"><?=$vw('plane_notice')?></p>
         </section>
         <?php if($hasGround)require __DIR__.'/terrain-plan.php'; ?>
@@ -118,7 +118,7 @@ $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$pla
             <?php if($hasSectionOverlay): ?>
             <div data-section-overlay data-section-bearing="<?=$sectionBearing?>" data-section-digest="<?=$sectionDigest?>" hidden>
                 <h2><?=$vw('section_overlay')?></h2>
-                <svg class="veda-analysis-plane" data-section-overlay-svg viewBox="0 0 640 440" role="group" aria-label="<?=$vw('section_overlay')?>"></svg>
+                <div class="veda-diagram-scroll" data-diagram-scroll><svg class="veda-analysis-plane" data-section-overlay-svg viewBox="0 0 640 440" role="group" aria-label="<?=$vw('section_overlay')?>"></svg></div>
                 <p class="veda-plane-caption"><?=$vw('section_overlay_notice')?></p>
                 <?php if($hasSectionSolar)require __DIR__.'/section-solar-timeline-legend.php'; ?>
             </div>
@@ -126,6 +126,11 @@ $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$pla
             <?php endif; ?>
             <details open data-section-profile><summary><?=$vw('section_profile')?></summary><?=$sectionMarkup?></details>
         </section><?php endif; ?>
+        <?php if($unifiedScene): ?>
+        <div class="veda-diagram-dock" data-diagram-controls hidden>
+            <input type="range" min="0" max="5" step="1" value="0" data-diagram-zoom aria-label="<?=$vw('camera_zoom')?>" title="<?=$vw('camera_zoom')?>">
+        </div>
+        <?php endif; ?>
         </div></div>
         <section class="wide veda-result-tabs" data-veda-result-tabs>
             <div class="veda-result-tablist" data-result-tablist role="tablist" aria-label="<?=$vw('result_tabs')?>" hidden>

@@ -1,6 +1,7 @@
 """Private module tab, real ephemeris and independent accounts in a disposable HTTPS installation."""
 import secrets
 import subprocess
+from playwright.sync_api import expect
 
 
 def check(chromium, origin, site, php, env, prashna=False):
@@ -53,8 +54,8 @@ def check(chromium, origin, site, php, env, prashna=False):
         form(page).locator(f'button[value={mode}]').click()
 
     def chart(page):
-        assert page.locator('[data-natal-chart] svg').count() == 1, page.locator('[role=alert]').all_text_contents()
-        assert page.locator('[data-natal-matrix] tbody tr').count() == 10
+        expect(page.locator('[data-natal-chart] svg')).to_have_count(1)
+        expect(page.locator('[data-natal-matrix] tbody tr')).to_have_count(10)
 
     guest = visit('/natal?natal_tab=history')
     assert not guest.locator('[data-natal-tabs], [data-saved-chart], button[value=remember]').count()

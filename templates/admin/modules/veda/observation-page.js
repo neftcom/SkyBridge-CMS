@@ -67,6 +67,13 @@ export function attachObservationPage(doc){
                 const visualizer=await import('../../assets/core/visualizer.js');
                 const regional=await import('../../assets/core/terrain-region-selection.js');
                 if(active!==xhr||!layout.isConnected)return;
+                const previous=stage.querySelector('[data-visualizer-workspace]');
+                const replacement=nextStage.querySelector('[data-visualizer-workspace]');
+                if(previous&&replacement){
+                    for(const key of ['activeView','resultHistory','savedPlaneAzimuth']){
+                        if(previous.dataset[key])replacement.dataset[key]=previous.dataset[key];
+                    }
+                }
                 for(const old of stage.querySelectorAll('[data-observer-location-view],[data-visualizer-workspace]'))
                     old.dispatchEvent(new Event('veda:dispose'));
                 // Import templates as well as their inert DocumentFragments into the active document.

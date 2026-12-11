@@ -51,10 +51,21 @@ def check(page, url):
     horizontal=stage.locator('[data-view-tab="horizontal"]')
     assert horizontal.get_attribute('aria-selected')=='true'
     assert stage.locator('[data-plane-title]').inner_text()==horizontal.get_attribute('aria-label')
+    diagram=stage.locator('[data-diagram-zoom]')
+    assert diagram.is_enabled() and stage.locator('[data-diagram-controls] [data-observer-position]').is_visible()
+    diagram.press('End')
+    area=stage.locator('[data-diagram-scroll]:visible').first
+    assert area.evaluate('el=>el.scrollWidth>el.clientWidth*2 && el.scrollHeight>el.clientHeight*2')
+    horizontal.press('ArrowDown')
+    assert diagram.input_value()=='0'
+    stage.locator('[data-view-tab="meridian"]').press('ArrowUp')
+    assert diagram.input_value()=='5'
     stage.locator('[data-result-tab="plane"]').click()
     stage.locator('[data-view-tab="horizontal"]').press('ArrowUp')
     assert chart.get_attribute('aria-selected')=='true'
     assert stage.locator('[data-earth-zoom]').is_enabled()
+    assert stage.locator('.veda-camera-field [data-observer-position]').is_visible()
+    horizontal.click()
     settings.locator('summary').first.click()
     latitude = page.locator('input[name=sky_latitude]')
     latitude.fill('48.86')
@@ -62,6 +73,8 @@ def check(page, url):
     page.wait_for_function("""() => document.querySelector('[data-renderer-state=ready]') &&
         originalStage===document.querySelector('[data-observer-stage]') &&
         document.querySelector('input[name=sky_latitude]').defaultValue==='48.86'""", timeout=90000)
+    assert horizontal.get_attribute('aria-selected')=='true'
+    sphere.click()
     assert sum(kind == 'document' for kind, _, _ in requests) == 1
     assert sum(kind == 'xhr' and method == 'POST' for kind, method, _ in requests) == 2
     assert not errors, errors

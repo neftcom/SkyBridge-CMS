@@ -125,10 +125,11 @@ export function attachTerrainPlan(root,models,adapter,select,signal){
                 view.zoom===0&&view.e===0&&view.n===0:view.zoom===0;
         }
     };
-    const navigate=key=>{
+    const navigate=(key,level)=>{
         if(signal.aborted||root.dataset.activeView!=='ground')return;
         const next={...view};
         if(key==='reset')Object.assign(next,{zoom:0,e:0,n:0});
+        else if(key==='zoom'&&Number.isInteger(level)&&level>=0&&level<=5)next.zoom=level;
         else if(key==='in'||key==='out')next.zoom=Math.max(0,Math.min(5,next.zoom+(key==='in'?1:-1)));
         else if(next.zoom>0&&['e','w','n','s'].includes(key)){
             if(key==='e'||key==='w')next.e+=(key==='e'?1:-1)*130/frame.scale;
@@ -143,7 +144,7 @@ export function attachTerrainPlan(root,models,adapter,select,signal){
     for(const b of buttons)b.addEventListener('click',()=>navigate(b.dataset.terrainPlanNav),{signal});
     toggle?.addEventListener('change',draw,{signal});syncNav();
     for(const event of ['veda:selection','veda:spatial-presentation','veda:analysis-view'])root.addEventListener(event,draw,{signal});
-    draw();return {update:draw,geometry,contours,view:()=>({...view}),
+    draw();return {update:draw,geometry,contours,view:()=>({...view}),setZoom:level=>navigate('zoom',level),
         visibleFaces:()=>[...geometry.faces].filter(([,f])=>{
             const xs=f.points.map(p=>p[0]),ys=f.points.map(p=>p[1]);
             return Math.max(...xs)>=frame.west&&Math.min(...xs)<=frame.east&&Math.max(...ys)>=frame.south&&Math.min(...ys)<=frame.north;

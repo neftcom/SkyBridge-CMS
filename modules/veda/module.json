@@ -1,7 +1,7 @@
 {
   "id": "veda",
   "api": 1,
-  "version": "0.1.0-dev.41",
+  "version": "0.1.0-dev.42",
   "schema_version": 1,
   "storage": "none",
   "requires": [],
@@ -78,6 +78,7 @@
     "templates/admin/modules/veda/viewport-controls.css",
     "templates/admin/modules/veda/camera-overlay.php",
     "templates/admin/modules/veda/workspace.js",
+    "templates/admin/modules/veda/diagram-controls.js",
     "templates/admin/modules/veda/local-hud.js",
     "templates/admin/modules/veda/local-hud-geometry.js",
     "templates/admin/modules/veda/local-hud.css",

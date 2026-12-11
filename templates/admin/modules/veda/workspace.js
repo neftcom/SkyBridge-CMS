@@ -5,6 +5,7 @@ import {visualizerECharts} from './renderer-echarts.js';
 import {mountAstrologyLayer} from './astrology-layer.js';
 import {localAnalysisAdapter,visualizerVendorController,visualizerVendorTimeline} from './renderer-shared.js';
 import {attachResultTabs} from './result-tabs.js';
+import {attachDiagramControls} from './diagram-controls.js';
 import {attachAnalysisViews} from './analysis-views.js';
 import {attachSectionOverlay} from './section-overlay.js';
 import {attachTerrainPlan} from './terrain-plan.js';
@@ -355,6 +356,7 @@ export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/s
         state.nativeSolarSurface=attachNativeSolarSurface(root,solarBinding,timeline,panels,state.terrainPlan,signal);
         state.terrainDetail=attachTerrainDetail(root,models,panels[1],state.terrainPlan,signal);
         state.terrainEvidence=attachTerrainEvidence(root,models,timeline,solarLink,signal);
+        attachDiagramControls(root,state.terrainPlan,signal);
         state.ready=true;root.dataset.rendererState='ready';
         return state;
     }catch(e){state.error=String(e);root.dataset.rendererState='error';dispose();throw e;}

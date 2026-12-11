@@ -113,7 +113,7 @@
     inset: auto auto 4px 4px;
 }
 .veda-camera-field > .veda-map-attribution { inset-block-end: 50px }
-:is(.veda-scene-tools,.veda-camera-overlay,.veda-view-tablist,.veda-camera-field,.veda-observer-coordinate-pane,.veda-view-fallback) .veda-navigation-icon {
+:is(.veda-scene-tools,.veda-camera-overlay,.veda-diagram-dock,.veda-view-tablist,.veda-camera-field,.veda-observer-coordinate-pane,.veda-view-fallback) .veda-navigation-icon {
     display: inline-grid;
     place-items: center;
     flex: 0 0 44px;
@@ -132,7 +132,7 @@
     cursor: pointer;
 }
 .veda-scene-tools summary.veda-navigation-icon::before { content: none }
-:is(.veda-scene-tools,.veda-camera-overlay,.veda-view-tablist,.veda-camera-field,.veda-observer-coordinate-pane,.veda-view-fallback) .veda-navigation-icon .cms-icon {
+:is(.veda-scene-tools,.veda-camera-overlay,.veda-diagram-dock,.veda-view-tablist,.veda-camera-field,.veda-observer-coordinate-pane,.veda-view-fallback) .veda-navigation-icon .cms-icon {
     width: 23px;
     height: 23px;
     opacity: .84;
@@ -160,4 +160,36 @@
 .cms-observation-workspace[data-initial-view="both"] .veda-scene-controls :is(.veda-popup-panel,.veda-earth-controls) {
     position: static;
     max-height: 48vh;
+}
+
+.veda-diagram-dock:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .5rem;
+    min-height: 48px;
+    padding-inline: 4px;
+}
+.veda-diagram-dock [data-observer-position] { margin-inline-end: auto }
+.veda-diagram-dock [data-diagram-zoom] {
+    width: min(13rem, 70%);
+    min-height: 44px;
+    margin: 0;
+    accent-color: #8ab7ce;
+}
+.veda-diagram-scroll {
+    width: min(100%, 76vh);
+    margin-inline: auto;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+[data-diagram-level="1"] { --veda-diagram-scale: 1.25 }
+[data-diagram-level="2"] { --veda-diagram-scale: 1.5 }
+[data-diagram-level="3"] { --veda-diagram-scale: 2 }
+[data-diagram-level="4"] { --veda-diagram-scale: 3 }
+[data-diagram-level="5"] { --veda-diagram-scale: 4 }
+[data-diagram-level]:not([data-diagram-level="0"]) { overflow: auto }
+[data-diagram-level]:not([data-diagram-level="0"]) > svg {
+    transform-origin: top left;
+    transform: scale(var(--veda-diagram-scale));
 }

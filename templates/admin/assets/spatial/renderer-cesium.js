@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {spatial,selectionState,visualizerActiveLinks,defaultSpatialLayers,spatialLayerMask,spatialObjectVisible,terrainColorMap,terrainPaletteChanges} from './renderer-shared.js';
-import {createLocationPreview,earthDisplayShells,earthSkyProjection,earthEnuTransform,localCameraOrbit,earthResolutionScale,earthSurfaceVisible,earthLabelLayout,createObserverBillboard,spatialFontFamily,spatialLabelInk,referenceSphereLines,sphereGridStyle} from './renderer-location.js';
+import {observeEarthCamera,createLocationPreview,earthDisplayShells,earthSkyProjection,earthEnuTransform,localCameraOrbit,earthResolutionScale,earthSurfaceVisible,earthLabelLayout,createObserverBillboard,spatialFontFamily,spatialLabelInk,referenceSphereLines,sphereGridStyle} from './renderer-location.js';
 import {createEarthNavigation,earthOverviewFitDistance,attachEarthOverviewZoom} from '../core/visualizer-cesium-camera.js';
 import {createCesiumZodiac} from '../astrology/zodiac-renderer.js';
 import {houseGeometry} from '../astrology/house-renderer.js';
@@ -334,12 +334,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,openi
             const cam=v.camera,volume=cam.frustum.computeCullingVolume(cam.positionWC,cam.directionWC,cam.upWC);
             return [...faceBounds].filter(([,bounds])=>volume.computeVisibility(bounds)!==C.Intersect.OUTSIDE).map(([id])=>id);
         };
-        const onCameraChange=(callback,gesture=()=>{})=>{
-            let last=JSON.stringify(cameraPose());
-            const render=s.postRender.addEventListener(()=>{const next=JSON.stringify(cameraPose());if(next!==last){last=next;callback();}});
-            const start=v.camera.moveStart.addEventListener(()=>gesture(true)),end=v.camera.moveEnd.addEventListener(()=>gesture(false));
-            return ()=>{render();start();end();};
-        };
+        const onCameraChange=(callback,gesture)=>observeEarthCamera(v,cameraPose,callback,gesture);
         return {...selection,terrainAvailable:host.dataset.reliefSource!=='unavailable',basemapReady:provider!==null,basemapStatus,earthView,hasEarthObserver:earthNavigation.hasObserver,
             earthPlacesReady:placeLayer!==null,earthPlaceCount:()=>placeLayer?.count()??0,
             earthPlaceVisibleCount:()=>placeLayer?.visibleCount()??0,
