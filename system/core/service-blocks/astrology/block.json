@@ -2,7 +2,7 @@
   "format": 1,
   "id": "astrology",
   "api": 1,
-  "version": "0.1.21",
+  "version": "0.1.22",
   "operations": {
     "divisions": {
       "version": 1,
@@ -2098,6 +2098,24 @@
           "$list": "string"
         }
       }
+    },
+    "interpretation_guide": {
+      "version": 1,
+      "description": "Read one localized SkyBridge interpretation handbook entry with its stable identifier and edition.",
+      "fields": {
+        "entry": "string",
+        "locale": "string"
+      },
+      "required": [
+        "entry",
+        "locale"
+      ],
+      "result": {
+        "edition": "string",
+        "id": "string",
+        "title": "string",
+        "text": "string"
+      }
     }
   },
   "dependencies": {
@@ -2118,7 +2136,13 @@
     }
   },
   "assets": [
-    "ashtakuta-v1.json"
+    "ashtakuta-v1.json",
+    "guide-ru.json",
+    "guide-en.json",
+    "guide-be.json",
+    "guide-de.json",
+    "guide-fr.json",
+    "guide-it.json"
   ],
   "sources": [
     "classical-rules.php",
@@ -2137,6 +2161,7 @@
     "western-figure.php",
     "western-natal.php",
     "panchang.php",
-    "sidereal-figure.php"
+    "sidereal-figure.php",
+    "interpretation-guide.php"
   ]
 }

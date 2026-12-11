@@ -267,6 +267,7 @@
   "block.astrology.panchang_boundaries",
   "block.astrology.zodiac_sectors",
   "block.astrology.uniform_cusps",
+  "block.astrology.interpretation_guide",
   "module.astro-calculations.calculate",
   "module.astro-calculations.profile_archive",
   "module.astro-calculations.interpretation_facts",

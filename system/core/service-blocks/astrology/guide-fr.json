@@ -1,0 +1,34 @@
+{
+  "elements-modes": [
+    "Éléments et modes",
+    "Le feu évoque l’impulsion, la terre la pratique, l’air les échanges et l’eau le ressenti. Le mode cardinal amorce, le fixe maintient et le mutable adapte. Accorder le même poids aux groupes ex æquo."
+  ],
+  "house-groups": [
+    "Trois groupes de maisons",
+    "Les maisons angulaires (1, 4, 7, 10) évoquent l’initiative, les succédentes (2, 5, 8, 11) la consolidation et les cadentes (3, 6, 9, 12) l’apprentissage et les échanges. Comparer les effectifs en conservant les ex æquo."
+  ],
+  "house-lord": [
+    "Maître de maison",
+    "Identifier le signe au début de la maison et son maître. La maison gouvernée indique le thème. La maison occupée indique le domaine où la tradition situe son expression. Une planète peut tenir deux rôles."
+  ],
+  "horary-contact": [
+    "Aspect et réception",
+    "Un aspect appliquant se rapproche de l’exactitude, un aspect séparant s’en éloigne. En réception mutuelle par domicile, chaque planète occupe un signe gouverné par l’autre. Distinguer phase et réception. Aucun de ces indices ne date à lui seul un événement."
+  ],
+  "lunar-divisions": [
+    "Lune en D1 et D9",
+    "La maison de la Lune indique un domaine d’attention dans le thème de la question. Comparer son signe dans le thème de base (D1) et le navamsa (D9). Leur concordance se nomme vargottama. Elle ne tranche pas à elle seule la question."
+  ],
+  "birth-dasha": [
+    "Demeure lunaire et période initiale",
+    "Le nakshatra natal de la Lune désigne le maître de la période initiale de Vimshottari. Il fixe le point de départ de la suite. Pour une autre date, calculer la période alors en vigueur."
+  ],
+  "positional-strength": [
+    "Force de position",
+    "Comparer les scores de Sthana Bala en virupas en conservant les ex æquo. Ils décrivent la composante positionnelle de la force planétaire. Le Shadbala complet demande d’autres composantes."
+  ],
+  "raw-sarva": [
+    "Totaux bruts d’Ashtakavarga",
+    "La somme des sept lignes planétaires par signe donne le Sarvashtakavarga brut. Comparer les extrêmes d’un même thème avant réduction. Un score compte les contributions du tableau, sans mesurer la probabilité d’un événement."
+  ]
+}

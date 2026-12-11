@@ -1,6 +1,7 @@
 <?php
 // SPDX-License-Identifier: MIT
 return [
+    'interpretation_guide'=>static fn(array $in):array=>cms_astrology_interpretation_guide($in),
     'zodiac_sectors'=>static fn(array $in):array=>cms_astrology_zodiac_sectors(cms_astrology_number($in['longitude'],0,360)),
     'uniform_cusps'=>static fn(array $in):array=>['cusps'=>cms_astrology_uniform_cusps($in['system'],cms_astrology_number($in['ascendant'],0,360))],
     'sidereal_figure'=>static fn(array $in):array=>cms_astrology_sidereal_figure($in),

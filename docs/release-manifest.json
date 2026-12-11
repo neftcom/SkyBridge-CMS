@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "1f993fb3c447d556ffbbc32b4aeccc369f168ef5",
-  "local_candidate": "Qualification of build 044: document full module audit and register all six localized chart labels",
-  "inventory_sha256": "5882cfcb9cde9c2bb772f6c26e0ea567e5564021bc20bd00294994bf86f9b5c2",
+  "base_code_commit": "b1cdc8b158eb3a4df2c6006b9e81a220b47bb7d8",
+  "local_candidate": "Build 045: publish versioned interpretation handbooks in the Astrology block",
+  "inventory_sha256": "860ef5e980a225a7fdc2714bd667d117c9cd1a5c9e799d8a43a7d77e448d0a38",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -54,7 +54,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "a7350563bfb107d1fd5575e2bb0aa7e2d09b7aff"
+      "git_blob_sha1": "126dc29d6eb4db9b36879de6913e02207815c247"
     },
     {
       "path": "account.php",
@@ -228,13 +228,13 @@
     },
     {
       "path": "docs/core-api-reference.md",
-      "bytes": 75510,
-      "git_blob_sha1": "41097bf70e983b6f925d8fd03bf321552b079648"
+      "bytes": 75709,
+      "git_blob_sha1": "e061329a21861af0e641e16a1b01c042a872e9f6"
     },
     {
       "path": "docs/core-service-blocks.md",
-      "bytes": 32220,
-      "git_blob_sha1": "8a7aa8765b78f989e6920b6a77b3b0182be51d06"
+      "bytes": 32352,
+      "git_blob_sha1": "fb88957b6bf51bbcfb37f2b3d33a259ee7991696"
     },
     {
       "path": "docs/database-scaling.md",
@@ -283,8 +283,8 @@
     },
     {
       "path": "docs/en/core.md",
-      "bytes": 64123,
-      "git_blob_sha1": "72f3922f942e2574d6ef8075865f6483e0b57cd7"
+      "bytes": 64311,
+      "git_blob_sha1": "610b241745f8274ffeba011dcd415f5f3bda4148"
     },
     {
       "path": "docs/en/modules.md",
@@ -778,8 +778,8 @@
     },
     {
       "path": "docs/veda-integration.md",
-      "bytes": 20038,
-      "git_blob_sha1": "59d35174d1d55b871a3e378f54c9e48c70f00c19"
+      "bytes": 20225,
+      "git_blob_sha1": "d5183bbbef82880f8b16759f58876140875e586e"
     },
     {
       "path": "docs/veda-observer-workspace.md",
@@ -5118,8 +5118,8 @@
     },
     {
       "path": "system/core/service-blocks/astrology/api.php",
-      "bytes": 6937,
-      "git_blob_sha1": "5431171d09148665499ed45bbc9a1d671fbfcf8f"
+      "bytes": 7034,
+      "git_blob_sha1": "b46adceb382ae9a157b36e5c13197003298c6a0b"
     },
     {
       "path": "system/core/service-blocks/astrology/ashtakavarga.php",
@@ -5153,8 +5153,8 @@
     },
     {
       "path": "system/core/service-blocks/astrology/block.json",
-      "bytes": 56790,
-      "git_blob_sha1": "bb9cf4da1b8b235c3f787d38f3677446426aa5a6"
+      "bytes": 57403,
+      "git_blob_sha1": "d842016b1c70b50841b41e60d6fb25a5998a7329"
     },
     {
       "path": "system/core/service-blocks/astrology/calendar-strength.php",
@@ -5165,6 +5165,41 @@
       "path": "system/core/service-blocks/astrology/classical-rules.php",
       "bytes": 6656,
       "git_blob_sha1": "043c42e3110b6ae959f2bd1355951c22c24ff5db"
+    },
+    {
+      "path": "system/core/service-blocks/astrology/guide-be.json",
+      "bytes": 3461,
+      "git_blob_sha1": "aff7ee9c324a3f298140f2fd0241c6068ef2450b"
+    },
+    {
+      "path": "system/core/service-blocks/astrology/guide-de.json",
+      "bytes": 2242,
+      "git_blob_sha1": "d6884944f41b89de5c6b85427956cb96b0e4978e"
+    },
+    {
+      "path": "system/core/service-blocks/astrology/guide-en.json",
+      "bytes": 2201,
+      "git_blob_sha1": "ab44fc438482b3cd1fc22b6d1553de34496237c7"
+    },
+    {
+      "path": "system/core/service-blocks/astrology/guide-fr.json",
+      "bytes": 2282,
+      "git_blob_sha1": "9e80217b9d5e13bb3b8d03be116e643cc743e75b"
+    },
+    {
+      "path": "system/core/service-blocks/astrology/guide-it.json",
+      "bytes": 2214,
+      "git_blob_sha1": "f28a62d5e6e4ed3b5647ee6c3bda4eb1d9d14043"
+    },
+    {
+      "path": "system/core/service-blocks/astrology/guide-ru.json",
+      "bytes": 3971,
+      "git_blob_sha1": "d58886793bf6ca25070e978b7a905f74f6aa4e09"
+    },
+    {
+      "path": "system/core/service-blocks/astrology/interpretation-guide.php",
+      "bytes": 696,
+      "git_blob_sha1": "48ff2a73f9120804a7371f796f22e304a4114a5c"
     },
     {
       "path": "system/core/service-blocks/astrology/neecha-bhanga.php",
@@ -9564,7 +9599,7 @@
     {
       "path": "templates/veda/template.json",
       "bytes": 24869,
-      "git_blob_sha1": "9e6257241eaa8758ffa61c5b3062a4a6469bd27f"
+      "git_blob_sha1": "2f18f0fc9363109d987ebe776b166da7cc92f17e"
     },
     {
       "path": "tests/acceptance-generic.py",
@@ -10042,6 +10077,11 @@
       "git_blob_sha1": "b5fe0f3bcaed40e13f2478c25efb6e6bfd35b820"
     },
     {
+      "path": "tests/astrology-interpretation-guide.php",
+      "bytes": 967,
+      "git_blob_sha1": "181a9298d37a6ef63f8d602a45e21161c28e8f55"
+    },
+    {
       "path": "tests/audit-refactor.php",
       "bytes": 6085,
       "git_blob_sha1": "98c27e17ca0ab1e2f2286e61134f4440a2c3faba"
@@ -10303,8 +10343,8 @@
     },
     {
       "path": "tests/common-edition-contract.py",
-      "bytes": 5005,
-      "git_blob_sha1": "f8e7bcf23efd4a5c758bfc19e85a9374b22f7282"
+      "bytes": 5017,
+      "git_blob_sha1": "419c8af4313673db91ef7bf4d5fbe11901930c78"
     },
     {
       "path": "tests/common-module-installation.php",
@@ -11273,8 +11313,8 @@
     },
     {
       "path": "tests/fixtures/core-api-catalog.json",
-      "bytes": 10257,
-      "git_blob_sha1": "3d2b68f08f7ace218c119f39655ac48082330b3c"
+      "bytes": 10299,
+      "git_blob_sha1": "7565ec262457e57c15afbe524bfc19c511ec5937"
     },
     {
       "path": "tests/fixtures/furka-geoid.json",
@@ -12793,8 +12833,8 @@
     },
     {
       "path": "tests/veda-module-astrology.php",
-      "bytes": 13044,
-      "git_blob_sha1": "449d6e9c32e6e21ad0c2f3f641102d4a5c5e20a9"
+      "bytes": 13055,
+      "git_blob_sha1": "4487e564e34d6558ad276780af87d0570b5a2077"
     },
     {
       "path": "tests/veda-native-gradient-browser.py",

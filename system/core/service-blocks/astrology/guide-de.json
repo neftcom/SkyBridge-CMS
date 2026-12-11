@@ -1,0 +1,34 @@
+{
+  "elements-modes": [
+    "Elemente und Qualitäten",
+    "Feuer steht für Impulse, Erde für praktische Arbeit, Luft für Austausch und Wasser für Empfindungen. Kardinale Zeichen beginnen, fixe erhalten und bewegliche passen sich an. Bei Gleichstand sind alle führenden Gruppen zu berücksichtigen."
+  ],
+  "house-groups": [
+    "Drei Häusergruppen",
+    "Eckhäuser (1, 4, 7, 10) stehen für Initiative, nachfolgende Häuser (2, 5, 8, 11) für Festigung und fallende Häuser (3, 6, 9, 12) für Lernen und Austausch. Die Planeten je Gruppe zählen und Gleichstände bewahren."
+  ],
+  "house-lord": [
+    "Hausherrscher",
+    "Zuerst das Zeichen am Hausanfang und dessen Herrscher bestimmen. Das beherrschte Haus gibt das Thema an. Das besetzte Haus zeigt dessen symbolisches Ausdrucksfeld. Ein Planet kann zwei Rollen übernehmen."
+  ],
+  "horary-contact": [
+    "Aspekt und Rezeption",
+    "Ein applikativer Aspekt nähert sich der Exaktheit, ein separativer entfernt sich. Bei gegenseitiger Domizilrezeption steht jeder Planet im Zeichen des anderen. Phase und Rezeption getrennt lesen. Keines von beiden allein datiert ein Ereignis."
+  ],
+  "lunar-divisions": [
+    "Mond in D1 und D9",
+    "Das Mondhaus bezeichnet ein Aufmerksamkeitsfeld im Fragehoroskop. Das Mondzeichen im Grundhoroskop (D1) mit dem im Navamsa (D9) vergleichen. Übereinstimmung heißt Vargottama. Sie entscheidet die Frage nicht allein."
+  ],
+  "birth-dasha": [
+    "Mondstation und Anfangsperiode",
+    "Das Geburtsnakshatra des Mondes bestimmt den Herrscher der ersten Vimshottari-Periode. Es verankert die Folge. Für einen anderen Zeitpunkt muss die dann geltende Periode berechnet werden."
+  ],
+  "positional-strength": [
+    "Positionsstärke",
+    "Sthana-Bala-Werte in Virupas vergleichen und Gleichstände berücksichtigen. Sie beschreiben die Positionskomponente der Planetenstärke. Für das vollständige Shadbala sind weitere Komponenten nötig."
+  ],
+  "raw-sarva": [
+    "Rohsummen der Ashtakavarga",
+    "Die Summe der sieben Planetenreihen je Zeichen ergibt die rohe Sarvashtakavarga. Höchst- und Tiefstwerte im selben Horoskop vor Reduktionen vergleichen. Der Wert zählt Tabellenbeiträge und misst keine Ereigniswahrscheinlichkeit."
+  ]
+}

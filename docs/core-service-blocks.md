@@ -11,7 +11,7 @@ Each installed block owns its contract in its package manifest. The core retains
 | Geometry | 1 | 0.1.13 | Pure spatial and numerical primitives: vectors, matrices, affine transforms, angles, intersections, topology, mesh camera and disc overlap. |
 | Position | 1 | 0.1.31 | Civil time, geographic coordinates, ellipsoid and reference frames, geodesics, projections, prepared maps, regional terrain, profiles, horizon and ray checks. |
 | Astronomy | 1 | 0.1.27 | Physical celestial coordinates, observer tracks, celestial events, angular loci, visibility, sampled solar/lunar shadows and terrain illumination. |
-| Astrology | 1 | 0.1.21 | Pure traditional astrological classifications, periods, relationships, dignity, strength, Ashtakavarga, yoga conditions and aspects; not physical ephemeris or predictions. |
+| Astrology | 1 | 0.1.22 | Pure traditional astrological classifications, periods, relationships, dignity, strength, Ashtakavarga, yoga conditions and aspects; not physical ephemeris or predictions. |
 
 The libraries accept typed values and return typed data, not HTML. Geometry is independent; Position uses Geometry; Astronomy and Astrology each use Geometry and Position. Astrology consumes explicit astronomical values supplied by the caller; it does not depend on the Astronomy provider. The neutral theme can operate without any of them.
 
@@ -253,6 +253,7 @@ These are bounded traditional methods on supplied values; the shared dispatcher 
 | `panchang_boundaries` | 1 | Classify sampled lunar crossings into chronological panchang boundaries. |
 | `zodiac_sectors` | 1 | Classify a full-precision zodiac longitude into sign, lunar mansion, quarter and Navamsa. |
 | `uniform_cusps` | 1 | Construct the twelve equal or whole-sign house cusps from a zodiac ascendant. |
+| `interpretation_guide` | 1 | Read one localized SkyBridge interpretation handbook entry with its stable identifier and edition. |
 | `sidereal_figure` | 1 | Build whole-sign sidereal positions, sixteen divisional sign maps and four lunar indices from supplied tropical angles and ayanamsa. |
 
 ## Deployment-owned data assets

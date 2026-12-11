@@ -1,0 +1,34 @@
+{
+  "elements-modes": [
+    "Elementi e modalità",
+    "Il fuoco suggerisce impulso, la terra pratica, l’aria scambio e l’acqua sentimento. I segni cardinali avviano, i fissi sostengono e i mobili si adattano. In caso di parità considerare tutti i gruppi in testa."
+  ],
+  "house-groups": [
+    "Tre gruppi di case",
+    "Le case angolari (1, 4, 7, 10) richiamano l’iniziativa, le succedenti (2, 5, 8, 11) il consolidamento e le cadenti (3, 6, 9, 12) l’apprendimento e lo scambio. Confrontare i conteggi mantenendo i pari merito."
+  ],
+  "house-lord": [
+    "Signore della casa",
+    "Individuare il segno all’inizio della casa e il suo signore. La casa governata indica il tema, quella occupata il campo in cui la tradizione ne legge l’espressione. Un pianeta può assumere due ruoli."
+  ],
+  "horary-contact": [
+    "Aspetto e ricezione",
+    "Un aspetto applicante si avvicina all’esattezza, uno separante se ne allontana. Nella mutua ricezione per domicilio ciascun pianeta occupa un segno governato dall’altro. Distinguere fase e ricezione. Nessuno dei due indicatori da solo data un evento."
+  ],
+  "lunar-divisions": [
+    "Luna in D1 e D9",
+    "La casa lunare indica un ambito di attenzione nella carta della domanda. Confrontare il segno lunare nella carta base (D1) con quello nel navamsa (D9). La coincidenza si chiama vargottama. Da sola non risolve la domanda."
+  ],
+  "birth-dasha": [
+    "Dimora lunare e periodo iniziale",
+    "Il nakshatra lunare di nascita individua il signore del periodo iniziale di Vimshottari. È il punto di partenza della sequenza. Per un’altra data occorre calcolare il periodo allora in corso."
+  ],
+  "positional-strength": [
+    "Forza posizionale",
+    "Confrontare i valori di Sthana Bala in virupa mantenendo i pari merito. Descrivono la componente posizionale della forza planetaria. Per lo Shadbala completo occorrono altre componenti."
+  ],
+  "raw-sarva": [
+    "Totali grezzi di Ashtakavarga",
+    "La somma delle sette righe planetarie per segno dà il Sarvashtakavarga grezzo. Confrontare gli estremi nella stessa carta prima delle riduzioni. Il punteggio conta i contributi della tabella e non misura la probabilità di un evento."
+  ]
+}

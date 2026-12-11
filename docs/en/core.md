@@ -317,6 +317,7 @@ The following built-in operations are defined by `cms_core_builtin_api_definitio
 | `block.astrology.panchang_boundaries` | 1 | `public` | `read` | `elongation`, `nakshatra`, `yoga` | Classify sampled lunar crossings into chronological panchang boundaries. |
 | `block.astrology.zodiac_sectors` | 1 | `public` | `read` | `longitude` | Classify a full-precision zodiac longitude into sign, lunar mansion, quarter and Navamsa. |
 | `block.astrology.uniform_cusps` | 1 | `public` | `read` | `system`, `ascendant` | Construct the twelve equal or whole-sign house cusps from a zodiac ascendant. |
+| `block.astrology.interpretation_guide` | 1 | `public` | `read` | `entry`, `locale` | Read one localized SkyBridge interpretation handbook entry with its stable identifier and edition. |
 
 [Commands](commands.md) · [Modules](modules.md) · [Templates](templates.md) · [Architecture](../architecture.md) · [Development plan](../development-plan.md)
 

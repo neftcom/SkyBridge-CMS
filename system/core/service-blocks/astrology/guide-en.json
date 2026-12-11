@@ -1,0 +1,34 @@
+{
+  "elements-modes": [
+    "Elements and modalities",
+    "An element describes a mode of expression. Fire suggests impulse, earth practical work, air exchange and water feeling. Cardinal signs initiate, fixed signs sustain and mutable signs adapt. Give equally represented leaders equal weight."
+  ],
+  "house-groups": [
+    "Three house groups",
+    "Angular houses (1, 4, 7, 10) suggest initiative, succedent houses (2, 5, 8, 11) consolidation, and cadent houses (3, 6, 9, 12) learning and exchange. Compare the number of planets in each group and retain ties."
+  ],
+  "house-lord": [
+    "House lord",
+    "Identify the sign at the start of the house and its ruler. The ruled house supplies the topic. The occupied house supplies the area in which the tradition reads its expression. One planet can represent two roles."
+  ],
+  "horary-contact": [
+    "Aspect and reception",
+    "An applying aspect moves toward exactness and a separating one moves away. Mutual domicile reception means each planet occupies a sign ruled by the other. Phase and reception answer different questions. Neither alone dates an event."
+  ],
+  "lunar-divisions": [
+    "Moon in D1 and D9",
+    "The Moon’s house indicates an area of attention in the question chart. Compare its sign in the main chart (D1) with its Navamsa sign (D9). Agreement is called vargottama. The repeated sign alone cannot settle the question."
+  ],
+  "birth-dasha": [
+    "Lunar mansion and opening period",
+    "The Moon’s birth nakshatra identifies the ruler of the opening Vimshottari period. This anchors the sequence. To discuss another date, calculate the period in force on that date."
+  ],
+  "positional-strength": [
+    "Positional strength",
+    "Compare Sthana Bala scores in virupas and preserve ties. They describe the positional component of planetary strength. A full Shadbala assessment requires additional components."
+  ],
+  "raw-sarva": [
+    "Raw Ashtakavarga totals",
+    "Adding the seven planetary rows for each sign gives raw Sarvashtakavarga. Compare the highest and lowest signs within one chart before reductions. A score counts contributions under the table rules. It does not measure event probability."
+  ]
+}
