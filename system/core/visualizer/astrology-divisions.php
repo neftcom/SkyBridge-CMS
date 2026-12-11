@@ -87,3 +87,13 @@ function cms_visualizer_astro_division_scene(string $name,array $division,string
             ['id'=>'division-grid','visible'=>true,'objects'=>$grid],
             ['id'=>'division-labels','visible'=>true,'objects'=>$labels]]]);
 }
+
+function cms_visualizer_astro_varga(array $frame,int $division): array {
+    $maps=array_column($frame['maps'],'signs','body');
+    $sign=static function(string $body)use($maps,$division):int {
+        return array_column($maps[$body],'sign','division')[$division]??throw new InvalidArgumentException('invalid_division');
+    };
+    $positions=[];
+    foreach($frame['positions'] as $p) $positions[]=['body'=>$p['body'],'sign'=>$sign($p['body'])];
+    return cms_visualizer_astro_sign_groups($sign('ascendant'),$positions,'sign');
+}

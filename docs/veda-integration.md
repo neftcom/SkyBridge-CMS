@@ -12,14 +12,14 @@ Veda is a selectable open CMS composition. It uses the common core, four indepen
 | [astro-interpretation](../modules/astro-interpretation/module.json) | Versioned traditional rules, explicit approval, evaluation and authorized AI explanation. |
 | [veda theme](../templates/veda/template.json) | Localized appearance and reviewed setup, including Library and Astrology placements. |
 
-The module manager installs and enables the components through normal CMS contracts. The theme setup requires Geometry 0.1.13, Position 0.1.31, Astronomy 0.1.27 and Astrology 0.1.18, API 1. Its module list is:
+The module manager installs and enables the components through normal CMS contracts. The theme setup requires Geometry 0.1.13, Position 0.1.31, Astronomy 0.1.27 and Astrology 0.1.19, API 1. Its module list is:
 
 | Module | Minimum version | Recipe activation |
 |---|---|---|
 | `text-library` | 0.1.0-dev.15 | yes |
 | `astro-calculations` | 0.1.0-dev.45 | yes |
 | `astro-calendar` | 0.1.0-dev.4 | yes |
-| `astro-prashna` | 0.1.0-dev.1 | yes |
+| `astro-prashna` | 0.1.0-dev.2 | yes |
 | `astro-natal` | 0.1.0-dev.2 | yes |
 | `astro-horary` | 0.1.0-dev.9 | yes |
 | `astro-interpretation` | 0.1.0-dev.6 | yes |
@@ -55,7 +55,7 @@ The common visualizer owns neutral models. The module's browser adapters render 
 
 ## Typed Astrology library API
 
-Source of truth: the `astrology` entry of [service-blocks.json](../system/core/service-blocks.json), version 0.1.18, API 1. All 43 operations are registered through the same shared typed dispatcher: `cms_core_api_call('block.astrology.'.$operation, $input, $context, $version)`. The calculation module declares the block and its consumed operation versions. The block pins Geometry and Position for exact normalization and geographic transport, and uses the existing dependency checks. No generic HTTP, native, calculation-scheduler or AI execution grant is implied. Personal chart access remains in the application.
+Source of truth: the `astrology` entry of [service-blocks.json](../system/core/service-blocks.json), version 0.1.19, API 1. All 44 operations are registered through the same shared typed dispatcher: `cms_core_api_call('block.astrology.'.$operation, $input, $context, $version)`. The calculation module declares the block and its consumed operation versions. The block pins Geometry and Position for exact normalization and geographic transport, and uses the existing dependency checks. No generic HTTP, native, calculation-scheduler or AI execution grant is implied. Personal chart access remains in the application.
 
 | Operation | Version | Required fields | Result fields | Description |
 |---|---:|---|---|---|
@@ -102,6 +102,7 @@ Source of truth: the `astrology` entry of [service-blocks.json](../system/core/s
 | `western_figure` | 1 | `ascendant`, `midheaven`, `cusps`, `positions` | `chart`, `frame`, `aspects` | Build a western wheel from supplied angles, cusps and planet samples, with house membership and major aspects. |
 | `western_natal_indicators` | 1 | `ascendant`, `midheaven`, `positions` | `version`, `convention`, `state`, `body_count`, `elements`, `modalities`, `rows`, `minor_aspects`, `angle_aspects`, `pattern_convention`, `patterns` | Calculate natal element and modality counts, minor and axis aspects and complete aspect patterns from a tropical snapshot. |
 | `panchang_indices` | 1 | `elongation`, `nakshatra`, `yoga` | `tithi`, `karana_half`, `nakshatra`, `yoga` | Classify elongation, sidereal lunar longitude and the solar-lunar sum into four panchang indices. |
+| `sidereal_figure` | 1 | `ascendant`, `midheaven`, `ayanamsa`, `positions` | `ascendant`, `midheaven`, `asc_ruler`, `positions`, `maps`, `initial`, `rounded_boundary_disagreement` | Build whole-sign sidereal positions, sixteen divisional sign maps and four lunar indices from supplied tropical angles and ayanamsa. |
 
 See [module reference](modules-reference.md) for all externally declared module operations and permissions. The classical methods are traditional conventions, not scientifically established predictions.
 

@@ -3,6 +3,11 @@
 // Traditional classification only; no ephemeris, accounts or prediction.
 // Provisional, explicit Parashari sign-map convention. Calculations are
 // independent of any predictive meaning. D30 uses unequal bands, not x30.
+// Snapshot longitudes use the ten-decimal archive convention, including the wrap at 360.
+function cms_astrology_snapshot_longitude(string $raw): string {
+    $value=round(cms_astrology_number($raw,0,360),10);
+    return number_format($value>=360.0?0.0:$value,10,'.','');
+}
 function cms_astrology_varga_ids(): array {
     return [1,2,3,4,7,9,10,12,16,20,24,27,30,40,45,60];
 }

@@ -8,7 +8,7 @@
 | `astro-horary` | `0.1.0-dev.9` | `none` | 1 | `services` | Carte du moment de la question, maîtres des maisons et aspects. |
 | `astro-interpretation` | `0.1.0-dev.8` | `sql` | 1 | `ai` | Règles traditionnelles versionnées, évaluation approuvée et explication IA. |
 | `astro-natal` | `0.1.0-dev.2` | `sql` | 1 | `services` | Thème de naissance, matrice des aspects et calculs personnels. |
-| `astro-prashna` | `0.1.0-dev.1` | `none` | 1 | `services` | Carte indienne de la question, navamsha et éléments lunaires du panchang. |
+| `astro-prashna` | `0.1.0-dev.2` | `none` | 1 | `services` | Carte indienne de la question, navamsha et éléments lunaires du panchang. |
 | `avatars` | `0.1.0-dev.6` | `records` | 1 | `community` | Avatars gris facultatifs, priorité au fichier propre, défaut neutre. |
 | `contact-inbox` | `0.1.0-dev.7` | `records` | 1 | `services` | Demandes de formulaire et reçus de livraison, résolution explicite des cas incertains. |
 | `feeds` | `0.2.0-dev.6` | `none` | 1 | `materials` | RSS et JSON Feed publics, réglages indépendants. |

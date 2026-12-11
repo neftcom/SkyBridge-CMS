@@ -11,7 +11,7 @@ The authoritative declaration is [service-blocks.json](../system/core/service-bl
 | Geometry | 1 | 0.1.13 | Pure spatial and numerical primitives: vectors, matrices, affine transforms, angles, intersections, topology, mesh camera and disc overlap. |
 | Position | 1 | 0.1.31 | Civil time, geographic coordinates, ellipsoid and reference frames, geodesics, projections, prepared maps, regional terrain, profiles, horizon and ray checks. |
 | Astronomy | 1 | 0.1.27 | Physical celestial coordinates, observer tracks, celestial events, angular loci, visibility, sampled solar/lunar shadows and terrain illumination. |
-| Astrology | 1 | 0.1.18 | Pure traditional astrological classifications, periods, relationships, dignity, strength, Ashtakavarga, yoga conditions and aspects; not physical ephemeris or predictions. |
+| Astrology | 1 | 0.1.19 | Pure traditional astrological classifications, periods, relationships, dignity, strength, Ashtakavarga, yoga conditions and aspects; not physical ephemeris or predictions. |
 
 The libraries accept typed values and return typed data, not HTML. Geometry is independent; Position uses Geometry; Astronomy and Astrology each use Geometry and Position. Astrology consumes explicit astronomical values supplied by the caller; it does not depend on the Astronomy provider. The neutral theme can operate without any of them.
 
@@ -219,6 +219,7 @@ These are bounded traditional methods on supplied values; the shared dispatcher 
 | `western_figure` | 1 | Build a western wheel from supplied angles, cusps and planet samples, with house membership and major aspects. |
 | `western_natal_indicators` | 1 | Calculate natal element and modality counts, minor and axis aspects and complete aspect patterns from a tropical snapshot. |
 | `panchang_indices` | 1 | Classify elongation, sidereal lunar longitude and the solar-lunar sum into four panchang indices. |
+| `sidereal_figure` | 1 | Build whole-sign sidereal positions, sixteen divisional sign maps and four lunar indices from supplied tropical angles and ayanamsa. |
 
 ## Deployment-owned data assets
 

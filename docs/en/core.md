@@ -312,6 +312,7 @@ The following built-in operations are defined by `cms_core_builtin_api_definitio
 | `block.astrology.western_figure` | 1 | `public` | `read` | `ascendant`, `midheaven`, `cusps`, `positions` | Build a western wheel from supplied angles, cusps and planet samples, with house membership and major aspects. |
 | `block.astrology.western_natal_indicators` | 1 | `public` | `read` | `ascendant`, `midheaven`, `positions` | Calculate natal element and modality counts, minor and axis aspects and complete aspect patterns from a tropical snapshot. |
 | `block.astrology.panchang_indices` | 1 | `public` | `read` | `elongation`, `nakshatra`, `yoga` | Classify elongation, sidereal lunar longitude and the solar-lunar sum into four panchang indices. |
+| `block.astrology.sidereal_figure` | 1 | `public` | `read` | `ascendant`, `midheaven`, `ayanamsa`, `positions` | Build whole-sign sidereal positions, sixteen divisional sign maps and four lunar indices from supplied tropical angles and ayanamsa. |
 
 [Commands](commands.md) · [Modules](modules.md) · [Templates](templates.md) · [Architecture](../architecture.md) · [Development plan](../development-plan.md)
 

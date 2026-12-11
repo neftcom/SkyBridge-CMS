@@ -1,10 +1,5 @@
 <?php
 // SPDX-License-Identifier: MIT
-// Snapshot longitudes use the ten-decimal archive convention, including the wrap at 360.
-function cms_astrology_western_longitude(string $raw): string {
-    $value=round(cms_astrology_number($raw,0,360),10);
-    return number_format($value>=360.0?0.0:$value,10,'.','');
-}
 function cms_astrology_western_bodies(array $positions): void {
     $known=['sun','moon','mercury','venus','mars','jupiter','saturn','uranus','neptune','pluto'];
     $ids=array_column($positions,'body');
@@ -29,15 +24,15 @@ function cms_astrology_western_edges(string $profile,array $pairs): array {
 }
 function cms_astrology_western_figure(array $in): array {
     cms_astrology_western_bodies($in['positions']);
-    $chart=['ascendant'=>cms_astrology_western_longitude($in['ascendant']),
-        'midheaven'=>cms_astrology_western_longitude($in['midheaven']),'cusps'=>[]];
+    $chart=['ascendant'=>cms_astrology_snapshot_longitude($in['ascendant']),
+        'midheaven'=>cms_astrology_snapshot_longitude($in['midheaven']),'cusps'=>[]];
     if(count($in['cusps'])!==12) throw new InvalidArgumentException('astrology_house_order');
-    foreach($in['cusps'] as $cusp) $chart['cusps'][]=['house'=>$cusp['house'],'longitude'=>cms_astrology_western_longitude($cusp['longitude'])];
+    foreach($in['cusps'] as $cusp) $chart['cusps'][]=['house'=>$cusp['house'],'longitude'=>cms_astrology_snapshot_longitude($cusp['longitude'])];
     $frame=cms_astrology_house_frame($chart);
     $positions=[];
     foreach($in['positions'] as $p) {
         cms_astrology_number($p['speed'],-101,101);
-        $p['longitude']=cms_astrology_western_longitude($p['longitude']);
+        $p['longitude']=cms_astrology_snapshot_longitude($p['longitude']);
         $p['sign']=cms_astrology_varga_sign($p['longitude'],1);
         $positions[]=$p;
     }

@@ -15,31 +15,15 @@ function mod_astro_prashna__chart(array $input): array {
 }
 
 function mod_astro_prashna__figure(array $sample): array {
-    cms_core_service_block_load('geometry');
-    $bodies=array_column($sample['positions'],null,'body');
-    $sidereal=static fn($longitude):float=>cms_geometry_angle((float)$longitude-(float)$sample['ayanamsa']);
-    $angles=['asc'=>$sidereal($sample['ascendant'])];
-    foreach(['sun','moon','mercury','venus','mars','jupiter','saturn','north-node'] as $body)
-        $angles[$body]=$sidereal($bodies[$body]['longitude']);
-    $angles['south-node']=cms_geometry_angle($angles['north-node']+180.0);
-    $canonical=static fn(float $v):string=>number_format(cms_geometry_angle(round($v,10)),10,'.','');
-    $table=cms_core_api_call('block.astrology.varga_table',['longitudes'=>array_values(array_map($canonical,$angles))],null,1);
-    $rows=array_combine(array_keys($angles),$table['rows']);
-    $signs=static fn(array $row):array=>array_column($row['signs'],'sign','division');
-    $asc=$signs($rows['asc']);unset($rows['asc']);
     $positions=[];
-    foreach($rows as $body=>$row) {
-        $map=$signs($row);
-        $positions[]=['body'=>$body,'sign'=>$map[1],'navamsa'=>$map[9],
-            'house'=>1+(($map[1]-$asc[1]+12)%12),'longitude'=>$row['longitude']];
+    foreach($sample['positions'] as $p) {
+        if(!in_array($p['body'],['uranus','neptune','pluto'],true))
+            $positions[]=['body'=>$p['body'],'longitude'=>$p['longitude']];
     }
-    $initial=cms_core_api_call('block.astrology.panchang_indices',array_map(static fn($v)=>sprintf('%.17H',$v),[
-        'elongation'=>cms_geometry_angle($angles['moon']-$angles['sun']),'nakshatra'=>$angles['moon'],
-        'yoga'=>cms_geometry_angle($angles['sun']+$angles['moon'])]),null,1);
-    $ruler=cms_core_api_call('block.astrology.domicile_positions',['longitudes'=>[$canonical($angles['asc'])]],null,1)['rows'][0]['ruler'];
-    return ['divisions'=>['D1'=>cms_visualizer_astro_sign_groups($asc[1],$positions,'sign'),
-        'D9'=>cms_visualizer_astro_sign_groups($asc[9],$positions,'navamsa')],
-        'positions'=>$positions,'asc_ruler'=>$ruler,'initial'=>$initial];
+    $frame=cms_core_api_call('block.astrology.sidereal_figure',[
+        'ascendant'=>$sample['ascendant'],'midheaven'=>$sample['midheaven'],'ayanamsa'=>$sample['ayanamsa'],'positions'=>$positions],null,1);
+    return ['divisions'=>['D1'=>cms_visualizer_astro_varga($frame,1),'D9'=>cms_visualizer_astro_varga($frame,9)],
+        'positions'=>$frame['positions'],'asc_ruler'=>$frame['asc_ruler'],'initial'=>$frame['initial']];
 }
 
 function mod_astro_prashna__timeline(int $start): array {

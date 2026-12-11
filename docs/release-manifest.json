@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "2fdfc4fe36fcec7ca49342834239733bd673e6bd",
-  "local_candidate": "Build 20261211025 Prashna charts and four-element panchang",
-  "inventory_sha256": "b4c1472a00f0cb7e67bc1aee91d6550c8f21453990c2babc3029c88f03560865",
+  "base_code_commit": "f6a3c2e623d34cfdfca96c735368db77d1f5145f",
+  "local_candidate": "Build 20261211026 shared sidereal chart frame",
+  "inventory_sha256": "a7d5333604ba57097a518d0413bc89323674d5dd2b4d3a3275d923683af7a4b7",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -54,7 +54,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "f152492989c0967946705f0297bd153536fc9337"
+      "git_blob_sha1": "3e2f69341e1ebcbfcb5b5a86cdde260a99b9202b"
     },
     {
       "path": "account.php",
@@ -204,7 +204,7 @@
     {
       "path": "docs/be/modules.md",
       "bytes": 6573,
-      "git_blob_sha1": "dec6bf5ead3ee6b30181b31a9f4b3d9c6fa8ae5b"
+      "git_blob_sha1": "e8f23990720bcb5f2df44443b3bd50a79a2a0ba0"
     },
     {
       "path": "docs/be/templates.md",
@@ -228,13 +228,13 @@
     },
     {
       "path": "docs/core-api-reference.md",
-      "bytes": 74544,
-      "git_blob_sha1": "703f4ef55db55cb8dc0a82f7773d33634eb922d7"
+      "bytes": 74874,
+      "git_blob_sha1": "a599788f4b2baccf9130a73c8e1c999a895349df"
     },
     {
       "path": "docs/core-service-blocks.md",
-      "bytes": 29930,
-      "git_blob_sha1": "3691a1641e03b8623a4aa317950953a9890055fa"
+      "bytes": 30091,
+      "git_blob_sha1": "b511c7452eaee9e159c41d18fbd9affa42dd2bfa"
     },
     {
       "path": "docs/database-scaling.md",
@@ -259,7 +259,7 @@
     {
       "path": "docs/de/modules.md",
       "bytes": 4835,
-      "git_blob_sha1": "b9ae3ad39d5e15d7c822497d62c4b9f9ad64723c"
+      "git_blob_sha1": "0a000535ff84b1db6d1f0c59a9034905771bc720"
     },
     {
       "path": "docs/de/templates.md",
@@ -283,13 +283,13 @@
     },
     {
       "path": "docs/en/core.md",
-      "bytes": 63215,
-      "git_blob_sha1": "0c9422ca5b8b02bb69d3ad46bf836dc8a87d414c"
+      "bytes": 63464,
+      "git_blob_sha1": "a374ac5ed3dcc181744f8dd1a1544ce8337337ec"
     },
     {
       "path": "docs/en/modules.md",
       "bytes": 13509,
-      "git_blob_sha1": "cf8dc3a89b18f35084634d20f647e3ad7513ad1d"
+      "git_blob_sha1": "fe01e9fce47c70132c1a42381d69e0ce21bf210c"
     },
     {
       "path": "docs/en/templates.md",
@@ -364,7 +364,7 @@
     {
       "path": "docs/fr/modules.md",
       "bytes": 4844,
-      "git_blob_sha1": "29e33cdbe603695d4a36557f19f70c7cc254d15a"
+      "git_blob_sha1": "c9585a9fe7641f3cccc7677718e8e0498f50c626"
     },
     {
       "path": "docs/fr/templates.md",
@@ -394,7 +394,7 @@
     {
       "path": "docs/it/modules.md",
       "bytes": 4691,
-      "git_blob_sha1": "4a0843329d903017f0f1709dc43fc0984267328c"
+      "git_blob_sha1": "01dc2c6d603ec21e714928fc5a692184a34f5a04"
     },
     {
       "path": "docs/it/templates.md",
@@ -429,7 +429,7 @@
     {
       "path": "docs/modules-reference.md",
       "bytes": 25374,
-      "git_blob_sha1": "090ef2d1142017d5c0ba2add42b8ae4d5f933263"
+      "git_blob_sha1": "cf995cb7e9171b9c0565d887b0a13cb2e62828a3"
     },
     {
       "path": "docs/paid-access.md",
@@ -469,7 +469,7 @@
     {
       "path": "docs/ru/modules.md",
       "bytes": 16887,
-      "git_blob_sha1": "68220c1215a79aaf944df61f8f9573ec4bd5d540"
+      "git_blob_sha1": "06e515a5957d7df0961d832045355c06e4fca42f"
     },
     {
       "path": "docs/ru/templates.md",
@@ -778,8 +778,8 @@
     },
     {
       "path": "docs/veda-integration.md",
-      "bytes": 19089,
-      "git_blob_sha1": "0dbbd3e6c9f98c4cff4dd3abaab1866f3e58ae0d"
+      "bytes": 19407,
+      "git_blob_sha1": "a3299c4c155b64495c7059cbc5feab8e05a0d10b"
     },
     {
       "path": "docs/veda-observer-workspace.md",
@@ -1713,13 +1713,13 @@
     },
     {
       "path": "modules/astro-prashna/method.php",
-      "bytes": 4259,
-      "git_blob_sha1": "64caadfca21d28fa12882976c4d869344cb68aac"
+      "bytes": 3045,
+      "git_blob_sha1": "2fbbe28f8a18b8871fd90ccc52b1878aa010f2bc"
     },
     {
       "path": "modules/astro-prashna/module.json",
-      "bytes": 2260,
-      "git_blob_sha1": "2cba2f9777a35fcee1c7c8f031665391fe2de36e"
+      "bytes": 2176,
+      "git_blob_sha1": "594e2073dd99d07afcbd42785e8453a58f129842"
     },
     {
       "path": "modules/astro-prashna/workspace.php",
@@ -5008,8 +5008,8 @@
     },
     {
       "path": "system/core/service-blocks.json",
-      "bytes": 297225,
-      "git_blob_sha1": "da12a499e6894ef7bbf92d85a4de586b3814dad3"
+      "bytes": 298847,
+      "git_blob_sha1": "b48636f591bfbe6fac2d8725b0ed4f8fbb900d10"
     },
     {
       "path": "system/core/service-blocks.php",
@@ -5018,8 +5018,8 @@
     },
     {
       "path": "system/core/service-blocks/astrology/api.php",
-      "bytes": 6371,
-      "git_blob_sha1": "7e6f0da141edcd6fcebcf07c73dbb5a18186d461"
+      "bytes": 6458,
+      "git_blob_sha1": "f6f5340680c2f1ab423e2be625c5e811a1ce4c11"
     },
     {
       "path": "system/core/service-blocks/astrology/ashtakavarga.php",
@@ -5078,8 +5078,8 @@
     },
     {
       "path": "system/core/service-blocks/astrology/service.php",
-      "bytes": 6339,
-      "git_blob_sha1": "3046aab588cbb9de73a92312d46c4e94c3202795"
+      "bytes": 6613,
+      "git_blob_sha1": "a98e1d6bd82774c95c6f306a616527700c7231b9"
     },
     {
       "path": "system/core/service-blocks/astrology/shadbala.php",
@@ -5087,9 +5087,14 @@
       "git_blob_sha1": "5deccc19cee3129c64fff5513e01623fb77bc243"
     },
     {
+      "path": "system/core/service-blocks/astrology/sidereal-figure.php",
+      "bytes": 2474,
+      "git_blob_sha1": "ef070b67ea118986ef72b43cb9a156fa2e7441cb"
+    },
+    {
       "path": "system/core/service-blocks/astrology/western-figure.php",
-      "bytes": 2575,
-      "git_blob_sha1": "b6daf19c3b097d1ae067372924b4bd6c31846549"
+      "bytes": 2306,
+      "git_blob_sha1": "1988382b16e1b7a95da923a81e572380dc3e50bf"
     },
     {
       "path": "system/core/service-blocks/astrology/western-natal.php",
@@ -5773,8 +5778,8 @@
     },
     {
       "path": "system/core/visualizer/astrology-divisions.php",
-      "bytes": 5375,
-      "git_blob_sha1": "3409c869c3788c410ae2a9f12e121eb34091febb"
+      "bytes": 5909,
+      "git_blob_sha1": "c31780d33b1c03f6e13994376ac284c1f53a0d15"
     },
     {
       "path": "system/core/visualizer/astrology-wheel.php",
@@ -9364,7 +9369,7 @@
     {
       "path": "templates/veda/template.json",
       "bytes": 24159,
-      "git_blob_sha1": "815583866d59c88404e665145380209be65e1479"
+      "git_blob_sha1": "3e55d35c59f3e13134f90a8a749971f94dc05e89"
     },
     {
       "path": "tests/acceptance-generic.py",
@@ -10088,8 +10093,8 @@
     },
     {
       "path": "tests/common-edition-contract.py",
-      "bytes": 4625,
-      "git_blob_sha1": "ba86774e404900556de3f357eb558243ced3acc1"
+      "bytes": 4743,
+      "git_blob_sha1": "321ae5215bc938bb21f26b64f9571fcf23badf5d"
     },
     {
       "path": "tests/common-module-installation.php",
@@ -12563,8 +12568,8 @@
     },
     {
       "path": "tests/veda-module-astrology.php",
-      "bytes": 13014,
-      "git_blob_sha1": "b8aff020e5e1ce1082f18594a6f4cda7a895aa02"
+      "bytes": 13032,
+      "git_blob_sha1": "3490f08909f15bcdbdcecc6fb506fd14a5f3402e"
     },
     {
       "path": "tests/veda-native-gradient-browser.py",

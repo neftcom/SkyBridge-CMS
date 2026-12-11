@@ -7272,7 +7272,7 @@
     },
     "astrology": {
       "api": 1,
-      "version": "0.1.18",
+      "version": "0.1.19",
       "operations": {
         "divisions": {
           "version": 1,
@@ -9211,6 +9211,59 @@
             "nakshatra": "positive",
             "yoga": "positive"
           }
+        },
+        "sidereal_figure": {
+          "version": 1,
+          "description": "Build whole-sign sidereal positions, sixteen divisional sign maps and four lunar indices from supplied tropical angles and ayanamsa.",
+          "fields": {
+            "ascendant": "string",
+            "midheaven": "string",
+            "ayanamsa": "string",
+            "positions": {
+              "$list": {
+                "body": "string",
+                "longitude": "string"
+              }
+            }
+          },
+          "required": [
+            "ascendant",
+            "midheaven",
+            "ayanamsa",
+            "positions"
+          ],
+          "result": {
+            "ascendant": "string",
+            "midheaven": "string",
+            "asc_ruler": "string",
+            "positions": {
+              "$list": {
+                "body": "string",
+                "sign": "positive",
+                "navamsa": "positive",
+                "house": "positive",
+                "longitude": "string"
+              }
+            },
+            "maps": {
+              "$list": {
+                "body": "string",
+                "signs": {
+                  "$list": {
+                    "division": "positive",
+                    "sign": "positive"
+                  }
+                }
+              }
+            },
+            "initial": {
+              "tithi": "positive",
+              "karana_half": "positive",
+              "nakshatra": "positive",
+              "yoga": "positive"
+            },
+            "rounded_boundary_disagreement": "boolean"
+          }
         }
       },
       "dependencies": {
@@ -9249,7 +9302,8 @@
         "scene-layers.php",
         "western-figure.php",
         "western-natal.php",
-        "panchang.php"
+        "panchang.php",
+        "sidereal-figure.php"
       ]
     }
   },

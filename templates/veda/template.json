@@ -1,6 +1,6 @@
 {
   "schema": "sps.theme",
-  "version": "0.1.0-dev.23",
+  "version": "0.1.0-dev.24",
   "files": {
     "common/chrome.php": [
       "theme_file_common_chrome_php",
@@ -923,7 +923,7 @@
       },
       "astrology": {
         "api": 1,
-        "version": "0.1.18"
+        "version": "0.1.19"
       }
     },
     "modules": {
@@ -994,7 +994,7 @@
       },
       "astro-prashna": {
         "api": 1,
-        "min_version": "0.1.0-dev.1",
+        "min_version": "0.1.0-dev.2",
         "activate": true
       }
     },

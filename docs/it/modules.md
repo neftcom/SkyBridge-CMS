@@ -8,7 +8,7 @@
 | `astro-horary` | `0.1.0-dev.9` | `none` | 1 | `services` | Carta del momento della domanda, governatori delle case e aspetti. |
 | `astro-interpretation` | `0.1.0-dev.8` | `sql` | 1 | `ai` | Regole tradizionali versionate, valutazione approvata e spiegazione IA. |
 | `astro-natal` | `0.1.0-dev.2` | `sql` | 1 | `services` | Carta di nascita, matrice degli aspetti e calcoli personali. |
-| `astro-prashna` | `0.1.0-dev.1` | `none` | 1 | `services` | Carta indiana della domanda, navamsha ed elementi lunari del panchang. |
+| `astro-prashna` | `0.1.0-dev.2` | `none` | 1 | `services` | Carta indiana della domanda, navamsha ed elementi lunari del panchang. |
 | `avatars` | `0.1.0-dev.6` | `records` | 1 | `community` | Avatar grigi facoltativi, priorità al caricamento proprio, fallback neutro. |
 | `contact-inbox` | `0.1.0-dev.7` | `records` | 1 | `services` | Richieste da moduli e ricevute, risoluzione esplicita della consegna incerta. |
 | `feeds` | `0.2.0-dev.6` | `none` | 1 | `materials` | RSS e JSON Feed pubblici, impostazioni indipendenti. |
