@@ -3,10 +3,10 @@
 | ID | Version | Storage | Schema | Group | Use |
 |---|---|---|---|---|---|
 | `ai-chat` | `0.2.0-dev.13` | `sql` | 6 | `ai` | Guest/account chat, quotes, history, operator/AI modes; explicit model grants. |
-| `astro-calculations` | `0.1.0-dev.48` | `sql` | 1 | `services` | Private chart calculations, archive, traditional methods and comparison. |
-| `astro-calendar` | `0.1.0-dev.5` | `none` | 1 | `services` | Typed lunar calendar, Panchang and lunar months. |
+| `astro-calculations` | `0.1.0-dev.49` | `sql` | 1 | `services` | Private chart calculations, archive, traditional methods and comparison. |
+| `astro-calendar` | `0.1.0-dev.6` | `none` | 1 | `services` | Typed lunar calendar, Panchang and lunar months. |
 | `astro-horary` | `0.1.0-dev.12` | `none` | 1 | `services` | Chart for the moment of a question, its house rulers and their aspects. |
-| `astro-interpretation` | `0.1.0-dev.9` | `sql` | 1 | `ai` | Versioned traditional rules, approved evaluation and AI explanation. |
+| `astro-interpretation` | `0.1.0-dev.10` | `sql` | 1 | `ai` | Versioned traditional rules, approved evaluation and AI explanation. |
 | `astro-jyotish` | `0.1.0-dev.6` | `sql` | 1 | `services` | Divisional birth charts, dasha periods and planetary strength. |
 | `astro-natal` | `0.1.0-dev.9` | `sql` | 1 | `services` | Birth chart, aspect matrix and personal calculations. |
 | `astro-prashna` | `0.1.0-dev.6` | `none` | 1 | `services` | Indian question chart, Navamsa and lunar panchang elements. |

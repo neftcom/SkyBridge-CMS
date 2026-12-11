@@ -10,7 +10,7 @@ import tempfile
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
-CASES = ('components', 'ru', 'en', 'de', 'fr', 'it', 'be')
+CASES = ('components', 'ru', 'en', 'de', 'fr', 'it', 'be', 'sa')
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--case', choices=CASES, action='append',
                     help='Select diagnostic cases; default is every scenario')

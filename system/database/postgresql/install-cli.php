@@ -56,8 +56,7 @@ function sps_install_pg_configure_inside(PDO $db,array $composition,array $site,
         throw new InvalidArgumentException('Site title, email and HTTPS origin are required.');
     [$title,$email,$origin]=sps_install_identity($site['title'],$site['email'],$site['origin']);
     $origin=sps_site_primary_choice(sps_site_origin_configured(null,$db),$origin);
-    $language=$site['language']??$composition['setup']['default_locale'];
-    if(!in_array($language,CMS_LOCALE_IDS,true)) throw new InvalidArgumentException('Unsupported installation language.');
+    $language=cms_ui_language($site['language']??$composition['setup']['default_locale']);
     $setup=$composition['setup'];
     $builder=sps_install_profile_model(cms_site_builder_model(null,$origin),$language,true,$setup);
     $sections??=['sections'=>$builder['rows'],'sections_complete'=>'1','site_language'=>$language];

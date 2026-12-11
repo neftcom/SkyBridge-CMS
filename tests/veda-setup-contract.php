@@ -41,7 +41,7 @@ $pages=sps_install_module_plan($origin,'en',$withPage['setup'],$withPage['select
 veda_check(count($pages)===1&&$pages[0]['slug']==='books'&&$pages[0]['config']['size']===30,'Manual output parameters');
 setup_reject(fn()=>sps_install_choice(['mode'=>'manual','module_pages'=>[['module'=>'text-library','slug'=>'books','title'=>'Books','config'=>[]]]]));
 $builder=cms_site_builder_model(null,$origin);
-foreach(['ru','en','de','fr','it','be'] as $locale) {
+foreach(['ru','en','de','fr','it','be','sa'] as $locale) {
     $library=sps_install_module_plan($origin,$locale,$config,$plan['selection']);
     veda_check(array_column($library,'slug')===['library','astrology','horary','natal','prashna','jyotish']&&$library[0]['module']==='text-library'&&$library[0]['slug']==='library','Library configured');
     veda_check(str_contains($library[0]['config']['collection_labels'],'vedas|'),'Localized collections');
@@ -66,7 +66,7 @@ veda_check(!str_contains(file_get_contents($source.'/templates/admin/dashboard.p
     !str_contains(file_get_contents($source.'/vid/index.php'),'astro-calendar'),'Common dashboard and controller contain no thematic route');
 foreach($config['core_blocks'] as $id=>$pin) veda_check($pin['version']===cms_core_service_blocks()[$id]['version'],'Current thematic version pin');
 foreach($config['modules'] as $id=>$pin) veda_check(version_compare(cms_module_package($id)['version'],$pin['min_version'],'>='),'Compatible module pin: '.$id);
-foreach(CMS_LOCALE_IDS as $lang) {
+foreach([...CMS_LOCALE_IDS,'sa'] as $lang) {
     veda_check(cms_theme_editor_label('site/astro-workflows.php','veda_workflows_file','veda',$lang)===cms_tt('veda','veda_workflows_file',$lang),'Theme editor uses selected theme locale');
     veda_check(cms_theme_editor_label('admin/dashboard-links.php','veda_calendar_workflow','veda',$lang)===cms_tt('veda','veda_calendar_workflow',$lang),'Localized Veda dashboard file label');
     veda_check(cms_theme_editor_label('site/workspaces.php','veda_workspace_title','veda',$lang)===cms_tt('veda','veda_workspace_title',$lang),'Localized workspace file label');
@@ -86,7 +86,7 @@ $renderSamples=static function(string $mode,string $lang,bool $native=false)use(
     ob_start();require $source.'/templates/admin/modules/veda/spatial-result.php';return ob_get_clean();
 };
 $previousGet=$_GET;
-foreach(CMS_LOCALE_IDS as $lang)foreach(['topocentric-geometric'=>'sample_distance_topocentric_km','geocentric'=>'sample_distance_geocentric_km'] as $mode=>$key) {
+foreach([...CMS_LOCALE_IDS,'sa'] as $lang)foreach(['topocentric-geometric'=>'sample_distance_topocentric_km','geocentric'=>'sample_distance_geocentric_km'] as $mode=>$key) {
     $html=$renderSamples($mode,$lang);
     veda_check(preg_match('~<div data-result-panel="samples"[^>]*>.*?<thead>(.*?)</thead>~s',$html,$match)===1,'Sample table exists');
     preg_match_all('~<th scope="col">(.*?)</th>~s',$match[1],$head);
@@ -125,7 +125,7 @@ foreach(CMS_LOCALE_IDS as $lang)foreach(['topocentric-geometric'=>'sample_distan
     }
 }
 $_GET=$previousGet;
-echo "VEDA_SAMPLE_UNITS=PASS locales=6 frames=2\n";
+echo "VEDA_SAMPLE_UNITS=PASS locales=7 frames=2\n";
 require_once $source.'/templates/veda/site/workspaces.php';
 foreach(['visualizer','astronomy','astrology'] as $mode)veda_check(veda_workspace_mode($mode)==='astrology','Legacy observer alias: '.$mode);
 veda_check(veda_workspace_mode('unknown')===null&&veda_workspace_mode([])===null,'Unknown workspace rejected');

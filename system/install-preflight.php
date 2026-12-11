@@ -34,7 +34,7 @@ function sps_install_preflight(string $site): void {
     ];
     $lang=$_COOKIE['cms_lang']??'ru';
     require_once __DIR__.'/core/dictionary.php';
-    $lang=is_string($lang)&&in_array($lang,CMS_LOCALE_IDS,true)?$lang:'ru';
+    $lang=cms_locale_code($lang)?$lang:'ru';
     $escape=static fn($value)=>htmlspecialchars($value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
     // Keep diagnostics readable even when the packed dictionaries cannot open.
     try {

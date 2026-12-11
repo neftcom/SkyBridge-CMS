@@ -153,7 +153,8 @@ def run(php, bindir, work, browser=False, sqlite_php=None, archive=None, sha256=
             settings = work / 'site-settings.json'
             email = 'owner@example.test'
             origin = f"https://127.0.0.1:{web['local_port']()}" if dbname in ('clean_veda','clean_accounts') else 'https://example.test'
-            settings.write_text(json.dumps(dict(title='Test & site', email=email.upper(), origin=origin, language='en')))
+            language = 'sa' if dbname == 'clean_basic' else 'en'
+            settings.write_text(json.dumps(dict(title='Test & site', email=email.upper(), origin=origin, language=language)))
             site_password = secrets.token_hex(18)
             def configure(password=site_password, *, success=True, proof=receipt):
                 result = command([php, entry, '--postgresql-site', site_target, proof, settings], environ=env,
@@ -189,7 +190,7 @@ def run(php, bindir, work, browser=False, sqlite_php=None, archive=None, sha256=
                 result = configure()
             template_id = choice.get('theme', 'base-minimal')
             assert result['theme'] == template_id and result['schema'] == 70
-            assert result['origin'] == origin and result['language'] == 'en'
+            assert result['origin'] == origin and result['language'] == language
             assert sql('SELECT a.email FROM cms_site.core_site_owner o JOIN cms_site.core_accounts a ON a.id=o.account_id', dbname) == email
             def record(key):
                 return json.loads(sql(f"SELECT payload FROM cms_site.core_records WHERE space='core' AND record_key='{key}'", dbname))
@@ -201,7 +202,7 @@ def run(php, bindir, work, browser=False, sqlite_php=None, archive=None, sha256=
             command([php, '-r', """[$p,$h]=json_decode(stream_get_contents(STDIN),true);
                 exit(str_starts_with($h,'sps-v2:') && password_verify(hash('sha256',$p),substr($h,7)) ? 0 : 1);"""],
                     environ=env, stdin=json.dumps([site_password, stored]))
-            assert record('languages.json') == {'default': 'en', 'digest': 'de' if dbname == 'clean_custom' else 'en'}
+            assert record('languages.json') == {'default': language, 'digest': 'de' if dbname == 'clean_custom' else language}
             profile = record('site-profile.json')
             assert profile['origin'] == origin and profile['core_blocks'] == result['blocks']
             enabled = sorted(k for k,v in record('module-state.dat').items() if v)

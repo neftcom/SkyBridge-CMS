@@ -81,7 +81,7 @@ if($argv[1]==='components'){
     exit;
 }
 $lang=$argv[1];
-if(!in_array($lang,['ru','en','de','fr','it','be'],true))exit(2);
+if(!in_array($lang,[...CMS_LOCALE_IDS,'sa'],true))exit(2);
 if(cms_db_exists()||!cms_sqlite_supported(cms_sqlite_version()))
     throw new RuntimeException('Clean target runtime required');
 $setup=cms_theme_setup('veda');
@@ -108,7 +108,7 @@ foreach($setup['module_pages'] as $entry){
         [$entry['slug'],$entry['module']])->fetch();
     matrix_check($row!==false,'Real configured output: '.$entry['slug']);
     $pages[$entry['slug']]=$row;
-    foreach(CMS_LOCALE_IDS as $other)if($other!==$lang){
+    foreach(array_keys($entry['titles']) as $other)if($other!==$lang){
         $tr=cms_translation_record_read($db,'page',$row['uid'],$other);
         matrix_check($tr!==null&&$tr['title']===$entry['titles'][$other],'Localized output: '.$entry['slug'].'/'.$other);
     }

@@ -17,13 +17,13 @@ The module manager installs and enables the components through normal CMS contra
 | Module | Minimum version | Recipe activation |
 |---|---|---|
 | `text-library` | 0.1.0-dev.16 | yes |
-| `astro-calculations` | 0.1.0-dev.46 | yes |
-| `astro-calendar` | 0.1.0-dev.4 | yes |
+| `astro-calculations` | 0.1.0-dev.49 | yes |
+| `astro-calendar` | 0.1.0-dev.6 | yes |
 | `astro-prashna` | 0.1.0-dev.6 | yes |
 | `astro-jyotish` | 0.1.0-dev.6 | yes |
 | `astro-natal` | 0.1.0-dev.9 | yes |
 | `astro-horary` | 0.1.0-dev.12 | yes |
-| `astro-interpretation` | 0.1.0-dev.9 | yes |
+| `astro-interpretation` | 0.1.0-dev.10 | yes |
 | `sitemap` | 0.2.0-dev.11 | yes |
 | `feeds` | 0.2.0-dev.6 | yes |
 | `news-digest` | 0.1.0-dev.9 | yes |

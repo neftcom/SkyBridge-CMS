@@ -1,6 +1,6 @@
 {
   "schema": "sps.theme",
-  "version": "0.1.0-dev.42",
+  "version": "0.1.0-dev.43",
   "files": {
     "common/chrome.php": [
       "theme_file_common_chrome_php",
@@ -974,17 +974,17 @@
       },
       "astro-calculations": {
         "api": 1,
-        "min_version": "0.1.0-dev.48",
+        "min_version": "0.1.0-dev.49",
         "activate": true
       },
       "astro-calendar": {
         "api": 1,
-        "min_version": "0.1.0-dev.4",
+        "min_version": "0.1.0-dev.6",
         "activate": true
       },
       "astro-interpretation": {
         "api": 1,
-        "min_version": "0.1.0-dev.9",
+        "min_version": "0.1.0-dev.10",
         "activate": true
       },
       "sitemap": {
