@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "c8de02df8c1661bc041a3289c0579c4ab15a398f",
-  "local_candidate": "Build 053: calculate natal hemispheres and compare chart interpretations",
-  "inventory_sha256": "0e4a844cbe4423242ef3854aad7597890a5d093f06f92dfa5faa5e3a398c4c69",
+  "base_code_commit": "d7f2715f816080f6bd18c97f3c39611e3a791f4d",
+  "local_candidate": "Record verified build 053 and prepare the test host installer",
+  "inventory_sha256": "53533f7bae4101a077746c09c07bd3220f2729a6a25aa88f4cd0797919d021bf",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -572,6 +572,11 @@
       "git_blob_sha1": "ae54bbfb9011ebf0cb90ae98e5a6f0f199200310"
     },
     {
+      "path": "docs/tools/install-veda-test-release.sh",
+      "bytes": 3903,
+      "git_blob_sha1": "99c57128de27e7d30fefea131bd4fc20ad05537b"
+    },
+    {
       "path": "docs/tools/launch-package-agent.py",
       "bytes": 5529,
       "git_blob_sha1": "0721161bb3e75bb6d67b7b5c06183bfc0fbc4ebd"
@@ -858,8 +863,13 @@
     },
     {
       "path": "docs/veda/setup.md",
-      "bytes": 39815,
-      "git_blob_sha1": "80cc968c6ad1c01e53faa1a2f13a08fb9a903c49"
+      "bytes": 42027,
+      "git_blob_sha1": "d0b5ddee81dbe58683715b9692dc0e7e46da5d39"
+    },
+    {
+      "path": "docs/veda/test-install-release.json",
+      "bytes": 337,
+      "git_blob_sha1": "fe5c62ec0c1c462dab5bc4bba0bedde22ac0cb39"
     },
     {
       "path": "docs/veda/third-party/CesiumJS-LICENSE.md",
@@ -12248,8 +12258,8 @@
     },
     {
       "path": "tests/postgresql-web.py",
-      "bytes": 13437,
-      "git_blob_sha1": "58e70f04b4bd9865e60cbffab0e8500c06403597"
+      "bytes": 13715,
+      "git_blob_sha1": "5647fdac306fd28a3072988cdcda0dd3dcd5ce21"
     },
     {
       "path": "tests/presentation-extension.php",

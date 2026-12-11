@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Prepare the recorded clean release on a dedicated test host, then use the
+# existing qualification, owner setup, atomic switch and rollback procedure.
+set -Eeuo pipefail
+umask 022
+[[ $# == 1 && $1 =~ ^https://([a-z0-9][a-z0-9.-]*)$ ]] || { echo 'Usage: install-veda-test-release.sh https://TEST_HOST' >&2; exit 2; }
+host=${BASH_REMATCH[1]}; origin=$1
+[[ $(id -u) == 0 && -t 0 ]] || { echo 'Use a deployment administrator and an interactive SSH terminal.' >&2; exit 2; }
+site="${CMS_TEST_VHOST_PARENT:-/var/www/skybridge-cms}/$host"
+qa=${CMS_TEST_QA_USER:-cms-acceptance}; site_user=${CMS_TEST_SITE_USER:-skybridge-cms}
+unit=${CMS_TEST_FPM_UNIT:-skybridge-cms-php-fpm.service}
+php="${CMS_TEST_PHP_PREFIX:-/opt/skybridge-cms/php-8.4.28}/bin/php"
+sqlite_lib=${CMS_TEST_SQLITE_LIB_DIR:-/opt/skybridge-cms/sqlite-3.54.1/lib}
+recipe=$(dirname -- "$(realpath -- "$0")")/../veda/test-install-release.json
+mapfile -t values < <(python3 - "$recipe" <<'PY'
+import json,re,sys
+r=json.load(open(sys.argv[1]))
+for key,pattern in (('source_commit','[a-f0-9]{40}'),('build','[0-9]{11}'),('members_sha256','[a-f0-9]{64}')):
+    v=r[key]
+    if not re.fullmatch(pattern,v): raise ValueError('Invalid release identity')
+    print(v)
+PY
+)
+[[ ${#values[@]} == 3 && -f $site/VERSION && -x $php && ! -L $site && $(realpath -e -- "$site") == "$site" ]]
+sha=${values[0]}; build=${values[1]}; members=${values[2]}
+old=$(sed -n '2p' "$site/VERSION")
+[[ $old =~ ^[0-9]{10,11}$ ]] || { echo 'Cannot identify current installation.' >&2; exit 2; }
+if [[ $old == "$build" ]]; then echo "Build $build already installed at $origin"; exit 0; fi
+(( 10#$old < 10#$build )) || { echo "Target already has a newer build: $old" >&2; exit 2; }
+[[ $(id -u "$qa") != 0 && $(id -u "$site_user") != 0 && $site_user != "$qa" ]]
+systemctl is-active --quiet "$unit"
+work=$(mktemp -d /var/tmp/skybridge-test-release.XXXXXXXX)
+chmod 0755 "$work"
+source_dir=$work/source; results=$work/results
+install -d -m 0700 -o "$qa" -g "$(id -gn "$qa")" "$results"
+echo "RELEASE=$build CURRENT=$old SOURCE=$sha TEST_SITE=$origin WORK=$work"
+git init -q "$source_dir"
+git -C "$source_dir" fetch --no-tags --depth=2 https://github.com/neftcom/SkyBridge-CMS.git "$sha"
+git -C "$source_dir" checkout -q --detach FETCH_HEAD
+[[ $(git -C "$source_dir" rev-parse HEAD) == "$sha" && $(sed -n '2p' "$source_dir/VERSION") == "$build" ]]
+prev=$(git -C "$source_dir" rev-parse HEAD^)
+# The release source stays root-owned while the acceptance user runs its tests.
+export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0="$source_dir"
+as_qa(){ runuser -u "$qa" -- env LD_LIBRARY_PATH="$sqlite_lib" "$@"; }
+as_qa mkdir -m 700 "$results/qa"
+as_qa python3 -B "$source_dir/docs/tools/prepare-sky-test-tree.py" --fetch --output "$results/sky"
+as_qa env CMS_TEST_SPATIAL_SKY_ROOT="$results/sky" bash "$source_dir/docs/tools/server-qualification.sh" "$sha" "$prev" "$results/qa"
+as_qa python3 -B "$source_dir/docs/tools/clean-site-candidate.py" --sha "$sha" --output "$results/candidate" --renderers \
+    --provider-source "$results/sky/vendor/astronomy-php/library" --php "$php"
+# Compare extracted file content, independent of zlib and ZIP timestamps.
+as_qa python3 - "$results/candidate/site" "$members" <<'PY'
+import hashlib,sys
+from pathlib import Path
+root=Path(sys.argv[1]); h=hashlib.sha256()
+for path in sorted((p for p in root.rglob('*') if p.is_file()),key=lambda p:p.relative_to(root).as_posix()):
+    with path.open('rb') as f: digest=hashlib.file_digest(f,'sha256').digest()
+    h.update(path.relative_to(root).as_posix().encode()+b'\0'+digest)
+if h.hexdigest()!=sys.argv[2]: raise SystemExit('Prepared files differ from qualified ZIP.')
+print('QUALIFIED_ZIP_MEMBERS=PASS')
+PY
+bash "$source_dir/docs/tools/replace-clean-site.sh" "$sha" "$old" "$site" "$origin" \
+    "$results/qa" "$results/candidate" "$qa" "$site_user" "$unit"

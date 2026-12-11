@@ -166,7 +166,10 @@ def verify(php, work, site, env, receipt, password, login_password, origin, brow
                         form.locator('[name=horary_days]').select_option('1')
                         for topic, phase in [('career', 'none'), ('journey', 'shared')]:
                             form.locator('[name=horary_topic]').select_option(topic)
-                            form.locator('button[value=rules]').click()
+                            with page.expect_navigation(wait_until='domcontentloaded') as submitted:
+                                form.locator('button[value=rules]').click()
+                            assert submitted.value.status == 200, (topic, submitted.value.status)
+                            page.locator('[data-horary-roles]').wait_for()
                             wheel_tests['check_horary_roles'](page, phase)
                         print('HORARY_ROLE_LINKS=PASS chart aspect, no aspect and two houses sharing one ruler', flush=True)
                         print('HORARY_WEB=PASS observer transfer, guest chart, denied guest rules, owner local reading, six-lane lunar timeline at 360px', flush=True)
