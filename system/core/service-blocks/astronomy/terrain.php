@@ -135,23 +135,38 @@ function cms_astronomy_terrain_region_solar_incidence(array $in): array {
     $provider=new CmsAstronomyCandidate();$sample=$provider->equatorialSample($in['utc'],['sun']);
     return cms_astronomy_terrain_incidence_at($metrics,$sample);
 }
+// Prepare the fixed observer origins once for a validated native viewport.
+// Missing cells never acquire an observer or a physical result. This array
+// belongs to the current calculation only, not a persistent location cache.
+function cms_astronomy_terrain_incidence_prepare(array $metrics): array {
+    $observers=[];
+    foreach($metrics['cells'] as $i=>$cell) if($cell['state']==='ok')
+        $observers[$i]=$cell['center']+['height_m'=>$cell['center_height_m']];
+    $origins=cms_astronomy_observer_origins(array_values($observers));
+    $out=[];$j=0;
+    foreach($observers as $i=>$obs) $out[$i]=[$obs,...$origins[$j++]];
+    return $out;
+}
 // Share the same native gradients and physical solar sample with temporal
 // analysis. The caller has validated the requested viewport and epoch.
-function cms_astronomy_terrain_incidence_at(array $metrics,array $sample): array {
+function cms_astronomy_terrain_incidence_at(array $metrics,array $sample,?array $prepared=null): array {
     $sun=$sample['positions'][0];
     $sky=['id'=>'sun','right_ascension_degrees'=>$sun['right_ascension_degrees'],
         'declination_degrees'=>$sun['declination_degrees'],'distance_km'=>$sun['distance_km']];
+    $prepared??=cms_astronomy_terrain_incidence_prepare($metrics);
+    // All observers share the solar direction at this UTC, but retain their
+    // own topocentric shift, local axes and native surface gradients.
+    if($prepared) [$directions,$vectors]=cms_astronomy_local_equatorial([$sky],cms_astronomy_window_angle($sample['gast_degrees']));
     $cells=[];$available=0;
-    foreach($metrics['cells'] as $cell) {
+    foreach($metrics['cells'] as $i=>$cell) {
         $row=['row'=>$cell['row'],'column'=>$cell['column'],'window_index'=>$cell['window_index'],
             'center'=>$cell['center'],'state'=>$cell['state'],'center_height_m'=>$cell['center_height_m'],
             'slope_degrees'=>$cell['slope_degrees'],'aspect_degrees'=>$cell['aspect_degrees'],
             'solar_altitude_degrees'=>null,'solar_azimuth_degrees'=>null,'incidence_cosine'=>null,
             'unoccluded_projected_factor'=>null,'above_local_horizontal'=>null];
         if($cell['state']==='ok') {
-            $observer=$cell['center']+['height_m'=>$cell['center_height_m']];
-            $local=cms_astronomy_local_directions(['observer'=>$observer,'mode'=>'topocentric-geometric',
-                'gast_degrees'=>$sample['gast_degrees'],'directions'=>[$sky]])['directions'][0];
+            [$observer,$origin,$radius]=$prepared[$i];
+            $local=cms_astronomy_local_project('topocentric-geometric',$observer,$origin,$radius,$directions,$vectors)['directions'][0];
             $row=array_replace($row,cms_astronomy_terrain_incidence($cell,$local));++$available;
         }
         $cells[]=$row;

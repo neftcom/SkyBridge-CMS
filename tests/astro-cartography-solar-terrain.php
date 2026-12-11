@@ -195,3 +195,45 @@ foreach([[17,1,1],[4,96,1],[4,48,128],[1,1,0]] as [$c,$t,$r])
 ac_check(!isset(cms_core_api_definitions()['block.astronomy.terrain_region_solar_duration']['calculation']),
     'Solar duration stays internal');
 echo "ASTRO_TERRAIN_SOLAR_DURATION_BINS=PASS\n";
+
+// Fixed native cell observers and the common equatorial vector may be
+// reused, but the per-cell parallax, slope, and unknown state must not change.
+$metricCells=[];
+foreach([['0','0','0','0','0'],['51.5','179.999','120','0.5','-0.25'],
+    ['51.5','-179.999','-20','-0.5','0.25'],['-89.99','90','500','0','1'],
+    ['89.99','-90','100','1','0']] as $i=>[$lat,$lon,$h,$east,$north]) {
+    $metricCells[]=['row'=>0,'column'=>$i,'window_index'=>0,'center'=>['latitude'=>$lat,'longitude'=>$lon],
+        'state'=>'ok','center_height_m'=>$h,'east_gradient'=>$east,'north_gradient'=>$north,
+        'slope_degrees'=>'0','aspect_degrees'=>null];
+}
+foreach(['nodata','unavailable-window'] as $state) $metricCells[]=array_replace($metricCells[0],
+    ['column'=>count($metricCells),'state'=>$state,'center_height_m'=>null,'east_gradient'=>null,'north_gradient'=>null]);
+$metrics=['cells'=>$metricCells,'references'=>[],'viewport'=>[],'total_cells'=>count($metricCells),
+    'available_cells'=>5,'state'=>'partial'];
+$prepared=cms_astronomy_terrain_incidence_prepare($metrics);
+ac_check(count($prepared)===5&&array_keys($prepared)===[0,1,2,3,4],'Only available native cell observers prepared');
+$checks=1;
+foreach(['0','45','90','180','270','359.99'] as $gast) foreach(['-23.4','0','23.4'] as $dec) {
+    $sun=['right_ascension_degrees'=>'15.5','declination_degrees'=>$dec,'distance_km'=>'149000000'];
+    $sample=['positions'=>[$sun],'gast_degrees'=>$gast,'engine'=>['provider'=>'fixture'],'utc'=>1700000000];
+    $frame=cms_astronomy_terrain_incidence_at($metrics,$sample,$prepared);
+    ac_check($frame===cms_astronomy_terrain_incidence_at($metrics,$sample),'Prepared and standalone frame identity');++$checks;
+    foreach($metricCells as $i=>$c) {
+        $row=$frame['cells'][$i];
+        if($c['state']==='ok') {
+            $obs=$c['center']+['height_m'=>$c['center_height_m']];
+            $local=$localRun(['observer'=>$obs,'mode'=>'topocentric-geometric','gast_degrees'=>$gast,
+                'directions'=>[['id'=>'sun']+$sun]])['directions'][0];
+            $expected=cms_astronomy_terrain_incidence($c,$local);
+            ac_check(array_intersect_key($row,$expected)===$expected,'Per-cell solar projection must match scalar API');
+        }else ac_check($row['state']===$c['state']&&$row['solar_altitude_degrees']===null&&
+            $row['solar_azimuth_degrees']===null&&$row['unoccluded_projected_factor']===null,'Unknown remains unknown');
+        ++$checks;
+    }
+}
+$missing=array_replace($metrics,['cells'=>array_slice($metricCells,5),'total_cells'=>2,'available_cells'=>0,'state'=>'unavailable']);
+ac_check(cms_astronomy_terrain_incidence_prepare($missing)===[],'No observers for fully missing terrain');++$checks;
+ac_check(cms_astronomy_terrain_incidence_at($missing,$sample)['available_cells']===0,'No invented solar cells');++$checks;
+$invalid=$sample;$invalid['positions'][0]['distance_km']='1';
+ac_reject(fn()=>cms_astronomy_terrain_incidence_at($metrics,$invalid,$prepared));++$checks;
+echo "ASTRO_TERRAIN_SOLAR_PREPARATION=PASS checks=$checks\n";

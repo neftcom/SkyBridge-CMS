@@ -121,9 +121,10 @@ function cms_astronomy_terrain_region_solar_duration(array $in): array {
         'sampled_direct_factor','sampled_clearance_degrees','maximum_sampled_altitude_degrees',
         'peak_distance_m','peak_window_indices','available_radial_samples'],true);
     foreach($metrics['cells'] as $c) $cells[]=array_intersect_key($c,$identityFields)+['samples'=>[]];
+    $prepared=cms_astronomy_terrain_incidence_prepare($metrics);
     foreach($bins as $bin) {
         $physical=$provider->equatorialSample($bin['sample_utc'],['sun']);
-        $incidence=cms_astronomy_terrain_incidence_at($metrics,$physical);
+        $incidence=cms_astronomy_terrain_incidence_at($metrics,$physical,$prepared);
         $shadow=cms_astronomy_terrain_shadows_at($region,$distances,$incidence);
         $requested+=$shadow['requested_radial_samples'];
         foreach($shadow['cells'] as $i=>$c) $cells[$i]['samples'][]=array_intersect_key($c,$sampleFields);

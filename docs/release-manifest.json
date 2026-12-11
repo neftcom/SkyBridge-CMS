@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "c0cac7ec714d6d79865cc96ce8a1014151fa68f2",
-  "local_candidate": "Unpublished work-branch visualizer audit checkpoint; scoped thematic block admission and terrain SQL budget; full qualification pending.",
-  "inventory_sha256": "cb0266ea25f4012494e439178d20f4aeef8cb1aea0e43ad3d8560e50884f6213",
+  "base_code_commit": "334486a1083e5ab8edb4aa0dfdc98cb31762e781",
+  "local_candidate": "Unpublished work-branch visualizer audit checkpoint; reuse native observer origins and solar vectors across terrain lighting samples; full qualification pending.",
+  "inventory_sha256": "63ffd6b6217aac16bc330922cbbd10532d9edc80cf96ef79f7c23a29cb3e6da2",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -938,8 +938,8 @@
     },
     {
       "path": "docs/visualizer.md",
-      "bytes": 44243,
-      "git_blob_sha1": "cd9cc3443f69965e5662b5848c8840c5f65bdf39"
+      "bytes": 44593,
+      "git_blob_sha1": "e834d4346b29a3ec7af4d271d9c33dbffa5b7e05"
     },
     {
       "path": "downloads/README.md",
@@ -5283,8 +5283,8 @@
     },
     {
       "path": "system/core/service-blocks/astronomy/observer.php",
-      "bytes": 6485,
-      "git_blob_sha1": "08e48c8fe2a1e5089202beb1923b5a2855aa919f"
+      "bytes": 7608,
+      "git_blob_sha1": "8d956cfa0644d9aef96ceaa0a63914bbee032051"
     },
     {
       "path": "system/core/service-blocks/astronomy/provider-pin.json",
@@ -5328,13 +5328,13 @@
     },
     {
       "path": "system/core/service-blocks/astronomy/terrain-shadows.php",
-      "bytes": 8932,
-      "git_blob_sha1": "3f1ca4190380cd6eb65a92463f62d4df41e839c3"
+      "bytes": 9007,
+      "git_blob_sha1": "db6f04e3c47a7ed153d31c87d03423fce3378ec6"
     },
     {
       "path": "system/core/service-blocks/astronomy/terrain.php",
-      "bytes": 10911,
-      "git_blob_sha1": "665f90d0365459738aed526534e953a1a8d0852c"
+      "bytes": 11846,
+      "git_blob_sha1": "02356c5b795521516fc695460ef5c9c4a2fa4bf8"
     },
     {
       "path": "system/core/service-blocks/astronomy/visibility.php",
@@ -10013,8 +10013,8 @@
     },
     {
       "path": "tests/astro-cartography-solar-terrain.php",
-      "bytes": 14261,
-      "git_blob_sha1": "fc725613a8883b5f46b50c2932411136f2fbafcf"
+      "bytes": 17331,
+      "git_blob_sha1": "ddd1423c2f836f9aced3e06902b7bc4e63302c2a"
     },
     {
       "path": "tests/astro-cartography-state-shadows.php",

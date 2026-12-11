@@ -9,10 +9,17 @@ function cms_astronomy_cartography_sky(array $in): array {
 }
 // Shared observer context for both directions of the same physical
 // transformation. Local axes and observer position are Position-owned.
+function cms_astronomy_observer_origins(array $observers): array {
+    if(!$observers) return [];
+    $requests=array_map(static fn(array $obs):array=>['ellipsoid'=>'WGS84']+$obs,$observers);
+    $origins=array_column(cms_core_api_read_many('block.position.geodetic_to_ecef',$requests),'vector_m');
+    $radial=cms_core_api_read_many('block.geometry.cartesian_to_spherical',
+        array_map(static fn(array $v):array=>['vector'=>$v],$origins));
+    $out=[];foreach($origins as $i=>$origin) $out[]=[$origin,(float)$radial[$i]['radius']];
+    return $out;
+}
 function cms_astronomy_observer_origin(array $obs): array {
-    $origin=cms_core_api_call('block.position.geodetic_to_ecef',['ellipsoid'=>'WGS84']+$obs,null,1)['vector_m'];
-    $radial=cms_core_api_call('block.geometry.cartesian_to_spherical',['vector'=>$origin],null,1);
-    return [$origin,(float)$radial['radius']];
+    return cms_astronomy_observer_origins([$obs])[0];
 }
 function cms_astronomy_local_context(array $in,?array $prepared=null): array {
     $mode=$in['mode'];
@@ -53,20 +60,25 @@ function cms_astronomy_unsigned_many(array $angles): array {
     }
     return $out;
 }
-function cms_astronomy_local_directions(array $in,?array $prepared=null): array {
-    [$mode,$gast,$obs,$origin,$observerRadius]=cms_astronomy_local_context($in,$prepared);
+// Equatorial vectors depend on epoch and bodies, not on the observer.
+// Reuse this exact decimal transport when projecting onto many cells.
+function cms_astronomy_local_equatorial(array $rows,float $gast,?float $minimumRadius=null): array {
     $seen=[];$directions=[];$requests=[];
-    foreach($in['directions'] as $row) {
+    foreach($rows as $row) {
         $id=$row['id'];cms_astronomy_direction_id($id,$seen);
         $sky=cms_astronomy_cartography_sky($row);$d=$sky['distance'];
-        if($mode==='topocentric-geometric'&&($d===null||$d*1000.0<=$observerRadius))
+        if($minimumRadius!==null&&($d===null||$d*1000.0<=$minimumRadius))
             throw new CmsAstronomyInput('invalid_local_direction_distance');
         $directions[]=$sky+['id'=>$id];
         $requests[]=['longitude'=>cms_astronomy_decimal($sky['ra']-$gast),
             'latitude'=>cms_astronomy_decimal($sky['dec']),'radius'=>'1'];
     }
-    $vectors=array_column(cms_core_api_read_many('block.geometry.spherical_to_cartesian',$requests),'vector');
+    return [$directions,array_column(cms_core_api_read_many('block.geometry.spherical_to_cartesian',$requests),'vector')];
+}
+function cms_astronomy_local_project(string $mode,array $obs,array $origin,float $observerRadius,array $directions,array $vectors): array {
     if($mode==='topocentric-geometric') {
+        foreach($directions as $row) if($row['distance']===null||$row['distance']*1000.0<=$observerRadius)
+            throw new CmsAstronomyInput('invalid_local_direction_distance');
         // Dimensionless vectors avoid huge solar-system coordinates.
         $vectors=cms_astronomy_local_shift($vectors,$directions,$origin,'inverse');
     }
@@ -85,6 +97,11 @@ function cms_astronomy_local_directions(array $in,?array $prepared=null): array 
     }
     foreach(cms_astronomy_unsigned_many($azimuths) as $i=>$azimuth) $out[$i]['azimuth_degrees']=$azimuth;
     return ['algorithm'=>'equatorial-to-local-enu-v1','coordinate_frame'=>'WGS84-geodetic-ENU','mode'=>$mode,'observer'=>$obs,'directions'=>$out];
+}
+function cms_astronomy_local_directions(array $in,?array $prepared=null): array {
+    [$mode,$gast,$obs,$origin,$radius]=cms_astronomy_local_context($in,$prepared);
+    [$directions,$vectors]=cms_astronomy_local_equatorial($in['directions'],$gast,$mode==='topocentric-geometric'?$radius:null);
+    return cms_astronomy_local_project($mode,$obs,$origin,$radius,$directions,$vectors);
 }
 function cms_astronomy_observer_request(array $in): array {
     cms_astronomy_targets($in['bodies']);
