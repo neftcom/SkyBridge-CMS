@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "39aabc0808e933328ba4df2304ce8e8a64f25879",
-  "local_candidate": "Integrated main development build 20261210049, logical schema 70. Offline deterministic reviewed package builder for all six protocol-2 families; immutable artifact Git commit verification, external Ed25519 catalogue signing, monotonic catalogue retention, receiver staging regression fixture. Build 048 native PostgreSQL matrix passed ten suites including common host recovery with simulated service callbacks; full site still has separate failures. Real signing, publishing, native PostgreSQL service enrollment and deployment remain closed. No thematic implementation or live deployment changes.",
-  "inventory_sha256": "42e16d912d0cbce2c844f29955df4564c843372d38c0a26d0f09cfdf1600427a",
+  "base_code_commit": "53503db0a46d7158e47b92bcfc647256e20fabae",
+  "local_candidate": "Integrated main development build 20261210050, logical schema 70. Protected offline catalogue publication proposal verifies exact signed bytes, retained immutable Git artifacts, prior offers and source-pinned development/browser evidence; private Git index creates an unactivated proposal commit without changing main or the checkout. Build 049 package publication contracts passed 68 checks across eight archives and six families. New proposal contracts pending; actual signing, publication, native PostgreSQL service enrollment and production approval remain closed. No thematic implementation or live deployment changes.",
+  "inventory_sha256": "80146cd81792e841d21859ef9b54708b0a9ab97eadfa263a31039d7dc129c54f",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -23,8 +23,8 @@
     },
     {
       "path": ".github/workflows/update-centre-contracts.yml",
-      "bytes": 6335,
-      "git_blob_sha1": "baf1b5a0b8df9f8231a3290737457c37cf4c73d7"
+      "bytes": 6500,
+      "git_blob_sha1": "0be8bc2965d45f4f393f1dec54fe5f032548db3a"
     },
     {
       "path": ".gitignore",
@@ -54,7 +54,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "950b49571bdba12026877b959ef1868a35afa475"
+      "git_blob_sha1": "cfa1ff25d09fec9fd83f79c2f2da351996400276"
     },
     {
       "path": "account.php",
@@ -163,8 +163,8 @@
     },
     {
       "path": "docs/admin-updates.md",
-      "bytes": 89112,
-      "git_blob_sha1": "f390f8c30e6fbdb73dc3dd47fe33d1e23110fb0f"
+      "bytes": 90897,
+      "git_blob_sha1": "513c287ffc350a31540e9bf1617fc90028d6743e"
     },
     {
       "path": "docs/ai-core-api.md",
@@ -625,6 +625,11 @@
       "path": "docs/tools/prepare-observer-dem.py",
       "bytes": 9980,
       "git_blob_sha1": "3b39e4ad3389214cfe6cb826e52bb0ccef9d59d3"
+    },
+    {
+      "path": "docs/tools/prepare-package-publication.py",
+      "bytes": 13283,
+      "git_blob_sha1": "c7360b1d353775a07d0f3878169130a6ed7a89f1"
     },
     {
       "path": "docs/tools/prepare-position-geoid.py",
@@ -11875,6 +11880,11 @@
       "path": "tests/update-flat-worker.py",
       "bytes": 7271,
       "git_blob_sha1": "5333d4a70fa450cc845e1f57b5087426cffe14e7"
+    },
+    {
+      "path": "tests/update-package-publication-gate.py",
+      "bytes": 9711,
+      "git_blob_sha1": "deb54f0c61fe5b135a7be676c8b6b45b0dccae09"
     },
     {
       "path": "tests/update-package-publication.py",
