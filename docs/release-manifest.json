@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "93b277497fb82897ae154afce8e9d6ed6e804ccd",
-  "local_candidate": "Integrated main development build 20261210053, logical schema 70. Add independently pinned local PostgreSQL maintenance endpoint and exact generation-derived SQL callbacks; execute common host commit/rollback fixture through real local PostgreSQL transport. Production LinuxHost, systemd guard, site-specific native identities and backend admission remain unchanged. Build 052 update centre contracts passed; new native and contract qualification pending. No thematic implementation, production signing, publication or live site change.",
-  "inventory_sha256": "4d237ce2574611cb9dd22c7718369f1426debea47504cbc6ae72c1c22693656b",
+  "base_code_commit": "cc7d5214af96897e288c906991ebea771b407442",
+  "local_candidate": "Integrated main development build 20261210054, logical schema 70. Independently pinned PostgreSQL site namespace, exact site/cluster/role identities, quoted atomic generation SQL and preserved canonical connection policy; separate native site namespace contract and disposable database test. Existing fixture signed generation verifier remains restricted; site-specific native evidence, real LinuxHost/systemd and PostgreSQL administration admission are not yet enabled. Build 053 update centre contracts passed; new native and contract qualification pending. No thematic implementation, production signing, publication or live site change.",
+  "inventory_sha256": "101cf9abf1e316ab60990ffa27e20420e8313f22214265e6310f42556f4fb3a1",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -23,8 +23,8 @@
     },
     {
       "path": ".github/workflows/update-centre-contracts.yml",
-      "bytes": 6817,
-      "git_blob_sha1": "774790b4cb7d31650c12f5da3d909118a77b69f9"
+      "bytes": 6869,
+      "git_blob_sha1": "d7d3253fe8491700f70b6f3e8b12c70f43a32b3b"
     },
     {
       "path": ".gitignore",
@@ -54,7 +54,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "2e5876b595293c120df852bbd48562f5dd7e5298"
+      "git_blob_sha1": "30dfbb2e239d97b1f8b75101da7a2424e2abbbd6"
     },
     {
       "path": "account.php",
@@ -163,8 +163,8 @@
     },
     {
       "path": "docs/admin-updates.md",
-      "bytes": 95817,
-      "git_blob_sha1": "78ecee87d0189bdcafb5bd2ae268d70b648ecef8"
+      "bytes": 97676,
+      "git_blob_sha1": "f4a0013488f546eaf0e647eeabe2ce49a075d476"
     },
     {
       "path": "docs/ai-core-api.md",
@@ -2988,8 +2988,8 @@
     },
     {
       "path": "system/cli/update-agent-package-data.py",
-      "bytes": 27652,
-      "git_blob_sha1": "1b66db81897c2b4d5df2ed36438f53adb5719053"
+      "bytes": 27545,
+      "git_blob_sha1": "140f10e125d6a4b95795b5b31ed91df42ee8c4bd"
     },
     {
       "path": "system/cli/update-agent-package-deployment.py",
@@ -3013,8 +3013,8 @@
     },
     {
       "path": "system/cli/update-agent-package-manifest.py",
-      "bytes": 15111,
-      "git_blob_sha1": "6f9d6bcda3e769594be84d41cab27c53f92013de"
+      "bytes": 15149,
+      "git_blob_sha1": "7fe0fbac71a6d5dd30988fcb5c084a4a3505b66b"
     },
     {
       "path": "system/cli/update-agent-package-module-data.py",
@@ -3048,13 +3048,18 @@
     },
     {
       "path": "system/cli/update-agent-package-pg-gate.py",
-      "bytes": 8399,
-      "git_blob_sha1": "5cf145a7a729bb1dded2b18a31025de3f1848a96"
+      "bytes": 9239,
+      "git_blob_sha1": "6ff1b6bcbc8d290ad7b8ae252cc8d6c8a7bdf8be"
+    },
+    {
+      "path": "system/cli/update-agent-package-pg-identity.py",
+      "bytes": 3994,
+      "git_blob_sha1": "6a83d387a11d142d44405174517f9f8f14241a72"
     },
     {
       "path": "system/cli/update-agent-package-pg-maintenance.py",
-      "bytes": 8767,
-      "git_blob_sha1": "65fd5008b51cbd2e0c1c4a9b166244a8afff3b79"
+      "bytes": 9197,
+      "git_blob_sha1": "c406529a4085f268c9a3990b870454c79e1c7657"
     },
     {
       "path": "system/cli/update-agent-package-pg-transaction.py",
@@ -11282,6 +11287,11 @@
       "git_blob_sha1": "edec576fcbcfbdec3ea03c13fb8b9c0acdfb0566"
     },
     {
+      "path": "tests/postgresql-site-scope.py",
+      "bytes": 7669,
+      "git_blob_sha1": "83994237f6401f708fc631abb5aef044697a63cb"
+    },
+    {
       "path": "tests/postgresql-update-archive.php",
       "bytes": 11723,
       "git_blob_sha1": "08e35e41f122c99ab55fc841b9d61a4a8d2c6a4f"
@@ -11293,8 +11303,8 @@
     },
     {
       "path": "tests/postgresql-update-matrix.py",
-      "bytes": 15945,
-      "git_blob_sha1": "c90b540b30fea490a99f58901ed526f2a9687b1f"
+      "bytes": 16356,
+      "git_blob_sha1": "63aec8a8c278829666a48377e44d3b0e0d4f89c5"
     },
     {
       "path": "tests/postgresql-update-state.php",
