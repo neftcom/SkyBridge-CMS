@@ -20,13 +20,21 @@ function veda_observer_site_request(array $post,bool $owner): array {
     $modes=$owner?['ellipsoid','absolute','terrain']:['ellipsoid','absolute'];
     if(!in_array($mode,$modes,true)||!is_string($height)||strlen($height)>128)
         throw new InvalidArgumentException('visualizer_sky_observer');
+    $solar=$owner?($post['sky_terrain_solar']??'off'):'off';
+    $section=$owner?($post['sky_section_solar_timeline']??'0'):'0';
+    if(!in_array($solar,['off','frames','duration','both'],true)||!in_array($section,['0','1'],true))
+        throw new InvalidArgumentException('Invalid terrain analysis mode.');
+    $analyze=$solar!=='off'||$section==='1';
+    // At a mountain site h=0 can put the observer below the entire section.
+    // Use reviewed ground + the requested offset when no physical height was entered.
+    if($analyze&&$mode==='ellipsoid')$mode='terrain';
     if($mode==='absolute'&&$height==='')throw new InvalidArgumentException('observer_height_missing');
     // Terrain resolves this placeholder later; ellipsoid explicitly uses it.
     if($mode!=='absolute')$post['sky_height_m']='0';
     $input=cms_visualizer_sky_request($post);
-    if($mode==='terrain'&&$input['mode']!=='topocentric-geometric')
+    if(($mode==='terrain'||$analyze)&&$input['mode']!=='topocentric-geometric')
         throw new InvalidArgumentException('observer_terrain_mode');
-    return ['input'=>$input,'height_mode'=>$mode,
+    return ['input'=>$input,'height_mode'=>$mode,'solar_mode'=>$solar,'section_solar'=>$section==='1',
         'allow_terrain'=>$owner&&$mode!=='ellipsoid'&&$input['mode']==='topocentric-geometric'];
 }
 function veda_observer_site_resolve(array $request,?array $reviewed): array {

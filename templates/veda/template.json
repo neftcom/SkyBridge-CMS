@@ -1,6 +1,6 @@
 {
   "schema": "sps.theme",
-  "version": "0.1.0-dev.30",
+  "version": "0.1.0-dev.31",
   "files": {
     "common/chrome.php": [
       "theme_file_common_chrome_php",
@@ -1000,7 +1000,7 @@
       },
       "veda": {
         "api": 1,
-        "min_version": "0.1.0-dev.45",
+        "min_version": "0.1.0-dev.46",
         "activate": true
       },
       "astro-horary": {

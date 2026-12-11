@@ -19,7 +19,7 @@ sky_reference_check($defaults['sky_start']==='2000-01-01T00:00'&&$defaults['sky_
 $post=array_replace($defaults,['sky_latitude'=>'55.75','sky_longitude'=>'37.62']);
 foreach([true,false] as $owner) {
     $request=veda_observer_site_request($post,$owner);
-    sky_reference_check($request['height_mode']==='ellipsoid'&&!$request['allow_terrain'],'Reference mode never requests DEM');
+    sky_reference_check($request['height_mode']==='ellipsoid'&&!$request['allow_terrain'],'Opening reference sky needs no DEM');
     $in=veda_observer_site_resolve($request,null);
     sky_reference_check((float)$in['observer']['height_m']===0.0&&count($in['bodies'])===10,'Explicit reference surface');
     sky_reference_check($in===veda_observer_site_request(array_replace($post,['sky_height_m'=>'123.45']),$owner)['input'],'Reference does not reuse device elevation');
@@ -32,6 +32,16 @@ sky_reference_reject(fn()=>veda_observer_site_request(array_replace($post,['sky_
 $absolute=veda_observer_site_request(array_replace($post,['sky_height_mode'=>'absolute','sky_height_m'=>'37.5']),true);
 sky_reference_check($absolute['allow_terrain']&&(float)veda_observer_site_resolve($absolute,null)['observer']['height_m']===37.5,'Absolute mode does not invent height');
 $terrain=veda_observer_site_request(array_replace($post,['sky_height_mode'=>'terrain']),true);
+foreach([['sky_section_solar_timeline'=>'1'],['sky_terrain_solar'=>'frames'],['sky_terrain_solar'=>'duration']] as $analysis){
+    $ground=veda_observer_site_request($post+$analysis,true);
+    sky_reference_check($ground['height_mode']==='terrain'&&$ground['allow_terrain'],'Explicit analysis requests ground');
+    sky_reference_reject(fn()=>veda_observer_site_resolve($ground,null),'observer_terrain_required');
+    $known=veda_observer_site_request(array_replace($post,$analysis,['sky_height_mode'=>'absolute','sky_height_m'=>'37.5']),true);
+    sky_reference_check($known['height_mode']==='absolute'&&$known['allow_terrain'],'Explicit altitude retained');
+    $public=veda_observer_site_request($post+$analysis,false);
+    sky_reference_check(!$public['allow_terrain']&&!$public['section_solar']&&$public['solar_mode']==='off','Public form cannot request catalogue analysis');
+    sky_reference_reject(fn()=>veda_observer_site_request(array_replace($post,$analysis,['sky_mode'=>'geocentric']),true),'observer_terrain_mode');
+}
 sky_reference_reject(fn()=>veda_observer_site_resolve($terrain,null),'observer_terrain_required');
 $review=$terrain['input'];$review['observer']['height_m']='38.25';
 sky_reference_check(veda_observer_site_resolve($terrain,['input'=>$review])===$review,'Reviewed DEM resolves exact height');

@@ -41,14 +41,9 @@ if(($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
         if(($_POST['visualizer_action']??null)!=='veda-sky-preview')
             throw new InvalidArgumentException('Sky preview action required.');
         $post=$_POST;$request=veda_observer_site_request($post,$actor['owner']);
-        if($actor['owner']){
-            $solarMode=$post['sky_terrain_solar']??'off';
-            if(!in_array($solarMode,['off','frames','duration','both'],true))throw new InvalidArgumentException('Solar analysis mode.');
-            $sectionMode=$post['sky_section_solar_timeline']??'0';
-            if(!in_array($sectionMode,['0','1'],true))throw new InvalidArgumentException('Section solar timeline mode.');
-            $sectionSolarDynamic=$sectionMode==='1';
-        }
+        $solarMode=$request['solar_mode'];$sectionSolarDynamic=$request['section_solar'];
         $heightMode=$request['height_mode'];$input=$request['input'];
+        $fields['sky_height_mode']=$heightMode;
         $radius=$post['sky_terrain_radius']??'5000';$offset=$post['sky_ground_offset']??'1.6';
         $angle=$post['sky_section']??'90';
         if(!is_string($radius)||!is_string($offset)||!is_string($angle)||!preg_match('/^(?:0|[1-9][0-9]{0,2})$/D',$angle)||

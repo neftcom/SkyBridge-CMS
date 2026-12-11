@@ -18,7 +18,24 @@ export function attachObserverHeightMode(form){
         height.required=mode.value==='absolute';height.disabled=!height.required;
         if(hint)hint.hidden=mode.value!=='ellipsoid';
     };
-    mode.addEventListener('change',sync);sync();
+    const section=form.elements.namedItem('sky_section_solar_timeline');
+    const solar=form.elements.namedItem('sky_terrain_solar');
+    const useGround=()=>{
+        if(mode.value==='ellipsoid'&&(section?.checked||(solar&&solar.value!=='off'))){
+            mode.value='terrain';
+            mode.dispatchEvent(new Event('change',{bubbles:true}));
+        }
+    };
+    section?.addEventListener('change',useGround);
+    solar?.addEventListener('change',useGround);
+    mode.addEventListener('change',()=>{
+        if(mode.value==='ellipsoid'){
+            if(section)section.checked=false;
+            if(solar)solar.value='off';
+        }
+        sync();
+    });
+    sync();
 }
 export function attachObserverLocation(form,geo,secure=true,onLocation=()=>{}) {
     const lat=form.elements.namedItem('sky_latitude'),lon=form.elements.namedItem('sky_longitude'),
