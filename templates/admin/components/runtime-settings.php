@@ -1,7 +1,7 @@
 <?php $runtime=$vm['runtime'];$h='cms_h'; ?>
 <div class="admin-status-summary">
 <p><strong>PHP <?=$h($runtime['version'])?></strong> · <?=$h($runtime['sapi'])?></p>
-<p><strong>SQLite <?=$h($vm['sqlite'])?></strong> · <?=cms_h(cms_t('schema_ready'))?>: <?=$h($vm['target'])?></p>
+<p><strong><?=$h($vm['database']['name'])?> <?=$h($vm['database']['version']??'—')?></strong> · <?=cms_h(cms_t('schema_ready'))?>: <?=$h($vm['database']['target'])?></p>
 <p><?=cms_h(cms_t($runtime['core_ready']?'settings_runtime_ready':'settings_runtime_setup'))?> · <?=cms_h(cms_t($runtime['full_ready']?'schema_ready':'settings_check_needed'))?></p>
 </div>
 <p class="comment"><?=cms_h(cms_t('settings_runtime_help'))?></p>

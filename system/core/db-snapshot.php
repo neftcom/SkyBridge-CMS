@@ -1,6 +1,7 @@
 <?php
 // SPDX-License-Identifier: MIT
 function cms_db_snapshot_file(PDO $db,string $path): array {
+    if(CmsDatabaseConnections::adapter($db) instanceof CmsPostgresqlAdapter) throw new DomainException('This snapshot requires SQLite.');
     if ($db->inTransaction()||realpath(dirname($path))!==dirname($path)||file_exists($path)||is_link($path))
         throw new RuntimeException('Invalid snapshot target.');
     $version=cms_sqlite_schema_version($db);

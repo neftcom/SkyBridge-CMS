@@ -553,5 +553,28 @@ language and component IDs.
 For a database prepared by the earlier configuration-only CLI, repeat the site command with its
 original target, schema receipt, site details and website owner's password. It authenticates the
 existing owner, matches the stored settings and creates the initial content once. Existing pages
-or access roles stop this operation. The web application still uses its existing SQLite connection
-outside the PostgreSQL CLI setup transaction.
+or access roles stop this operation.
+
+### Serving an initialized PostgreSQL site
+
+Keep the reviewed `preview.json` in an operator-managed directory outside the site and web document
+roots. Its canonical absolute path must identify a regular file. Give the PHP worker read access and
+reserve write access to the deployment account. Configure the web worker process environment as follows.
+
+| Variable | Value |
+| --- | --- |
+| `SKYBRIDGE_PG_SITE_RECEIPT` | Absolute path to the reviewed schema receipt for this installed site |
+| `PGPASSFILE` | Absolute path to the libpq password file for the restricted runtime login, mode 0600 |
+| `PGSSLROOTCERT` | Trusted database CA file for TCP connections using hostname verification |
+
+The site obtains the host, database and runtime role from the receipt. Each request checks the selected
+database identity, schema, module receipts, privileges and initial site content when it opens a connection.
+Read-only readers open a separate connection. A failed check makes the site unavailable. Removing the
+site receipt **setting** selects the regular SQLite configuration on the next request.
+
+The native web test covers the guest home and sky page, owner login, the dashboard, runtime diagnostics,
+and a round trip through the access administration form. With the staged renderers and the pinned test
+ephemeris, Chromium also checks the opening sky, denied geolocation, retry and manual positioning on
+the same chart. The browser installer and SQLite snapshot
+maintenance commands still require SQLite. PostgreSQL package updates and recovery have their own
+qualification paths.

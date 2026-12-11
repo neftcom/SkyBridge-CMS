@@ -16,8 +16,8 @@ Veda is an optional thematic composition of the same CMS, not a fork.
 The neutral template requires no thematic modules, external renderer or AI
 provider. PHP 8.4 and SQLite 3.54.1+ are the supported installation baseline.
 The CLI can initialize a fresh PostgreSQL 16+ database with schema 70, the website
-owner, settings, pages and navigation. Web request-time PostgreSQL connections
-are still in development. [Database setup](docs/database-scaling.md#fresh-postgresql-schema)
+owner, settings, pages and navigation. An initialized site can serve public and owner
+requests through the restricted PostgreSQL login configured on its web worker. [Database setup](docs/database-scaling.md#fresh-postgresql-schema)
 Third-party integrations are optional and require explicit configuration,
 reviewed packages and access grants.
 

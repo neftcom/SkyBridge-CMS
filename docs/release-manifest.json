@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "77efbcfa23556e2a858c6ea4a874a823d402f06c",
-  "local_candidate": "Seed guest observation access through the shared public feature role at initial installation; build 20261211009",
-  "inventory_sha256": "c41ba4ccaba41ed340d75c437547988d82d03a7cb7b283c01a02aeac9b797506",
+  "base_code_commit": "4b907a1c2936d7bf692056230f409e7a8bb47993",
+  "local_candidate": "Build 20261211010: serve installed PostgreSQL sites through the restricted runtime and exercise public sky, owner access and guest policy over HTTPS",
+  "inventory_sha256": "b73dd7ab1356fcdf6d5806ffef86a29d21ae2ac1c2aa806f84bfffbf824800ef",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -18,8 +18,8 @@
     },
     {
       "path": ".github/workflows/standalone-qualification.yml",
-      "bytes": 14720,
-      "git_blob_sha1": "99d729abbde15ecc6a58738da33fb8134ec25e88"
+      "bytes": 14879,
+      "git_blob_sha1": "4cf66a58b10be906045fe28a430ab6e38c628404"
     },
     {
       "path": ".github/workflows/update-centre-contracts.yml",
@@ -48,13 +48,13 @@
     },
     {
       "path": "README.md",
-      "bytes": 1310,
-      "git_blob_sha1": "be8d26222a8a9664b6f7f1caadb5d72d6a42ddaa"
+      "bytes": 1370,
+      "git_blob_sha1": "5457772cb09720f9a85843d83a6bf9d59725a7bc"
     },
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "b85158170a2313a8d8ce9042d1435455db285063"
+      "git_blob_sha1": "52b2688e31528cffb0c8e8dd3808b4e3adecc6cb"
     },
     {
       "path": "account.php",
@@ -238,8 +238,8 @@
     },
     {
       "path": "docs/database-scaling.md",
-      "bytes": 77302,
-      "git_blob_sha1": "25f9feaff58e6dc274261dd65992bf120d4a1a59"
+      "bytes": 78772,
+      "git_blob_sha1": "f42d6b6fb2f75f6572b23c0dd718a41ebe147001"
     },
     {
       "path": "docs/de/README.md",
@@ -828,8 +828,8 @@
     },
     {
       "path": "docs/veda/development-roadmap.md",
-      "bytes": 18589,
-      "git_blob_sha1": "00c0e9285371f8d10e9ec7d54dd0c45c576fb255"
+      "bytes": 18841,
+      "git_blob_sha1": "3d987b45cd7358d7564a11f5e33d1b0ab4c3dc04"
     },
     {
       "path": "docs/veda/interpretation-implementation.md",
@@ -3758,8 +3758,8 @@
     },
     {
       "path": "system/core/db-maintenance.php",
-      "bytes": 5332,
-      "git_blob_sha1": "a79e6bc6cbb90305c96e8b7a1936070eb014a240"
+      "bytes": 5459,
+      "git_blob_sha1": "dfc2bc11654d3081c4b0c3f43cbe601f8704c32a"
     },
     {
       "path": "system/core/db-migrations.php",
@@ -3778,8 +3778,8 @@
     },
     {
       "path": "system/core/db-snapshot.php",
-      "bytes": 3201,
-      "git_blob_sha1": "db5945d23762ced0a8e0e0e0d3370d7c40e2256c"
+      "bytes": 3339,
+      "git_blob_sha1": "f4d3a00ecef90311cd9a4fc3575654dd906e3c10"
     },
     {
       "path": "system/core/db-update.php",
@@ -3788,8 +3788,8 @@
     },
     {
       "path": "system/core/db.php",
-      "bytes": 13226,
-      "git_blob_sha1": "f8f91ad26889f3488a368ca4fa3505038701dcac"
+      "bytes": 14347,
+      "git_blob_sha1": "dc11b23489a866139137fe9db3957067ced9984d"
     },
     {
       "path": "system/core/delivery-scheduler.php",
@@ -5818,8 +5818,8 @@
     },
     {
       "path": "system/database/adapter.php",
-      "bytes": 9960,
-      "git_blob_sha1": "19161eda1628eb75dc8c0d9dbc0d4918dd6cbc5e"
+      "bytes": 9932,
+      "git_blob_sha1": "3e05a683f002d615fdf40bd550eb6e2eb8b5026e"
     },
     {
       "path": "system/database/baseline-receipts.php",
@@ -5988,8 +5988,8 @@
     },
     {
       "path": "system/database/postgresql/runtime-candidate.php",
-      "bytes": 7859,
-      "git_blob_sha1": "e9c5ceabb63c3e8254b92ec83c0183d1f3ce4cde"
+      "bytes": 8002,
+      "git_blob_sha1": "2620d475c4a11ef7bb29703732c3f140fa8eeda1"
     },
     {
       "path": "system/database/postgresql/runtime-migration.php",
@@ -6005,6 +6005,11 @@
       "path": "system/database/postgresql/schema.php",
       "bytes": 13942,
       "git_blob_sha1": "7c13fbd939fcedf5933c716c077851b45730dd36"
+    },
+    {
+      "path": "system/database/postgresql/site.php",
+      "bytes": 5269,
+      "git_blob_sha1": "ce63581db1c474a2199194e79172aa75c475e066"
     },
     {
       "path": "system/database/postgresql/update-archive.php",
@@ -6293,8 +6298,8 @@
     },
     {
       "path": "system/runtime-check.php",
-      "bytes": 8035,
-      "git_blob_sha1": "2e8546dc2eef4af9bd09e556311816208c2950a1"
+      "bytes": 8442,
+      "git_blob_sha1": "5de9e7cd61fd743653b4a0dae3dacb1e7aa67d03"
     },
     {
       "path": "system/site-maintenance.php",
@@ -7178,8 +7183,8 @@
     },
     {
       "path": "templates/admin/components/runtime-settings.php",
-      "bytes": 1739,
-      "git_blob_sha1": "e4a13b4ed1a7eacb89cf448e3fc2de37e50a477b"
+      "bytes": 1797,
+      "git_blob_sha1": "2f986a4261c1fc05f2a3c4c1f8533eb7a3eaec70"
     },
     {
       "path": "templates/admin/components/search-settings.php",
@@ -7248,8 +7253,8 @@
     },
     {
       "path": "templates/admin/core.php",
-      "bytes": 9460,
-      "git_blob_sha1": "8ba7838c902ca2f343bb3b91c35bc3c1f5061969"
+      "bytes": 9531,
+      "git_blob_sha1": "ab2afab3a8348e865cda4ef226c609b98c858ca4"
     },
     {
       "path": "templates/admin/dashboard.php",
@@ -11398,8 +11403,8 @@
     },
     {
       "path": "tests/postgresql-clean-install.py",
-      "bytes": 17751,
-      "git_blob_sha1": "5f58e9a3b3bfbaae08b01bed456d3dad0c23ff2b"
+      "bytes": 18232,
+      "git_blob_sha1": "7334c13389aada78b874b5a059d720bd6877e4ff"
     },
     {
       "path": "tests/postgresql-ddl-source.py",
@@ -11475,6 +11480,11 @@
       "path": "tests/postgresql-update-state.php",
       "bytes": 5734,
       "git_blob_sha1": "06d6abb814d445ecc3ecfe68bea7a8c96b2ad5b9"
+    },
+    {
+      "path": "tests/postgresql-web.py",
+      "bytes": 9635,
+      "git_blob_sha1": "fe61b5e15a9ff3732800e0c7ea233ece68f883d5"
     },
     {
       "path": "tests/presentation-extension.php",
@@ -14068,8 +14078,8 @@
     },
     {
       "path": "vid/core.php",
-      "bytes": 26235,
-      "git_blob_sha1": "e422323ce889aabf741b2e99c11d6d420c608cee"
+      "bytes": 26213,
+      "git_blob_sha1": "d5515228375ddd6819173cd830ea3a7067943926"
     },
     {
       "path": "vid/editor-draft.php",

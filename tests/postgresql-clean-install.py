@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import secrets
+import runpy
 import shutil
 import socket
 import subprocess
@@ -15,7 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ADMIN, OWNER, RUNTIME = 'qa_admin', 'site_owner', 'site_runtime'
 
 
-def run(php, bindir, work):
+def run(php, bindir, work, browser=False):
+    web = runpy.run_path(str(ROOT / 'tests/postgresql-web.py'))
     env = {k: v for k, v in os.environ.items() if not k.startswith('PG')}
     pg_env = {k: v for k, v in env.items() if k != 'LD_LIBRARY_PATH'}
     distribution = work / 'site'
@@ -141,7 +143,7 @@ def run(php, bindir, work):
             site_target = work / (dbname + '.json')
             settings = work / 'site-settings.json'
             email = 'owner@example.test'
-            origin = 'https://example.test'
+            origin = f"https://127.0.0.1:{web['local_port']()}" if dbname == 'clean_veda' else 'https://example.test'
             settings.write_text(json.dumps(dict(title='Test & site', email=email.upper(), origin=origin, language='en')))
             site_password = secrets.token_hex(18)
             def configure(password=site_password, *, success=True, proof=receipt):
@@ -223,6 +225,8 @@ def run(php, bindir, work):
             assert sql("SELECT password_hash FROM cms_site.core_accounts WHERE login='owner'", dbname) == stored
             assert install('verify', target, receipt) == preview
             assert not list((distribution / 'data').rglob('*.sqlite3*'))
+            if dbname == 'clean_veda':
+                web['verify'](php, work, distribution, env, receipt, passwords[RUNTIME], site_password, origin, browser)
             if dbname == 'clean_basic':
                 # Reproduce a configuration-only installation using just its stored account
                 # and settings. The previous phase did not create site content or ACL rows.
@@ -256,6 +260,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--php', required=True, type=Path)
     parser.add_argument('--bindir', required=True, type=Path)
+    parser.add_argument('--browser', action='store_true', help='Exercise Chromium with the pinned provider under CMS_TEST_SPATIAL_SKY_ROOT')
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix='cms-clean-pg-', dir='/tmp') as tmp:
-        run(args.php.resolve(strict=True), args.bindir.resolve(strict=True), Path(tmp))
+        run(args.php.resolve(strict=True), args.bindir.resolve(strict=True), Path(tmp), args.browser)

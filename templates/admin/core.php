@@ -5,7 +5,7 @@ if($v==='blocks'&&!empty($vm['selected_block'])) $base.='&'.http_build_query(['p
 <section class="content">
 <?php if($v!=='site_builder'): $view=$v;require __DIR__.'/components/core-navigation.php'; endif; ?>
 <?php if($vm['notice']!==''): ?><p role="<?=$vm['error']?'alert':'status'?>"><?=$h($vm['notice'])?></p><?php endif; ?>
-<?php if(!$vm['ready']&&$v!=='runtime'): ?><p>SQLite <?=$h($vm['sqlite']??'—')?> / <?=$h($vm['target']??'')?></p><?php endif; ?>
+<?php if(!$vm['ready']&&$v!=='runtime'&&isset($vm['database'])): ?><p><?=$h($vm['database']['name'])?> <?=$h($vm['database']['version']??'—')?> / <?=$h($vm['database']['target'])?></p><?php endif; ?>
 <?php if(!$vm['ready']) return; ?>
 <?php if(in_array($v,['blocks','translations'],true)&&empty($vm['selected_block'])&&!isset($settingsScope)): ?>
 <form method="get" class="core-inline"><input type="hidden" name="view" value="<?=$h($v)?>">

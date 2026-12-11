@@ -3,9 +3,10 @@ require_once __DIR__.'/db.php';
 
 // A diagnostic connection must never initialize or write the database.
 function cms_db_open_readonly(): PDO {
+    if(cms_database_site_receipt()!==null) throw new DomainException('This maintenance operation requires a SQLite site.');
     if (!cms_db_exists()||!is_int($mode=fileperms(cms_db_path()))||($mode&0077)!==0)
         throw new RuntimeException('Database missing or unprotected.');
-    return cms_database_site_adapter()->connect(['path'=>cms_db_path(),'busy_timeout'=>1000],true);
+    return cms_database_adapter('sqlite')->connect(['path'=>cms_db_path(),'busy_timeout'=>1000],true);
 }
 // All observations are from one read snapshot. Full mode checks the deployed
 // core schema and receipts; module compatibility and logical ACL are separate.

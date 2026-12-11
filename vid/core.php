@@ -248,8 +248,8 @@ try {
 if(isset($_GET['saved'])&&$notice==='')$notice=cms_t('saved');
 $vm=['view'=>$view,'views'=>$views,'notice'=>$notice,'error'=>$error,'csrf'=>$_SESSION['csrf'],'ready'=>false,'languages'=>cms_languages()];
 try {
-    $version=cms_sqlite_version();$vm['sqlite']=$version??'—';$vm['target']=CMS_SQLITE_TARGET;
-    if($view!=='runtime'&&!cms_sqlite_supported($version))throw new RuntimeException(sprintf(cms_t('db_version_required'),CMS_SQLITE_TARGET));
+    $vm['database']=cms_site_database_status();
+    if($view!=='runtime'&&!$vm['database']['ready']) throw new RuntimeException(sprintf(cms_t('db_version_required'),$vm['database']['target']));
     $vm['ready']=true;
     if(in_array($view,['blocks','hosts','translations'],true)) {
         $vm['pages']=$settingsScope===null?cms_admin_pages():[$uid=>['label'=>$settingsScope['title']]];
@@ -285,7 +285,7 @@ try {
         case 'content_records':
             $vm['content_model']=cms_content_admin_model(cms_db(),$view,$_GET+$_POST);break;
         case 'runtime':
-            require_once DR.'/system/runtime-check.php';$vm['runtime']=sps_runtime_report();break;
+            require_once DR.'/system/runtime-check.php';$vm['runtime']=sps_runtime_report(database:$vm['database']);break;
         case 'services':
             $vm['services']=cms_core_services();
             $vm['thematic_blocks']=cms_transaction(cms_db(),static fn(PDO $db)=>

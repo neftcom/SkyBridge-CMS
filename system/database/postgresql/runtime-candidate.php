@@ -90,6 +90,7 @@ final class CmsPostgresqlRuntimeCandidate {
     // check. It prevents stale PHP snapshots from becoming a later admission.
     public static function current(PDO $db): array {
         $scope=self::$active[$db]??null;
+        if($scope===null&&class_exists('CmsPostgresqlSiteDatabase',false)&&($site=CmsPostgresqlSiteDatabase::scope($db))!==null) return $site;
         if(!$db->inTransaction()||$scope===null)
             throw new DomainException('No verified PostgreSQL runtime scope.');
         $r=$db->query("SELECT pg_catalog.current_setting('skybridge.runtime_admission',true) AS nonce,

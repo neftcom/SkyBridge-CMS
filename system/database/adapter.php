@@ -52,12 +52,13 @@ function cms_database_adapter(string $engine): CmsDatabaseAdapter {
     throw new InvalidArgumentException('Unknown database engine.');
 }
 
-// The currently qualified site backend is explicit, not inferred from a failed
-// connection or the availability of a PDO driver. Candidate tests select the
-// PostgreSQL adapter directly. Site bootstrap will own this choice only after
-// the second physical schema and all writers have been qualified.
+// A server-process setting selects an installed site; HTTP input is never consulted.
+function cms_database_site_receipt(): ?string {
+    $path=getenv('SKYBRIDGE_PG_SITE_RECEIPT',true);
+    return $path===false?null:$path;
+}
 function cms_database_site_adapter(): CmsDatabaseAdapter {
-    return cms_database_adapter('sqlite');
+    return cms_database_adapter(cms_database_site_receipt()===null?'sqlite':'postgresql');
 }
 function cms_database_writer_kind(string $kind): string {
     return match($kind) {
@@ -116,7 +117,7 @@ final class CmsDatabaseConnections {
             return cms_database_site_adapter(); // test-only PDO transport
         }
         if($driver!=='sqlite') throw new LogicException('Unregistered database connection.');
-        return cms_database_site_adapter();
+        return cms_database_adapter('sqlite');
     }
 }
 // Fragments are built only from fixed trusted SQL column/field names. They

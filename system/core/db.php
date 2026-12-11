@@ -17,18 +17,27 @@ function cms_sqlite_version(): ?string {
 function cms_sqlite_supported(?string $version): bool {
     return $version!==null && version_compare($version,CMS_SQLITE_TARGET,'>=');
 }
+function cms_site_database_status(): array {
+    if(cms_database_site_receipt()!==null) {
+        $adapter=cms_database_adapter('postgresql');
+        // Opening the site checks the server version, schema and runtime role.
+        return ['name'=>'PostgreSQL','driver'=>'pdo_pgsql','version'=>$adapter->version(cms_db()),
+            'target'=>(string)intdiv(CmsPostgresqlAdapter::MIN_SERVER_VERSION,10000),'ready'=>true];
+    }
+    $version=cms_sqlite_version();
+    return ['name'=>'SQLite','driver'=>'pdo_sqlite','version'=>$version,'target'=>CMS_SQLITE_TARGET,'ready'=>cms_sqlite_supported($version)];
+}
 function cms_db_path(): string {return sps_data_path('private/core/site.sqlite3');}
 function cms_db_exists(): bool {
-    if(cms_db_setup_connection()!==null) return true;
+    if(cms_db_setup_connection()!==null||cms_database_site_receipt()!==null) return true;
     $path=cms_db_path();
     if (file_exists($path) && !is_file($path)) throw new RuntimeException('Invalid database path.');
     if (is_link($path)||(is_file($path)&&realpath($path)!==$path)) throw new RuntimeException('Invalid database location.');
     return is_file($path);
 }
-// The site-facing connection remains explicitly SQLite until its second
-// backend has passed schema, transaction and lifecycle qualification.
+// File-oriented callers (including backups and foreign roots) explicitly open SQLite.
 function cms_db_connect(string $file,bool $readOnly=false): PDO {
-    return cms_database_site_adapter()->connect(['path'=>$file],$readOnly);
+    return cms_database_adapter('sqlite')->connect(['path'=>$file],$readOnly);
 }
 function cms_db_require_version(PDO $db): void {
     if (!cms_sqlite_supported(cms_database_adapter('sqlite')->version($db)))
@@ -62,6 +71,7 @@ function cms_db_initialize(PDO $db): void {
 // Maintenance must be able to inspect a known source schema without
 // initializing it, changing permissions, or invoking application code.
 function cms_db_open_existing(): PDO {
+    if(cms_database_site_receipt()!==null) throw new DomainException('This maintenance operation requires a SQLite site.');
     if (!cms_db_exists()) throw new RuntimeException('Database not initialized.');
     $path=cms_db_path();
     if ((fileperms($path)&0077)!==0) throw new RuntimeException('Invalid database permissions.');
@@ -72,6 +82,10 @@ function cms_db_open_existing(): PDO {
 // sealed/foreign site roots. Never initialize or change the source database.
 // A replaced path must not silently reuse the earlier inode's connection.
 function cms_db_read_existing(string $site): ?PDO {
+    if(cms_database_site_receipt()!==null&&$site===(defined('DR')?DR:dirname(__DIR__,2))) {
+        require_once dirname(__DIR__).'/database/postgresql/site.php';
+        return CmsPostgresqlSiteDatabase::connection(true);
+    }
     static $cache=[];
     $path=sps_data_path('private/core/site.sqlite3',$site);
     clearstatcache(true,$path);
@@ -93,6 +107,10 @@ function cms_db_read_existing(string $site): ?PDO {
 }
 function cms_db(): PDO {
     if(($setup=cms_db_setup_connection())!==null) return $setup;
+    if(cms_database_site_receipt()!==null) {
+        require_once dirname(__DIR__).'/database/postgresql/site.php';
+        return CmsPostgresqlSiteDatabase::connection();
+    }
     static $db=null;
     if ($db!==null) return $db;
     $dir=sps_private_area('core');$path=cms_db_path();

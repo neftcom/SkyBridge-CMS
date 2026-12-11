@@ -174,6 +174,7 @@ jobs:
           set -euo pipefail
           export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/cms-browser-cache" CMS_TEST_CHROMIUM=managed
           "$RUNNER_TEMP/cms-browser-venv/bin/python" -B tests/veda-renderer-browser.py
+          "$RUNNER_TEMP/cms-browser-venv/bin/python" -B tests/postgresql-clean-install.py --php "$(command -v php)" --bindir "$(pg_config --bindir)" --browser
 
       - name: Comprehensive integrated site, browser and database query gate
         if: ${{ !cancelled() && steps.source.outcome == 'success' && steps.runtime.outcome == 'success' && steps.browser.outcome == 'success' && contains(github.event.head_commit.message, 'Qualify integrated site build 20261210043') }}
