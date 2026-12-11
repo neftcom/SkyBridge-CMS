@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "5bcb9328a03a02f0538e0042cc80abe758e67276",
-  "local_candidate": "Build 20261211033 resolve the local DTM for explicitly requested solar terrain analysis",
-  "inventory_sha256": "4462212604eeca027b0c69d77fefed41531f6145443683a01f5cfadc4aa42713",
+  "base_code_commit": "6c922926f75705e04aebe68e7c89082db2a9da8d",
+  "local_candidate": "Build 20261211034 preserve the western edge of normalized terrain windows",
+  "inventory_sha256": "18f2de1d8fc803e2570e0439a9c9d47d0e1b2c1623be4d1c32f986ae0995089b",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -54,7 +54,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "9059bd9a352dc6ff7a31de1f79e79b8c48a7774a"
+      "git_blob_sha1": "97284803daf0a06535b710b943f6af4192721d82"
     },
     {
       "path": "account.php",
@@ -4518,8 +4518,8 @@
     },
     {
       "path": "system/core/geodata-observer-normalize.php",
-      "bytes": 5447,
-      "git_blob_sha1": "67f251c402fabf9012eed4bd0e53ac49cc3556b8"
+      "bytes": 5594,
+      "git_blob_sha1": "cd28eee24f3455abdbe401c7032e654b6d3d34c1"
     },
     {
       "path": "system/core/geodata-observer-region.php",
@@ -11303,8 +11303,8 @@
     },
     {
       "path": "tests/geodata-observer-acquisition.php",
-      "bytes": 8068,
-      "git_blob_sha1": "33d088a046c45edd3f0d5753a4e117c430071aeb"
+      "bytes": 8226,
+      "git_blob_sha1": "31d23fa35f368d00c674a5c02e1b3e46cb9fef31"
     },
     {
       "path": "tests/geodata-observer-regional.php",

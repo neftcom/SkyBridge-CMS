@@ -76,7 +76,7 @@ try {
 } finally {foreach(glob($directory.'/*')?:[] as $file)unlink($file);rmdir($directory);}
 
 // Use native Position's actual normalization, with a matching synthetic geoid.
-$grid=['latitude_south'=>'0','longitude_west'=>'0','latitude_step'=>'1','longitude_step'=>'1',
+$grid=['latitude_south'=>'0','longitude_west'=>'8.388333333479','latitude_step'=>'1','longitude_step'=>'1',
     'periodic_longitude'=>false,'values_m'=>[['10',null],['20','30']]];
 $tile=['model_id'=>'fixture-dem','revision'=>'1','source_sha256'=>str_repeat('b',64),'source_kind'=>'dtm',
     'horizontal_frame'=>'WGS84','vertical_reference'=>'orthometric','vertical_datum'=>'fixture-geoid',
@@ -91,6 +91,7 @@ $geo=['receipt'=>['source_sha256'=>$gHash,'tile_sha256'=>cms_calculation_digest(
 $dr=cms_calculation_json($dem);$gr=cms_calculation_json($geo);
 $result=cms_geodata_observer_normalize($db,$dr,hash('sha256',$dr),$gr,hash('sha256',$gr));
 $env=json_decode($result['envelope_bytes'],true,32,JSON_THROW_ON_ERROR);
+dem_check((float)$env['probe']['points'][0]['longitude']===(float)$grid['longitude_west'],'A decimal western edge probes the first known node');
 dem_check($result['receipt']['normalization_state']==='partial'&&$result['receipt']['counts']['converted']===3&&
     $env['data']['terrain']['grid']['values_m']===[['12',null],['22','32']]&&
     $env['data']['terrain']['vertical_reference']==='ellipsoidal'&&

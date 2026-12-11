@@ -48,7 +48,9 @@ function cms_geodata_observer_normalize(PDO $db,string $demRaw,string $demDigest
         foreach($grid['values_m'] as $i=>$line)foreach($line as $j=>$h)if($h!==null) {
             $lat=(float)$grid['latitude_south']+$i*(float)$grid['latitude_step'];
             $lon=(float)$grid['longitude_west']+$j*(float)$grid['longitude_step'];
-            $lon=fmod($lon+540.0,360.0)-180.0;
+            // A bounded grid spans less than a turn. Preserve an in-range
+            // western edge exactly so rounding cannot move its probe outside.
+            if($lon>=180.0)$lon-=360.0;
             $point=['latitude'=>sprintf('%.17H',$lat),'longitude'=>sprintf('%.17H',$lon)];
             break 2;
         }
