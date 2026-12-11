@@ -1,19 +1,6 @@
 // SPDX-License-Identifier: MIT
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-const dir=new URL('../templates/admin/modules/veda/',import.meta.url);
-const read=name=>readFileSync(new URL(name,dir),'utf8'),url=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64');
-const core=url(read('../../assets/core/visualizer.js')),location=new URL('renderer-location.js',dir).href;
-const shared=url(read('renderer-shared.js').replace("'/templates/admin/assets/core/visualizer.js'",JSON.stringify(core)));
-const presentation=url(read('analysis-presentation.js'));
-const analysis=url(read('analysis-views.js').replace("'./renderer-shared.js'",JSON.stringify(shared)).replace("'./renderer-location.js'",JSON.stringify(location))
-    .replace("'./analysis-presentation.js'",JSON.stringify(presentation)));
-const source=read('section-overlay.js').replace("'./renderer-shared.js'",JSON.stringify(shared))
-    .replace("'./analysis-views.js'",JSON.stringify(analysis)).replace("'./renderer-location.js'",JSON.stringify(location))
-    .replace("'./analysis-presentation.js'",JSON.stringify(presentation))
-    .replace("'./section-solar-timeline.js'",JSON.stringify(url(read('section-solar-timeline.js').replace(
-        "'./terrain-solar-windows.js'",JSON.stringify(url(read('terrain-solar-windows.js')))))));
-const {metricSectionProjection,metricSectionGeometry,metricSectionExtent,clipSectionDirection}=await import(url(source));
+const {metricSectionProjection,metricSectionGeometry,metricSectionExtent,clipSectionDirection}=await import('../templates/admin/modules/veda/section-overlay.js');
 const near=(a,b)=>a.every((x,i)=>Math.abs(x-b[i])<1e-8);
 assert(near(metricSectionProjection([110,220,35],[10,20,5],0),[200,30,100]));
 assert(near(metricSectionProjection([110,220,35],[10,20,5],90),[100,30,-200]));

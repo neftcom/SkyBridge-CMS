@@ -3911,7 +3911,7 @@
     },
     "astronomy": {
       "api": 1,
-      "version": "0.1.26",
+      "version": "0.1.27",
       "operations": {
         "identity": {
           "version": 1,
@@ -7138,6 +7138,68 @@
                 "local": {
                   "$list": "string"
                 }
+              }
+            }
+          }
+        },
+        "sky_overview": {
+          "version": 1,
+          "description": "Return dated geocentric body directions in the Earth-rotating equatorial frame before an observer is known.",
+          "fields": {
+            "utc": "integer",
+            "bodies": {
+              "$list": "string"
+            }
+          },
+          "required": [
+            "utc",
+            "bodies"
+          ],
+          "result": {
+            "utc": "integer",
+            "frame": "string",
+            "engine": {
+              "provider": "string",
+              "version": "string",
+              "commit": "string",
+              "data_sha256": "string",
+              "frame": "string"
+            },
+            "directions": {
+              "$list": {
+                "id": "string",
+                "vector": {
+                  "$list": "string"
+                }
+              }
+            }
+          }
+        },
+        "ecliptic_bases": {
+          "version": 1,
+          "description": "Project the reference and offset ecliptic axes into Earth-fixed and local ENU frames at one epoch.",
+          "fields": {
+            "utc": "integer",
+            "latitude": "string",
+            "longitude": "string",
+            "offset_degrees": "string"
+          },
+          "required": [
+            "utc",
+            "latitude",
+            "longitude",
+            "offset_degrees"
+          ],
+          "result": {
+            "utc": "integer",
+            "earth": {
+              "$list": {
+                "$list": "string"
+              }
+            },
+            "local": {
+              "$list": {
+                "$list": "string"
               }
             }
           }

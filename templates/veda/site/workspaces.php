@@ -81,7 +81,7 @@ function veda_workspace_astrology(): void {
 function veda_workspace_render(string $mode): void {
     if(veda_workspace_mode($mode)===null)return;
     $mode='astrology';
-    echo '<section class="veda-workspace" data-veda-observer data-region-terrain>';
+    echo '<section class="veda-workspace" data-veda-observer>';
     try {
         require __DIR__.'/workspace-sky.php';
         veda_workspace_astrology();

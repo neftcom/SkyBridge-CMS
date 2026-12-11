@@ -71,11 +71,13 @@ uses Astronomy for Earth/local directions and Astrology for signs, aspects and
 house membership. [Layer integration](visualizer.md#spatial-and-time-layer-contributions)
 defines the consumer contract. The common visualizer now owns the lazy vendor loader, CesiumJS
 globe navigation and zoom gestures, and Three.js ENU orbit controls. The
-staged browser fixture exercises these cameras without Veda. Geographic and
-illumination layer assembly, the remaining scene composition and deployed
-tablet qualification remain open. Keep the existing working Veda scene as the
-behavioral reference. Execute the following as a separate coherent
-development package, not as changes to the already published candidate.
+staged browser fixture exercises these cameras without Veda. Build 20261211001 places the shared scene adapters in `templates/admin/assets/spatial`.
+Position supplies the basemap and places, Astronomy supplies illumination display,
+dated geocentric directions and ecliptic axes, and Astrology supplies house and
+zodiac overlays. The old Veda JavaScript entry points forward to their owners.
+Veda composes these contributions for the site and continues to own its settings,
+permissions, overlays, evidence forms and result navigation. Deployment and
+physical tablet acceptance are separate from source qualification.
 
 Ownership and dependency boundaries:
 

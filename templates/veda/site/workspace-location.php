@@ -1,15 +1,34 @@
 <?php
 // SPDX-License-Identifier: MIT
-// Geographic location only, without an implied altitude or sky calculation.
+// The same sky field can be opened before a geographic observer exists.
 if(!defined('DR')) {http_response_code(404);return;}
 $rendererStatus=($actor['rights']['view']??$actor['owner'])?veda_renderer_status(DR):'permission-denied';
+$sky=[];
+if(($_SERVER['REQUEST_METHOD']??'GET')==='GET'&&$rendererStatus==='ready'&&($actor['rights']['calculate']??false)&&isset($fields,$bodyLabels)){
+    try {
+        $utc=cms_visualizer_sky_utc($fields['sky_start']);
+        $sky=veda_opening_sky($utc,array_intersect_key($bodyLabels,array_flip($fields['sky_bodies'])));
+    } catch(Throwable $e){error_log('Veda opening sky: '.get_class($e));}
+}
 ?>
 <figure class="veda-observer-coordinate-view" data-observer-location-view
-    data-grid-caption="<?=$t('observation_grid')?>" data-globe-caption="<?=$t('observation_globe')?>"
+    <?=$rendererStatus==='ready'?'data-opening-sky':''?> data-grid-caption="<?=$t('observation_grid')?>" data-globe-caption="<?=$t('view_sphere')?>"
     data-location-empty="<?=$t('observation_location_required')?>" data-renderer-failure="<?=$t('renderer_unavailable')?>">
-<h3><?=$t('earth')?></h3>
+<h3><?=$t($rendererStatus==='ready'?'view_sphere':'earth')?></h3>
 <?php if($rendererStatus==='ready'): $earthText=$t;require dirname(__DIR__,2).'/admin/modules/veda/earth-controls.php';unset($earthText);endif; ?>
 <div class="veda-observer-coordinate-pane">
+<?php if($rendererStatus==='ready'): ?>
+<svg data-opening-sphere viewBox="-110 -110 220 220" role="img" aria-label="<?=$t('view_sphere')?>">
+    <g fill="none" stroke="currentColor" stroke-opacity=".46" stroke-width=".65">
+        <circle r="95"/><ellipse rx="95" ry="22"/><ellipse rx="37" ry="95"/>
+        <ellipse rx="76" ry="95"/><circle r="57" fill="#719eb4"/>
+    </g>
+    <?php foreach($sky as $body): [$x,$y,$z]=$body['vector'];
+        if($x<0&&hypot($y,$z)<0.6)continue; ?>
+    <circle cx="<?=$h((string)round(95*$y,2))?>" cy="<?=$h((string)round(-95*$z,2))?>" r="2" fill="currentColor"><title><?=$h($body['label'])?></title></circle>
+    <?php endforeach; ?>
+</svg>
+<?php endif; ?>
 <svg data-observer-coordinate-grid viewBox="0 0 720 360" role="img" aria-label="<?=$t('observation_grid')?>">
     <rect x="24" y="24" width="672" height="312" rx="4" fill="none" stroke="currentColor" stroke-opacity=".65"/>
     <g stroke="currentColor" stroke-opacity=".30" stroke-width="1">
@@ -39,7 +58,7 @@ $rendererStatus=($actor['rights']['view']??$actor['owner'])?veda_renderer_status
 ?>
     <link rel="stylesheet" href="/vendor/spatial-renderers/assets/cesiumjs/Build/Cesium/Widgets/widgets.css">
     <div data-observer-location-globe class="veda-observer-globe" hidden></div>
-    <template data-observer-location-model><?=$h(json_encode(['scene'=>$neutral,'relief_overview'=>veda_relief_overview()],JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES))?></template>
+    <template data-observer-location-model><?=$h(json_encode(['scene'=>$neutral,'sky'=>$sky,'relief_overview'=>veda_relief_overview()],JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES))?></template>
 <?php endif; ?>
 </div>
 <figcaption>

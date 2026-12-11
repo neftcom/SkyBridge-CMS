@@ -20,7 +20,7 @@ The module manager discovers deployment-trusted packages under `modules/<id>/mod
 | [`sitemap`](../modules/sitemap/module.json) | 0.2.0-dev.11 | sql | 1 | indexing | Admin, Placement | HTML/XML sitemap, search engine delivery, IndexNow notifications and operational history. |
 | [`telegram`](../modules/telegram/module.json) | 0.2.0-dev.5 | records | 1 | services | Service |  |
 | [`text-library`](../modules/text-library/module.json) | 0.1.0-dev.15 | sql | 6 | materials | Admin, Placement | Work catalogue, editions, manuscript witnesses, nested sections and parallel reading of common CMS materials. |
-| [`veda`](../modules/veda/module.json) | 0.1.0-dev.39 | none | 1 | services | Admin | Observer-centred spatial presentation and thematic composition; no independent numerical engine. |
+| [`veda`](../modules/veda/module.json) | 0.1.0-dev.40 | none | 1 | services | Admin | Observer-centred spatial presentation and thematic composition; no independent numerical engine. |
 
 ## Module requirements and exposed functions
 
@@ -240,7 +240,7 @@ Observer-centred spatial presentation and thematic composition; no independent n
 - Purpose: `standalone`; services: `database`, `modules`, `security`, `locale`, `geometry`, `position`, `astronomy`, `astrology`, `visualizer`, `access`; required packages: —.
 - Permission names: `view_3d`, `calculate_sky`, `calculate_astrology`; eligible for public feature policy, not granted by installation. Declared write actions: `preview`.
 - Capabilities: —.
-- Thematic requirements: `geometry` API 1, minimum 0.1.13; `position` API 1, minimum 0.1.31; `astronomy` API 1, minimum 0.1.26; `astrology` API 1, minimum 0.1.13.
-- Consumed operations: `block.astronomy.observer_track` v1, `block.astronomy.angular_sample` v1, `block.astronomy.ephemeris_sample` v1, `block.position.terrain_region_surface_metrics` v1, `block.geometry.normalize_exact` v1, `block.astronomy.terrain_region_solar_shadows` v1, `block.astronomy.terrain_region_solar_duration` v1, `block.astrology.scene_frame` v1, `block.astrology.scene_houses` v1, `block.astronomy.celestial_observer_vectors` v1, `block.position.relief_overview` v1.
+- Thematic requirements: `geometry` API 1, minimum 0.1.13; `position` API 1, minimum 0.1.31; `astronomy` API 1, minimum 0.1.27; `astrology` API 1, minimum 0.1.13.
+- Consumed operations: `block.astronomy.observer_track` v1, `block.astronomy.angular_sample` v1, `block.astronomy.ephemeris_sample` v1, `block.position.terrain_region_surface_metrics` v1, `block.astronomy.terrain_region_solar_shadows` v1, `block.astronomy.terrain_region_solar_duration` v1, `block.astrology.scene_frame` v1, `block.astrology.scene_houses` v1, `block.position.relief_overview` v1, `block.astronomy.sky_overview` v1, `block.astronomy.ecliptic_bases` v1.
 
 All exported module operations are typed reads. Owner, account and public access are checked by the core; account permissions and module activation are checked against the live snapshot. AI evidence, public address discovery, search, backup, media and presentation require their own declared capabilities. Exported read operations do not create an HTTP route.

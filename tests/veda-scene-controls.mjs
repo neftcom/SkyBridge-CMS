@@ -4,8 +4,7 @@ import {readFileSync} from 'node:fs';
 const base=new URL('../templates/admin/modules/veda/',import.meta.url);
 const read=name=>readFileSync(new URL(name,base),'utf8');
 const dataUrl=source=>'data:text/javascript;base64,'+Buffer.from(source).toString('base64');
-const core=dataUrl(read('../../assets/core/visualizer.js'));
-const shared=dataUrl(read('renderer-shared.js').replace("'/templates/admin/assets/core/visualizer.js'",JSON.stringify(core)));
+const shared=new URL('../templates/admin/assets/spatial/renderer-shared.js',import.meta.url).href;
 const {spatialLayerKeys,defaultSpatialLayers,localAnalysisAdapter}=await import(shared);
 const {spatialPresentation,attachSpatialControls,initialSpatialPresentation}=await import(dataUrl(read('scene-controls.js').replace("'./renderer-shared.js'",JSON.stringify(shared))));
 class Element extends EventTarget {

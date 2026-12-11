@@ -10,7 +10,11 @@ HELPER = '/templates/admin/assets/core/visualizer-globe-relief.js'
 
 
 def relief_files(root):
-    return {path: root / path[1:] for path in (GRID, HELPER)}
+    files = {path: root / path[1:] for path in (GRID, HELPER)}
+    for group in ('spatial','position','geometry','astronomy','astrology'):
+        for asset in (root/'templates/admin/assets'/group).iterdir():
+            if asset.is_file():files['/'+asset.relative_to(root).as_posix()]=asset
+    return files
 
 
 def check_preview_relief(view):
@@ -65,7 +69,7 @@ def check_independent_cameras(browser, origin):
             r.fulfill(content_type='text/html', body='<!doctype html><link rel="icon" href="data:,">'
                       '<canvas id="local" width="300" height="200"></canvas>'
                       '<div id="earth" style="width:300px;height:200px"></div>')
-        elif url.startswith((origin + core, origin + base)) or url == origin + GRID:
+        elif url.startswith((origin + '/templates/admin/assets/', origin + base)):
             path = url[len(origin):]
             requests.append(path)
             if path.endswith('/Cesium.csp.js') and requests.count(path) == 1:
@@ -149,6 +153,21 @@ def check_independent_cameras(browser, origin):
             widget.destroy();
         }""")
         check_relief(page)
+        page.evaluate("""async ()=>{
+            const {visualizerCesium}=await import('/templates/admin/assets/spatial/renderer-cesium.js');
+            const model={format:1, frame:'WGS84-ECEF-m',model_sha256:'a'.repeat(64),dataset_sha256:'b'.repeat(64),
+                points:[],paths:[],camera:{position:['18000000','0','9000000'],target:['0','0','0'],up:['0','0','1']}};
+            const host=document.getElementById('earth');
+            const adapter=await visualizerCesium(await runtime.cesium,host,model,{
+                locationPreview:true,openingSky:[{id:'sample',label:'Sample',vector:[0,1,0]}]});
+            if(!adapter.basemapReady||!adapter.celestialShellVisible()||adapter.hasEarthObserver())
+                throw Error('Independent sky or geographic layer');
+            adapter.setPreviewLocation({latitude:50,longitude:10});
+            if(!adapter.hasEarthObserver()||host.querySelectorAll('canvas').length!==1)
+                throw Error('Independent observer or canvas');
+            adapter.dispose();
+        }""")
+        print('INDEPENDENT_OPENING_SKY_BROWSER=PASS single canvas, basemap, sky and observer without Veda')
         assert sum(p.endswith('/Cesium.csp.js') for p in requests) == 2
         assert not any('/echarts/' in p for p in requests)
         assert not unexpected and not errors, (unexpected, errors)

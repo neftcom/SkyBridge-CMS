@@ -20,3 +20,13 @@ function veda_relief_overview(?CmsCoreApiContext $context=null): ?array {
     try {return cms_core_api_call('block.position.relief_overview',[],$context,1);}
     catch(DomainException|InvalidArgumentException $e){return null;}
 }
+
+// Geocentric directions for the opening sky need an epoch, but no observer.
+function veda_opening_sky(int $utc,array $labels): array {
+    require_once dirname(__DIR__,2).'/system/core/api.php';
+    $fixed=cms_core_api_call('block.astronomy.sky_overview',['utc'=>$utc,'bodies'=>array_keys($labels)],null,1);
+    $bodies=[];
+    foreach($fixed['directions'] as $row)$bodies[]=['id'=>$row['id'],'label'=>$labels[$row['id']],
+        'vector'=>array_map('floatval',$row['vector'])];
+    return $bodies;
+}

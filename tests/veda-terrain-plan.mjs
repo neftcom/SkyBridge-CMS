@@ -4,7 +4,7 @@ import {readFileSync,readdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 const dir=new URL('../templates/admin/modules/veda/',import.meta.url);
-const read=name=>readFileSync(new URL(name,dir),'utf8'),url=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64');
+const read=name=>readFileSync(new URL(name,dir),'utf8');
 const manifest=JSON.parse(read('../../../../modules/veda/module.json'));
 const declared=new Set(manifest.template_files);
 // Explicit directory traversal does not depend on version-specific Dirent.path or parentPath.
@@ -20,11 +20,8 @@ for(const name of members(fileURLToPath(dir))){
     const path='templates/admin/modules/veda/'+name;
     assert(declared.has(path),'Missing Veda package member: '+path);
 }
-const core=url(read('../../assets/core/visualizer.js'));
-const shared=url(read('renderer-shared.js').replace("'/templates/admin/assets/core/visualizer.js'",JSON.stringify(core)));
-const contours=url(read('terrain-contours.js'));
-const {terrainContourLines,contourInterval}=await import(contours);
-const {terrainPlanGeometry,terrainPlanFrame,terrainPlanColor}=await import(url(read('terrain-plan.js').replace("'./renderer-shared.js'",JSON.stringify(shared)).replace("'./terrain-contours.js'",JSON.stringify(contours))));
+const {terrainContourLines,contourInterval}=await import(new URL('terrain-contours.js',dir));
+const {terrainPlanGeometry,terrainPlanFrame,terrainPlanColor}=await import(new URL('terrain-plan.js',dir));
 const hash='a'.repeat(64),point=(id,position)=>({id,position:position.map(String)});
 const vertices=[[10,20,5],[110,20,15],[10,120,25],[210,120,-5],[310,120,10],[210,220,35],[10,20,30],[10,20,50]];
 const faces=[{id:'face-0',a:0,b:1,c:2,color:'#668b63'},{id:'face-1',a:3,b:4,c:5,color:'#668b63'},
@@ -80,7 +77,7 @@ assert(Math.abs(zoom.project([100,0])[0]-zoom.project([0,0])[0]-(zoom.project([0
 assert.deepEqual(model,saved);
 console.log('VEDA_CONTOURS_ZOOM=PASS disconnected paths, joined edges, plateau, equal scale, unchanged model');
 
-const {terrainPaletteChanges}=await import(shared);
+const {terrainPaletteChanges}=await import(new URL('renderer-shared.js',dir));
 const ids=['face-0','face-1','face-2'],a=new Map(ids.map(id=>[id,'#668b63'])),b=new Map(a);
 b.set('face-1','#465c91');
 assert.deepEqual(terrainPaletteChanges(null,a,ids),ids);

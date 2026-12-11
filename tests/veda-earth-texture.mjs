@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {webcrypto} from 'node:crypto';
 import {EARTH_VECTOR_URL,earthLandPaths,renderEarthTexture,loadEarthBasemap} from '../templates/admin/modules/veda/earth-basemap.js';
 
-const bytes=new Uint8Array(readFileSync(new URL('../templates/admin/modules/veda/earth-land.svg',import.meta.url)));
+const bytes=new Uint8Array(readFileSync(new URL('../templates/admin/assets/position/earth-land.svg',import.meta.url)));
 const paths=await earthLandPaths(bytes,webcrypto);
 assert.equal(paths.length,127);
 const changed=bytes.slice();changed[0]^=1;

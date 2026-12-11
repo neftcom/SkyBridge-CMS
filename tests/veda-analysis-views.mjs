@@ -1,13 +1,6 @@
 // SPDX-License-Identifier: MIT
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-const dir=new URL('../templates/admin/modules/veda/',import.meta.url);
-const read=name=>readFileSync(new URL(name,dir),'utf8'),url=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64');
-const core=url(read('../../assets/core/visualizer.js'));
-const shared=url(read('renderer-shared.js').replace("'/templates/admin/assets/core/visualizer.js'",JSON.stringify(core)));
-const source=read('analysis-views.js').replace("'./renderer-shared.js'",JSON.stringify(shared)).replace("'./renderer-location.js'",JSON.stringify(new URL('renderer-location.js',dir).href))
-    .replace("'./analysis-presentation.js'",JSON.stringify(url(read('analysis-presentation.js'))));
-const {projectAnalysisVector,analysisAxes,validPlaneAzimuth}=await import(url(source));
+const {projectAnalysisVector,analysisAxes,validPlaneAzimuth}=await import('../templates/admin/modules/veda/analysis-views.js');
 const p=[3,-4,12],o=[0,0,0],r=13;
 assert.deepEqual(projectAnalysisVector(p,o,r,'horizontal'),[3/r,-4/r,12/r]);
 assert.deepEqual(projectAnalysisVector(p,o,r,'meridian'),[-4/r,12/r,3/r]);

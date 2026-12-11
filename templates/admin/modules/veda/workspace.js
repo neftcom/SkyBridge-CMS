@@ -24,7 +24,7 @@ import {regionalVisibleViewport,regionalCameraViewport,regionalViewportTransform
 // Initial geographic globe reuses the admitted renderer and neutral model.
 export async function mountObserverGlobe(host,model,creditContainer){
     const r=loadVisualizerRuntime('/vendor/spatial-renderers/assets/');
-    const adapter=await visualizerCesium(await r.cesium,host,model.scene??model,{locationPreview:true,creditContainer,reliefOverview:model.relief_overview});
+    const adapter=await visualizerCesium(await r.cesium,host,model.scene??model,{locationPreview:true,openingSky:model.sky??[],creditContainer,reliefOverview:model.relief_overview});
     const abort=new AbortController();
     let resize,sync=()=>{},disposed=false;
     try{

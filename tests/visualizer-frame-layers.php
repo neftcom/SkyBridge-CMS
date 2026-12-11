@@ -51,6 +51,13 @@ if ($mode==='--zero-blocks') {
 if (in_array($mode,['--provider','--physical'],true)) {
     $observer=['latitude'=>'51.4779','longitude'=>'0','height_m'=>'20'];
     $start=946728000;
+    $overview=cms_core_api_call('block.astronomy.sky_overview',['utc'=>$start,'bodies'=>['sun','moon']],null,1);
+    layer_check($overview['utc']===$start&&$overview['frame']==='earth-rotating-equatorial'&&
+        array_column($overview['directions'],'id')===['sun','moon'],'Opening sky epoch, reference frame and identities');
+    foreach($overview['directions'] as $row)
+        layer_check(abs(array_sum(array_map(static fn($v)=>(float)$v**2,$row['vector']))-1)<1e-8,'Celestial unit direction');
+    $axes=cms_core_api_call('block.astronomy.ecliptic_bases',['utc'=>$start,'latitude'=>'0','longitude'=>'0','offset_degrees'=>'24'],null,1);
+    layer_check($axes['utc']===$start&&count($axes['earth'])===4&&count($axes['local'])===4,'Dated axes without Veda');
     $input=['start_utc'=>$start,'end_utc'=>$start+7200,'step_seconds'=>3600,'observer'=>$observer,
         'mode'=>'topocentric-geometric','bodies'=>['sun','moon']];
     $track=cms_core_api_call('block.astronomy.observer_track',$input,null,1);

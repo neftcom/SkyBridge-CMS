@@ -1,0 +1,69 @@
+// SPDX-License-Identifier: MIT
+// Keep one visible observation stage while the server validates and recalculates.
+export function attachObservationPage(doc){
+    let active=null;
+    const cancel=()=>{
+        const pending=active;
+        active=null;
+        pending?.abort();
+    };
+    window.addEventListener('pagehide',cancel);
+    doc.addEventListener('input',event=>{
+        if(event.target.form?.matches('[data-veda-location]'))cancel();
+    });
+    doc.addEventListener('submit',event=>{
+        const form=event.target;
+        const layout=form.closest('[data-veda-inline-observation]');
+        if(event.defaultPrevented||!layout||!form.matches('[data-veda-location]')||
+            form.method!=='post'||event.submitter?.name)return;
+        const url=new URL(form.action,doc.baseURI);
+        if(url.origin!==location.origin)return;
+        event.preventDefault();
+        cancel();
+        const stage=layout.querySelector('[data-observer-stage]');
+        const xhr=new XMLHttpRequest();
+        active=xhr;
+        const fail=()=>{
+            if(active!==xhr)return;
+            active=null;
+            const status=stage.querySelector('[data-observer-progress]');
+            if(status){status.hidden=false;status.textContent=form.dataset.requestFailed;}
+            layout.querySelector('[data-veda-observer-settings]').open=true;
+        };
+        xhr.open('POST',url);
+        xhr.responseType='document';
+        xhr.onerror=xhr.ontimeout=fail;
+        xhr.onload=async()=>{
+            if(active!==xhr)return;
+            try{
+                const response=xhr.response;
+                const next=response?.querySelector('[data-veda-inline-observation]');
+                const nextStage=next?.querySelector('[data-observer-stage]');
+                const nextForm=next?.querySelector('form[data-veda-location]');
+                if(xhr.responseURL!==url.href||!nextForm||!nextStage||
+                    (xhr.status!==200&&!next.querySelector('[data-observer-error]'))){fail();return;}
+                for(const script of next.querySelectorAll('script'))script.remove();
+                const visualizer=await import('../../assets/core/visualizer.js');
+                const regional=await import('../../assets/core/terrain-region-selection.js');
+                if(active!==xhr||!layout.isConnected)return;
+                for(const old of stage.querySelectorAll('[data-observer-location-view],[data-visualizer-workspace]'))
+                    old.dispatchEvent(new Event('veda:dispose'));
+                // Import templates as well as their inert DocumentFragments into the active document.
+                const fresh=doc.importNode(next,true);
+                const incoming=fresh.querySelector('[data-observer-stage]');
+                stage.replaceChildren(...incoming.childNodes);
+                incoming.replaceWith(stage);
+                layout.replaceWith(fresh);
+                active=null;
+                visualizer.attachVisualizerDocument(fresh);
+                regional.attachRegionalSection(fresh);
+                fresh.querySelector('form[data-veda-location]').dispatchEvent(new CustomEvent('veda:form-loaded',{bubbles:true}));
+                if(stage.querySelector('[data-visualizer-workspace]')){
+                    const owner=await import('./owner.js');
+                    await owner.mountObservationResult(stage);
+                }
+            }catch{if(active===xhr)fail();}
+        };
+        xhr.send(new FormData(form));
+    });
+}

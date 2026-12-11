@@ -1,27 +1,8 @@
 // SPDX-License-Identifier: MIT
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-// Execute the real browser modules in Node without requiring a web root.
-// Rewrite only their fixed absolute import, not their selection logic.
-const dataUrl=source=>'data:text/javascript;base64,'+Buffer.from(source).toString('base64');
-const base=new URL('../templates/admin/modules/veda/',import.meta.url);
-const read=name=>readFileSync(new URL(name,base),'utf8');
-const core=dataUrl(read('../../assets/core/visualizer.js'));
-const terrain=dataUrl(read('../../assets/core/terrain-region-selection.js'));
-const location=new URL('renderer-location.js',base).href;
-const cesiumCamera=new URL('../../assets/core/visualizer-cesium-camera.js',base).href;
-const threeCamera=new URL('../../assets/core/visualizer-three-camera.js',base).href;
-const zodiac=dataUrl(read('zodiac-renderer.js')),strokeModule=dataUrl(read('renderer-strokes.js'));
-function rewrite(source,imports){
-    for(const [name,url] of Object.entries(imports)){
-        const key="'"+name+"'";
-        assert.equal(source.split(key).length,2,'One fixed import '+name);
-        source=source.replace(key,JSON.stringify(url));
-    }
-    return dataUrl(source);
-}
-const house=rewrite(read('house-renderer.js'),{'./zodiac-renderer.js':zodiac});
-const shared=rewrite(read('renderer-shared.js'),{'/templates/admin/assets/core/visualizer.js':core});
+const base=new URL('../templates/admin/assets/spatial/',import.meta.url);
+const shared=new URL('renderer-shared.js',base);
+const location=new URL('renderer-location.js',base);
 const {defaultSpatialLayers,spatialLayerKeys,spatialLayerMask,spatialLayer,spatialObjectVisible,terrainColorMap}=await import(shared);
 const palette=new Map([['face-0','#d7b85c'],['face-1','#465c91']]);
 const paletteIds=['face-0','face-1'];
@@ -46,11 +27,7 @@ assert.equal(spatialObjectVisible('sky-point-0-1',{...noHistory,bodies:false},ac
 assert.equal(spatialObjectVisible('face-0',{...fullMask,terrain:false},active),false);
 assert.equal(spatialObjectVisible('observer',Object.fromEntries(spatialLayerKeys.map(k=>[k,false])),active),true);
 console.log('VEDA_SPATIAL_LAYER_MASK=PASS');
-const cesium=rewrite(read('renderer-cesium.js'),{'../../assets/core/visualizer-globe-relief.js':new URL('../../assets/core/visualizer-globe-relief.js',base).href,'../../assets/core/visualizer-cesium-camera.js':cesiumCamera,'../../assets/core/terrain-region-selection.js':terrain,'./solar-display.js':dataUrl(read('solar-display.js')),'./earth-basemap.js':dataUrl(read('earth-basemap.js')),'./earth-places.js':dataUrl(read('earth-places.js')),'./renderer-shared.js':shared,'./renderer-location.js':location,'./zodiac-renderer.js':zodiac,'./house-renderer.js':house,'./renderer-strokes.js':strokeModule});
-const three=rewrite(read('renderer-three.js'),{'./solar-display.js':dataUrl(read('solar-display.js')),'./renderer-shared.js':shared,'../../assets/core/visualizer-three-camera.js':threeCamera,'./zodiac-renderer.js':zodiac,'./house-renderer.js':house,'./renderer-location.js':location,'./renderer-strokes.js':strokeModule});
-const commonECharts=rewrite(read('../../assets/core/visualizer-echarts.js'),{'./visualizer.js':core});
-const echarts=rewrite(read('renderer-echarts.js'),{'../../assets/core/visualizer-echarts.js':commonECharts});
-const {visualizerVendorController,visualizerVendorTimeline,visualizerActiveLinks}=await import(rewrite(read('renderer-adapters.js'),{'./renderer-shared.js':shared,'./renderer-cesium.js':cesium,'./renderer-three.js':three,'./renderer-echarts.js':echarts}));
+const {visualizerVendorController,visualizerVendorTimeline,visualizerActiveLinks}=await import(new URL('renderer-adapters.js',base));
 const linkPoints=new Map([['a',[1,0,0]],['b',[0,1,0]],['old',[0,0,1]]]);
 assert.deepEqual(visualizerActiveLinks([{a:'a',b:'b'}],['a','b'],linkPoints),[[[1,0,0],[0,1,0]]]);
 assert.equal(visualizerActiveLinks([{a:'a',b:'old'}],['a','b'],linkPoints),null);

@@ -7,6 +7,12 @@ require_once __DIR__.'/sky-terrain.php';
 function cms_visualizer_sky_bodies(): array {
     return ['sun','moon','mercury','venus','mars','jupiter','saturn','uranus','neptune','pluto'];
 }
+function cms_visualizer_sky_utc(string $time): int {
+    $date=DateTimeImmutable::createFromFormat('!Y-m-d\TH:i',$time,new DateTimeZone('UTC'));
+    if(!$date||$date->format('Y-m-d\TH:i')!==$time||(int)$date->format('Y')<1600||(int)$date->format('Y')>2400)
+        throw new InvalidArgumentException('visualizer_sky_time');
+    return $date->getTimestamp();
+}
 function cms_visualizer_sky_request(array $post): array {
     $time=$post['sky_start']??null;$hours=$post['sky_hours']??null;$minutes=$post['sky_minutes']??null;
     $bodies=$post['sky_bodies']??null;$mode=$post['sky_mode']??null;
@@ -15,9 +21,7 @@ function cms_visualizer_sky_request(array $post): array {
         !is_array($bodies)||!array_is_list($bodies)||!$bodies||count($bodies)>10||
         !in_array($mode,['topocentric-geometric','geocentric'],true))
         throw new InvalidArgumentException('visualizer_sky_request');
-    $date=DateTimeImmutable::createFromFormat('!Y-m-d\TH:i',$time,new DateTimeZone('UTC'));
-    if(!$date||$date->format('Y-m-d\TH:i')!==$time||(int)$date->format('Y')<1600||(int)$date->format('Y')>2400)
-        throw new InvalidArgumentException('visualizer_sky_time');
+    $utc=cms_visualizer_sky_utc($time);
     $seen=[];
     foreach($bodies as $body) {
         if(!is_string($body)||!in_array($body,cms_visualizer_sky_bodies(),true)||isset($seen[$body]))
@@ -35,7 +39,7 @@ function cms_visualizer_sky_request(array $post): array {
             throw new InvalidArgumentException('visualizer_sky_observer');
         $observer[$key]=cms_visualizer_number($raw,-$bound,$bound);
     }
-    return ['start_utc'=>$date->getTimestamp(),'end_utc'=>$date->getTimestamp()+$duration,
+    return ['start_utc'=>$utc,'end_utc'=>$utc+$duration,
         'step_seconds'=>$step,'bodies'=>$bodies,'mode'=>$mode,'observer'=>$observer];
 }
 function cms_visualizer_sky_owner_options(array $input,array $titles,array $bodyLabels): array {

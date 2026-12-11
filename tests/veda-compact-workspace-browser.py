@@ -85,7 +85,7 @@ with sync_playwright() as pw:
         # Real control wiring without a GPU: exercise the same logarithmic
         # slider coordinate used by the adapter, including both endpoints.
         page=browser.new_page(viewport={'width':390,'height':900})
-        assets={p.relative_to(ROOT).as_posix():p for p in (UI/'renderer-location.js',
+        assets={p.relative_to(ROOT).as_posix():p for p in (UI/'renderer-location.js',ROOT/'templates/admin/assets/spatial/renderer-location.js',
                ROOT/'templates/admin/assets/core/visualizer-cesium-camera.js')}
         def controls_route(route):
             name=route.request.url.removeprefix('https://controls.test/')
@@ -214,6 +214,9 @@ with sync_playwright() as pw:
             url=route.request.url
             if url=='https://local-hud.test/':
                 route.fulfill(body=html,content_type='text/html')
+            elif url.split('https://local-hud.test/')[-1].startswith(('assets/spatial/','assets/astrology/')):
+                name=url.split('https://local-hud.test/')[-1]
+                route.fulfill(path=ROOT/'templates/admin'/name,content_type='text/javascript')
             elif url=='https://local-hud.test/assets/core/visualizer-cesium-camera.js':
                 route.fulfill(path=ROOT/'templates/admin/assets/core/visualizer-cesium-camera.js',content_type='text/javascript')
             elif url.startswith('https://local-hud.test/') and url.rsplit('/',1)[1] in modules:

@@ -217,6 +217,8 @@
   "block.astronomy.terrain_region_solar_shadows",
   "block.astronomy.terrain_region_solar_duration",
   "block.astronomy.celestial_observer_vectors",
+  "block.astronomy.sky_overview",
+  "block.astronomy.ecliptic_bases",
   "block.astrology.divisions",
   "block.astrology.longitude_units",
   "block.astrology.varga_sign",

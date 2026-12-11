@@ -200,20 +200,21 @@ export function attachRegionalSolarTimeline(section) {
         input.addEventListener('input',show);show();controls.hidden=false;
     }
 }
-if(typeof document!=='undefined') {
-    for(const section of document.querySelectorAll('[data-region-terrain]')) {
-        attachRegionalGroundNavigator(section);
-        attachRegionalSolarTimeline(section);
-        const input=section.querySelector('[data-region-evidence-rows="profile"]');
-        if(input) section.addEventListener('cms:visualizer-selection-group-change',e=>{
-            input.value=regionalEvidenceRow(e.detail.key,Number(input.dataset.total));
-        });
-        const metric=section.querySelector('[data-region-metric]');
-        const cells=metric?.querySelector('[data-region-evidence-rows="surface"]');
-        const panel=metric?.querySelector('[data-visualizer-panel]');
-        if(cells&&panel) panel.addEventListener('cms:visualizer-view-change',e=>{
-            if(e.target!==panel||e.detail.scene_sha256!==panel.dataset.sceneSha256) return;
-            cells.value=regionalCellEvidenceRow(e.detail.selected,Number(cells.dataset.total));
-        });
-    }
+export function attachRegionalSection(section){
+    if(section.dataset.regionAttached)return;
+    section.dataset.regionAttached='1';
+    attachRegionalGroundNavigator(section);
+    attachRegionalSolarTimeline(section);
+    const input=section.querySelector('[data-region-evidence-rows="profile"]');
+    if(input) section.addEventListener('cms:visualizer-selection-group-change',e=>{
+        input.value=regionalEvidenceRow(e.detail.key,Number(input.dataset.total));
+    });
+    const metric=section.querySelector('[data-region-metric]');
+    const cells=metric?.querySelector('[data-region-evidence-rows="surface"]');
+    const panel=metric?.querySelector('[data-visualizer-panel]');
+    if(cells&&panel) panel.addEventListener('cms:visualizer-view-change',e=>{
+        if(e.target!==panel||e.detail.scene_sha256!==panel.dataset.sceneSha256) return;
+        cells.value=regionalCellEvidenceRow(e.detail.selected,Number(cells.dataset.total));
+    });
 }
+if(typeof document!=='undefined')document.querySelectorAll('[data-region-terrain]').forEach(attachRegionalSection);

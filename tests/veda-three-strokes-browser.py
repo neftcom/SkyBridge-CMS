@@ -96,13 +96,13 @@ def check_three_strokes():
     add('three',v/'build/three.module.js',{'./three.core.js':'core'})
     add('controls',v/'examples/jsm/controls/OrbitControls.js',{'three':'three'})
     add('visualizer',core/'visualizer.js');add('terrain',core/'terrain-region-selection.js')
-    add('shared',ui/'renderer-shared.js',{'/templates/admin/assets/core/visualizer.js':'visualizer'})
-    add('zodiac',ui/'zodiac-renderer.js');add('houses',ui/'house-renderer.js',{'./zodiac-renderer.js':'zodiac'})
+    add('shared',core.parent/'spatial/renderer-shared.js',{'../core/visualizer.js':'visualizer'})
+    add('zodiac',core.parent/'astrology/zodiac-renderer.js');add('houses',core.parent/'astrology/house-renderer.js',{'./zodiac-renderer.js':'zodiac'})
     add('cesium-camera',core/'visualizer-cesium-camera.js')
     add('three-camera',core/'visualizer-three-camera.js',{'./terrain-region-selection.js':'terrain'})
-    add('location',ui/'renderer-location.js',{'../../assets/core/visualizer-cesium-camera.js':'cesium-camera'});add('strokes',ui/'renderer-strokes.js');add('solar',ui/'solar-display.js')
-    add('adapter',ui/'renderer-three.js',{'./renderer-shared.js':'shared','../../assets/core/visualizer-three-camera.js':'three-camera',
-        './zodiac-renderer.js':'zodiac','./house-renderer.js':'houses','./renderer-location.js':'location','./renderer-strokes.js':'strokes','./solar-display.js':'solar'})
+    add('location',core.parent/'spatial/renderer-location.js',{'../core/visualizer-cesium-camera.js':'cesium-camera'});add('strokes',core.parent/'spatial/renderer-strokes.js');add('solar',core.parent/'astronomy/solar-display.js')
+    add('adapter',core.parent/'spatial/renderer-three.js',{'./renderer-shared.js':'shared','../core/visualizer-three-camera.js':'three-camera',
+        '../astrology/zodiac-renderer.js':'zodiac','../astrology/house-renderer.js':'houses','./renderer-location.js':'location','./renderer-strokes.js':'strokes','../astronomy/solar-display.js':'solar'})
     rows.append(['fixture',JS,{VENDOR+'build/three.module.js':'three',UI+'renderer-strokes.js':'strokes',UI+'renderer-three.js':'adapter','/controls.js':'controls'}])
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=executable(),headless=True,args=['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])

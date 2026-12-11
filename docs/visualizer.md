@@ -4,7 +4,7 @@ The visualizer is an always available core service, not an optional thematic blo
 
 ## Integration-first rendering strategy
 
-Retain the deterministic SVG/table fallback and one neutral rendering contract. The CMS uses its built-in rendering implementation. Optional Veda browser renderers are module-owned adapters with separately reviewed vendor assets; they do not change the core rendering contract. The core owns authorized scene bindings, identity, revisions, selection, time/view state, accessible rendering and export. Do not fetch unreviewed CDN code, transmit private datasets or install an unreviewed dependency.
+Retain the deterministic SVG/table fallback and one neutral rendering contract. The CMS uses its built-in rendering implementation. The shared spatial adapters use separately reviewed vendor assets; they do not change the core rendering contract. The core owns authorized scene bindings, identity, revisions, selection, time/view state, accessible rendering and export. Do not fetch unreviewed CDN code, transmit private datasets or install an unreviewed dependency.
 
 ### Shared view and selection context
 
@@ -344,10 +344,19 @@ Call the returned function on unmount to release the listeners and restore
 native bindings. For Three.js, call the returned camera adapter's `dispose()`
 when removing its canvas. Neither adapter requires the Veda module.
 
-Veda composes the Earth and sky objects, regional layers, observer marker,
-HUD and controls. The renderer entry points remain compatible with existing
-Veda workspaces. The independent camera browser fixture loads the common
-assets and staged vendors directly.
+Module authors can import `visualizerCesium`, `visualizerThree` and `visualizerECharts`
+from `templates/admin/assets/spatial/renderer-adapters.js`. Position supplies the offline
+map, place catalogue, terrain plan, contours and sections. Geometry supplies the ENU
+plane projections. Astronomy supplies solar display and dated directions. Astrology
+supplies zodiac and house overlays. Include the display adapters when assembling a
+spatial client; server calculations remain subject to block selection and permissions.
+
+The guest observation field initially uses `block.astronomy.sky_overview` at the form's
+UTC. Device or manually entered coordinates trigger the existing authorized observer
+calculation. The client replaces the contents of the same stage, preserves the page
+and mounts the returned model. A refused location request opens the coordinate form.
+Veda owns this workflow, its controls, HUD and evidence. The independent camera and
+scene fixture exercises the shared assets with Veda URLs unavailable.
 
 ## Shared spatial model and observation map
 

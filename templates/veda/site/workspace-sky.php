@@ -144,17 +144,17 @@ $timezones=DateTimeZone::listIdentifiers();
 if(!in_array($fields['veda_display_zone'],$timezones,true))$fields['veda_display_zone']='UTC';
 ?>
 <link rel="stylesheet" href="/templates/admin/modules/veda/workspace.css?build=<?=defined('BUILD_ID')?(int)BUILD_ID:0?>">
-<div class="veda-observer-layout">
-<details class="veda-observer-settings" data-veda-observer-settings <?=($result['model']??null)===null||$error!==''?'open':''?>>
+<div class="veda-observer-layout" data-veda-inline-observation data-region-terrain>
+<details class="veda-observer-settings" data-veda-observer-settings <?=$error!==''||!$actor['rights']['view']?'open':''?>>
 <summary><?=$t('observation_parameters')?></summary>
 <p class="veda-observer-help"><?=$t('observer_help')?></p>
 <form id="veda-observer-form" method="post" action="<?=$h(veda_workspace_url($mode))?>" class="veda-workspace-form" autocomplete="off"
     data-region-navigation-form data-veda-location data-auto-location="<?=($_SERVER['REQUEST_METHOD']??'GET')==='GET'?'1':'0'?>"
-    data-auto-observation="<?=($_SERVER['REQUEST_METHOD']??'GET')==='GET'&&$actor['rights']['calculate']?'1':'0'?>"
+    data-can-calculate="<?=$actor['rights']['calculate']?'1':'0'?>" data-auto-observation="<?=($_SERVER['REQUEST_METHOD']??'GET')==='GET'&&$actor['rights']['calculate']?'1':'0'?>"
     data-location-pending="<?=$t('location_pending')?>" data-location-ready="<?=$t('location_ready')?>"
     data-location-denied="<?=$t('location_denied')?>" data-location-unavailable="<?=$t('location_unavailable')?>"
     data-location-no-height="<?=$t('location_no_height')?>"
-    data-calculating="<?=$t('observation_calculating')?>" data-stale="<?=$t('observation_stale')?>">
+    data-request-failed="<?=$tr('request_rejected')?>" data-calculating="<?=$t('observation_calculating')?>" data-stale="<?=$t('observation_stale')?>">
 <div class="veda-observer-location">
     <button type="button" data-location-request><?=$t('location_use_device')?></button>
     <output data-location-status aria-live="polite"></output>
@@ -219,6 +219,7 @@ if(!in_array($fields['veda_display_zone'],$timezones,true))$fields['veda_display
 </form></details>
 <script type="module" src="/templates/admin/modules/veda/observer-location.js?build=<?=defined('BUILD_ID')?(int)BUILD_ID:0?>"></script>
 <section class="veda-observer-stage" data-observer-stage aria-label="<?=$t('observer_help')?>">
+<button type="button" class="veda-navigation-icon" data-observer-position aria-label="<?=$t('location_use_device')?>" title="<?=$t('location_use_device')?>"><?php require_once DR.'/templates/admin/components/icons.php';echo cms_admin_icon('target'); ?></button>
 <p data-observer-progress role="status" hidden></p>
 <?php if($error!==''): ?><p class="veda-observer-error" role="alert" data-observer-error="<?=$h($errorCode)?>"><?=$error?>
 <?php if($actor['owner']): ?><small> · <?=$h($errorCode)?></small><?php endif; ?></p><?php endif; ?>

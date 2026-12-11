@@ -1,7 +1,7 @@
 {
   "id": "veda",
   "api": 1,
-  "version": "0.1.0-dev.39",
+  "version": "0.1.0-dev.40",
   "schema_version": 1,
   "storage": "none",
   "requires": [],
@@ -28,7 +28,7 @@
     },
     "astronomy": {
       "api": 1,
-      "min_version": "0.1.26"
+      "min_version": "0.1.27"
     },
     "astrology": {
       "api": 1,
@@ -40,13 +40,13 @@
     "block.astronomy.angular_sample": 1,
     "block.astronomy.ephemeris_sample": 1,
     "block.position.terrain_region_surface_metrics": 1,
-    "block.geometry.normalize_exact": 1,
     "block.astronomy.terrain_region_solar_shadows": 1,
     "block.astronomy.terrain_region_solar_duration": 1,
     "block.astrology.scene_frame": 1,
     "block.astrology.scene_houses": 1,
-    "block.astronomy.celestial_observer_vectors": 1,
-    "block.position.relief_overview": 1
+    "block.position.relief_overview": 1,
+    "block.astronomy.sky_overview": 1,
+    "block.astronomy.ecliptic_bases": 1
   },
   "title": "Veda",
   "description": "Observer-centred spatial presentation and thematic composition; no independent numerical engine.",
@@ -94,7 +94,6 @@
     "templates/admin/modules/veda/earth-basemap.js",
     "templates/admin/modules/veda/scene-controls.php",
     "templates/admin/modules/veda/scene-controls.js",
-    "templates/admin/modules/veda/earth-land.svg",
     "templates/admin/modules/veda/owner.js",
     "templates/admin/modules/veda/vendor-i18n/echarts-de.js",
     "templates/admin/modules/veda/vendor-i18n/echarts-fr.js",
@@ -107,7 +106,6 @@
     "templates/admin/modules/veda/spatial-result.php",
     "templates/admin/modules/veda/observer-location.js",
     "templates/admin/modules/veda/viewport-transport.js",
-    "templates/admin/modules/veda/earth-places.json",
     "templates/admin/modules/veda/earth-places.js",
     "templates/admin/modules/veda/place-search.js",
     "templates/admin/modules/veda/place-search.php",
@@ -136,7 +134,8 @@
     "templates/admin/modules/veda/terrain-detail.js",
     "templates/admin/modules/veda/terrain-evidence.php",
     "templates/admin/modules/veda/terrain-evidence.js",
-    "templates/admin/modules/veda/time-display.js"
+    "templates/admin/modules/veda/time-display.js",
+    "templates/admin/modules/veda/observation-page.js"
   ],
   "permissions": [
     "view_3d",

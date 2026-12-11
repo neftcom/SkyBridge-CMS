@@ -10,7 +10,7 @@ The authoritative declaration is [service-blocks.json](../system/core/service-bl
 |---|---:|---|---|
 | Geometry | 1 | 0.1.13 | Pure spatial and numerical primitives: vectors, matrices, affine transforms, angles, intersections, topology, mesh camera and disc overlap. |
 | Position | 1 | 0.1.31 | Civil time, geographic coordinates, ellipsoid and reference frames, geodesics, projections, prepared maps, regional terrain, profiles, horizon and ray checks. |
-| Astronomy | 1 | 0.1.26 | Physical celestial coordinates, observer tracks, celestial events, angular loci, visibility, sampled solar/lunar shadows and terrain illumination. |
+| Astronomy | 1 | 0.1.27 | Physical celestial coordinates, observer tracks, celestial events, angular loci, visibility, sampled solar/lunar shadows and terrain illumination. |
 | Astrology | 1 | 0.1.13 | Pure traditional astrological classifications, periods, relationships, dignity, strength, Ashtakavarga, yoga conditions and aspects; not physical ephemeris or predictions. |
 
 The libraries accept typed values and return typed data, not HTML. Geometry is independent; Position uses Geometry; Astronomy and Astrology each use Geometry and Position. Astrology consumes explicit astronomical values supplied by the caller; it does not depend on the Astronomy provider. The neutral theme can operate without any of them.
@@ -166,6 +166,8 @@ Direct dependencies: `geometry` API 1, minimum 0.1.10; `normalize_exact` v1, `pl
 | `terrain_region_solar_shadows` | 1 | Sample solar-centre terrain shadow candidates at native WGS84 cell centres, preserving gap uncertainty and known obstruction; not a continuous shadow or irradiance model. |
 | `terrain_region_solar_duration` | 1 | Estimate midpoint-bin direct solar illumination duration and temporal shadow states on native regional WGS84 cells. Unknown bins remain separate; not continuous exposure, physical bounds or irradiance. |
 | `celestial_observer_vectors` | 1 | Project identified celestial directions at one UTC epoch into Earth-rotating and observer ENU unit vectors with the original transform receipt. |
+| `sky_overview` | 1 | Return dated geocentric body directions in the Earth-rotating equatorial frame before an observer is known. |
+| `ecliptic_bases` | 1 | Project the reference and offset ecliptic axes into Earth-fixed and local ENU frames at one epoch. |
 
 ### astrology
 

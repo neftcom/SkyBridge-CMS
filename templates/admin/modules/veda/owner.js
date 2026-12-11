@@ -1,69 +1,74 @@
 // SPDX-License-Identifier: MIT
-const root=document.querySelector('[data-visualizer-workspace]'),template=document.querySelector('template[data-visualizer-model]'),
-    fallback=document.querySelector('[data-visualizer-fallback]'),status=document.querySelector('[data-visualizer-status]');
-let state=null,leaving=false,mountVisualizerWorkspace,fetchViewport,viewportSelection;
-function fail(reason='renderer-startup'){
-    if(root){
-        root.dataset.rendererState='error';root.dataset.rendererError=reason;root.hidden=Boolean(fallback);
-        const terrain=root.querySelector('[data-result-panel="terrain"]'),holder=document.querySelector('[data-veda-terrain-fallback]');
-        const section=root.querySelector('[data-view-panel="terrain"]');
-        if(root.hidden&&holder&&(terrain||section)){
-            if(section)holder.append(...section.childNodes);
-            if(terrain)holder.append(...terrain.childNodes);
-            holder.hidden=false;
+export async function mountObservationResult(scope=document){
+    const root=scope.querySelector('[data-visualizer-workspace]'),template=scope.querySelector('template[data-visualizer-model]'),
+        fallback=scope.querySelector('[data-visualizer-fallback]'),status=scope.querySelector('[data-visualizer-status]');
+    if(!root||root.dataset.ownerMounted)return;
+    root.dataset.ownerMounted='1';
+    let state=null,leaving=false,mountVisualizerWorkspace,fetchViewport,viewportSelection;
+    function fail(reason='renderer-startup'){
+        if(root){
+            root.dataset.rendererState='error';root.dataset.rendererError=reason;root.hidden=Boolean(fallback);
+            const terrain=root.querySelector('[data-result-panel="terrain"]'),holder=scope.querySelector('[data-veda-terrain-fallback]');
+            const section=root.querySelector('[data-view-panel="terrain"]');
+            if(root.hidden&&holder&&(terrain||section)){
+                if(section)holder.append(...section.childNodes);
+                if(terrain)holder.append(...terrain.childNodes);
+                holder.hidden=false;
+            }
         }
+        if(fallback){fallback.hidden=false;fallback.open=true;}
+        if(status){status.hidden=false;status.dataset.rendererError=reason;status.textContent=status.dataset.failure;}
     }
-    if(fallback){fallback.hidden=false;fallback.open=true;}
-    if(status){status.hidden=false;status.dataset.rendererError=reason;status.textContent=status.dataset.failure;}
-}
-window.addEventListener('pagehide',event=>{
-    if(event.persisted)return;
-    leaving=true;state?.dispose();
-});
-async function updateViewport(request){
-    const {form,view,region,button,orbit,context,signal,stillCurrent}=request;
-    const response=await fetchViewport(form,view,button.dataset.viewportPhysical,region,signal);
-    if(leaving||!stillCurrent())return;
-    const current=state;if(!current)return;
-    const selection=viewportSelection(current.selection?.key,JSON.parse(button.dataset.regionCameraFit),
-        response.faces,response.model.binding.groups);
-    const epoch=current.models.timeline?.frames[current.timeline?.index()]?.epoch;
-    const presentation=current.presentation?.snapshot()??null;
-    const pose=current.adapters.cesium.cameraPose?.()??null;
-    current.dispose();state=null;
-    button.dataset.sourceSha256=response.source;button.dataset.regionCameraFit=JSON.stringify(response.faces);
-    form.elements.namedItem('region_viewport').value=JSON.stringify(response.viewport);
-    form.elements.namedItem('region_stride').value='0';
-    form.elements.namedItem('region_camera_state').value=orbit?JSON.stringify({context,orbit}):'';
-    form.elements.namedItem('region_spec').dispatchEvent(new Event('input'));
-    for(const node of form.querySelectorAll('[data-viewport-detail]'))node.textContent=String(response.detail[Number(node.dataset.viewportDetail)]);
-    try {
-        const next=await mountVisualizerWorkspace(root,response.model,{onViewport:updateViewport,presentation});
-        if(leaving){next.dispose();return;}state=next;
-        if(pose)next.adapters.cesium.restoreCameraPose?.(pose);
-        const panel=selection?next.panels[selection.panel]:null;
-        if(panel)next.controller.select(selection.panel,{observation_sha256:response.model.binding.observation_sha256,
-            scene_sha256:panel.scene_sha256,selected:selection.object_id});
-        const frame=response.model.timeline?.frames.findIndex(f=>f.epoch===epoch)??-1;
-        if(frame>=0&&frame!==next.timeline?.index())next.timeline?.setFrame(frame);
-    }catch{fail();}
-}
-if(root&&template&&status&&fallback){
-    // Loading the dependency graph inside the guarded path also catches
-    // missing, outdated or invalid JS modules before renderer initialization.
-    try{
-        const [workspace,transport]=await Promise.all([import('./workspace.js'),import('./viewport-transport.js')]);
-        mountVisualizerWorkspace=workspace.mountVisualizerWorkspace;
-        ({fetchViewport,viewportSelection}=transport);
-        if(typeof mountVisualizerWorkspace!=='function'||typeof fetchViewport!=='function'||typeof viewportSelection!=='function')
-            throw Error('Workspace asset contract');
-    }catch{mountVisualizerWorkspace=fetchViewport=viewportSelection=null;fail('asset-import');}
-    if(mountVisualizerWorkspace!==null){
-        try{
-            const model=JSON.parse(template.content.textContent);template.remove();
-            state=await mountVisualizerWorkspace(root,model,{onViewport:updateViewport});
-            if(leaving){state.dispose();fail();}
-            else {status.hidden=true;fallback.open=false;fallback.hidden=true;}
+    const dispose=()=>{leaving=true;state?.dispose();window.removeEventListener('pagehide',hide);};
+    const hide=event=>{if(!event.persisted)dispose();};
+    window.addEventListener('pagehide',hide);
+    root.addEventListener('veda:dispose',dispose,{once:true});
+    async function updateViewport(request){
+        const {form,view,region,button,orbit,context,signal,stillCurrent}=request;
+        const response=await fetchViewport(form,view,button.dataset.viewportPhysical,region,signal);
+        if(leaving||!stillCurrent())return;
+        const current=state;if(!current)return;
+        const selection=viewportSelection(current.selection?.key,JSON.parse(button.dataset.regionCameraFit),
+            response.faces,response.model.binding.groups);
+        const epoch=current.models.timeline?.frames[current.timeline?.index()]?.epoch;
+        const presentation=current.presentation?.snapshot()??null;
+        const pose=current.adapters.cesium.cameraPose?.()??null;
+        current.dispose();state=null;
+        button.dataset.sourceSha256=response.source;button.dataset.regionCameraFit=JSON.stringify(response.faces);
+        form.elements.namedItem('region_viewport').value=JSON.stringify(response.viewport);
+        form.elements.namedItem('region_stride').value='0';
+        form.elements.namedItem('region_camera_state').value=orbit?JSON.stringify({context,orbit}):'';
+        form.elements.namedItem('region_spec').dispatchEvent(new Event('input'));
+        for(const node of form.querySelectorAll('[data-viewport-detail]'))node.textContent=String(response.detail[Number(node.dataset.viewportDetail)]);
+        try {
+            const next=await mountVisualizerWorkspace(root,response.model,{onViewport:updateViewport,presentation});
+            if(leaving){next.dispose();return;}state=next;
+            if(pose)next.adapters.cesium.restoreCameraPose?.(pose);
+            const panel=selection?next.panels[selection.panel]:null;
+            if(panel)next.controller.select(selection.panel,{observation_sha256:response.model.binding.observation_sha256,
+                scene_sha256:panel.scene_sha256,selected:selection.object_id});
+            const frame=response.model.timeline?.frames.findIndex(f=>f.epoch===epoch)??-1;
+            if(frame>=0&&frame!==next.timeline?.index())next.timeline?.setFrame(frame);
         }catch{fail();}
     }
-}else fail('markup-missing');
+    if(root&&template&&status&&fallback){
+        // Loading the dependency graph inside the guarded path also catches
+        // missing, outdated or invalid JS modules before renderer initialization.
+        try{
+            const [workspace,transport]=await Promise.all([import('./workspace.js'),import('./viewport-transport.js')]);
+            mountVisualizerWorkspace=workspace.mountVisualizerWorkspace;
+            ({fetchViewport,viewportSelection}=transport);
+            if(typeof mountVisualizerWorkspace!=='function'||typeof fetchViewport!=='function'||typeof viewportSelection!=='function')
+                throw Error('Workspace asset contract');
+        }catch{mountVisualizerWorkspace=fetchViewport=viewportSelection=null;fail('asset-import');}
+        if(!leaving&&mountVisualizerWorkspace!==null){
+            try{
+                const model=JSON.parse(template.content.textContent);template.remove();
+                state=await mountVisualizerWorkspace(root,model,{onViewport:updateViewport});
+                if(leaving)state.dispose();
+                else {status.hidden=true;fallback.open=false;fallback.hidden=true;}
+            }catch{fail();}
+        }
+    }else fail('markup-missing');
+}
+await mountObservationResult();

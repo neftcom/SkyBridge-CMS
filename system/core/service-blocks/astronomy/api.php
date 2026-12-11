@@ -7,6 +7,8 @@ $encodePositions=static function(array $positions):array {
     return $out;
 };
 return [
+    'sky_overview'=>static fn(array $in):array=>cms_astronomy_sky_overview($in),
+    'ecliptic_bases'=>static fn(array $in):array=>cms_astronomy_ecliptic_bases($in),
     'celestial_observer_vectors'=>static fn(array $in):array=>cms_astronomy_celestial_observer_vectors($in),
     'identity'=>static fn(array $in):array=>(new CmsAstronomyCandidate())->angularIdentity(),
     'ephemeris_sample'=>static function(array $in)use($encodePositions):array {

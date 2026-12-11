@@ -20,3 +20,10 @@ function veda_fixture_houses(string $offset='24',float $asc=350.0,float $mc=245.
     for($i=0;$i<12;$i++)$cusps[]=['house'=>$i+1,'longitude'=>sprintf('%.17H',fmod($asc+30*$i,360.0))];
     return ['ayanamsa'=>$offset,'ascendant'=>sprintf('%.17H',$asc),'midheaven'=>sprintf('%.17H',$mc),'cusps'=>$cusps];
 }
+
+function veda_fixture_axes(int $utc,array $observer,string $offset,$unused,callable $transform): array {
+    require_once dirname(__DIR__)."/system/core/service-blocks/astronomy/celestial-observer-vectors.php";
+    $axes=cms_astronomy_ecliptic_bases(['utc'=>$utc,'latitude'=>$observer['latitude'],
+        'longitude'=>$observer['longitude'],'offset_degrees'=>$offset],$transform);
+    return veda_zodiac_ring($axes);
+}

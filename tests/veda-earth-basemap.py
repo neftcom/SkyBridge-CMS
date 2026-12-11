@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 
 ROOT=Path(__file__).resolve().parents[1]
 SOURCE=ROOT/'docs/veda/data/ne_110m_land.geojson'
-TARGET=ROOT/'templates/admin/modules/veda/earth-land.svg'
+TARGET=ROOT/'templates/admin/assets/position/earth-land.svg'
 PIN='04811d72fff2701ec67587e30ad8942675b511e3'
 
 def quant(value,offset,invert=False):
@@ -47,7 +47,7 @@ if __name__=='__main__':
     data=build()
     assert len(data)<250000
     ET.fromstring(data)
-    loader=(ROOT/'templates/admin/modules/veda/earth-basemap.js').read_text(encoding='utf-8')
+    loader=(ROOT/'templates/admin/assets/position/earth-basemap.js').read_text(encoding='utf-8')
     assert f'const BYTES={len(data)};' in loader
     assert hashlib.sha256(data).hexdigest() in loader, 'Browser vector pin differs'
     if sys.argv[1:]==['--write']:
@@ -55,5 +55,5 @@ if __name__=='__main__':
     elif sys.argv[1:]:
         raise SystemExit('Use --write only for explicit regeneration')
     assert TARGET.read_bytes()==data, 'Derived geographic texture differs'
-    assert TARGET.relative_to(ROOT).as_posix() in json.loads((ROOT/'modules/veda/module.json').read_bytes())['template_files']
+    assert TARGET.relative_to(ROOT).as_posix() in {r['path'] for r in json.loads((ROOT/'docs/release-manifest.json').read_bytes())['files']}
     print('VEDA_EARTH_BASEMAP=PASS polygons=127; exact local map and graticule')

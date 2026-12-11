@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {webcrypto} from 'node:crypto';
-const dir=new URL('../templates/admin/modules/veda/',import.meta.url);
+const dir=new URL('../templates/admin/assets/position/',import.meta.url);
 const js=readFileSync(new URL('earth-places.js',dir),'utf8');
 const {decodeEarthPlaces,earthPlaceName,searchEarthPlaces,earthPlaceRank,createEarthPlaceLayer,loadEarthPlaces}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
 const raw=new Uint8Array(readFileSync(new URL('earth-places.json',dir)));

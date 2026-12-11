@@ -216,12 +216,13 @@ export function attachVisualizerSelectionGroup(wrapper) {
             detail:{key:index[i].get(e.detail.selected)?.key??null}}));
     });
 }
-if(typeof document!=='undefined') {
-    document.querySelectorAll('[data-visualizer-panel]').forEach(attachVisualizer);
-    document.querySelectorAll('[data-visualizer-linked]').forEach(attachVisualizerLinked);
-    document.querySelectorAll('[data-visualizer-timeline]').forEach(attachVisualizerTimeline);
-    document.querySelectorAll('[data-visualizer-selection-group]').forEach(attachVisualizerSelectionGroup);
+export function attachVisualizerDocument(scope=document) {
+    scope.querySelectorAll('[data-visualizer-panel]').forEach(attachVisualizer);
+    scope.querySelectorAll('[data-visualizer-linked]').forEach(attachVisualizerLinked);
+    scope.querySelectorAll('[data-visualizer-timeline]').forEach(attachVisualizerTimeline);
+    scope.querySelectorAll('[data-visualizer-selection-group]').forEach(attachVisualizerSelectionGroup);
 }
+if(typeof document!=='undefined')attachVisualizerDocument();
 
 // Index explicit spatial-layer membership before hiding auxiliary points from picking.
 export function visualizerSpatialLayerIndex(layers,frame,objects){

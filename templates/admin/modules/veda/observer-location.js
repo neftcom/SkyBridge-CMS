@@ -26,8 +26,16 @@ export function attachObserverLocation(form,geo,secure=true,onLocation=()=>{}) {
         status=form.querySelector('[data-location-status]');
     if(!lat||!lon||!height||!button||!status) return;
     let generation=0;
-    const say=key=>{status.textContent=form.dataset[key]||'';};
+    const say=key=>{
+        status.textContent=form.dataset[key]||'';
+        const stageStatus=form.closest?.('.veda-observer-layout')?.querySelector('[data-observer-progress]');
+        if(stageStatus){stageStatus.hidden=false;stageStatus.textContent=status.textContent;}
+        if(['locationDenied','locationUnavailable','locationNoHeight'].includes(key)){
+            const settings=form.closest?.('[data-veda-observer-settings]');if(settings)settings.open=true;
+        }
+    };
     const request=()=>{
+        if(!form.isConnected&&form.isConnected!==undefined)return;
         if(!secure||!geo||typeof geo.getCurrentPosition!=='function'){say('locationUnavailable');return;}
         const id=++generation;button.disabled=true;say('locationPending');
         const finish=()=>{if(id!==generation)return false;button.disabled=false;return true;};
@@ -87,7 +95,7 @@ function attachObserverView(form){
     const view=stage?.querySelector('[data-observer-location-view]');
     const progress=stage?.querySelector('[data-observer-progress]');
     const message=text=>{if(progress){progress.hidden=false;progress.textContent=text||'';}};
-    form.addEventListener('invalid',e=>{const details=e.target.closest?.('details');if(details)details.open=true;},true);
+    form.addEventListener('invalid',e=>{for(let d=e.target.closest?.('details');d;d=d.parentElement?.closest('details'))d.open=true;},true);
     form.addEventListener('submit',()=>message(form.dataset.calculating));
     if(!view){
         const physical=new Set(['sky_latitude','sky_longitude','sky_height_m','sky_start','sky_hours','sky_minutes',
@@ -114,34 +122,47 @@ function attachObserverView(form){
     if(host&&model){
         host.hidden=false;
         import('./workspace.js').then(({mountObserverGlobe})=>mountObserverGlobe(host,JSON.parse(model.content.textContent),credit??undefined)).then(adapter=>{
-            if(closed){adapter.dispose();return;}
+            if(closed||!view.isConnected){adapter.dispose();return;}
             globe=adapter;lastPoint=undefined;refresh();host.dataset.ready='1';setObserverGlobeReady(view,true);caption.textContent=view.dataset.globeCaption;
         }).catch(()=>{
-            globe?.dispose();globe=null;host.hidden=true;delete host.dataset.ready;setObserverGlobeReady(view,false);refresh();caption.textContent=view.dataset.gridCaption;
+            delete view.dataset.openingSky;globe?.dispose();globe=null;host.hidden=true;delete host.dataset.ready;setObserverGlobeReady(view,false);refresh();caption.textContent=view.dataset.gridCaption;
             if(status){status.hidden=false;status.textContent=view.dataset.rendererFailure;}
         });
-        window.addEventListener('pagehide',event=>{
-            if(event.persisted)return;
-            closed=true;globe?.dispose();globe=null;
-        });
+        const dispose=()=>{closed=true;globe?.dispose();globe=null;window.removeEventListener('pagehide',hide);};
+        const hide=event=>{if(!event.persisted)dispose();};
+        view.addEventListener('veda:dispose',dispose,{once:true});
+        window.addEventListener('pagehide',hide);
     }
     return refresh;
 }
-if(typeof document!=='undefined')
-    for(const form of document.querySelectorAll('form[data-veda-location]')){
-        attachObserverHeightMode(form);
-        const clockMode=form.querySelector('[data-veda-clock-mode]'),clockZone=form.querySelector('[data-veda-clock-zone]');
-        if(clockMode&&clockZone){
-            const syncClockZone=()=>{const label=clockZone.closest('label');if(label)label.hidden=clockMode.value!=='observer';};
-            clockMode.addEventListener('change',syncClockZone);syncClockZone();
-        }
-        const refresh=attachObserverView(form);
-        let auto=form.dataset.autoObservation==='1';
-        const choose=attachObserverLocation(form,navigator.geolocation,window.isSecureContext,reason=>{
-            refresh?.();
-            if(!auto||!['device','catalogue'].includes(reason))return;
-            if(form.reportValidity()){auto=false;form.requestSubmit();}
-        });
-        if(choose&&form.querySelector('[data-place-search]'))
-            import('./place-search.js').then(m=>m.attachPlaceSearch(form,choose)).catch(()=>{});
+function bindObserver(form){
+    attachObserverHeightMode(form);
+    const clockMode=form.querySelector('[data-veda-clock-mode]'),clockZone=form.querySelector('[data-veda-clock-zone]');
+    if(clockMode&&clockZone){
+        const syncClockZone=()=>{const label=clockZone.closest('label');if(label)label.hidden=clockMode.value!=='observer';};
+        clockMode.addEventListener('change',syncClockZone);syncClockZone();
     }
+    const refresh=attachObserverView(form);
+    const stage=form.closest('.veda-observer-layout')?.querySelector('[data-observer-stage]');
+    stage?.querySelector('[data-observer-position]')?.addEventListener('click',()=>{
+        form.querySelector('[data-location-request]')?.click();
+    });
+    let auto=form.dataset.autoObservation==='1';
+    const choose=attachObserverLocation(form,navigator.geolocation,window.isSecureContext,reason=>{
+        refresh?.();
+        if(!form.isConnected||!['device','catalogue'].includes(reason)||(!auto&&form.dataset.canCalculate!=='1'))return;
+        if(form.reportValidity()){auto=false;form.requestSubmit();}
+    });
+    if(choose&&form.querySelector('[data-place-search]'))
+        import('./place-search.js').then(m=>m.attachPlaceSearch(form,choose)).catch(()=>{});
+}
+
+if(typeof document!=='undefined'){
+    const start=()=>{
+        document.addEventListener('veda:form-loaded',event=>bindObserver(event.target));
+        for(const form of document.querySelectorAll('form[data-veda-location]'))bindObserver(form);
+    };
+    if(document.querySelector('[data-veda-inline-observation]')){
+        import('./observation-page.js').then(m=>m.attachObservationPage(document)).then(start,start);
+    }else start();
+}
