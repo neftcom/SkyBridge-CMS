@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "04069a2739b0a4ff2f7b4cc2d99bfa21cb9e1848",
-  "local_candidate": "Build 042: autonomous block manifests and shared archive and scene geometry",
-  "inventory_sha256": "5cbfbf568543e0d314c95fabd4c646439876611897d21577946dc9ce889fb27b",
+  "base_code_commit": "67031c4fa6843d8822229813fa2fc95c3ee1b304",
+  "local_candidate": "Qualification of build 042: four independent methods, eight archived charts, SQLite and PostgreSQL",
+  "inventory_sha256": "588bf660ac2cd045603148d94b94e4fecbb360a70d17445d0b4d3cd114942570",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -833,8 +833,8 @@
     },
     {
       "path": "docs/veda/development-roadmap.md",
-      "bytes": 32998,
-      "git_blob_sha1": "99610812e7d6337e9539490a89a57f2987e26a85"
+      "bytes": 33279,
+      "git_blob_sha1": "7dfe03624cfdb7fb049e8feb301a538117c5cb06"
     },
     {
       "path": "docs/veda/interpretation-implementation.md",
