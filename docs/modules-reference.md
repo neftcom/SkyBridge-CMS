@@ -24,7 +24,7 @@ The module manager discovers deployment-trusted packages under `modules/<id>/mod
 | [`sitemap`](../modules/sitemap/module.json) | 0.2.0-dev.11 | sql | 1 | indexing | Admin, Placement | HTML/XML sitemap, search engine delivery, IndexNow notifications and operational history. |
 | [`telegram`](../modules/telegram/module.json) | 0.2.0-dev.5 | records | 1 | services | Service |  |
 | [`text-library`](../modules/text-library/module.json) | 0.1.0-dev.15 | sql | 6 | materials | Admin, Placement | Work catalogue, editions, manuscript witnesses, nested sections and parallel reading of common CMS materials. |
-| [`veda`](../modules/veda/module.json) | 0.1.0-dev.42 | none | 1 | services | Admin | Observer-centred spatial presentation and thematic composition; no independent numerical engine. |
+| [`veda`](../modules/veda/module.json) | 0.1.0-dev.43 | none | 1 | services | Admin | Observer-centred spatial presentation and thematic composition; no independent numerical engine. |
 
 ## Module requirements and exposed functions
 

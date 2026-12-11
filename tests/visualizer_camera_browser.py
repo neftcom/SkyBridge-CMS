@@ -138,6 +138,15 @@ def check_independent_cameras(browser, origin):
             nav.setObserver({latitude:52,longitude:10});
             if(!nav.navigate('local',false)||Math.abs(widget.camera.positionCartographic.height-20000)>1)
                 throw Error('Regional preset');
+            const previousLimits=[c.minimumZoomDistance,c.maximumZoomDistance];
+            c.minimumZoomDistance=100;c.maximumZoomDistance=80000;
+            for(const [request,wanted] of [[5,100],[12345.6,12345.6],[90000,80000]]){
+                if(!nav.restoreZoomHeight(request)||Math.abs(nav.zoomHeight()-wanted)>.1)
+                    throw Error('Restored ellipsoidal height');
+            }
+            if(nav.restoreZoomHeight(NaN)||nav.restoreZoomHeight(-1))throw Error('Invalid zoom height');
+            [c.minimumZoomDistance,c.maximumZoomDistance]=previousLimits;
+            nav.navigate('local',false);
             const original=c.tiltEventTypes;
             const release=attachEarthOverviewZoom(C,scene,c,()=>true,true);
             if(c.tiltEventTypes===original)throw Error('Native pinch still active');

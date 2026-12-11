@@ -74,7 +74,7 @@ const buttons=['overview','region','local'].map(earthView=>({dataset:{earthView}
 const missing={hidden:true},tools={hidden:true,querySelectorAll:key=>key==='button[data-earth-view]'?buttons:[],
     querySelector:key=>key==='[data-earth-basemap-missing]'?missing:null};
 const diagnostic={hidden:true,textContent:''};
-const sync=attachEarthControls({querySelector:s=>s.includes('diagnostic')?diagnostic:tools},
+const sync=attachEarthControls({querySelector:s=>s==='[data-earth-controls]'?tools:s==='[data-earth-basemap-diagnostic]'?diagnostic:null},
     {earthView:nav.navigate,hasEarthObserver:nav.hasObserver,basemapReady:false,basemapStatus:'map-texture'},abort.signal);
 assert.equal(diagnostic.hidden,false);assert.equal(diagnostic.textContent,'map-texture');
 assert.equal(tools.hidden,false);assert.equal(missing.hidden,false);assert.ok(buttons.every(x=>!x.disabled));

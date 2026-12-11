@@ -186,9 +186,18 @@ export function attachEarthControls(root,adapter,signal){
         zoomButtons=[...tools.querySelectorAll('button[data-earth-zoom-step]')];
     const zoomReady=!!zoom&&typeof adapter.overviewFit==='function'&&typeof adapter.zoomValue==='function'&&
         typeof adapter.setZoom==='function'&&typeof adapter.onCameraChange==='function';
+    const canKeepHeight=zoomReady&&typeof adapter.zoomHeight==='function'&&typeof adapter.restoreZoomHeight==='function';
+    const storedHeight=Number(root.dataset?.cameraHeight);
+    let rememberHeight=canKeepHeight&&Number.isFinite(storedHeight)&&storedHeight>0;
+    if(rememberHeight)adapter.restoreZoomHeight(storedHeight);
+    const markZoom=()=>{rememberHeight=canKeepHeight;};
     const sync=()=>{
         for(const button of buttons){
             button.disabled=button.dataset.earthView!=='overview'&&!adapter.hasEarthObserver();
+        }
+        if(rememberHeight){
+            const height=adapter.zoomHeight();
+            if(Number.isFinite(height)&&height>0)root.dataset.cameraHeight=String(height);
         }
         const value=zoomReady?adapter.zoomValue():null;
         if(zoom){zoom.disabled=!Number.isFinite(value);if(!zoom.disabled)zoom.value=String(value);}
@@ -196,16 +205,21 @@ export function attachEarthControls(root,adapter,signal){
             (button.dataset.earthZoomStep==='1'?value>=1000:value<=0);
     };
     for(const button of buttons)button.addEventListener('click',()=>{
-        if(!button.disabled){adapter.earthView(button.dataset.earthView);sync();}
+        if(!button.disabled){markZoom();adapter.earthView(button.dataset.earthView);sync();}
     },{signal});
     if(zoomReady){
-        zoom.addEventListener('input',()=>{if(!zoom.disabled){adapter.setZoom(Number(zoom.value));sync();}},{signal});
+        zoom.addEventListener('input',()=>{if(!zoom.disabled){markZoom();adapter.setZoom(Number(zoom.value));sync();}},{signal});
         for(const button of zoomButtons)button.addEventListener('click',()=>{
             const value=adapter.zoomValue(),step=Number(button.dataset.earthZoomStep);
-            if(!button.disabled&&Number.isFinite(value)&&(step===1||step===-1))
-                adapter.setZoom(Math.max(0,Math.min(1000,value+step*100)));
+            if(!button.disabled&&Number.isFinite(value)&&(step===1||step===-1)){
+                markZoom();adapter.setZoom(Math.max(0,Math.min(1000,value+step*100)));
+            }
             sync();
         },{signal});
+        if(canKeepHeight){
+            const field=root.querySelector('[data-observer-location-globe],[data-renderer="cesium"]');
+            for(const type of ['wheel','pointerdown'])field?.addEventListener(type,markZoom,{capture:true,passive:true,signal});
+        }
         const detach=adapter.onCameraChange(sync);
         signal.addEventListener('abort',detach,{once:true});
     }

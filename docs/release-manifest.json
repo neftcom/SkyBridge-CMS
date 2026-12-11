@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "46a3f85973f2dfd91791c797011688fa0999b23a",
-  "local_candidate": "Build 20261211029 contextual diagram scale and positioning",
-  "inventory_sha256": "835fab981348a265e44539dac76f2d378aa69beac377c85f753037d7bc20d0ad",
+  "base_code_commit": "f269bf9642c07f16db2d6bc0df74366d0f81a3cf",
+  "local_candidate": "Build 20261211030 preserve observation scale through geolocation and recalculation",
+  "inventory_sha256": "a77a21bd295d6ce7ac5a30ac97be2c8e6677f52d24f4d34728bbb8ef27fa04a9",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -54,7 +54,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "8571814bdd1acbee04b111529618b5279c61a908"
+      "git_blob_sha1": "9f4b2250921c77cb6e4db9ed42a3d33c35b49a93"
     },
     {
       "path": "account.php",
@@ -204,7 +204,7 @@
     {
       "path": "docs/be/modules.md",
       "bytes": 6734,
-      "git_blob_sha1": "7894c3375548c6269005d802c2edff64c06500dd"
+      "git_blob_sha1": "90a8681f62c049e0373c76d9e94be4faba35b82c"
     },
     {
       "path": "docs/be/templates.md",
@@ -259,7 +259,7 @@
     {
       "path": "docs/de/modules.md",
       "bytes": 4958,
-      "git_blob_sha1": "6f079da149468a1359471ef7a8978655ba181ee3"
+      "git_blob_sha1": "015423cf17b2cefe135d553c451139b9cff2922b"
     },
     {
       "path": "docs/de/templates.md",
@@ -289,7 +289,7 @@
     {
       "path": "docs/en/modules.md",
       "bytes": 13635,
-      "git_blob_sha1": "c53ca37572a6625d26221ab953a2d4e03419027d"
+      "git_blob_sha1": "fdafc04ed5d44fe8bbd8d5cf68ad9df52a2afa5f"
     },
     {
       "path": "docs/en/templates.md",
@@ -364,7 +364,7 @@
     {
       "path": "docs/fr/modules.md",
       "bytes": 4988,
-      "git_blob_sha1": "de567ade45805273410a88020beed093886866d3"
+      "git_blob_sha1": "043d8249575dbf16116406e5ee8faaf852f62de0"
     },
     {
       "path": "docs/fr/templates.md",
@@ -394,7 +394,7 @@
     {
       "path": "docs/it/modules.md",
       "bytes": 4818,
-      "git_blob_sha1": "c2973e4b55c02af5ad9a84ec9673b84a4229f54a"
+      "git_blob_sha1": "7f79c427b2480ff2952fe77644c3f2d693e602a7"
     },
     {
       "path": "docs/it/templates.md",
@@ -429,7 +429,7 @@
     {
       "path": "docs/modules-reference.md",
       "bytes": 25718,
-      "git_blob_sha1": "4c687802ead7d30d1c838315fe91a5a10a2d53eb"
+      "git_blob_sha1": "f2d6788e58f2be7ac2a0294225471e9a14805085"
     },
     {
       "path": "docs/paid-access.md",
@@ -469,7 +469,7 @@
     {
       "path": "docs/ru/modules.md",
       "bytes": 17042,
-      "git_blob_sha1": "97ea2001038ebb832d2b41c62f274d50032a8f2a"
+      "git_blob_sha1": "322144318e9a2c98d93ee2f5fdfafa6013ba3e11"
     },
     {
       "path": "docs/ru/templates.md",
@@ -779,7 +779,7 @@
     {
       "path": "docs/veda-integration.md",
       "bytes": 19447,
-      "git_blob_sha1": "ee19345ce5e45225c75aec18155703414e66d9d6"
+      "git_blob_sha1": "6de342144a748863e6c5333c6d8015775b59b978"
     },
     {
       "path": "docs/veda-observer-workspace.md",
@@ -828,8 +828,8 @@
     },
     {
       "path": "docs/veda/development-roadmap.md",
-      "bytes": 22437,
-      "git_blob_sha1": "9fde824f0fbc353d32e01b0baf8830b7263750ee"
+      "bytes": 22669,
+      "git_blob_sha1": "802b3279ff13632e4be111de03c3da9e53bc23ba"
     },
     {
       "path": "docs/veda/interpretation-implementation.md",
@@ -2834,7 +2834,7 @@
     {
       "path": "modules/veda/module.json",
       "bytes": 5661,
-      "git_blob_sha1": "e4958d08dead0609e6e1a82117a8a53d0e8917e1"
+      "git_blob_sha1": "344f84bc407930f8726012bc79f6a2bc1a1448e3"
     },
     {
       "path": "modules/veda/renderer.php",
@@ -7013,8 +7013,8 @@
     },
     {
       "path": "templates/admin/assets/core/visualizer-cesium-camera.js",
-      "bytes": 9057,
-      "git_blob_sha1": "4a477e9d4fd30a2a32a7da93b9ef5f77b55307a6"
+      "bytes": 9360,
+      "git_blob_sha1": "06c183c0162f811e81c648529ef24aab194f3985"
     },
     {
       "path": "templates/admin/assets/core/visualizer-echarts.js",
@@ -7228,8 +7228,8 @@
     },
     {
       "path": "templates/admin/assets/spatial/renderer-cesium.js",
-      "bytes": 29682,
-      "git_blob_sha1": "c2a954f287989e21dccf96535db7f027f5ec2275"
+      "bytes": 29828,
+      "git_blob_sha1": "8a40916d9130b7dc73bd6f4b519ec394229eadd9"
     },
     {
       "path": "templates/admin/assets/spatial/renderer-echarts.js",
@@ -7238,8 +7238,8 @@
     },
     {
       "path": "templates/admin/assets/spatial/renderer-location.js",
-      "bytes": 15459,
-      "git_blob_sha1": "7858de2fd467ea02163479717a6be63f44f198ec"
+      "bytes": 16337,
+      "git_blob_sha1": "9c141de29d1275f5304ee7572ab4e38a233479f1"
     },
     {
       "path": "templates/admin/assets/spatial/renderer-shared.js",
@@ -7733,8 +7733,8 @@
     },
     {
       "path": "templates/admin/modules/veda/diagram-controls.js",
-      "bytes": 2715,
-      "git_blob_sha1": "3698d038717bf8853891281a4a9bc91c727f81a2"
+      "bytes": 3227,
+      "git_blob_sha1": "8b83c3a14f899ab9b07aab4db4642e1b88f63286"
     },
     {
       "path": "templates/admin/modules/veda/earth-basemap.js",
@@ -7778,8 +7778,8 @@
     },
     {
       "path": "templates/admin/modules/veda/observation-page.js",
-      "bytes": 5203,
-      "git_blob_sha1": "cc897d45304abc55170ea5434ee31d5269cf70ba"
+      "bytes": 5723,
+      "git_blob_sha1": "80cb4517c68643cc7716cc6b1feee16a63ff1675"
     },
     {
       "path": "templates/admin/modules/veda/observer-location.js",
@@ -8033,8 +8033,8 @@
     },
     {
       "path": "templates/admin/modules/veda/workspace.js",
-      "bytes": 25341,
-      "git_blob_sha1": "98b9592f639724ba16499f92f2daa27fae8ba156"
+      "bytes": 25553,
+      "git_blob_sha1": "a8319a15ca92db7ac28a8f205112a83b4b984ece"
     },
     {
       "path": "templates/admin/modules/veda/workspace.php",
@@ -9514,7 +9514,7 @@
     {
       "path": "templates/veda/template.json",
       "bytes": 24868,
-      "git_blob_sha1": "a0d6301f26dfc21e935ab3c86777c17ca5c4d0e2"
+      "git_blob_sha1": "c1eb3279781e670f1787dccdc2391983e4fa6bdf"
     },
     {
       "path": "tests/acceptance-generic.py",
@@ -12753,8 +12753,8 @@
     },
     {
       "path": "tests/veda-opening-sky-browser.py",
-      "bytes": 5256,
-      "git_blob_sha1": "82829aa64851a353703033c570770192d94f7629"
+      "bytes": 5702,
+      "git_blob_sha1": "ccaaaa8aea74017628001c8295d726a02355706c"
     },
     {
       "path": "tests/veda-renderer-browser.py",
@@ -12948,8 +12948,8 @@
     },
     {
       "path": "tests/visualizer-vendor-links.mjs",
-      "bytes": 17770,
-      "git_blob_sha1": "a43f3b0baa089684ca99483b7ee7c3be14f2d7ad"
+      "bytes": 17816,
+      "git_blob_sha1": "84997b3d2cb4fd0c5a998d1bdf0ff9773b56958a"
     },
     {
       "path": "tests/visualizer-vendor-stage.py",
@@ -12958,8 +12958,8 @@
     },
     {
       "path": "tests/visualizer_camera_browser.py",
-      "bytes": 10213,
-      "git_blob_sha1": "e60852d48be8460567856c6d4829a533cc59edfa"
+      "bytes": 10834,
+      "git_blob_sha1": "1a71c8cf12b96d0491c6eb75ffe5caea0c1a04b5"
     },
     {
       "path": "tests/webmcp-public-search.mjs",

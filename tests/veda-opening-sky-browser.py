@@ -23,6 +23,8 @@ def check(page, url):
     original_zoom=int(zoom.input_value())
     zoom.press('ArrowLeft' if original_zoom==1000 else 'ArrowRight')
     page.wait_for_function("v=>Number(document.querySelector('[data-earth-zoom]').value)!==v", arg=original_zoom)
+    height=stage.locator('[data-observer-location-view]').evaluate('el=>Number(el.dataset.cameraHeight)')
+    assert height>0
     controls=stage.locator('[data-scene-tools]')
     layers=controls.locator('[data-display-menu] > summary')
     gear=controls.locator('[data-veda-observer-settings] > summary')
@@ -40,6 +42,8 @@ def check(page, url):
     stage.locator('[data-observer-position]').click()
     page.evaluate('positionFix({coords:{longitude:37.62,latitude:55.75,altitude:null,accuracy:10}})')
     stage.locator('[data-visualizer-workspace][data-renderer-state="ready"]').wait_for(timeout=90000)
+    workspace=stage.locator('[data-visualizer-workspace]')
+    assert abs(workspace.evaluate('el=>Number(el.dataset.cameraHeight)')-height)<1
     assert page.locator('input[name=sky_latitude]').input_value() == '55.75000000'
     assert page.evaluate("originalStage===document.querySelector('[data-observer-stage]')")
     assert stage.locator('[data-renderer="cesium"] canvas').count() == 1
@@ -74,6 +78,8 @@ def check(page, url):
         originalStage===document.querySelector('[data-observer-stage]') &&
         document.querySelector('input[name=sky_latitude]').defaultValue==='48.86'""", timeout=90000)
     assert horizontal.get_attribute('aria-selected')=='true'
+    assert diagram.input_value()=='5' and area.evaluate('el=>el.scrollWidth>el.clientWidth*2')
+    assert abs(workspace.evaluate('el=>Number(el.dataset.cameraHeight)')-height)<1
     sphere.click()
     assert sum(kind == 'document' for kind, _, _ in requests) == 1
     assert sum(kind == 'xhr' and method == 'POST' for kind, method, _ in requests) == 2

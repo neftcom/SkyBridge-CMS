@@ -119,6 +119,14 @@ export function createEarthNavigation(C,widget,outerRadius=widget.scene.globe.el
             earthViewHeight(camera.frustum,scene.globe.ellipsoid.maximumRadius,'overview',outerRadius,fraction):controller.maximumZoomDistance;
         return [minimum,maximum];
     };
+    const setHeight=height=>{
+        const geo=camera.positionCartographic;
+        if(!Number.isFinite(height)||height<=0||!geo||!Number.isFinite(geo.latitude)||!Number.isFinite(geo.longitude))return false;
+        const destination=C.Cartesian3.fromRadians(geo.longitude,geo.latitude,height);
+        const direction=C.Cartesian3.clone(camera.directionWC),up=C.Cartesian3.clone(camera.upWC);
+        camera.cancelFlight();camera.setView({destination,orientation:{direction,up},endTransform:C.Matrix4.IDENTITY});
+        scene.requestRender();return true;
+    };
     return {
         setObserver(point){
             if(point===null){observer=null;return true;}
@@ -127,14 +135,13 @@ export function createEarthNavigation(C,widget,outerRadius=widget.scene.globe.el
         },
         hasObserver:()=>observer!==null,
         zoomValue:()=>earthSliderValue(camera.positionCartographic?.height,...limits()),
-        setZoom(value){
-            const height=earthSliderHeight(value,...limits()),geo=camera.positionCartographic;
-            if(height===null||!geo||!Number.isFinite(geo.latitude)||!Number.isFinite(geo.longitude))return false;
-            const destination=C.Cartesian3.fromRadians(geo.longitude,geo.latitude,height);
-            const direction=C.Cartesian3.clone(camera.directionWC),up=C.Cartesian3.clone(camera.upWC);
-            camera.cancelFlight();camera.setView({destination,orientation:{direction,up},endTransform:C.Matrix4.IDENTITY});
-            scene.requestRender();return true;
+        zoomHeight:()=>camera.positionCartographic?.height,
+        restoreZoomHeight(height){
+            if(!Number.isFinite(height)||height<=0)return false;
+            const [min,max]=limits();
+            return setHeight(Math.max(min,Math.min(max,height)));
         },
+        setZoom:value=>setHeight(earthSliderHeight(value,...limits())),
         navigate(mode,animate=true){
             if(!observer&&mode!=='overview')return false;
             const height=earthViewHeight(widget.camera.frustum,widget.scene.globe.ellipsoid.maximumRadius,mode,outerRadius,fraction);

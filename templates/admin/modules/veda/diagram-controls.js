@@ -8,7 +8,7 @@ export function attachDiagramControls(root,terrainPlan,signal){
     const gps=root.querySelector('[data-observer-position]');
     const cameraField=gps?.parentElement;
     const body=dock.parentElement;
-    const levels=new Map();
+    const tabs=new Map([...root.querySelectorAll('[data-view-tab]')].map(tab=>[tab.dataset.viewTab,tab]));
     const scales=[1,1.25,1.5,2,3,4];
     const plot=()=>{
         const panel=root.querySelector('[data-view-panel]:not([hidden])');
@@ -26,7 +26,12 @@ export function attachDiagramControls(root,terrainPlan,signal){
             if(dock.parentElement!==body)body.append(dock);
             return;
         }
-        const level=view==='ground'?(terrainPlan?.view().zoom??0):(levels.get(view)??0);
+        const stored=Number(tabs.get(view)?.dataset.viewZoom);
+        const level=Number.isInteger(stored)&&stored>=0&&stored<scales.length?stored:0;
+        if(view==='ground'&&terrainPlan&&terrainPlan.view().zoom!==level){
+            terrainPlan.setZoom(level);
+            return;
+        }
         const area=plot();
         if(area)area.dataset.diagramLevel=String(level);
         const anchor=view==='ground'?root.querySelector('[data-terrain-plan-svg]'):area;
@@ -39,12 +44,17 @@ export function attachDiagramControls(root,terrainPlan,signal){
     };
     slider.addEventListener('input',()=>{
         const level=Number(slider.value),view=root.dataset.activeView;
-        if(view==='ground')terrainPlan?.setZoom(level);
-        else levels.set(view,level);
+        const tab=tabs.get(view);
+        if(!tab||slider.disabled||!Number.isInteger(level)||level<0||level>=scales.length)return;
+        tab.dataset.viewZoom=String(level);
         sync();
     },{signal});
     root.addEventListener('veda:analysis-view',sync,{signal});
-    root.addEventListener('veda:terrain-plan-view',sync,{signal});
+    root.addEventListener('veda:terrain-plan-view',()=>{
+        const tab=tabs.get('ground');
+        if(tab&&terrainPlan)tab.dataset.viewZoom=String(terrainPlan.view().zoom);
+        sync();
+    },{signal});
     root.addEventListener('toggle',event=>{
         if(event.target.matches('[data-section-profile]'))sync();
     },{capture:true,signal});

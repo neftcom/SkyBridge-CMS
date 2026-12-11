@@ -67,11 +67,18 @@ export function attachObservationPage(doc){
                 const visualizer=await import('../../assets/core/visualizer.js');
                 const regional=await import('../../assets/core/terrain-region-selection.js');
                 if(active!==xhr||!layout.isConnected)return;
-                const previous=stage.querySelector('[data-visualizer-workspace]');
-                const replacement=nextStage.querySelector('[data-visualizer-workspace]');
+                const sceneSelector='[data-visualizer-workspace],[data-observer-location-view]';
+                const previous=stage.querySelector(sceneSelector);
+                const replacement=nextStage.querySelector(sceneSelector);
                 if(previous&&replacement){
-                    for(const key of ['activeView','resultHistory','savedPlaneAzimuth']){
+                    for(const key of ['activeView','resultHistory','savedPlaneAzimuth','cameraHeight']){
                         if(previous.dataset[key])replacement.dataset[key]=previous.dataset[key];
+                    }
+                    const zooms=new Map([...previous.querySelectorAll('[data-view-tab][data-view-zoom]')]
+                        .map(tab=>[tab.dataset.viewTab,tab.dataset.viewZoom]));
+                    for(const tab of replacement.querySelectorAll('[data-view-tab]')){
+                        const level=zooms.get(tab.dataset.viewTab);
+                        if(/^[0-5]$/.test(level))tab.dataset.viewZoom=level;
                     }
                 }
                 for(const old of stage.querySelectorAll('[data-observer-location-view],[data-visualizer-workspace]'))

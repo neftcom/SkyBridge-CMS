@@ -27,12 +27,18 @@ export async function mountObserverGlobe(host,model,creditContainer){
     const r=loadVisualizerRuntime('/vendor/spatial-renderers/assets/');
     const adapter=await visualizerCesium(await r.cesium,host,model.scene??model,{locationPreview:true,openingSky:model.sky??[],creditContainer,reliefOverview:model.relief_overview});
     const abort=new AbortController();
+    const view=host.closest('[data-observer-location-view]');
     let resize,sync=()=>{},disposed=false;
     try{
         resize=new ResizeObserver(()=>adapter.resize());resize.observe(host);
-        sync=attachEarthControls(host.closest('[data-observer-location-view]'),adapter,abort.signal);
+        sync=attachEarthControls(view,adapter,abort.signal);
     }catch(e){abort.abort();resize?.disconnect();adapter.dispose();throw e;}
-    return {...adapter,setPreviewLocation(point){const ok=adapter.setPreviewLocation(point);sync();return ok;},
+    return {...adapter,setPreviewLocation(point){
+            const height=Number(view?.dataset.cameraHeight);
+            const ok=adapter.setPreviewLocation(point);
+            if(ok&&point&&Number.isFinite(height)&&height>0)adapter.restoreZoomHeight(height);
+            sync();return ok;
+        },
         dispose(){if(disposed)return;disposed=true;abort.abort();resize.disconnect();adapter.dispose();}};
 }
 function attachPicking(host,adapter,panel,select,signal,pickHud=()=>false){
