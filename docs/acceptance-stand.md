@@ -7,11 +7,13 @@ Use a new checkout of the exact source SHA under a non-root test account, outsid
 ```sh
 CANDIDATE_SHA=FULL_CANDIDATE_SHA
 git init -q
-git fetch --depth=1 https://github.com/neftcom/SkyBridge-CMS.git "$CANDIDATE_SHA"
+git fetch --no-tags https://github.com/neftcom/SkyBridge-CMS.git "$CANDIDATE_SHA"
 git checkout --detach FETCH_HEAD
 test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
 python3 -B system/cli/package-site.py . --tree
 ```
+
+The native update rehearsal reads the historical schema-69 tree from Git. The fetch above includes its history. The Veda test installer instead fetches the two required snapshots.
 
 The destination must be a new empty directory. Reuse an installed runtime only after verifying `php --ini`, `php -v`, PDO SQLite, Python SQLite, Node and Chromium. On a dedicated test stand use a non-root acceptance account; example local PHP prefix `/opt/skybridge-cms/php-8.4.28/bin`, Python `/opt/skybridge-cms/acceptance-tools/playwright-1.65.3/bin/python` and SQLite library `/opt/skybridge-cms/sqlite-3.54.1/lib`; confirm paths and access rather than assuming them elsewhere. Add the actual Node >=22 binary directory to PATH. `CMS_TEST_CHROMIUM=managed` selects the Playwright browser; an absolute Chromium path can also be used. Do not run Chromium as root.
 

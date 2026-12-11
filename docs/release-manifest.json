@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "dbb8c5c9044abac2899388f054ba9b4ad686e09b",
-  "local_candidate": "Pin clean test release 056 after native schema-70 qualification",
-  "inventory_sha256": "e43aab59d2819647b6265acdf892abff1da1c61c2417311287be679a7317284f",
+  "base_code_commit": "bfa41df6e701aa2c324ff781638810061610895a",
+  "local_candidate": "Prepare pinned schema-69 history for shallow build 056 qualification",
+  "inventory_sha256": "1a6fa792737151c687d0dd97ea9860176151a0795b4a353f03b702332c388f1c",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -158,8 +158,8 @@
     },
     {
       "path": "docs/acceptance-stand.md",
-      "bytes": 17220,
-      "git_blob_sha1": "7d3776d52c7a103b04b6eadd1786d45a2d0a40ee"
+      "bytes": 17401,
+      "git_blob_sha1": "deb65b7be60776388830523b92407a6287eb3b3f"
     },
     {
       "path": "docs/admin-updates.md",
@@ -573,8 +573,8 @@
     },
     {
       "path": "docs/tools/install-veda-test-release.sh",
-      "bytes": 4563,
-      "git_blob_sha1": "d38b43b1e7fe52f5c4b141c92c00e8d7d0096f9d"
+      "bytes": 5732,
+      "git_blob_sha1": "614e43d03ab6af481709e88e07d69e6712c03074"
     },
     {
       "path": "docs/tools/launch-package-agent.py",
@@ -863,13 +863,13 @@
     },
     {
       "path": "docs/veda/setup.md",
-      "bytes": 42027,
-      "git_blob_sha1": "d0b5ddee81dbe58683715b9692dc0e7e46da5d39"
+      "bytes": 42483,
+      "git_blob_sha1": "57f719257c80d0c16d3149d4e5b27c08d4066ae3"
     },
     {
       "path": "docs/veda/test-install-release.json",
-      "bytes": 337,
-      "git_blob_sha1": "86128a6a67bef791e36998cd8e9126937cde9c8f"
+      "bytes": 410,
+      "git_blob_sha1": "2d2af34d1a7a811446336fae2cae86ac0ff84c81"
     },
     {
       "path": "docs/veda/third-party/CesiumJS-LICENSE.md",

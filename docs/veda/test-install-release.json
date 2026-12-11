@@ -1,6 +1,7 @@
 {
   "build": "20261211056",
   "source_commit": "dbb8c5c9044abac2899388f054ba9b4ad686e09b",
+  "schema69_fixture_commit": "c1a52d8269eb3610d7c46dbdebdc81767b442faa",
   "sha256": "a56610aa2b876afdde8ace68c2cfb9c4d20bdacfac4caf2f054c8d857dfe6736",
   "members_sha256": "bbe66e37a8b7a69dfb3bbf6842d3c94cbc1cc0f5bf8119ba8bb3d377d72e9f1c",
   "file": "SkyBridge-CMS-0.2a.3-dev.20261211056-clean.zip",

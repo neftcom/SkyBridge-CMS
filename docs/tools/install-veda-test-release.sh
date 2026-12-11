@@ -15,14 +15,16 @@ recipe=$(dirname -- "$(realpath -- "$0")")/../veda/test-install-release.json
 mapfile -t values < <(python3 - "$recipe" <<'PY'
 import json,re,sys
 r=json.load(open(sys.argv[1]))
-for key,pattern in (('source_commit','[a-f0-9]{40}'),('build','[0-9]{11}'),('members_sha256','[a-f0-9]{64}')):
+fields=(('source_commit','[a-f0-9]{40}'),('build','[0-9]{11}'),
+        ('members_sha256','[a-f0-9]{64}'),('schema69_fixture_commit','[a-f0-9]{40}'))
+for key,pattern in fields:
     v=r[key]
     if not re.fullmatch(pattern,v): raise ValueError('Invalid release identity')
     print(v)
 PY
 )
-[[ ${#values[@]} == 3 && -f $site/VERSION && -x $php && ! -L $site && $(realpath -e -- "$site") == "$site" ]]
-sha=${values[0]}; build=${values[1]}; members=${values[2]}
+[[ ${#values[@]} == 4 && -f $site/VERSION && -x $php && ! -L $site && $(realpath -e -- "$site") == "$site" ]]
+sha=${values[0]}; build=${values[1]}; members=${values[2]}; schema69=${values[3]}
 old=$(sed -n '2p' "$site/VERSION")
 [[ $old =~ ^[0-9]{10,11}$ ]] || { echo 'Cannot identify current installation.' >&2; exit 2; }
 if [[ $old == "$build" ]]; then echo "Build $build already installed at $origin"; exit 0; fi
@@ -34,6 +36,7 @@ chmod 0755 "$work"
 source_dir=$work/source; results=$work/results
 install -d -m 0700 -o "$qa" -g "$(id -gn "$qa")" "$results"
 echo "RELEASE=$build CURRENT=$old SOURCE=$sha TEST_SITE=$origin WORK=$work"
+upstream=https://github.com/neftcom/SkyBridge-CMS.git
 git init -q "$source_dir"
 bootstrap=$(git -C "$(dirname -- "$(realpath -- "$0")")" rev-parse --show-toplevel)
 if git -C "$bootstrap" rev-parse --verify --quiet "$sha^" >/dev/null; then
@@ -41,18 +44,38 @@ if git -C "$bootstrap" rev-parse --verify --quiet "$sha^" >/dev/null; then
     git -C "$source_dir" fetch --no-tags --depth=2 "$bootstrap" "$sha"
 else
     echo "Downloading release source"
-    git -C "$source_dir" fetch --progress --no-tags --depth=2 https://github.com/neftcom/SkyBridge-CMS.git "$sha"
+    git -C "$source_dir" fetch --progress --no-tags --depth=2 "$upstream" "$sha"
 fi
 git -C "$source_dir" checkout -q --detach FETCH_HEAD
 [[ $(git -C "$source_dir" rev-parse HEAD) == "$sha" && $(sed -n '2p' "$source_dir/VERSION") == "$build" ]]
 prev=$(git -C "$source_dir" rev-parse HEAD^)
+# The native update rehearsal reads the real schema-69 tree using git archive.
+# Fetch it alongside the release without checking it out or moving HEAD.
+if ! git -C "$source_dir" cat-file -e "$schema69^{commit}" 2>/dev/null; then
+    history_from=$upstream
+    if git -C "$bootstrap" cat-file -e "$schema69^{commit}" 2>/dev/null; then
+        history_from=$bootstrap
+    fi
+    echo "Preparing historical schema-69 test source $schema69"
+    git -C "$source_dir" fetch --progress --no-tags --no-write-fetch-head --depth=1 \
+        "$history_from" "$schema69:refs/skybridge/qualification/schema69"
+fi
+git -C "$source_dir" grep -q -F 'const CMS_DB_SCHEMA=69;' "$schema69" -- system/core/db.php || {
+    echo "Missing schema-69 test source at $schema69" >&2
+    exit 2
+}
 # Privileged deployment reads only the root-owned source. Native qualification
 # checks require code owned by the account performing the disposable trials.
 export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0="$source_dir"
 as_qa(){ runuser -u "$qa" -- env LD_LIBRARY_PATH="$sqlite_lib" "$@"; }
 qa_source=$results/checkout
 echo "Preparing private checkout for $qa"
-as_qa cp -R -- "$source_dir" "$qa_source"
+as_qa git init -q "$qa_source"
+as_qa git -C "$qa_source" fetch --no-tags --depth=2 "$source_dir" \
+    "$sha" "$schema69:refs/skybridge/qualification/schema69"
+as_qa git -C "$qa_source" checkout -q --detach "$sha"
+[[ $(as_qa git -C "$qa_source" rev-parse HEAD^) == "$prev" ]]
+as_qa git -C "$qa_source" cat-file -e "$schema69^{tree}"
 as_qa mkdir -m 700 "$results/qa"
 echo "Preparing astronomy provider"
 as_qa python3 -B "$qa_source/docs/tools/prepare-sky-test-tree.py" --fetch --output "$results/sky"
