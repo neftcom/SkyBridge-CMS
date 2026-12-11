@@ -76,3 +76,10 @@ Les numéros désignent les tâches sélectionnées dans l’ordre affiché ; 1 
 Sélectionner un résultat spatial enregistré
 Numéros des lignes visibles (facultatif)
 Ouvrez l’aperçu numéroté avant de choisir. Les 32 premiers points sont affichés, ou moins si le résultat est plus petit. Saisissez les numéros des lignes visibles séparés par des virgules ou laissez vide pour toutes les lignes affichées. Autorisez ci-dessus ; ne sélectionnez ni tâches ni reçu manuel.
+Statistiques
+Période
+7 derniers jours
+30 derniers jours
+Depuis le début
+Mes messages dans les discussions IA privées
+Réponses IA

@@ -2,18 +2,18 @@
 
 | ID | Version | Speicher | Schema | Gruppe | Zweck |
 |---|---|---|---|---|---|
-| `ai-chat` | `0.2.0-dev.12` | `sql` | 6 | `ai` | Gast-/Kontochat, Zitate, Verlauf, KI/Betreuer mit Freigabe. |
+| `ai-chat` | `0.2.0-dev.13` | `sql` | 6 | `ai` | Gast-/Kontochat, Zitate, Verlauf, KI/Betreuer mit Freigabe. |
 | `astro-calculations` | `0.1.0-dev.44` | `sql` | 1 | `services` | Private Kartenberechnung, Archiv, traditionelle Methoden und Vergleich. |
 | `astro-calendar` | `0.1.0-dev.5` | `none` | 1 | `services` | Typisierter Mondkalender, Panchang und Mondmonate. |
 | `astro-horary` | `0.1.0-dev.8` | `none` | 1 | `services` | Horoskop für den Fragezeitpunkt mit Hausherrschern und ihren Aspekten. |
 | `astro-interpretation` | `0.1.0-dev.8` | `sql` | 1 | `ai` | Versionierte traditionelle Regeln, geprüfte Auswertung und KI-Erklärung. |
-| `astro-natal` | `0.1.0-dev.1` | `sql` | 1 | `services` | Geburtshoroskop, Aspektmatrix und persönliche Berechnungen. |
+| `astro-natal` | `0.1.0-dev.2` | `sql` | 1 | `services` | Geburtshoroskop, Aspektmatrix und persönliche Berechnungen. |
 | `avatars` | `0.1.0-dev.6` | `records` | 1 | `community` | Optionale graue Avatare, eigener Upload hat Vorrang, neutraler Ersatz. |
 | `contact-inbox` | `0.1.0-dev.7` | `records` | 1 | `services` | Formularanfragen und Zustellbelege; unklare Zustellung manuell klären. |
 | `feeds` | `0.2.0-dev.6` | `none` | 1 | `materials` | RSS und JSON Feed öffentlicher Platzierungen, getrennte Einstellungen. |
 | `max` | `0.2.0-dev.3` | `records` | 1 | `services` | MAX-Publikation und Synchronisierung öffentlicher Diskussionen über gemeinsame Dienste. |
 | `news-digest` | `0.1.0-dev.10` | `records` | 1 | `materials` | Quellen sammeln, filtern, Entwürfe prüfen und ausdrücklich veröffentlichen. |
-| `payments` | `0.1.0-dev.1` | `sql` | 1 | `services` | Diensttarife, bestätigte Preisbedingungen und lokale unbezahlte Bestellungen. |
+| `payments` | `0.1.0-dev.2` | `sql` | 1 | `services` | Diensttarife, bestätigte Preisbedingungen und lokale unbezahlte Bestellungen. |
 | `site-diagnostics` | `0.2.0-dev.10` | `none` | 1 | `analytics` | Fortsetzbare Diagnose, geplantes PageSpeed, Chromium/Lighthouse-Import, KI-Übersetzung, Meldungen, gefilterte Berichte und Verlauf. |
 | `sitemap` | `0.2.0-dev.11` | `sql` | 1 | `indexing` | HTML/XML-Sitemap, Suchmaschinenübermittlung und -beobachtung, IndexNow; keine Gesamtberichte. |
 | `telegram` | `0.2.0-dev.5` | `records` | 1 | `services` | Telegram-Zustellung und Assistent über gemeinsame Verbindungen/Belege. |

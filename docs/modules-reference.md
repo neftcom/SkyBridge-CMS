@@ -6,18 +6,18 @@ The module manager discovers deployment-trusted packages under `modules/<id>/mod
 
 | ID | Version | Storage | Schema | Group | Presentation | Description |
 |---|---|---|---:|---|---|---|
-| [`ai-chat`](../modules/ai-chat/module.json) | 0.2.0-dev.12 | sql | 6 | ai | Service |  |
+| [`ai-chat`](../modules/ai-chat/module.json) | 0.2.0-dev.13 | sql | 6 | ai | Placement, AI, Account | Private AI conversations and account analytics. |
 | [`astro-calculations`](../modules/astro-calculations/module.json) | 0.1.0-dev.44 | sql | 1 | services | Admin, Placement, Account | Independent calculation and private chart archive for owner qualification; not a public astrology service. |
 | [`astro-calendar`](../modules/astro-calendar/module.json) | 0.1.0-dev.5 | none | 1 | services | Admin | Independent local-time calendar presentation of typed lunar boundary windows; no ephemeris duplication. |
 | [`astro-horary`](../modules/astro-horary/module.json) | 0.1.0-dev.8 | none | 1 | services | Placement, AI | Western horary wheel and topic-based reading. |
 | [`astro-interpretation`](../modules/astro-interpretation/module.json) | 0.1.0-dev.8 | sql | 1 | ai | Admin | Independent versioned rule evaluation and reviewed AI explanation; no astronomical computation or foreign module reads. |
-| [`astro-natal`](../modules/astro-natal/module.json) | 0.1.0-dev.1 | sql | 1 | services | Placement, AI, Account | Western birth chart, private inputs, history and comparison. |
+| [`astro-natal`](../modules/astro-natal/module.json) | 0.1.0-dev.2 | sql | 1 | services | Placement, AI, Account | Western birth chart, private inputs, history and comparison. |
 | [`avatars`](../modules/avatars/module.json) | 0.1.0-dev.6 | records | 1 | community | Admin | Automatic grayscale account avatars. |
 | [`contact-inbox`](../modules/contact-inbox/module.json) | 0.1.0-dev.7 | records | 1 | services | Service |  |
 | [`feeds`](../modules/feeds/module.json) | 0.2.0-dev.6 | none | 1 | materials | Service | RSS and JSON Feed from a shared public content projection. |
 | [`max`](../modules/max/module.json) | 0.2.0-dev.3 | records | 1 | services | Service |  |
 | [`news-digest`](../modules/news-digest/module.json) | 0.1.0-dev.10 | records | 1 | materials | Service |  |
-| [`payments`](../modules/payments/module.json) | 0.1.0-dev.1 | sql | 1 | services | Admin, Placement | Versioned service tariffs and local unpaid orders. |
+| [`payments`](../modules/payments/module.json) | 0.1.0-dev.2 | sql | 1 | services | Admin, Placement, Account | Versioned service tariffs and local unpaid orders. |
 | [`site-diagnostics`](../modules/site-diagnostics/module.json) | 0.2.0-dev.10 | none | 1 | analytics | Admin | Extended site diagnostics and export from the common health observation store. |
 | [`sitemap`](../modules/sitemap/module.json) | 0.2.0-dev.11 | sql | 1 | indexing | Admin, Placement | HTML/XML sitemap, search engine delivery, IndexNow notifications and operational history. |
 | [`telegram`](../modules/telegram/module.json) | 0.2.0-dev.5 | records | 1 | services | Service |  |
@@ -30,7 +30,7 @@ A module owns its domain behavior, data, locales and declared template files. It
 
 ### ai-chat
 
-
+The account tab provides conversations and private AI usage counts over seven days, thirty days and all time. See the [account manifest contract](module-package-layout.md#personal-account-tab).
 
 - Purpose: `standalone`; services: `ai`, `users`, `backups`, `modules`, `search`, `public_addresses`, `site_builder`, `scheduler`, `content_queries`, `events`, `calculations`; required packages: —.
 - Permission names: `interact`, `support`; declared write actions: —.
@@ -159,7 +159,7 @@ RSS and JSON Feed from a shared public content projection.
 
 ### payments
 
-Versioned service tariffs and local unpaid orders.
+Versioned service tariffs and local unpaid orders. The account tab lists the active site catalogue and the current account’s order history.
 
 - Purpose: `standalone`; services: `database`, `modules`, `paid_access`, `security`, `locale`, `backups`, `users`, `pages`, `content_views`, `access`; required packages: —.
 - Permission names: `interact`; declared write actions: `save_tariff`, `publish_tariff`, `withdraw_tariff`.

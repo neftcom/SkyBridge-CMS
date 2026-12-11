@@ -35,14 +35,14 @@ def check(chromium, origin, site, php, env):
         assert tab.count() == 1, (name, page.locator('[role=alert]').all_text_contents())
         tab.click()
         assert tab.get_attribute('aria-current') == 'page' and '/account.php?' in page.url
-        assert page.locator('[data-natal-tabs] a').count() == 4
+        assert page.locator('[data-module-sections] a').count() == 4
         return page
 
     def form(page):
         return page.locator('[data-natal-form]')
 
     def switch(page, tab):
-        page.locator(f'[data-natal-tabs] a[href*="natal_tab={tab}"]').click()
+        page.locator(f'[data-module-sections] a[href*="section={tab}"]').click()
         assert page.locator('[data-account-module=astro-natal][aria-current=page]').count() == 1
 
     def fields(page, **values):

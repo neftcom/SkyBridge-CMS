@@ -79,5 +79,12 @@
   "ai_scheduler_help": 75,
   "ai_spatial_select": 76,
   "ai_spatial_rows": 77,
-  "ai_spatial_help": 78
+  "ai_spatial_help": 78,
+  "account_analytics": 79,
+  "account_period": 80,
+  "account_week": 81,
+  "account_month": 82,
+  "account_all": 83,
+  "account_sent": 84,
+  "account_replies": 85
 }

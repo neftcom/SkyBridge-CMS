@@ -4,10 +4,10 @@ $t=static fn(string $k): string=>cms_h(cms_mt('astro-natal',$k));
 $planet=static fn(string $k): string=>cms_h(cms_t('visualizer_sky_'.$k));
 $account=isset($block['account_module']);
 $base=$account?'/account.php?tab=module&module=astro-natal&':$m['path'].'?';
-$url=static fn(string $tab,array $extra=[]): string=>cms_h(cms_ui_path($base.http_build_query(['natal_tab'=>$tab]+$extra)));
+$url=static fn(string $tab,array $extra=[]): string=>cms_h(cms_ui_path($base.http_build_query([($account?'section':'natal_tab')=>$tab]+$extra)));
 if($m['csrf']===null) {echo '<p>'.$t('chart_access').'</p>';return;}
 ?>
-<?php if($m['private']): ?>
+<?php if($m['private']&&!$account): ?>
 <nav class="sps-tabs base-account-tabs" data-natal-tabs aria-label="<?=$t('title')?>">
 <?php foreach(['chart','data','history','analysis'] as $tab): ?><a href="<?=$url($tab)?>" <?=$m['tab']===$tab?'aria-current="page"':''?>><?=$t('tab_'.$tab)?></a><?php endforeach; ?>
 </nav><?php endif; ?>

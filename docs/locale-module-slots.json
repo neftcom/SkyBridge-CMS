@@ -78,7 +78,14 @@
       "ai_scheduler_help",
       "ai_spatial_select",
       "ai_spatial_rows",
-      "ai_spatial_help"
+      "ai_spatial_help",
+      "account_analytics",
+      "account_period",
+      "account_week",
+      "account_month",
+      "account_all",
+      "account_sent",
+      "account_replies"
     ],
     "shared": {
       "title": -391,

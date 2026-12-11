@@ -1,7 +1,7 @@
 {
   "id": "ai-chat",
   "api": 1,
-  "version": "0.2.0-dev.12",
+  "version": "0.2.0-dev.13",
   "schema_version": 6,
   "storage": "sql",
   "requires": [],
@@ -113,7 +113,8 @@
     "message-store.php",
     "model.php",
     "search.php",
-    "schema-postgresql.sql"
+    "schema-postgresql.sql",
+    "account.php"
   ],
   "database_candidates": {
     "postgresql": {
@@ -127,5 +128,21 @@
         "mod_ai_chat__blocks"
       ]
     }
-  }
+  },
+  "account_tab": {
+    "api": 1,
+    "permission": "interact",
+    "layout": "sidebar",
+    "sections": {
+      "chats": {
+        "label": "conversations",
+        "panel": true
+      },
+      "analytics": {
+        "label": "account_analytics",
+        "panel": true
+      }
+    }
+  },
+  "block": true
 }

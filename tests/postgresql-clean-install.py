@@ -86,8 +86,12 @@ def run(php, bindir, work, browser=False, sqlite_php=None):
         custom = {'mode': 'manual', 'modules': ['news-digest'], 'component_settings': {
             'core:language': {'version': 1, 'values': {'digest': 'de'}},
             'module:news-digest': {'version': 1, 'values': {'sort_order': 'oldest'}}}}
-        for dbname, choice in [('clean_basic', {'mode': 'manual'}), ('clean_veda', {'mode': 'theme', 'theme': 'veda'}),
-                               ('clean_custom', custom)]:
+        selections=[('clean_basic', {'mode':'manual'}), ('clean_veda', {'mode':'theme','theme':'veda'}), ('clean_custom',custom)]
+        if browser:
+            selections.append(('clean_accounts',{'mode':'manual','modules':['ai-chat','payments'],'module_pages':[
+                {'slug':'offers','module':'payments','title':'Offers','config':{'payment_view':'catalog'}},
+                {'slug':'messages','module':'ai-chat','title':'Messages','config':{}}]}))
+        for dbname, choice in selections:
             sql(f'CREATE DATABASE {dbname} OWNER {OWNER} TEMPLATE template0')
             sql(f'REVOKE ALL ON DATABASE {dbname} FROM PUBLIC; GRANT CONNECT ON DATABASE {dbname} TO {OWNER},{RUNTIME}')
             sql('REVOKE ALL ON SCHEMA public FROM PUBLIC', dbname)
@@ -143,7 +147,7 @@ def run(php, bindir, work, browser=False, sqlite_php=None):
             site_target = work / (dbname + '.json')
             settings = work / 'site-settings.json'
             email = 'owner@example.test'
-            origin = f"https://127.0.0.1:{web['local_port']()}" if dbname == 'clean_veda' else 'https://example.test'
+            origin = f"https://127.0.0.1:{web['local_port']()}" if dbname in ('clean_veda','clean_accounts') else 'https://example.test'
             settings.write_text(json.dumps(dict(title='Test & site', email=email.upper(), origin=origin, language='en')))
             site_password = secrets.token_hex(18)
             def configure(password=site_password, *, success=True, proof=receipt):
@@ -199,7 +203,7 @@ def run(php, bindir, work, browser=False, sqlite_php=None):
             assert enabled == sorted(result['active_modules'])
             recipe = json.loads((distribution / 'templates' / template_id / 'template.json').read_text())['setup']
             routes = {p['address'].strip('/') for p in recipe['profiles'].values()}
-            expected_slugs = sorted({'index'} | routes | {p['slug'] for p in recipe['module_pages']})
+            expected_slugs = sorted({'index'} | routes | {p['slug'] for p in recipe['module_pages']+choice.get('module_pages',[])})
             address = "coalesce(ltrim(s.route_path,'/'),p.slug)"
             if dbname == 'clean_veda':
                 veda_page_count = len(expected_slugs)
@@ -229,6 +233,20 @@ def run(php, bindir, work, browser=False, sqlite_php=None):
             assert not list((distribution / 'data').rglob('*.sqlite3*'))
             if dbname == 'clean_veda':
                 web['verify'](php, work, distribution, env, receipt, passwords[RUNTIME], site_password, origin, browser)
+            if dbname == 'clean_accounts':
+                from account_module_panels import check_panels
+                from browser_runtime import launch_chromium
+                from playwright.sync_api import sync_playwright
+                pgpass=work/'accounts.pgpass'
+                pgpass.write_text(f"127.0.0.1:{port}:{dbname}:{RUNTIME}:{passwords[RUNTIME]}\n")
+                pgpass.chmod(0o600)
+                runtime=dict(env,SKYBRIDGE_PG_SITE_RECEIPT=str(receipt),PGPASSFILE=str(pgpass))
+                with web['serve'](php,work,distribution,runtime,origin), sync_playwright() as pw:
+                    chromium=launch_chromium(pw)
+                    try:
+                        check_panels(chromium,origin,distribution,php,runtime,['ai-chat','payments'])
+                    finally:
+                        chromium.close()
             if dbname == 'clean_basic':
                 # Reproduce a configuration-only installation using just its stored account
                 # and settings. The previous phase did not create site content or ACL rows.

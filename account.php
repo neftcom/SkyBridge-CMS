@@ -53,18 +53,21 @@ if (!$owner&&$User->authorized&&$tab==='native') {
 }
 if ($actor>0) {
     try {
-        if(!$owner&&$User->authorized) $vm['module_tabs']=cms_account_module_tabs(cms_db(),$User,$Config);
-        if ($tab==='module') {
-            $id=$_GET['module']??null;
-            $entry=is_string($id)?($vm['module_tabs'][$id]??null):null;
-            if(!$entry) {http_response_code(404);exit;}
-            require_once DR.'/system/core/blocks.php';
-            $vm['module_block']=cms_transaction(cms_db(),static function(PDO $db)use($entry): ?array {
-                $navigation=null;
-                return cms_block_models($entry['page'],$navigation,null,$entry['id'])[0]??null;
+        if(!$owner&&$User->authorized) {
+            [$vm['module_tabs'],$vm['module_workspace']]=cms_transaction(cms_db(),static function(PDO $db)use($User,$Config,$tab): array {
+                $tabs=cms_account_module_tabs($db,$User,$Config);
+                $id=$_GET['module']??null;
+                $entry=$tab==='module'&&is_string($id)?($tabs[$id]??null):null;
+                $section=$entry?($_GET['section']??array_key_first($entry['sections'])):null;
+                $workspace=$entry&&is_string($section)&&isset($entry['sections'][$section])
+                    ?cms_account_module_section($db,$User,$Config,$entry,$section):null;
+                return [$tabs,$workspace];
             });
-            if(!$vm['module_block']) {http_response_code(404);exit;}
-            $vm['module_id']=$id;
+        }
+        if($tab==='chat'&&isset($vm['module_tabs']['ai-chat'])) {header('Location: '.$vm['module_tabs']['ai-chat']['href'],true,302);exit;}
+        if($tab==='module') {
+            if(empty($vm['module_workspace'])) {http_response_code(404);exit;}
+            $vm['module_id']=$vm['module_workspace']['entry']['module'];
         } else $vm['profile']=cms_account_self_model(cms_db(),$actor,$owner);
         if ($tab==='security') $vm['email_pending']=cms_account_email_change_pending(cms_db(),$actor,$owner,cms_current_origin(),time());
         if ($tab==='profile') {

@@ -76,3 +76,10 @@ Die Nummern beziehen sich auf die ausgewählten Aufgaben in Anzeigereihenfolge; 
 Gespeichertes räumliches Ergebnis auswählen
 Sichtbare Zeilennummern (optional)
 Öffnen Sie vor der Auswahl die nummerierte Vorschau. Angezeigt werden die ersten 32 Punkte oder weniger bei kleineren Ergebnissen. Geben Sie sichtbare Zeilennummern durch Kommas getrennt ein oder lassen Sie das Feld für alle angezeigten Zeilen leer. Oben zustimmen; keine Aufgaben oder manuellen Belege auswählen.
+Auswertung
+Zeitraum
+Letzte 7 Tage
+Letzte 30 Tage
+Gesamter Zeitraum
+Meine Nachrichten in privaten KI-Chats
+KI-Antworten

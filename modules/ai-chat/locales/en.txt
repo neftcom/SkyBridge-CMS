@@ -76,3 +76,10 @@ Choose tasks in their displayed order; 1 is the first selected task. Dependencie
 Select a saved spatial result
 Visible row numbers (optional)
 Open the numbered preview before choosing it. Only the first 32 available points are shown, or fewer if the result is smaller. Enter comma-separated visible row numbers, or leave empty to send all displayed rows. Explicitly allow selected evidence above; leave task selection and the manual receipt empty.
+Analytics
+Period
+Last 7 days
+Last 30 days
+All time
+My messages in private AI chats
+AI replies

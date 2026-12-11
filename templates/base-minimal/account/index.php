@@ -2,14 +2,15 @@
 <?php
 base_minimal_head($Config,$vm['title'],'',null,true);
 $shell=$vm['shell_surfaces']??[];$currentLabel=null;
-base_minimal_header($Config,$page,$currentLabel,null,$shell);
+base_minimal_header($Config,$page,$currentLabel,null,$shell,$vm['module_tabs']??[]);
 base_minimal_surface_layout_start($shell);
 ?>
 <main class="base-frame base-main base-account-main" id="main">
 <h1><?=cms_h($vm['title'])?></h1>
 <?php if($vm['notice']!==''): ?><p role="<?=$vm['error']?'alert':'status'?>"><?=cms_h($vm['notice'])?></p><?php endif; ?>
 <?php if($vm['authorized']): ?>
-<?php $tabs=['profile'=>'account_profile','preferences'=>'settings','security'=>'account_security','chat'=>'chat'];
+<?php $tabs=['profile'=>'account_profile','preferences'=>'settings','security'=>'account_security'];
+if($vm['owner']) $tabs['chat']='chat';
 if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524','projects'=>'project_groups','native'=>'native_devices']; ?>
 <nav class="sps-tabs base-account-tabs" aria-label="<?=cms_h(cms_t('account'))?>">
 <?php foreach($tabs as $key=>$label): ?><a href="<?=cms_h(cms_ui_path('/account.php?tab='.$key))?>"<?=$key===$vm['tab']?' aria-current="page"':''?>><?=cms_h(cms_t($label))?></a><?php endforeach; ?>
@@ -92,7 +93,7 @@ if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524','p
 </section></div>
 <?php endif; ?>
 </section>
-<?php elseif(isset($vm['module_block'])): cms_theme_render_block(dirname(__DIR__),$vm['module_block']+['account_module'=>$vm['module_id']]); ?>
+<?php elseif(isset($vm['module_workspace'])): require __DIR__.'/module-workspace.php'; ?>
 <?php elseif($vm['tab']==='native'&&!$vm['owner']): ?>
 <section class="base-account-card" aria-label="<?=cms_h(cms_t('native_devices'))?>">
 <h2><?=cms_h(cms_t('native_devices'))?></h2>

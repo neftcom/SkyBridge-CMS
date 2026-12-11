@@ -1,7 +1,7 @@
 {
   "id": "astro-natal",
   "api": 1,
-  "version": "0.1.0-dev.1",
+  "version": "0.1.0-dev.2",
   "schema_version": 1,
   "storage": "sql",
   "requires": [],
@@ -90,11 +90,7 @@
           "figure"
         ]
       },
-      "bundled": true,
-      "account_tab": {
-        "function": "figure",
-        "permission": "chart"
-      }
+      "bundled": true
     },
     "ai": {
       "api": 1,
@@ -114,6 +110,29 @@
         "mod_astro_natal__history",
         "mod_astro_natal__inputs"
       ]
+    }
+  },
+  "account_tab": {
+    "api": 1,
+    "permission": "chart",
+    "layout": "tabs",
+    "sections": {
+      "data": {
+        "label": "tab_data",
+        "function": "figure"
+      },
+      "chart": {
+        "label": "tab_chart",
+        "function": "figure"
+      },
+      "history": {
+        "label": "tab_history",
+        "function": "figure"
+      },
+      "analysis": {
+        "label": "tab_analysis",
+        "function": "figure"
+      }
     }
   }
 }

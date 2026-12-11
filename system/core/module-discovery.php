@@ -100,7 +100,7 @@ function cms_module_extension_definition(array $m): array {
     $group=cms_module_group_key($m['group']??null);
     $admin=$m['admin']??false;$block=$m['block']??false;
     $purpose=$m['purpose']??($block?'output':'standalone');
-    if (!is_bool($admin)||!is_bool($block)||(!$admin&&!$block&&!isset($m['feed_formats'])&&!isset($m['delivery_provider'])&&!in_array($purpose,['library','component'],true))) throw new InvalidArgumentException('Missing module entrypoint.');
+    if (!is_bool($admin)||!is_bool($block)||(!$admin&&!$block&&!isset($m['account_tab'])&&!isset($m['feed_formats'])&&!isset($m['delivery_provider'])&&!in_array($purpose,['library','component'],true))) throw new InvalidArgumentException('Missing module entrypoint.');
     if ((isset($m['capabilities']['search'])||isset($m['capabilities']['media']))&&!$block)
         throw new InvalidArgumentException('Public provider requires a block.');
     $def=['title'=>$m['title'],'description'=>$m['description'],'group'=>$group,'purpose'=>$purpose,'hooks'=>$admin?['admin']:[],

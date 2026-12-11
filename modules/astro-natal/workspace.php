@@ -29,7 +29,7 @@ function mod_astro_natal__workspace(array $block,object $page): array {
     $actor=$rights['actor'];
     $m['private']=$actor!==null&&!$rights['owner'];
     if($m['private']) {
-        $tab=$_GET['natal_tab']??((($_GET['tab']??null)==='module')?'data':'chart');
+        $tab=$block['account_section']??$_GET['natal_tab']??'chart';
         $m['tab']=in_array($tab,['chart','data','history','analysis'],true)?$tab:'chart';
         if($m['tab']==='data') $m['personal']=mod_astro_natal__mine($db,$actor);
         if(in_array($m['tab'],['history','analysis'],true)) {

@@ -37,3 +37,28 @@ private data or owner administration; each such operation keeps its
 existing access and effect contract. Module activation and resource
 rights are independent requirements. Never interpret a presentation
 toggle or public eligibility metadata as authorization.
+
+## Personal account tab
+
+A module can register one top-level tab under `account_tab` in its own `module.json`. Both bundled themes render the same contract. The tab title comes from the module locale key `title`. Section order follows the manifest. The first available section opens by default. A desktop sidebar becomes a row of links on narrow screens.
+
+```json
+{
+  "account_tab": {
+    "api": 1,
+    "permission": "interact",
+    "layout": "sidebar",
+    "sections": {
+      "chats": {"label": "conversations", "panel": true},
+      "analytics": {"label": "account_analytics", "panel": true}
+    }
+  }
+}
+```
+
+- Declare the `users` service, the module permission and localized section labels. Supported layouts are `tabs` and `sidebar`. A section declares either a `function` from its presentation manifest or `panel: true`.
+- A function uses the first enabled, published placement available on the current host with the required page, section and output rights. More placements of that module still produce a single top-level tab. If none qualifies, CMS omits that section.
+- A personal panel runs the fixed package member `modules/<id>/account.php`, declared in `package_files`. It returns a reader accepting the current PDO transaction, authenticated user, site config, declared section key and page number. It may return local navigation links, table column labels and rows, an empty-state message and pagination (`number`, `pages`). The theme escapes all text. The module scopes queries to the session account and applicable host, membership and visibility rules.
+- URLs use `/account.php?tab=module&module=<id>&section=<section>`. A disabled module, inaccessible tab or unknown section provides no private content. Account navigation grants no permissions. A site may install a private panel without publishing a corresponding page.
+
+Current examples are [payments](../modules/payments/module.json), [AI chat](../modules/ai-chat/module.json) and the [western natal chart](../modules/astro-natal/module.json).

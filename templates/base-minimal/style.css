@@ -407,3 +407,8 @@ a.cms-channel-link:focus-visible{outline:2px solid currentColor;outline-offset:2
 .astro-result>svg{display:block;width:100%;max-width:520px;height:auto;margin:1rem auto}
 
 .astro-workspace figure svg{display:block;max-width:100%;height:auto}
+
+.account-module-body{min-width:0;overflow-x:auto}
+.account-module-body table{width:100%;border-collapse:collapse}
+.account-module-body :is(th,td){padding:.55rem;text-align:start}
+@media(min-width:850px){.account-module-sidebar{display:grid;grid-template-columns:minmax(10rem,15rem) minmax(0,1fr);gap:1.5rem}.account-module-sidebar>nav{display:flex;flex-direction:column;align-self:start}}

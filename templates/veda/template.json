@@ -1,6 +1,6 @@
 {
   "schema": "sps.theme",
-  "version": "0.1.0-dev.21",
+  "version": "0.1.0-dev.22",
   "files": {
     "common/chrome.php": [
       "theme_file_common_chrome_php",
@@ -642,6 +642,12 @@
       [],
       [],
       []
+    ],
+    "account/module-workspace.php": [
+      "account",
+      [],
+      [],
+      []
     ]
   },
   "variants": {
@@ -962,7 +968,7 @@
       },
       "astro-natal": {
         "api": 1,
-        "min_version": "0.1.0-dev.1",
+        "min_version": "0.1.0-dev.2",
         "activate": true
       }
     },

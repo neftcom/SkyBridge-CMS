@@ -4,13 +4,16 @@
 // current visibility and permissions. Never create a public owner session.
 function cms_account_chat_links(PDO $db,object $user,object $config): array {
     require_once __DIR__.'/presentation-functions.php';
+    require_once __DIR__.'/site-section-routes.php';
     if (!($user->authorized??false)||!is_int($user->id??null)||
         !cms_access_allowed($db,$user->id,'module.ai-chat.interact')||!cms_presentation_provider_ready('ai-chat')) return [];
     $out=[];
     foreach($db->query("SELECT b.id,b.page_uid,b.config_json,p.slug,p.title FROM core_page_blocks b
         JOIN core_pages p ON p.uid=b.page_uid WHERE b.module_id='ai-chat' AND b.enabled=1 AND p.published=1
         ORDER BY p.position,b.position,b.id") as $row) {
-        if (!cms_module_placement_current($db,$row['page_uid'],'ai-chat')) continue;
+        if (!cms_module_output_allowed(cms_section_output_modes($db,$row['page_uid']),'ai-chat','history')||
+            !cms_site_section_page_allowed($db,$row['page_uid'])||
+            !cms_content_page_scope_allowed($db,$row['page_uid'],$user->id,cms_site_section_host_key())) continue;
         $page=Page::find($row['slug'],$config);
         if (!$page||!$page->visibleTo($user)) continue;
         $c=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
@@ -64,15 +67,19 @@ function cms_account_creation_links(PDO $db,object $user,object $config): array 
 }
 
 // A module's account workspace uses a published placement and the same page and output rights.
-function cms_account_module_placement(PDO $db,object $user,object $config,string $module,string $slot,string $permission): ?array {
+function cms_account_module_placement(PDO $db,object $user,object $config,string $module,string $slot,string $permission,array $settings=[]): ?array {
     require_once __DIR__.'/presentation-functions.php';
     require_once __DIR__.'/site-section-routes.php';
     if(!($user->authorized??false)||!is_int($user->id??null)||!cms_presentation_provider_ready($module)) return null;
     $key='module.'.$module.'.'.$permission;
     if(!cms_access_features($db,$user->id,[$key])[$key]) return null;
-    $rows=cms_query($db,'SELECT b.id,b.page_uid,p.slug FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid
+    $rows=cms_query($db,'SELECT b.id,b.page_uid,b.config_json,p.slug FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid
         WHERE b.module_id=? AND b.enabled=1 AND p.published=1 ORDER BY p.position,b.position,b.id',[$module]);
     foreach($rows as $row) {
+        if($settings) {
+            $values=json_decode($row['config_json'],true,32,JSON_THROW_ON_ERROR);
+            foreach($settings as $key=>$expected) if(($values[$key]??null)!==$expected) continue 2;
+        }
         if(!cms_module_output_allowed(cms_section_output_modes($db,$row['page_uid']),$module,$slot)||
             !cms_site_section_page_allowed($db,$row['page_uid'])||
             !cms_content_page_scope_allowed($db,$row['page_uid'],$user->id,cms_site_section_host_key())) continue;
@@ -81,14 +88,4 @@ function cms_account_module_placement(PDO $db,object $user,object $config,string
     }
     return null;
 }
-function cms_account_module_tabs(PDO $db,object $user,object $config): array {
-    $tabs=[];
-    foreach(cms_module_discovery()['packages'] as $id=>$p) {
-        $tab=$p['capabilities']['presentation']['account_tab']??null;
-        if(!$tab) continue;
-        $placement=cms_account_module_placement($db,$user,$config,$id,$tab['function'],$tab['permission']);
-        if($placement) $tabs[$id]=$placement+['module'=>$id,'title'=>cms_mt($id,'title'),
-            'href'=>cms_ui_path('/account.php?tab=module&module='.$id)];
-    }
-    return $tabs;
-}
+require_once __DIR__.'/account-module-tabs.php';

@@ -76,3 +76,10 @@ I numeri si riferiscono alle attività selezionate nell’ordine visualizzato; 1
 Selezionare un risultato spaziale salvato
 Numeri delle righe visibili (facoltativo)
 Aprire l’anteprima numerata prima di scegliere. Sono mostrati i primi 32 punti, o meno se il risultato è più piccolo. Inserire i numeri delle righe visibili separati da virgole oppure lasciare vuoto per tutte le righe mostrate. Autorizzare sopra; non selezionare attività o ricevute manuali.
+Analisi
+Periodo
+Ultimi 7 giorni
+Ultimi 30 giorni
+Dall’inizio
+I miei messaggi nelle chat IA private
+Risposte IA

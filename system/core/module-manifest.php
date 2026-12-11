@@ -23,7 +23,7 @@ function cms_module_manifest_validate(array $m,string $id): array {
     if (array_key_exists('group',$m)) cms_module_group_key($m['group']);
     if (array_key_exists('requires',$m)&&$m['requires']!==[]) throw new InvalidArgumentException('Modules may depend only on core services.');
     $m['requires']=[];
-    $keys=['id','api','version','schema_version','schema_base','schema_steps','schema_equivalent','database_candidates','storage','requires','permissions','public_permissions','title','description','group','purpose','function_actions','function_settings','setup_localized_fields','settings','admin','block','views','writes','capabilities','uses','core_blocks','api_operations','data_requests','event_subscriptions','provides_operations','public_routes','package_files','feed_formats','template_files','delivery_provider','profile_sections','ui_surfaces','intake_provider','diagnostic_exports','admin_download'];
+    $keys=['id','api','version','schema_version','schema_base','schema_steps','schema_equivalent','database_candidates','storage','requires','permissions','public_permissions','title','description','group','purpose','function_actions','function_settings','setup_localized_fields','settings','admin','block','views','writes','capabilities','uses','core_blocks','api_operations','data_requests','event_subscriptions','provides_operations','public_routes','package_files','feed_formats','template_files','delivery_provider','profile_sections','ui_surfaces','intake_provider','diagnostic_exports','admin_download','account_tab'];
     if (array_diff(array_keys($m),$keys)) throw new DomainException('Unsupported manifest fields; role, group and grant assignments belong exclusively to the core.');
     if(array_key_exists('setup_localized_fields',$m)) {
         $fields=$m['setup_localized_fields'];
@@ -108,9 +108,17 @@ function cms_module_manifest_validate(array $m,string $id): array {
     if (isset($m['capabilities']['presentation'])&&(($m['block']??null)!==true||cms_core_package($id)))
         throw new InvalidArgumentException('Presentation requires an extension block.');
     $uses=cms_module_action_names($m['uses']??[]);
-    $tab=$m['capabilities']['presentation']['account_tab']??null;
-    if($tab&&(($m['block']??false)!==true||!in_array('users',$uses,true)||!in_array($tab['permission'],$m['permissions'],true)))
-        throw new InvalidArgumentException('Account tab requires an account-aware block and a declared permission.');
+    // Earlier standalone placement modules supplied one presentation slot and their own navigation.
+    if(isset($m['capabilities']['presentation']['account_tab'])) {
+        if(array_key_exists('account_tab',$m)) throw new InvalidArgumentException('Duplicate account tab.');
+        $old=$m['capabilities']['presentation']['account_tab'];
+        $m['account_tab']=['api'=>1,'permission'=>$old['permission'],'layout'=>'tabs',
+            'sections'=>['workspace'=>['label'=>'title','function'=>$old['function']]]];
+    }
+    if(array_key_exists('account_tab',$m)) {
+        require_once __DIR__.'/account-module-tabs.php';
+        cms_account_tab_validate($m);
+    }
     if (array_diff($uses,array_keys(cms_core_services()))) throw new DomainException('Unknown core service.');
     $m['uses']=$uses;
     $pins=cms_core_module_block_pins($uses,array_key_exists('core_blocks',$m)?$m['core_blocks']:[]);

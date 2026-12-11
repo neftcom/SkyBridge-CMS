@@ -44,6 +44,9 @@ function mod_payments__tariff_state(PDO $db,string $origin,string $id,int $expec
     mod_payments__terms($row);
     if (cms_query($db,'UPDATE mod_payments__services SET state=?,revision=revision+1,updated_at=? WHERE service_id=? AND origin=? AND revision=?',[$state,$now,$id,$origin,$expected])->rowCount()!==1) throw new DomainException('Tariff changed.');
 }
+function mod_payments__grant(PDO $db,int $actor,string $origin): bool {
+    return cms_current_origin()===$origin&&cms_access_allowed($db,$actor,'module.payments.interact');
+}
 function mod_payments__authorize(PDO $db,int $actor,string $origin,callable $authorize): void {
     if (!$db->inTransaction()) throw new LogicException('Payment snapshot required.');
     if ($actor<1||$authorize($db,$actor,cms_paid_origin($origin))!==true) throw new DomainException('Payment access denied.');

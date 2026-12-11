@@ -2,18 +2,18 @@
 
 | ID | Version | Stockage | Schéma | Groupe | Utilité |
 |---|---|---|---|---|---|
-| `ai-chat` | `0.2.0-dev.12` | `sql` | 6 | `ai` | Chat invité/compte, citations, historique, IA/opérateur autorisé. |
+| `ai-chat` | `0.2.0-dev.13` | `sql` | 6 | `ai` | Chat invité/compte, citations, historique, IA/opérateur autorisé. |
 | `astro-calculations` | `0.1.0-dev.44` | `sql` | 1 | `services` | Calcul et archive privée des cartes, méthodes traditionnelles et comparaison. |
 | `astro-calendar` | `0.1.0-dev.5` | `none` | 1 | `services` | Calendrier lunaire typé, Panchang et mois lunaires. |
 | `astro-horary` | `0.1.0-dev.8` | `none` | 1 | `services` | Carte du moment de la question, maîtres des maisons et aspects. |
 | `astro-interpretation` | `0.1.0-dev.8` | `sql` | 1 | `ai` | Règles traditionnelles versionnées, évaluation approuvée et explication IA. |
-| `astro-natal` | `0.1.0-dev.1` | `sql` | 1 | `services` | Thème de naissance, matrice des aspects et calculs personnels. |
+| `astro-natal` | `0.1.0-dev.2` | `sql` | 1 | `services` | Thème de naissance, matrice des aspects et calculs personnels. |
 | `avatars` | `0.1.0-dev.6` | `records` | 1 | `community` | Avatars gris facultatifs, priorité au fichier propre, défaut neutre. |
 | `contact-inbox` | `0.1.0-dev.7` | `records` | 1 | `services` | Demandes de formulaire et reçus de livraison, résolution explicite des cas incertains. |
 | `feeds` | `0.2.0-dev.6` | `none` | 1 | `materials` | RSS et JSON Feed publics, réglages indépendants. |
 | `max` | `0.2.0-dev.3` | `records` | 1 | `services` | Publication MAX et synchronisation des discussions publiques via les services communs. |
 | `news-digest` | `0.1.0-dev.10` | `records` | 1 | `materials` | Collecter les sources, filtrer, préparer et valider les brouillons avant publication. |
-| `payments` | `0.1.0-dev.1` | `sql` | 1 | `services` | Tarifs, prix confirmés et commandes locales non payées. |
+| `payments` | `0.1.0-dev.2` | `sql` | 1 | `services` | Tarifs, prix confirmés et commandes locales non payées. |
 | `site-diagnostics` | `0.2.0-dev.10` | `none` | 1 | `analytics` | Diagnostic reprenable, PageSpeed planifié, import Chromium/Lighthouse, traduction IA, alertes, rapports filtrés et historique. |
 | `sitemap` | `0.2.0-dev.11` | `sql` | 1 | `indexing` | Plan HTML/XML, envoi et suivi des moteurs, observations URL et IndexNow ; pas de rapports globaux. |
 | `telegram` | `0.2.0-dev.5` | `records` | 1 | `services` | Livraison Telegram et assistant via connexions et reçus communs. |

@@ -9,9 +9,6 @@ function mod_payments__config($config): array {
     if (!in_array($view,['catalog','orders'],true)) throw new InvalidArgumentException('Invalid payment view.');
     return ['title'=>cms_plain_text($config['title']??'',4096,true),'payment_view'=>$view,'size'=>cms_block_bounded_int($config['size']??null,1,50,20)];
 }
-function mod_payments__grant(PDO $db,int $actor,string $origin): bool {
-    return cms_current_origin()===$origin&&cms_access_allowed($db,$actor,'module.payments.interact');
-}
 function mod_payments__models(PDO $db,array $blocks,object $page,?int $actor): array {
     if (!$db->inTransaction()) throw new LogicException('Payment snapshot required.');
     $out=[];

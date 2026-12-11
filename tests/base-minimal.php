@@ -67,7 +67,7 @@ $GLOBALS['User']=(object)['authorized'=>true,'id'=>7];
 $_COOKIE['__Host-cms_user']=str_repeat('b',64);
 $GLOBALS['cms_host']=['origin'=>'https://example.test'];
 ob_start();base_minimal_account_menu($Config);$menu=ob_get_clean();
-base_check(str_contains($menu,'tab=profile')&&str_contains($menu,'tab=security')&&str_contains($menu,'tab=chat')&&str_contains($menu,'name="csrf"')&&str_contains($menu,'/account.php?avatar=1')&&!str_contains($menu,'/vid/'),'registered account never exposes owner controls');
+base_check(str_contains($menu,'tab=profile')&&str_contains($menu,'tab=security')&&!str_contains($menu,'tab=chat')&&str_contains($menu,'name="csrf"')&&str_contains($menu,'/account.php?avatar=1')&&!str_contains($menu,'/vid/'),'registered account never exposes owner controls');
 base_check(str_contains($menu,hash_hmac('sha256','cms-user-csrf:https://example.test',str_repeat('b',64))),'account CSRF bound to origin');
 unset($GLOBALS['User'],$_COOKIE['__Host-cms_user'],$GLOBALS['cms_host']);
 echo "PASS: $n neutral theme, origin, contact and account menu checks.\n";

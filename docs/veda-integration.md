@@ -19,7 +19,7 @@ The module manager installs and enables the components through normal CMS contra
 | `text-library` | 0.1.0-dev.15 | yes |
 | `astro-calculations` | 0.1.0-dev.44 | yes |
 | `astro-calendar` | 0.1.0-dev.4 | yes |
-| `astro-natal` | 0.1.0-dev.1 | yes |
+| `astro-natal` | 0.1.0-dev.2 | yes |
 | `astro-horary` | 0.1.0-dev.8 | yes |
 | `astro-interpretation` | 0.1.0-dev.6 | yes |
 | `sitemap` | 0.2.0-dev.11 | yes |

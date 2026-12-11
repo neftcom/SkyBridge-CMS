@@ -1,7 +1,7 @@
 {
   "id": "payments",
   "api": 1,
-  "version": "0.1.0-dev.1",
+  "version": "0.1.0-dev.2",
   "schema_version": 1,
   "storage": "sql",
   "requires": [],
@@ -33,7 +33,8 @@
   "package_files": [
     "model.php",
     "schema.sql",
-    "schema-postgresql.sql"
+    "schema-postgresql.sql",
+    "account.php"
   ],
   "template_files": [
     "templates/admin/modules/payments/panel.php",
@@ -96,6 +97,21 @@
         "mod_payments__services",
         "mod_payments__orders"
       ]
+    }
+  },
+  "account_tab": {
+    "api": 1,
+    "permission": "interact",
+    "layout": "tabs",
+    "sections": {
+      "catalog": {
+        "label": "catalog",
+        "panel": true
+      },
+      "orders": {
+        "label": "orders",
+        "panel": true
+      }
     }
   }
 }
