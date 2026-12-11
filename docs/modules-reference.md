@@ -9,8 +9,9 @@ The module manager discovers deployment-trusted packages under `modules/<id>/mod
 | [`ai-chat`](../modules/ai-chat/module.json) | 0.2.0-dev.12 | sql | 6 | ai | Service |  |
 | [`astro-calculations`](../modules/astro-calculations/module.json) | 0.1.0-dev.44 | sql | 1 | services | Admin, Placement, Account | Independent calculation and private chart archive for owner qualification; not a public astrology service. |
 | [`astro-calendar`](../modules/astro-calendar/module.json) | 0.1.0-dev.5 | none | 1 | services | Admin | Independent local-time calendar presentation of typed lunar boundary windows; no ephemeris duplication. |
-| [`astro-horary`](../modules/astro-horary/module.json) | 0.1.0-dev.7 | none | 1 | services | Placement, AI | Western horary wheel and topic-based reading. |
+| [`astro-horary`](../modules/astro-horary/module.json) | 0.1.0-dev.8 | none | 1 | services | Placement, AI | Western horary wheel and topic-based reading. |
 | [`astro-interpretation`](../modules/astro-interpretation/module.json) | 0.1.0-dev.8 | sql | 1 | ai | Admin | Independent versioned rule evaluation and reviewed AI explanation; no astronomical computation or foreign module reads. |
+| [`astro-natal`](../modules/astro-natal/module.json) | 0.1.0-dev.1 | sql | 1 | services | Placement, AI, Account | Western birth chart, private inputs, history and comparison. |
 | [`avatars`](../modules/avatars/module.json) | 0.1.0-dev.6 | records | 1 | community | Admin | Automatic grayscale account avatars. |
 | [`contact-inbox`](../modules/contact-inbox/module.json) | 0.1.0-dev.7 | records | 1 | services | Service |  |
 | [`feeds`](../modules/feeds/module.json) | 0.2.0-dev.6 | none | 1 | materials | Service | RSS and JSON Feed from a shared public content projection. |
@@ -106,6 +107,10 @@ Independent versioned rule evaluation and reviewed AI explanation; no astronomic
 | `module.astro-interpretation.evaluate_context` | 1 | account | evaluate | `set_key`, `version`, `facts`, `question_topic` | — | `set_key`, `version`, `review_revision`, `profile`, `facts_sha256`, `rules_sha256`, `counts`, `rules`, `sources`, `question_topic`, `context_sha256`, `conflicts` | Evaluate an approved rule set using minimized typed chart facts and an explicit enumerated question focus; no free-text or AI call. |
 
 Account interpretation additionally requires the exact profile and topic grants; no-focus requests require general access. The catalogue filters available question topics and hides unavailable profiles. No public or AI account interpretation is enabled by these grants.
+
+### astro-natal
+
+Independent Placidus birth chart, matrix and private account workspace. See the [module guide](../modules/astro-natal/README.md).
 
 ### avatars
 

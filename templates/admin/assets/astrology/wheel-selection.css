@@ -15,3 +15,12 @@
 [data-astro-wheel] [data-layer-id="wheel-orbs"]>:not(.wheel-picked){display:none}
 [data-wheel-orb-guide] p{margin-block:.45rem}
 [data-wheel-orb-guide] meter{width:7rem;max-width:100%}
+
+.astro-natal-matrix{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse}
+.astro-natal-matrix caption{text-align:start;font-weight:600}
+.astro-natal-matrix :is(td,th){text-align:center;padding:.1rem}
+.astro-natal-matrix button{min-width:2.6rem;min-height:2.7rem;padding:.1rem .2rem;color:white}
+.astro-natal-matrix button[data-kind=hard]{background:#ad463d}
+.astro-natal-matrix button[data-kind=soft]{background:#207685}
+.astro-natal-matrix button[data-kind=other]{background:#72588e}
+.astro-natal-matrix button.wheel-picked{outline:3px solid #795320;outline-offset:-3px}

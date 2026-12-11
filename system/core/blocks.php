@@ -319,7 +319,7 @@ function cms_block_module_models(PDO $db,object $page,array $inputs,?int $actor)
         };
     });
 }
-function cms_block_models(object $page,?array &$navigation=null,?object $config=null): array {
+function cms_block_models(object $page,?array &$navigation=null,?object $config=null,?int $placement=null): array {
     if ($config!==null) {
         require_once __DIR__.'/navigation-view.php';
         $navigation=cms_nav_empty_projection();
@@ -331,6 +331,7 @@ function cms_block_models(object $page,?array &$navigation=null,?object $config=
     $out=[];$prepared=[];$jobs=[];$failed=[];$data=[];
     if ($config!==null) $jobs[0]=['shell'=>['operation'=>'navigation.group.render','input'=>['group'=>'gorizont']]];
     foreach (cms_block_context_rows(cms_block_rows($page->uid,true),$_GET) as $block) {
+        if ($placement!==null&&(int)$block['id']!==$placement) continue;
         if (!cms_block_available($block['module_id'])||!cms_module_placement_allowed($modes,$block['module_id'])||
             (!str_starts_with($block['module_id'],'@')&&!cms_presentation_provider_ready($block['module_id']))) continue;
         try {

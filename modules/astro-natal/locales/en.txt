@@ -1,0 +1,44 @@
+Western birth chart
+Birth chart, aspect matrix and personal calculations.
+Drawing a birth chart is disabled in access settings.
+Draw a chart
+My birth details
+My calculation history
+Compare chart changes
+Birth date for the chart
+Local time of birth
+Birthplace name
+Birthplace time zone (IANA)
+UTC offset for ambiguous birth time
+Only you can see these details. Leave unknown values blank. Birth time and coordinates are needed to calculate houses.
+Use my profile birth details
+Draw birth chart
+Save calculation to my history
+Interpret birth chart
+Explain natal indicators with AI
+Tropical zodiac · Placidus houses
+Natal house
+Ten-planet aspect matrix
+Natal aspect patterns
+You have not saved any charts yet.
+Choose the reference chart.
+Choose the second chart to compare.
+Longitude change (±180°)
+Fire is a leading element, traditionally associated with initiative.
+Earth is a leading element, traditionally associated with practical matters.
+Air is a leading element, traditionally associated with exchanging ideas.
+Water is a leading element, traditionally associated with feeling.
+Cardinal is a leading modality, traditionally linked to starting things.
+Fixed is a leading modality, traditionally linked to sustaining things.
+Mutable is a leading modality, traditionally linked to adapting to change.
+View natal wheel and matrix
+Access natal reading rules
+Access AI natal explanation
+Grand trine (120°)
+T-square (90° · 180°)
+Yod (60° · 150°)
+Minor trine (60° · 120°)
+Grand cross (90° · 180°)
+Mystic rectangle (60° · 120° · 180°)
+Kite (60° · 120° · 180°)
+Grand sextile (60° · 120° · 180°)

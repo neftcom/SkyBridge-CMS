@@ -25,10 +25,32 @@ function bindWheel(root) {
         if (row.hasAttribute('data-preferred')) select.value = key;
     }
     if (!aspects.size) return;
+    const configs = new Map();
+    for (const item of root.querySelectorAll('[data-wheel-config]')) {
+        const edges = item.dataset.wheelEdges.split(' ').map(key => aspects.get(key));
+        if (!edges.length || !edges.every(Boolean)) continue;
+        configs.set(item.dataset.wheelConfig, {item, edges});
+        select.add(new Option(item.textContent.trim(), item.dataset.wheelConfig));
+    }
+    const cells = root.querySelectorAll('[data-wheel-choice]');
+    for (const cell of cells) {
+        if (!aspects.has(cell.dataset.wheelChoice)) continue;
+        cell.disabled = false;
+        cell.addEventListener('click', () => {
+            select.value = cell.dataset.wheelChoice;
+            update();
+        });
+    }
     function update() {
         for (const el of root.querySelectorAll('.wheel-picked')) el.classList.remove('wheel-picked');
         const aspect = aspects.get(select.value);
-        root.classList.toggle('wheel-has-selection', Boolean(aspect));
+        const config = configs.get(select.value);
+        const selected = aspect ? [aspect] : (config?.edges ?? []);
+        root.classList.toggle('wheel-has-selection', selected.length > 0);
+        for (const edge of selected) {
+            for (const el of [edge.line, edge.row, ...edge.members]) el?.classList.add('wheel-picked');
+        }
+        for (const cell of cells) cell.classList.toggle('wheel-picked', selected.includes(aspects.get(cell.dataset.wheelChoice)));
         const showOrb = Boolean(aspect && orbLayer && guide && aspect.marks.every(Boolean));
         if (orbLayer) orbLayer.setAttribute('display', showOrb ? 'inline' : 'none');
         if (guide) guide.hidden = !showOrb;
@@ -38,8 +60,11 @@ function bindWheel(root) {
             picker.querySelector('[data-wheel-limit]').textContent = '0° – ' + meter.max + '°';
         }
         if (aspect) {
-            for (const el of [aspect.line, aspect.row, ...aspect.members, ...aspect.marks]) el?.classList.add('wheel-picked');
+            for (const el of aspect.marks) el?.classList.add('wheel-picked');
             reading.textContent = aspect.values.map((value, i) => i ? headers[i] + ' ' + value : value).join(' · ');
+        } else if (config) {
+            config.item.classList.add('wheel-picked');
+            reading.textContent = config.item.textContent.trim();
         } else {
             reading.textContent = '';
         }

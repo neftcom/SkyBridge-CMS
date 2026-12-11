@@ -1,0 +1,7 @@
+# Western natal chart
+
+Install the four declared thematic blocks and place the module on a page. Veda creates /natal and enables public chart drawing. The birth time must be entered explicitly. Sky navigation supplies the current location as an editable starting point. Placidus houses use the birth coordinates and civil time resolved in the supplied IANA zone. An ambiguous time requires a matching UTC offset.
+
+The ten-planet wheel, aspect matrix and complete configurations use the Astrology block. Local interpretation describes the leading elements and modalities, retaining ties. The separate AI action sends only these counts and pattern facts after checking the account permission and the configured task grant.
+
+A regular authenticated account has one module tab with internal navigation. On the first visit its private data form can use the existing profile birthday. Birthplace label, local time, birth zone, optional repeated-hour offset and coordinates are optional in storage. The calculation requires date, time, zone and coordinates. The display time zone and present city are independent of birth information. Saving birth inputs and saving a chart are explicit actions. The account tab reads only its own records. A saved chart retains its original inputs, calculated geometry, UTC and provider version. Analysis compares two saved snapshots and shows the shortest signed longitude change and the houses. The existing private chart archive remains accessible at its installed placement.

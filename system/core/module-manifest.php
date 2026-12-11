@@ -108,6 +108,9 @@ function cms_module_manifest_validate(array $m,string $id): array {
     if (isset($m['capabilities']['presentation'])&&(($m['block']??null)!==true||cms_core_package($id)))
         throw new InvalidArgumentException('Presentation requires an extension block.');
     $uses=cms_module_action_names($m['uses']??[]);
+    $tab=$m['capabilities']['presentation']['account_tab']??null;
+    if($tab&&(($m['block']??false)!==true||!in_array('users',$uses,true)||!in_array($tab['permission'],$m['permissions'],true)))
+        throw new InvalidArgumentException('Account tab requires an account-aware block and a declared permission.');
     if (array_diff($uses,array_keys(cms_core_services()))) throw new DomainException('Unknown core service.');
     $m['uses']=$uses;
     $pins=cms_core_module_block_pins($uses,array_key_exists('core_blocks',$m)?$m['core_blocks']:[]);

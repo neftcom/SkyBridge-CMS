@@ -31,7 +31,7 @@ if (!$User->authorized&&$status!=='admin'&&
 
 $notice='';$error=false;$nativeReview=null;
 if (!in_array($method,['GET','HEAD','POST'],true)) {header('Allow: GET, HEAD, POST');http_response_code(405);exit;}
-if ($method==='POST') require DR.'/system/core/account-post.php';
+if ($method==='POST'&&$tab!=='module') require DR.'/system/core/account-post.php';
 $csrf=$owner?(string)$_SESSION['csrf']:($User->authorized?cms_user_csrf():bin2hex(random_bytes(32)));
 if ($actor===0) setcookie('__Host-cms_login',$csrf,['expires'=>time()+900,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Strict']);
 if ($notice===''&&$actor>0&&($_GET['saved']??null)==='1') $notice=cms_t('saved');
@@ -53,7 +53,19 @@ if (!$owner&&$User->authorized&&$tab==='native') {
 }
 if ($actor>0) {
     try {
-        $vm['profile']=cms_account_self_model(cms_db(),$actor,$owner);
+        if(!$owner&&$User->authorized) $vm['module_tabs']=cms_account_module_tabs(cms_db(),$User,$Config);
+        if ($tab==='module') {
+            $id=$_GET['module']??null;
+            $entry=is_string($id)?($vm['module_tabs'][$id]??null):null;
+            if(!$entry) {http_response_code(404);exit;}
+            require_once DR.'/system/core/blocks.php';
+            $vm['module_block']=cms_transaction(cms_db(),static function(PDO $db)use($entry): ?array {
+                $navigation=null;
+                return cms_block_models($entry['page'],$navigation,null,$entry['id'])[0]??null;
+            });
+            if(!$vm['module_block']) {http_response_code(404);exit;}
+            $vm['module_id']=$id;
+        } else $vm['profile']=cms_account_self_model(cms_db(),$actor,$owner);
         if ($tab==='security') $vm['email_pending']=cms_account_email_change_pending(cms_db(),$actor,$owner,cms_current_origin(),time());
         if ($tab==='profile') {
             require_once DR.'/system/core/account-avatar.php';

@@ -13,6 +13,7 @@ base_minimal_surface_layout_start($shell);
 if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524','projects'=>'project_groups','native'=>'native_devices']; ?>
 <nav class="sps-tabs base-account-tabs" aria-label="<?=cms_h(cms_t('account'))?>">
 <?php foreach($tabs as $key=>$label): ?><a href="<?=cms_h(cms_ui_path('/account.php?tab='.$key))?>"<?=$key===$vm['tab']?' aria-current="page"':''?>><?=cms_h(cms_t($label))?></a><?php endforeach; ?>
+<?php foreach($vm['module_tabs']??[] as $entry): ?><a data-account-module="<?=cms_h($entry['module'])?>" href="<?=cms_h($entry['href'])?>"<?=($vm['module_id']??null)===$entry['module']?' aria-current="page"':''?>><?=cms_h($entry['title'])?></a><?php endforeach; ?>
 </nav>
 <?php if($vm['profile']!==null&&in_array($vm['tab'],['profile','preferences','security'],true)): $profile=$vm['profile']; ?>
 <section class="base-account-card" aria-label="<?=cms_h(cms_t($tabs[$vm['tab']]))?>">
@@ -91,6 +92,7 @@ if(!$vm['owner']) $tabs+=['structures'=>'account_structures','files'=>'j0524','p
 </section></div>
 <?php endif; ?>
 </section>
+<?php elseif(isset($vm['module_block'])): cms_theme_render_block(dirname(__DIR__),$vm['module_block']+['account_module'=>$vm['module_id']]); ?>
 <?php elseif($vm['tab']==='native'&&!$vm['owner']): ?>
 <section class="base-account-card" aria-label="<?=cms_h(cms_t('native_devices'))?>">
 <h2><?=cms_h(cms_t('native_devices'))?></h2>

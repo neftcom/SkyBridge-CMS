@@ -12,11 +12,17 @@ function cms_presentation_dependency_list($required,array $slots): array {
 }
 // External modules declare data-only output slots in their own deployment manifest.
 function cms_presentation_extension_validate($spec): array {
-    if (!is_array($spec)||array_diff(array_keys($spec),['api','partials','functions','bundled','variants'])||($spec['api']??null)!==1||
+    if (!is_array($spec)||array_diff(array_keys($spec),['api','partials','functions','bundled','variants','account_tab'])||($spec['api']??null)!==1||
         !is_array($spec['partials']??null)||!array_is_list($spec['partials'])||!is_array($spec['functions']??null)||
         ($spec['functions']&&array_is_list($spec['functions']))) throw new InvalidArgumentException('Invalid extension presentation.');
     if (!is_bool($spec['bundled']??false)||!is_array($spec['variants']??[])) throw new InvalidArgumentException('Invalid extension presentation options.');
     foreach($spec['variants']??[] as $key=>$label) if (!is_string($key)||!preg_match('/^[a-z][a-z0-9_-]*$/D',$key)||!is_string($label)||!preg_match('/^[a-z][a-z0-9_-]*$/D',$label)) throw new InvalidArgumentException('Invalid extension display variant.');
+    if(array_key_exists('account_tab',$spec)) {
+        $tab=$spec['account_tab'];
+        if(!is_array($tab)||count($tab)!==2||!is_string($tab['function']??null)||!isset($spec['functions'][$tab['function']])
+            ||!is_string($tab['permission']??null)||!preg_match('/^[a-z][a-z0-9_]*$/D',$tab['permission']))
+            throw new InvalidArgumentException('Invalid account tab.');
+    }
     $parts=[];$labels=[];
     foreach($spec['partials'] as $part) {
         if (!is_string($part)||!preg_match('/^[a-z][a-z0-9_-]*$/D',$part)||in_array($part,['block','pagination'],true)||isset($parts[$part])) throw new InvalidArgumentException('Invalid presentation partial.');

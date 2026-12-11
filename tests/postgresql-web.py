@@ -65,7 +65,7 @@ def verify(php, work, site, env, receipt, password, login_password, origin, brow
             assert 'class="dash-grid' in panel and 'dash-structure-address' in panel, 'Owner dashboard unavailable'
             assert '<strong>PostgreSQL ' in visit('/vid/core.php?view=runtime')
             fields, enabled = guest_policy()
-            assert set(enabled) == {'module.astro-horary.chart', 'module.veda.view_3d', 'module.veda.calculate_sky', 'module.veda.calculate_astrology'}
+            assert set(enabled) == {'module.astro-horary.chart','module.astro-natal.chart', 'module.veda.view_3d', 'module.veda.calculate_sky', 'module.veda.calculate_astrology'}
             visit(access, fields)
             revoked, enabled_now = guest_policy()
             assert not enabled_now and int(revoked['revision']) > int(fields['revision']), 'Revocation was not saved'
@@ -97,6 +97,8 @@ def verify(php, work, site, env, receipt, password, login_password, origin, brow
                     chromium = pw.chromium.launch(executable_path=executable(), headless=True,
                         args=['--no-sandbox', '--disable-dev-shm-usage', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
                     try:
+                        runpy.run_path(str(source / 'tests/astro-natal-browser.py'))['check'](chromium, origin, site, php,
+                            dict(env, SKYBRIDGE_PG_SITE_RECEIPT=str(receipt), PGPASSFILE=str(pgpass)))
                         page = chromium.new_page(ignore_https_errors=True)
                         sky_check(page, origin + '/?veda_tool=astrology')
                         menu = page.locator('[data-astrology-methods]')

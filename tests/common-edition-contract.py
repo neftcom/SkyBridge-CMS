@@ -9,7 +9,7 @@ expected_modules = {"ai-chat", "avatars", "contact-inbox", "feeds", "max", "news
                     "payments", "site-diagnostics", "sitemap", "telegram", "text-library"}
 modules = {p.parent.name: json.loads(p.read_text(encoding="utf-8"))
            for p in (ROOT / "modules").glob("*/module.json")}
-optional = {"astro-calculations", "astro-calendar", "astro-horary", "astro-interpretation", "veda"}
+optional = {"astro-calculations", "astro-calendar", "astro-horary", "astro-interpretation", "astro-natal", "veda"}
 assert set(modules) == expected_modules | optional
 assert set(read("templates/themes.json")) == {"base-minimal", "veda"}
 catalog = read("system/core/service-blocks.json")

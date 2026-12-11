@@ -1,6 +1,6 @@
 {
   "schema": "sps.theme",
-  "version": "0.1.0-dev.20",
+  "version": "0.1.0-dev.21",
   "files": {
     "common/chrome.php": [
       "theme_file_common_chrome_php",
@@ -857,6 +857,27 @@
           "it": {},
           "be": {}
         }
+      },
+      {
+        "module": "astro-natal",
+        "slug": "natal",
+        "titles": {
+          "ru": "Западная натальная карта",
+          "en": "Western birth chart",
+          "de": "Westliches Geburtshoroskop",
+          "fr": "Thème natal occidental",
+          "it": "Carta natale occidentale",
+          "be": "Заходняя натальная карта"
+        },
+        "config": {},
+        "localized_config": {
+          "ru": {},
+          "en": {},
+          "de": {},
+          "fr": {},
+          "it": {},
+          "be": {}
+        }
       }
     ],
     "core_api": 1,
@@ -936,7 +957,12 @@
       },
       "astro-horary": {
         "api": 1,
-        "min_version": "0.1.0-dev.7",
+        "min_version": "0.1.0-dev.8",
+        "activate": true
+      },
+      "astro-natal": {
+        "api": 1,
+        "min_version": "0.1.0-dev.1",
         "activate": true
       }
     },
@@ -944,7 +970,8 @@
       "module.veda.view_3d",
       "module.veda.calculate_sky",
       "module.veda.calculate_astrology",
-      "module.astro-horary.chart"
+      "module.astro-horary.chart",
+      "module.astro-natal.chart"
     ],
     "component_settings": {}
   }

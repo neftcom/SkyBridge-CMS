@@ -1,0 +1,120 @@
+"""Private module tab, real ephemeris and independent accounts in a disposable HTTPS installation."""
+import secrets
+import subprocess
+
+
+def check(chromium, origin, site, php, env):
+    password = secrets.token_urlsafe(27)
+    # Use the runtime connection and ordinary verified account creation for both storage engines.
+    setup = """define('DR',getcwd()); require DR.'/system/install-site.php';
+        $db=cms_db(); $hash=cms_account_password(trim(fgets(STDIN)));
+        cms_transaction($db,static function(PDO $db)use($hash): void {
+            foreach(['alice','bob'] as $name){
+                $id=cms_account_create_inside($db,$name,$name.'@example.test',$hash,true);
+                if($name==='alice') cms_query($db,'UPDATE core_accounts SET profile_json=? WHERE id=?',[
+                    json_encode(['birthday'=>'2000-01-01','data'=>['city'=>'Residence','timezone'=>'Asia/Tokyo']]),$id]);
+            }
+        });"""
+    subprocess.run([php, '-r', setup], cwd=site, env=env, input=password+'\n', text=True, check=True)
+
+    def visit(path):
+        page = chromium.new_page(ignore_https_errors=True, viewport={'width': 820, 'height': 1040})
+        page.set_default_timeout(7000)
+        page.goto(origin+path)
+        return page
+
+    def sign_in(name):
+        page = visit('/account.php')
+        form = page.locator('form:has(input[name=login])')
+        form.locator('[name=login]').fill(name)
+        form.locator('[name=password]').fill(password)
+        form.locator('button').first.click()
+        if page.locator('[data-account-module]').count() == 0:
+            page.goto(origin+'/account.php')
+        tab = page.locator('[data-account-module=astro-natal]')
+        assert tab.count() == 1, (name, page.locator('[role=alert]').all_text_contents())
+        tab.click()
+        assert tab.get_attribute('aria-current') == 'page' and '/account.php?' in page.url
+        assert page.locator('[data-natal-tabs] a').count() == 4
+        return page
+
+    def form(page):
+        return page.locator('[data-natal-form]')
+
+    def switch(page, tab):
+        page.locator(f'[data-natal-tabs] a[href*="natal_tab={tab}"]').click()
+        assert page.locator('[data-account-module=astro-natal][aria-current=page]').count() == 1
+
+    def fields(page, **values):
+        for key, value in values.items():
+            form(page).locator(f'[name={key}]').fill(value)
+
+    def submit(page, mode):
+        form(page).locator(f'button[value={mode}]').click()
+
+    def chart(page):
+        assert page.locator('[data-natal-chart] svg').count() == 1, page.locator('[role=alert]').all_text_contents()
+        assert page.locator('[data-natal-matrix] tbody tr').count() == 10
+
+    guest = visit('/natal?natal_tab=history')
+    assert not guest.locator('[data-natal-tabs], [data-saved-chart], button[value=remember]').count()
+    sample = dict(birth_date='2000-01-01', birth_time='12:00', zone='UTC', latitude='51.4779', longitude='0')
+    fields(guest, **sample)
+    submit(guest, 'chart')
+    chart(guest)
+    assert '280.3689209233' in guest.locator('main').inner_text()
+    assert guest.locator('[data-natal-matrix] button').count() == guest.locator('[data-wheel-key]').count()
+    guest.locator('[data-natal-matrix] button').first.click()
+    assert guest.locator('[data-layer-id=wheel-bodies] circle.wheel-picked').count() == 2
+
+    alice = sign_in('alice')
+    assert form(alice).locator('[name=birth_date]').input_value() == '2000-01-01'
+    assert all(not form(alice).locator(f'[name={key}]').input_value() for key in ('birth_time','place','zone'))
+    submit(alice, 'store')
+    assert form(alice).locator('[name=birth_revision]').input_value() == '1'
+    switch(alice, 'chart')
+    submit(alice, 'use')
+    assert not form(alice).locator('[name=birth_time]').evaluate('e=>e.checkValidity()')
+    switch(alice, 'data')
+    fields(alice, place='Private birthplace', **sample)
+    submit(alice, 'store')
+    assert form(alice).locator('[name=birth_revision]').input_value() == '2'
+    switch(alice, 'chart')
+    submit(alice, 'use')
+    assert form(alice).locator('[name=place]').input_value() == 'Private birthplace'
+    submit(alice, 'chart')
+    chart(alice)
+    switch(alice, 'history')
+    assert alice.locator('[data-saved-chart]').count() == 0
+    switch(alice, 'chart')
+    submit(alice, 'use')
+    for _ in range(2):
+        submit(alice, 'remember')
+        chart(alice)
+        assert not alice.locator('[role=alert]').count()
+    fields(alice, birth_date='2000-01-02')
+    submit(alice, 'remember')
+    switch(alice, 'history')
+    entries = alice.locator('[data-saved-chart]')
+    assert entries.count() == 2
+    first = entries.filter(has_text='2000-01-01T12:00:00Z').get_attribute('data-saved-chart')
+    entries.filter(has_text='2000-01-01T12:00:00Z').click()
+    chart(alice)
+    switch(alice, 'analysis')
+    alice.locator(f'[data-saved-chart="{first}"]').click()
+    alice.locator(f'[data-saved-chart]:not([data-saved-chart="{first}"])').click()
+    rows = alice.locator('[data-natal-comparison] tbody tr')
+    assert rows.count() == 10 and 1 < float(rows.first.locator('td').last.text_content().rstrip('°')) < 1.1
+
+    bob = sign_in('bob')
+    assert not form(bob).locator('[name=birth_date]').input_value()
+    switch(bob, 'history')
+    assert not bob.locator('[data-saved-chart]').count()
+    assert 'no-store' in bob.goto(bob.url+'&natal_id='+first).headers['cache-control']
+    assert bob.locator('[role=alert]').count() and not bob.locator('[data-natal-chart], [data-saved-chart]').count()
+    assert 'Private birthplace' not in bob.content()
+    guest.goto(origin+'/natal?natal_tab=history&natal_id='+first)
+    assert not guest.locator('[data-natal-chart], [data-natal-tabs], [data-saved-chart]').count()
+    for page in (alice, bob, guest):
+        page.context.close()
+    print('NATAL_ACCOUNT=PASS guest wheel/matrix, one module tab, two accounts, private inputs, deduplicated history and ten-body comparison', flush=True)

@@ -15,7 +15,7 @@ veda_check(sps_site_template_current('veda')==='veda'&&sps_site_template_current
 veda_check(sps_site_template_root('unknown')===realpath($source.'/templates/base-minimal'),'Safe visual fallback');
 $plan=sps_install_choice(['mode'=>'theme','theme'=>'veda']);
 veda_check($plan['theme']==='veda'&&$plan['selection']['blocks']===['geometry','position','astrology','astronomy']&&in_array('text-library',$plan['selection']['activate'],true),'Thematic composition');
-foreach(['astro-calculations','astro-calendar','astro-horary','astro-interpretation','veda'] as $candidate)
+foreach(['astro-calculations','astro-calendar','astro-horary','astro-interpretation','astro-natal','veda'] as $candidate)
     veda_check(in_array($candidate,$plan['selection']['modules'],true)&&in_array($candidate,$plan['selection']['activate'],true),'Thematic module available; calculation grant remains separate');
 $manual=sps_install_choice(['mode'=>'manual']);
 veda_check($manual['database_engine']==='sqlite'&&sps_install_choice(['mode'=>'manual','database_engine'=>'sqlite'])['database_engine']==='sqlite','Explicit database installation contract');

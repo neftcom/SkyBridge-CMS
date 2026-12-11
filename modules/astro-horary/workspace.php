@@ -1,24 +1,14 @@
 <?php
 // SPDX-License-Identifier: MIT
 require_once __DIR__.'/lunar.php';
-require_once dirname(__DIR__,2).'/system/core/account-session.php';
-require_once dirname(__DIR__,2).'/system/core/form-values.php';
-require_once dirname(__DIR__,2).'/system/admin-session.php';
+require_once dirname(__DIR__,2).'/system/core/interactive-placement.php';
 require_once dirname(__DIR__,2).'/system/ai/client.php';
 require_once dirname(__DIR__,2).'/system/ai/prompts.php';
 
 function mod_astro_horary__rights(PDO $db): array {
-    $actor=cms_account_session_actor($db);
     $keys=['chart','interpret','explain'];
     foreach(mod_astro_horary__topics() as $topic=>$house) $keys[]='topic_'.$topic;
-    $permissions=array_map(static fn(string $k): string=>'module.astro-horary.'.$k,$keys);
-    $grants=cms_access_features($db,$actor,$permissions);
-    $owner=cms_module_owner_session($db);
-    $allowed=[];
-    foreach($keys as $i=>$key) {
-        $allowed[$key]=$owner||($grants[$permissions[$i]]&&($actor!==null||$key==='chart'));
-    }
-    return ['actor'=>$actor,'owner'=>$owner,'allowed'=>$allowed];
+    return cms_interactive_placement_grants($db,'astro-horary',$keys,['chart']);
 }
 
 function mod_astro_horary__allowed(array $rights,string $mode,string $topic): bool {
@@ -70,10 +60,7 @@ function mod_astro_horary__workspace(array $block,object $page): array {
 }
 
 function mod_astro_horary__placement_current(PDO $db,array $p): bool {
-    return cms_module_output_allowed(cms_section_output_modes($db,$p['page_uid']),'astro-horary','figure')
-        &&cms_content_page_scope_allowed($db,$p['page_uid'],cms_account_session_actor($db),cms_site_section_host_key())
-        &&(bool)cms_query($db,'SELECT 1 FROM core_page_blocks WHERE id=? AND page_uid=? AND module_id=? AND revision=? AND enabled=1',
-            [$p['id'],$p['page_uid'],'astro-horary',$p['revision']])->fetchColumn();
+    return cms_interactive_placement_current($db,'astro-horary','figure',$p);
 }
 
 // The page model is built in a database read transaction. Only the displayed
@@ -106,8 +93,7 @@ function mod_astro_horary__submitted(array $model): array {
             if(!is_string($value)||strlen($value)>100) throw new InvalidArgumentException('Invalid chart field.');
             $model['inputs'][$key]=$value;
         }
-        $principal=$rights['owner']?'owner':($rights['actor']!==null?'account-'.$rights['actor']:'guest-'.hash('sha256',(string)IP));
-        if(!cms_rate_reserve('astro-horary-chart',$principal,12,60)) {
+        if(!cms_interactive_placement_rate('astro-horary-chart',$rights)) {
             $model['error']='block_limit';return $model;
         }
         $figure=mod_astro_horary__chart($model['inputs']);

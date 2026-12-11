@@ -62,3 +62,33 @@ function cms_account_creation_links(PDO $db,object $user,object $config): array 
     }
     return $out;
 }
+
+// A module's account workspace uses a published placement and the same page and output rights.
+function cms_account_module_placement(PDO $db,object $user,object $config,string $module,string $slot,string $permission): ?array {
+    require_once __DIR__.'/presentation-functions.php';
+    require_once __DIR__.'/site-section-routes.php';
+    if(!($user->authorized??false)||!is_int($user->id??null)||!cms_presentation_provider_ready($module)) return null;
+    $key='module.'.$module.'.'.$permission;
+    if(!cms_access_features($db,$user->id,[$key])[$key]) return null;
+    $rows=cms_query($db,'SELECT b.id,b.page_uid,p.slug FROM core_page_blocks b JOIN core_pages p ON p.uid=b.page_uid
+        WHERE b.module_id=? AND b.enabled=1 AND p.published=1 ORDER BY p.position,b.position,b.id',[$module]);
+    foreach($rows as $row) {
+        if(!cms_module_output_allowed(cms_section_output_modes($db,$row['page_uid']),$module,$slot)||
+            !cms_site_section_page_allowed($db,$row['page_uid'])||
+            !cms_content_page_scope_allowed($db,$row['page_uid'],$user->id,cms_site_section_host_key())) continue;
+        $page=Page::find($row['slug'],$config);
+        if($page&&$page->visibleTo($user)) return ['page'=>$page,'id'=>(int)$row['id']];
+    }
+    return null;
+}
+function cms_account_module_tabs(PDO $db,object $user,object $config): array {
+    $tabs=[];
+    foreach(cms_module_discovery()['packages'] as $id=>$p) {
+        $tab=$p['capabilities']['presentation']['account_tab']??null;
+        if(!$tab) continue;
+        $placement=cms_account_module_placement($db,$user,$config,$id,$tab['function'],$tab['permission']);
+        if($placement) $tabs[$id]=$placement+['module'=>$id,'title'=>cms_mt($id,'title'),
+            'href'=>cms_ui_path('/account.php?tab=module&module='.$id)];
+    }
+    return $tabs;
+}

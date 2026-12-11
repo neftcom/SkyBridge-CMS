@@ -1,0 +1,44 @@
+Carta natale occidentale
+Carta di nascita, matrice degli aspetti e calcoli personali.
+Il calcolo della carta natale è disattivato nei permessi.
+Traccia la carta
+I miei dati di nascita
+Cronologia dei miei calcoli
+Variazioni delle carte
+Data di nascita per la carta
+Ora locale di nascita
+Nome del luogo di nascita
+Fuso del luogo di nascita (IANA)
+Scarto UTC per un’ora di nascita ambigua
+Solo tu puoi vedere questi dati. Lascia vuoti i valori sconosciuti. Per le case servono ora e coordinate di nascita.
+Usa i miei dati di nascita
+Calcola la carta natale
+Salva il calcolo nella mia cronologia
+Interpreta la carta natale
+Spiega gli indicatori natali con IA
+Zodiaco tropicale · case di Placido
+Casa natale
+Matrice degli aspetti dei dieci pianeti
+Configurazioni degli aspetti natali
+Non hai ancora salvato carte.
+Seleziona la carta di riferimento.
+Seleziona la seconda carta da confrontare.
+Variazione di longitudine (±180°)
+Il fuoco è tra gli elementi dominanti, tradizionalmente associato all’iniziativa.
+La terra è tra gli elementi dominanti, tradizionalmente associata alla concretezza.
+L’aria è tra gli elementi dominanti, tradizionalmente associata allo scambio di idee.
+L’acqua è tra gli elementi dominanti, tradizionalmente associata ai sentimenti.
+La modalità cardinale è tra le dominanti e indica tradizionalmente l’avvio delle attività.
+La modalità fissa è tra le dominanti e indica tradizionalmente la continuità.
+La modalità mutevole è tra le dominanti e indica tradizionalmente l’adattamento.
+Visualizza ruota e matrice natali
+Accesso alle regole di interpretazione natale
+Accesso alla spiegazione natale con IA
+Grande trigono (120°)
+Quadrato a T (90° · 180°)
+Yod (60° · 150°)
+Piccolo trigono (60° · 120°)
+Grande croce (90° · 180°)
+Rettangolo mistico (60° · 120° · 180°)
+Aquilone (60° · 120° · 180°)
+Grande sestile (60° · 120° · 180°)

@@ -192,7 +192,7 @@ function cms_account_self_write_inside(PDO $db,int $id,bool $owner,string $act,a
 }
 function cms_account_self_tab(array $query,bool $owner): string {
     $tab=$query['tab']??((isset($query['manage_type'])||isset($query['manage_block']))?'structures':(isset($query['p'])?'files':'profile'));
-    return is_string($tab)&&in_array($tab,$owner?['profile','preferences','security','chat']:['profile','preferences','security','chat','structures','files','projects','native'],true)?$tab:'profile';
+    return is_string($tab)&&in_array($tab,$owner?['profile','preferences','security','chat']:['profile','preferences','security','chat','structures','files','projects','native','module'],true)?$tab:'profile';
 }
 
 require_once __DIR__.'/account-links.php';

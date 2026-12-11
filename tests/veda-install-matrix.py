@@ -26,7 +26,7 @@ assert not any(package['review_renderer_source'](path) or path.startswith(('modu
                for path in install)
 assert all(path in install for path in ('templates/veda/template.json','modules/veda/module.json',
     'modules/astro-calculations/module.json','modules/astro-calendar/module.json',
-    'modules/astro-interpretation/module.json','modules/astro-horary/module.json'))
+    'modules/astro-interpretation/module.json','modules/astro-horary/module.json','modules/astro-natal/module.json'))
 failed = []
 for case in args.case or CASES:
     print('VEDA_INSTALL_MATRIX_CASE='+case, flush=True)

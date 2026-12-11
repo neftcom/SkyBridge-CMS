@@ -1,0 +1,119 @@
+{
+  "id": "astro-natal",
+  "api": 1,
+  "version": "0.1.0-dev.1",
+  "schema_version": 1,
+  "storage": "sql",
+  "requires": [],
+  "uses": [
+    "database",
+    "modules",
+    "security",
+    "access",
+    "locale",
+    "ai",
+    "visualizer",
+    "geometry",
+    "position",
+    "astronomy",
+    "astrology",
+    "users",
+    "backups"
+  ],
+  "core_blocks": {
+    "geometry": {
+      "api": 1,
+      "min_version": "0.1.13"
+    },
+    "position": {
+      "api": 1,
+      "min_version": "0.1.2"
+    },
+    "astronomy": {
+      "api": 1,
+      "min_version": "0.1.14"
+    },
+    "astrology": {
+      "api": 1,
+      "min_version": "0.1.17"
+    }
+  },
+  "api_operations": {
+    "block.position.instant": 1,
+    "block.astronomy.ephemeris_sample": 1,
+    "block.astrology.western_figure": 1,
+    "block.astrology.western_natal_indicators": 1,
+    "block.geometry.normalize": 1
+  },
+  "title": "Western birth chart",
+  "description": "Birth chart, aspect matrix and personal calculations.",
+  "group": "services",
+  "purpose": "standalone",
+  "block": true,
+  "permissions": [
+    "chart",
+    "interpret",
+    "explain"
+  ],
+  "public_permissions": [
+    "chart"
+  ],
+  "package_files": [
+    "method.php",
+    "workspace.php",
+    "private.php",
+    "README.md",
+    "schema.sql",
+    "schema-postgresql.sql"
+  ],
+  "template_files": [
+    "templates/base-minimal/modules/astro-natal/block.php",
+    "templates/base-minimal/modules/astro-natal/figure.php",
+    "templates/base-minimal/modules/astro-natal/history.php",
+    "templates/base-minimal/modules/astro-natal/matrix.php"
+  ],
+  "capabilities": {
+    "presentation": {
+      "api": 1,
+      "partials": [
+        "figure"
+      ],
+      "functions": {
+        "title": [
+          "title",
+          "text",
+          "title"
+        ],
+        "figure": [
+          "draw",
+          "partial",
+          "figure"
+        ]
+      },
+      "bundled": true,
+      "account_tab": {
+        "function": "figure",
+        "permission": "chart"
+      }
+    },
+    "ai": {
+      "api": 1,
+      "tasks": {
+        "explain-natal": {
+          "data": "private-own",
+          "description": "Explain natal element and modality balance and supplied aspect patterns."
+        }
+      }
+    }
+  },
+  "database_candidates": {
+    "postgresql": {
+      "schema_version": 1,
+      "logical_git_blob_sha1": "0577b20bf78852a306781e3e42fb437557917658",
+      "tables": [
+        "mod_astro_natal__history",
+        "mod_astro_natal__inputs"
+      ]
+    }
+  }
+}

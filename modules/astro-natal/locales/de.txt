@@ -1,0 +1,44 @@
+Westliches Geburtshoroskop
+Geburtshoroskop, Aspektmatrix und persönliche Berechnungen.
+Das Geburtshoroskop ist in den Zugriffsrechten deaktiviert.
+Horoskop erstellen
+Meine Geburtsdaten
+Meine bisherigen Berechnungen
+Veränderungen im Horoskop
+Geburtsdatum für das Horoskop
+Ortszeit der Geburt
+Name des Geburtsorts
+Zeitzone des Geburtsorts (IANA)
+UTC-Abstand bei mehrdeutiger Geburtszeit
+Nur Sie sehen diese Angaben. Unbekannte Werte dürfen leer bleiben. Die Häuser erfordern Geburtszeit und Koordinaten.
+Meine Geburtsdaten übernehmen
+Geburtshoroskop zeichnen
+Berechnung in meinem Verlauf speichern
+Geburtshoroskop deuten
+Geburtsindikatoren mit KI erläutern
+Tropischer Tierkreis · Placidus-Häuser
+Geburtshaus im Horoskop
+Aspektmatrix der zehn Planeten
+Aspektfiguren im Geburtshoroskop
+Sie haben noch kein Horoskop gespeichert.
+Wählen Sie das Ausgangshoroskop.
+Wählen Sie das zweite Horoskop zum Vergleich.
+Längenänderung (±180°)
+Feuer gehört zu den stärksten Elementen und steht traditionell für Initiative.
+Erde gehört zu den stärksten Elementen und steht traditionell für praktische Dinge.
+Luft gehört zu den stärksten Elementen und steht traditionell für Gedankenaustausch.
+Wasser gehört zu den stärksten Elementen und steht traditionell für Gefühle.
+Kardinal gehört zu den stärksten Qualitäten und steht für den Beginn von Handlungen.
+Fix gehört zu den stärksten Qualitäten und steht für Beständigkeit.
+Veränderlich gehört zu den stärksten Qualitäten und steht für Anpassung.
+Geburtsrad und Matrix ansehen
+Zugang zu den Regeln der Geburtshoroskopdeutung
+Zugang zur KI-Erläuterung des Geburtshoroskops
+Großes Trigon (120°)
+T-Quadrat (90° · 180°)
+Yod (60° · 150°)
+Kleines Trigon (60° · 120°)
+Großes Kreuz (90° · 180°)
+Mystisches Rechteck (60° · 120° · 180°)
+Drachen (60° · 120° · 180°)
+Großes Sextil (60° · 120° · 180°)

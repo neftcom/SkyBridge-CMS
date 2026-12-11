@@ -2606,5 +2606,57 @@
       "lunar_unavailable"
     ],
     "shared": {}
+  },
+  "modules/astro-natal": {
+    "slots": [
+      "title",
+      "description",
+      "chart_access",
+      "tab_chart",
+      "tab_data",
+      "tab_history",
+      "tab_analysis",
+      "birth_date",
+      "birth_time",
+      "place",
+      "zone",
+      "offset",
+      "private_help",
+      "use",
+      "draw",
+      "remember",
+      "rules",
+      "ai",
+      "convention",
+      "house",
+      "matrix",
+      "patterns",
+      "empty_history",
+      "choose_first",
+      "choose_second",
+      "change",
+      "rule_fire",
+      "rule_earth",
+      "rule_air",
+      "rule_water",
+      "rule_cardinal",
+      "rule_fixed",
+      "rule_mutable",
+      "permission.chart",
+      "permission.interpret",
+      "permission.explain",
+      "pattern_grand-trine",
+      "pattern_t-square",
+      "pattern_yod",
+      "pattern_minor-trine",
+      "pattern_grand-cross",
+      "pattern_mystic-rectangle",
+      "pattern_kite",
+      "pattern_grand-sextile"
+    ],
+    "shared": {
+      "latitude": -1614,
+      "longitude": -1615
+    }
   }
 }
