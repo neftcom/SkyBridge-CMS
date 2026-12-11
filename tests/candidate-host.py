@@ -67,6 +67,21 @@ C=runpy.run_path(str(ROOT/'docs/tools/candidate-host-config.py'))
 V=runpy.run_path(str(ROOT/'docs/tools/visualizer-test-offer.py'))
 with tempfile.TemporaryDirectory() as name:
     path=Path(name)
+    current=path/'installed.js'
+    current.write_text('installed')
+    previous={current.name:V['digest'](current)}
+    changes={current.name,'additional.js'}
+    V['check_live_members'](path,changes,previous)
+    additional=path/'additional.js'
+    additional.write_text('local customization')
+    try:V['check_live_members'](path,changes,previous)
+    except ValueError:pass
+    else:raise AssertionError('New package file would replace local content')
+    additional.unlink()
+    current.write_text('local edit')
+    try:V['check_live_members'](path,changes,previous)
+    except ValueError:pass
+    else:raise AssertionError('Modified baseline accepted')
     state=path/'state'
     state.mkdir(mode=0o700)
     unit='skybridge-cms-candidate-example'

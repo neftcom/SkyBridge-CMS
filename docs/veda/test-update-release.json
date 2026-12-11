@@ -1,18 +1,31 @@
 {
-  "baseline": "dbb8c5c9044abac2899388f054ba9b4ad686e09b",
-  "source": "69f899a86251d06fe38782da08a951c9e6c1e0b9",
-  "from_build": 20261211056,
-  "build": 20261211057,
+  "baseline": "69f899a86251d06fe38782da08a951c9e6c1e0b9",
+  "source": "c52020f16635bd57e9e947baaf7f938117d63716",
+  "from_build": 20261211057,
+  "build": 20261211059,
   "files": [
     "VERSION",
+    "modules/veda/locales/be.txt",
+    "modules/veda/locales/de.txt",
+    "modules/veda/locales/en.txt",
+    "modules/veda/locales/fr.txt",
+    "modules/veda/locales/ids.json",
+    "modules/veda/locales/it.txt",
+    "modules/veda/locales/ru.txt",
+    "modules/veda/locales/sa.txt",
     "modules/veda/module.json",
+    "templates/admin/assets/position/earth-basemap.js",
+    "templates/admin/assets/spatial/cesium-widget.js",
+    "templates/admin/assets/spatial/renderer-cesium.js",
     "templates/admin/modules/veda/observation-page.js",
     "templates/admin/modules/veda/observer-location.js",
+    "templates/admin/modules/veda/orbit-sphere.js",
     "templates/admin/modules/veda/owner.js",
+    "templates/admin/modules/veda/spatial-result.php",
     "templates/admin/modules/veda/viewport-controls.css",
-    "templates/admin/modules/veda/workspace.php",
-    "templates/veda/site/workspace-result.php",
+    "templates/admin/modules/veda/workspace.js",
+    "templates/veda/site/workspace-location.php",
     "templates/veda/template.json"
   ],
-  "changes": "Карта неба остаётся видимой при позиционировании и загрузке 3D. Обновление с 056 сохраняет данные сайта, схема БД 70."
+  "changes": "Вращаемая сфера Земли и неба, резервный запуск Cesium через WebGL 1 и управление жестами. Переход с 057 сохраняет данные сайта и схему БД 70."
 }

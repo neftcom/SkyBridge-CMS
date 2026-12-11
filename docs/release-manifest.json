@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "10290d34ba30a3ec322ff07071915f9ca3869195",
-  "local_candidate": "Register and qualify the complete mobile sky package and its shared graphics adapter",
-  "inventory_sha256": "a39e0b0fa58d5e7be61fd56aae1b96a2739de171ea07593d0d368259d38a2bb3",
+  "base_code_commit": "c52020f16635bd57e9e947baaf7f938117d63716",
+  "local_candidate": "Stage the 057 to 059 test-site owner offer for the mobile globe",
+  "inventory_sha256": "8b7d41198c2be7c2e3cf85982941157ed93dde4053cce4d3392d534845c8426e",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -773,8 +773,8 @@
     },
     {
       "path": "docs/tools/visualizer-test-offer.py",
-      "bytes": 9465,
-      "git_blob_sha1": "c9f6d52406487d4bae707ef7180b36fa4fc93c8e"
+      "bytes": 9736,
+      "git_blob_sha1": "115bb9dd270ce2cbe451b574748add450b91b746"
     },
     {
       "path": "docs/tools/visualizer-vendor-integrity.py",
@@ -894,12 +894,12 @@
     {
       "path": "docs/veda/test-installation.md",
       "bytes": 14397,
-      "git_blob_sha1": "51a307c29bfe6b8bbd104fee687b2260b89e969f"
+      "git_blob_sha1": "073a165400bc9f4b1aad0d12c3e37d3fd88d43ff"
     },
     {
       "path": "docs/veda/test-update-release.json",
-      "bytes": 808,
-      "git_blob_sha1": "aba60d9ac3e6c64457c086cddb6b8a556ef76d6d"
+      "bytes": 1398,
+      "git_blob_sha1": "b47eec8e8e27c9c562a49faebfdac1e6a0511591"
     },
     {
       "path": "docs/veda/third-party/CesiumJS-LICENSE.md",
@@ -10408,8 +10408,8 @@
     },
     {
       "path": "tests/candidate-host.py",
-      "bytes": 7098,
-      "git_blob_sha1": "824e3304c8654ab1de824b96524108da9ed0b181"
+      "bytes": 7757,
+      "git_blob_sha1": "2055d02c5bdcac4e596cb7581de8e406bf5f8728"
     },
     {
       "path": "tests/catalog-batch.php",

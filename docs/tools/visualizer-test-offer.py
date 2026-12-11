@@ -48,6 +48,16 @@ def build_pair(work, recipe):
     return files
 
 
+def check_live_members(site, changes, previous):
+    for name in changes:
+        live = site/name
+        require(live.resolve()==live, 'Linked baseline path: '+name)
+        if name in previous:
+            require(live.is_file() and digest(live)==previous[name], 'Locally modified baseline: '+name)
+        else:
+            require(not os.path.lexists(live), 'New package file already exists: '+name)
+
+
 def review(site, php, work, recipe):
     baseline, target = build_pair(work, recipe)
     contract = (site/'system/core/schema-contract.json').read_bytes()
@@ -66,10 +76,7 @@ def review(site, php, work, recipe):
     previous, following = HOST['M']['code_inventories'](*inventories)
     changes, _ = HOST['M']['code_roots'](previous, following)
     require(changes==set(recipe['files']), 'Unexpected files in the release transition')
-    for path in changes:
-        live = site/path
-        require(live.resolve(strict=True)==live and digest(live)==previous[path],
-                'Locally modified baseline: '+path)
+    check_live_members(site, changes, previous)
     offer = HOST['offer_record'](dict(build=after[1], version=after[0],
         file=HOST['M']['folder_name'](after[1], after[0]), bytes=target.stat().st_size,
         sha256=digest(target), changes=recipe['changes'], status='candidate', source_commit=recipe['source']))
