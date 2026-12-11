@@ -1384,3 +1384,19 @@ enrollment records remain untouched. Host qualification and explicit
 operator admission are still required. Test signing with disposable
 keys and exact Git fixture objects, and root intake under /run in the
 Linux contract job. Neither test fixture is a real site qualification.
+
+### Update centre — exact acknowledgement reconciliation
+
+Preserve both overview pages across every authenticated prepare/apply POST and
+its fixed same-origin redirect. Validate page numbers before dispatch. Store
+only the last typed submission identity in the authenticated admin session
+(command ID, operation, package operation, and acknowledged phase). If the
+socket response is lost, the phase stays unknown; refreshing the page can
+reconcile it only with the exact command ID, operation and package operation
+from the protected overview. Never infer completion from an unrelated command
+or a missing response. Render the original command ID even when unavailable,
+with the distinct package operation for apply requests. No automatic replay,
+new endpoint, widened backend admission, private journal access or change to
+protected slot trust is introduced. PostgreSQL remains read-only in protocol 2
+until the separately qualified real service admits it. Tests cover identity
+matching, uncertain and confirmed states, unrelated commands and pagination.

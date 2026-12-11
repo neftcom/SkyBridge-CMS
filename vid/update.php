@@ -13,25 +13,35 @@ $kind=sps_admin_update_kind($_GET['kind']??'core');
 if($kind===null) {http_response_code(404);exit;}
 if($kind==='centre') {
     require DR.'/system/admin-update-centre.php';
-    if($method==='POST') {
-        sps_admin_post();
-        unset($_SESSION['update_centre_notice']);
-        try {
-            if(!sps_admin_password_verify($_POST['password']??null,$GLOBALS['Config']->adminPassword))
-                throw new RuntimeException('mt_denied');
-            $command=sps_update_centre_submit(DR,$_POST);
-            $_SESSION['update_centre_notice']=sps_update_centre_command_label($command['phase']);
-        } catch(Throwable $e) {
-            $_SESSION['update_centre_notice']=$e->getMessage()==='mt_denied'?'mt_denied':'up_centre_command_unknown';
-        }
-        header('Location: /vid/update.php?kind=centre',true,303);exit;
-    }
-    $centreNotice=$_SESSION['update_centre_notice']??null;unset($_SESSION['update_centre_notice']);
     try {
         $cataloguePage=sps_update_centre_page($_GET['catalogue_page']??'1');
         $historyPage=sps_update_centre_page($_GET['history_page']??'1');
     } catch(InvalidArgumentException $e) {http_response_code(400);exit;}
+    if($method==='POST') {
+        sps_admin_post();
+        unset($_SESSION['update_centre_notice']);
+        $submitted=false;
+        try {
+            if(!sps_admin_password_verify($_POST['password']??null,$GLOBALS['Config']->adminPassword))
+                throw new RuntimeException('mt_denied');
+            $request=sps_update_centre_request($_POST);
+            $_SESSION['update_centre_submission']=sps_update_centre_submission($request);
+            $submitted=true;
+            $command=sps_update_centre_submit(DR,$_POST);
+            $_SESSION['update_centre_submission']=$command;
+        } catch(Throwable $e) {
+            if(!$submitted) $_SESSION['update_centre_notice']=$e->getMessage()==='mt_denied'?'mt_denied':'up_agent_rejected';
+            // Keep the unresolved exact identity even when the acknowledgement is lost.
+        }
+        header('Location: '.sps_update_centre_url($cataloguePage,$historyPage),true,303);exit;
+    }
+    $centreNotice=$_SESSION['update_centre_notice']??null;unset($_SESSION['update_centre_notice']);
     $centre=sps_update_centre_overview(DR,$cataloguePage,$historyPage);
+    $centreSubmission=$_SESSION['update_centre_submission']??null;
+    if($centreSubmission!==null) {
+        $centreSubmission=sps_update_centre_reconcile($centreSubmission,$centre['command']??null);
+        $_SESSION['update_centre_submission']=$centreSubmission;
+    }
     require DR.'/templates/admin/start.php';
     require DR.'/templates/admin/components/update-centre.php';
     require DR.'/templates/admin/end.php';exit;
