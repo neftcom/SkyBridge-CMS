@@ -11,25 +11,39 @@ function cms_astrology_panchang_indices(array $s): array {
         'yoga'=>min(27,(int)floor($s['yoga']*27.0/360.0)+1)];
 }
 
-// The caller supplies one bounded crossing search. The angular definitions,
-// coincident tithi and karana boundaries and sort order belong to Astrology.
-function cms_astrology_panchang_boundaries(callable $scanPhase): array {
-    // Tithi and half-tithi share one scan (30/60 thresholds). Each second
-    // half-tithi boundary is also a tithi boundary.
-    $all=[];
-    foreach(['elongation'=>60,'nakshatra'=>27,'yoga'=>27] as $kind=>$n) {
-        $targets=[];for($i=0;$i<$n;++$i) $targets['b'.($i+1)]=$i*360.0/$n;
-        $scan=$scanPhase($kind,$targets);
-        foreach($scan['events'] as $r) {
-            $index=(int)substr($r['target'],1);
-            // Positive lunar motions for these quantities are expected;
-            // reject an unexpected reverse transition rather than label it.
-            if ($r['direction']!=='increasing') throw new UnexpectedValueException('event_unwrap');
-            $entry=['kind'=>$kind==='elongation'?'karana-half':$kind,'index'=>$index,'from_utc'=>$r['from_utc'],'to_utc'=>$r['to_utc']];
-            $all[]=$entry;
-            if ($kind==='elongation'&&$index%2===1) $all[]=array_replace($entry,['kind'=>'tithi','index'=>intdiv($index-1,2)+1]);
+function cms_astrology_panchang_phases(): array {
+    $phases=[];
+    foreach ([
+        ['elongation','difference',['moon','sun'],60],
+        ['nakshatra','longitude',['moon'],27],
+        ['yoga','sum',['sun','moon'],27]
+    ] as [$kind,$phase,$bodies,$count]) {
+        $targets=[];
+        for ($i=0;$i<$count;++$i) {
+            $targets[]=['id'=>'b'.($i+1),'degrees'=>sprintf('%.17F',$i*360.0/$count)];
+        }
+        $phases[]=compact('kind','phase','bodies','targets');
+    }
+    return $phases;
+}
+
+function cms_astrology_panchang_boundaries(array $scans): array {
+    $events=[];
+    foreach (cms_astrology_panchang_phases() as $phase) {
+        $kind=$phase['kind'];
+        $targets=array_column($phase['targets'],'degrees','id');
+        foreach ($scans[$kind] as $row) {
+            if (!isset($targets[$row['target']])) throw new InvalidArgumentException('invalid_event_target');
+            if ($row['direction']!=='increasing') throw new UnexpectedValueException('event_unwrap');
+            $index=(int)substr($row['target'],1);
+            $entry=['kind'=>$kind==='elongation'?'karana-half':$kind,'index'=>$index,
+                'from_utc'=>$row['from_utc'],'to_utc'=>$row['to_utc']];
+            $events[]=$entry;
+            if ($kind==='elongation' && $index%2===1) {
+                $events[]=array_replace($entry,['kind'=>'tithi','index'=>intdiv($index-1,2)+1]);
+            }
         }
     }
-    usort($all,static fn($a,$b)=>[$a['from_utc'],$a['kind']]<=>[$b['from_utc'],$b['kind']]);
-    return $all;
+    usort($events,static fn($a,$b)=>[$a['from_utc'],$a['kind']]<=>[$b['from_utc'],$b['kind']]);
+    return $events;
 }

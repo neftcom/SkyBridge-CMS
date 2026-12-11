@@ -3,13 +3,13 @@
 | ID | Version | Stockage | Schéma | Groupe | Utilité |
 |---|---|---|---|---|---|
 | `ai-chat` | `0.2.0-dev.13` | `sql` | 6 | `ai` | Chat invité/compte, citations, historique, IA/opérateur autorisé. |
-| `astro-calculations` | `0.1.0-dev.46` | `sql` | 1 | `services` | Calcul et archive privée des cartes, méthodes traditionnelles et comparaison. |
+| `astro-calculations` | `0.1.0-dev.47` | `sql` | 1 | `services` | Calcul et archive privée des cartes, méthodes traditionnelles et comparaison. |
 | `astro-calendar` | `0.1.0-dev.5` | `none` | 1 | `services` | Calendrier lunaire typé, Panchang et mois lunaires. |
 | `astro-horary` | `0.1.0-dev.10` | `none` | 1 | `services` | Carte du moment de la question, maîtres des maisons et aspects. |
 | `astro-interpretation` | `0.1.0-dev.8` | `sql` | 1 | `ai` | Règles traditionnelles versionnées, évaluation approuvée et explication IA. |
 | `astro-jyotish` | `0.1.0-dev.1` | `sql` | 1 | `services` | Cartes divisionnaires de naissance, périodes des dashas et forces planétaires. |
 | `astro-natal` | `0.1.0-dev.5` | `sql` | 1 | `services` | Thème de naissance, matrice des aspects et calculs personnels. |
-| `astro-prashna` | `0.1.0-dev.3` | `none` | 1 | `services` | Carte indienne de la question, navamsha et éléments lunaires du panchang. |
+| `astro-prashna` | `0.1.0-dev.4` | `none` | 1 | `services` | Carte indienne de la question, navamsha et éléments lunaires du panchang. |
 | `avatars` | `0.1.0-dev.6` | `records` | 1 | `community` | Avatars gris facultatifs, priorité au fichier propre, défaut neutre. |
 | `contact-inbox` | `0.1.0-dev.7` | `records` | 1 | `services` | Demandes de formulaire et reçus de livraison, résolution explicite des cas incertains. |
 | `feeds` | `0.2.0-dev.6` | `none` | 1 | `materials` | RSS et JSON Feed publics, réglages indépendants. |

@@ -7,13 +7,13 @@ The module manager discovers deployment-trusted packages under `modules/<id>/mod
 | ID | Version | Storage | Schema | Group | Presentation | Description |
 |---|---|---|---:|---|---|---|
 | [`ai-chat`](../modules/ai-chat/module.json) | 0.2.0-dev.13 | sql | 6 | ai | Placement, AI, Account | Private AI conversations and account analytics. |
-| [`astro-calculations`](../modules/astro-calculations/module.json) | 0.1.0-dev.46 | sql | 1 | services | Admin, Placement, Account | Independent calculation and private chart archive for owner qualification; not a public astrology service. |
+| [`astro-calculations`](../modules/astro-calculations/module.json) | 0.1.0-dev.47 | sql | 1 | services | Admin, Placement, Account | Independent calculation and private chart archive for owner qualification; not a public astrology service. |
 | [`astro-calendar`](../modules/astro-calendar/module.json) | 0.1.0-dev.5 | none | 1 | services | Admin | Independent local-time calendar presentation of typed lunar boundary windows; no ephemeris duplication. |
 | [`astro-horary`](../modules/astro-horary/module.json) | 0.1.0-dev.10 | none | 1 | services | Placement, AI | Western horary wheel and topic-based reading. |
 | [`astro-interpretation`](../modules/astro-interpretation/module.json) | 0.1.0-dev.8 | sql | 1 | ai | Admin | Independent versioned rule evaluation and reviewed AI explanation; no astronomical computation or foreign module reads. |
 | [`astro-jyotish`](../modules/astro-jyotish/module.json) | 0.1.0-dev.1 | sql | 1 | services | Placement, AI, Account | Divisional birth charts, dashas, partial Shadbala and private history. |
 | [`astro-natal`](../modules/astro-natal/module.json) | 0.1.0-dev.5 | sql | 1 | services | Placement, AI, Account | Western birth chart, private inputs, history and comparison. |
-| [`astro-prashna`](../modules/astro-prashna/module.json) | 0.1.0-dev.3 | none | 1 | services | Placement, AI, Account | Indian question chart, D9 and panchang boundaries. |
+| [`astro-prashna`](../modules/astro-prashna/module.json) | 0.1.0-dev.4 | none | 1 | services | Placement, AI, Account | Indian question chart, D9 and panchang boundaries. |
 | [`avatars`](../modules/avatars/module.json) | 0.1.0-dev.6 | records | 1 | community | Admin | Automatic grayscale account avatars. |
 | [`contact-inbox`](../modules/contact-inbox/module.json) | 0.1.0-dev.7 | records | 1 | services | Service |  |
 | [`feeds`](../modules/feeds/module.json) | 0.2.0-dev.6 | none | 1 | materials | Service | RSS and JSON Feed from a shared public content projection. |

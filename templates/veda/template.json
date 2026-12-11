@@ -1,6 +1,6 @@
 {
   "schema": "sps.theme",
-  "version": "0.1.0-dev.34",
+  "version": "0.1.0-dev.35",
   "files": {
     "common/chrome.php": [
       "theme_file_common_chrome_php",
@@ -944,7 +944,7 @@
       },
       "astrology": {
         "api": 1,
-        "version": "0.1.19"
+        "version": "0.1.20"
       }
     },
     "modules": {
@@ -955,7 +955,7 @@
       },
       "astro-calculations": {
         "api": 1,
-        "min_version": "0.1.0-dev.46",
+        "min_version": "0.1.0-dev.47",
         "activate": true
       },
       "astro-calendar": {
@@ -1015,7 +1015,7 @@
       },
       "astro-prashna": {
         "api": 1,
-        "min_version": "0.1.0-dev.3",
+        "min_version": "0.1.0-dev.4",
         "activate": true
       },
       "astro-jyotish": {

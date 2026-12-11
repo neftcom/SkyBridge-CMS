@@ -7272,7 +7272,7 @@
     },
     "astrology": {
       "api": 1,
-      "version": "0.1.19",
+      "version": "0.1.20",
       "operations": {
         "divisions": {
           "version": 1,
@@ -9263,6 +9263,77 @@
               "yoga": "positive"
             },
             "rounded_boundary_disagreement": "boolean"
+          }
+        },
+        "panchang_targets": {
+          "version": 1,
+          "description": "List the lunar phases, bodies and directed targets for panchang boundary scans.",
+          "fields": {},
+          "required": [],
+          "result": {
+            "phases": {
+              "$list": {
+                "kind": "string",
+                "phase": "string",
+                "bodies": {
+                  "$list": "string"
+                },
+                "targets": {
+                  "$list": {
+                    "id": "string",
+                    "degrees": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "panchang_boundaries": {
+          "version": 1,
+          "description": "Classify sampled lunar crossings into chronological panchang boundaries.",
+          "fields": {
+            "elongation": {
+              "$list": {
+                "target": "string",
+                "angle": "string",
+                "from_utc": "string",
+                "to_utc": "string",
+                "direction": "string"
+              }
+            },
+            "nakshatra": {
+              "$list": {
+                "target": "string",
+                "angle": "string",
+                "from_utc": "string",
+                "to_utc": "string",
+                "direction": "string"
+              }
+            },
+            "yoga": {
+              "$list": {
+                "target": "string",
+                "angle": "string",
+                "from_utc": "string",
+                "to_utc": "string",
+                "direction": "string"
+              }
+            }
+          },
+          "required": [
+            "elongation",
+            "nakshatra",
+            "yoga"
+          ],
+          "result": {
+            "events": {
+              "$list": {
+                "kind": "string",
+                "index": "positive",
+                "from_utc": "string",
+                "to_utc": "string"
+              }
+            }
           }
         }
       },

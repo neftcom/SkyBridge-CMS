@@ -27,17 +27,16 @@ function mod_astro_prashna__figure(array $sample): array {
 }
 
 function mod_astro_prashna__timeline(int $start): array {
-    cms_core_service_block_load('astrology');
     $end=$start+86400;
-    $events=cms_astrology_panchang_boundaries(static function(string $kind,array $targets)use($start,$end):array {
-        [$phase,$bodies]=match($kind) {
-            'elongation'=>['difference',['moon','sun']],'nakshatra'=>['longitude',['moon']],'yoga'=>['sum',['sun','moon']]
-        };
-        $points=[];
-        foreach($targets as $id=>$degrees) $points[]=['id'=>$id,'degrees'=>sprintf('%.17F',$degrees)];
-        return cms_core_api_call('block.astronomy.angular_window',['start_utc'=>$start,'end_utc'=>$end,'step_seconds'=>10800,
-            'ayanamsa'=>'lahiri','phase'=>$phase,'bodies'=>$bodies,'reference_degrees'=>'','targets'=>$points],null,1)['scan'];
-    });
+    $scans=[];
+    $phases=cms_core_api_call('block.astrology.panchang_targets',[],null,1)['phases'];
+    foreach ($phases as $phase) {
+        $scan=cms_core_api_call('block.astronomy.angular_window',['start_utc'=>$start,'end_utc'=>$end,'step_seconds'=>10800,
+            'ayanamsa'=>'lahiri','phase'=>$phase['phase'],'bodies'=>$phase['bodies'],'reference_degrees'=>'',
+            'targets'=>$phase['targets']],null,1);
+        $scans[$phase['kind']]=$scan['scan']['events'];
+    }
+    $events=cms_core_api_call('block.astrology.panchang_boundaries',$scans,null,1)['events'];
     return ['events'=>$events,'end'=>gmdate('Y-m-d\TH:i:s\Z',$end)];
 }
 

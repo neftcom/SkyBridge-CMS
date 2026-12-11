@@ -50,6 +50,9 @@ function mod_astro_calculations__adapt_call(callable $run): array {
         if (in_array($e->getMessage(),['invalid_snapshot','invalid_koota_tables'],true)) throw new VedaAstroUnavailable($e->getMessage(),0,$e);
         throw new VedaAstroInput($e->getMessage(),0,$e);
     }
+    catch(UnexpectedValueException $e) {
+        throw new VedaAstroUnavailable($e->getMessage()==='event_unwrap'?'event_unwrap':'engine_missing',0,$e);
+    }
     catch(DomainException|RuntimeException $e) {throw new VedaAstroUnavailable('engine_missing',0,$e);}
 }
 function mod_astro_calculations__coordinate($v,float $max): float {

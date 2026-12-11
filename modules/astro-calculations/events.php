@@ -93,11 +93,14 @@ function mod_astro_calculations__lunar_window(array $input,VedaAstroAngularProvi
         }
         return $cache[$time];
     };
-    cms_core_service_block_load('astrology');
-    try {
-        $all=cms_astrology_panchang_boundaries(static fn(string $kind,array $targets): array=>
-            mod_astro_calculations__angular_crossings(static fn(int $t)=>$get($t)[$kind],$start,$end,$targets));
-    } catch(UnexpectedValueException $e) {throw new VedaAstroUnavailable($e->getMessage(),0,$e);}
+    $scans=[];
+    foreach (mod_astro_calculations__traditional_call('panchang_targets',[])['phases'] as $phase) {
+        $kind=$phase['kind'];
+        $targets=array_map('floatval',array_column($phase['targets'],'degrees','id'));
+        $scan=mod_astro_calculations__angular_crossings(static fn(int $t)=>$get($t)[$kind],$start,$end,$targets);
+        $scans[$kind]=$scan['events'];
+    }
+    $all=mod_astro_calculations__traditional_call('panchang_boundaries',$scans)['events'];
     $initial=mod_astro_calculations__lunar_indices($get($start));
     return ['schema'=>1,'start_utc'=>$input['start_utc'],'end_utc'=>$input['end_utc'],'ayanamsa'=>$p['ayanamsa'],
         'engine'=>mod_astro_calculations__angular_identity($provider),'initial'=>$initial,'events'=>$all,'samples'=>count($cache),

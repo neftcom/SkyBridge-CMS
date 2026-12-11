@@ -171,7 +171,7 @@ All four technical blocks are present in the standalone source catalogue, API ge
 | `geometry` | 0.1.13 | 1 | None | 26 |
 | `position` | 0.1.31 | 1 | `geometry` | 58 |
 | `astronomy` | 0.1.27 | 1 | `geometry`, `position` | 44 |
-| `astrology` | 0.1.19 | 1 | `geometry`, `position` | 44 |
+| `astrology` | 0.1.20 | 1 | `geometry`, `position` | 46 |
 
 The operation name in each subsection is relative to the indicated prefix. Use the complete name when declaring/calling it. The exact nested input/result schema is in [service-blocks.json](../system/core/service-blocks.json); tables expose every operation, its exact version, required/optional top-level input names, result names and description. For semantics, numerical restrictions, model coverage and provenance, consult [core-service-blocks.md](core-service-blocks.md). The calculation marker indicates explicit opt-in to the common calculation facade, not automatic external exposure. A dash means no fields/opt-in.
 
@@ -365,6 +365,8 @@ The operation name in each subsection is relative to the indicated prefix. Use t
 | `western_natal_indicators` | 1 | `ascendant`, `midheaven`, `positions` | — | `version`, `convention`, `state`, `body_count`, `elements`, `modalities`, `rows`, `minor_aspects`, `angle_aspects`, `pattern_convention`, `patterns` | — | Calculate natal element and modality counts, minor and axis aspects and complete aspect patterns from a tropical snapshot. |
 | `panchang_indices` | 1 | `elongation`, `nakshatra`, `yoga` | — | `tithi`, `karana_half`, `nakshatra`, `yoga` | — | Classify elongation, sidereal lunar longitude and the solar-lunar sum into four panchang indices. |
 | `sidereal_figure` | 1 | `ascendant`, `midheaven`, `ayanamsa`, `positions` | — | `ascendant`, `midheaven`, `asc_ruler`, `positions`, `maps`, `initial`, `rounded_boundary_disagreement` | — | Build whole-sign sidereal positions, sixteen divisional sign maps and four lunar indices from supplied tropical angles and ayanamsa. |
+| `panchang_targets` | 1 | — | — | `phases` | — | List the lunar phases, bodies and directed targets for panchang boundary scans. |
+| `panchang_boundaries` | 1 | `elongation`, `nakshatra`, `yoga` | — | `events` | — | Classify sampled lunar crossings into chronological panchang boundaries. |
 
 ### Example: explicit contract and consumer declaration
 
