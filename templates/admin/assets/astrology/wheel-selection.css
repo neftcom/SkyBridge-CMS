@@ -1,0 +1,13 @@
+[data-astro-wheel] svg{display:block;max-width:100%;height:auto}
+.astro-wheel-picker{max-width:42rem;margin-block:.6rem 1rem}
+.astro-wheel-picker label:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:.45rem .8rem}
+.astro-wheel-picker select{max-width:100%;min-height:2.75rem}
+.astro-wheel-picker output:not(:empty){display:block;margin-block:.55rem;font-weight:600}
+.astro-wheel-picker summary{cursor:pointer}
+[data-astro-wheel] [data-layer-id="wheel-aspects"] line{cursor:pointer;stroke-linecap:round}
+.wheel-has-selection [data-layer-id="wheel-aspects"] line:not(.wheel-picked){opacity:.22}
+.wheel-has-selection [data-layer-id="wheel-aspects"] .wheel-picked{stroke-width:3.5}
+.wheel-has-selection [data-layer-id="wheel-bodies"] circle.wheel-picked{stroke-width:4}
+.wheel-has-selection [data-layer-id="wheel-bodies"] text.wheel-picked{font-weight:bold}
+.wheel-has-selection [data-layer-id="wheel-bodies"] line.wheel-picked{stroke-width:2}
+.astro-wheel-picker tr.wheel-picked>*{font-weight:bold;border-block:2px solid currentColor}

@@ -1897,3 +1897,10 @@ Demande interrompue ; elle ne sera pas rejouée automatiquement.
 Le résultat de la demande n’a pas pu être confirmé. Actualisez l’état avant toute autre action.
 Mot de passe du propriétaire de la base pour l’installation sur PostgreSQL
 Vérifiez le mot de passe du propriétaire de la base et les modules du plan PostgreSQL validé.
+Choisir un aspect sur la roue
+Roue entière
+Tableau des aspects du thème
+Astres en aspect
+Angle exact
+Écart sur la carte
+Orbe de l’aspect

@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: MIT
+function bindWheel(root) {
+    const picker = root.querySelector('[data-wheel-picker]');
+    const svg = root.querySelector('svg');
+    if (!picker || !svg) return;
+    const select = picker.querySelector('[data-wheel-select]');
+    const reading = picker.querySelector('[data-wheel-reading]');
+    const headers = Array.from(picker.querySelectorAll('thead th'), cell => cell.textContent.trim());
+    const objects = new Map(Array.from(svg.querySelectorAll('[data-object-id]'), el => [el.dataset.objectId, el]));
+    const aspects = new Map();
+    for (const row of picker.querySelectorAll('tr[data-wheel-key]')) {
+        const key = row.dataset.wheelKey;
+        const line = objects.get(key);
+        if (!line) continue;
+        const values = Array.from(row.cells, cell => cell.textContent.trim());
+        const option = new Option(values[0] + ' · ' + values[1], key);
+        select.add(option);
+        const members = [row.dataset.first, row.dataset.second].flatMap(number =>
+            ['marker', 'label', 'leader', 'tick'].map(part => objects.get('body-' + number + '-' + part)));
+        aspects.set(key, {line, row, members, values});
+        if (row.hasAttribute('data-preferred')) select.value = key;
+    }
+    if (!aspects.size) return;
+    function update() {
+        for (const el of root.querySelectorAll('.wheel-picked')) el.classList.remove('wheel-picked');
+        const aspect = aspects.get(select.value);
+        root.classList.toggle('wheel-has-selection', Boolean(aspect));
+        if (aspect) {
+            for (const el of [aspect.line, aspect.row, ...aspect.members]) el?.classList.add('wheel-picked');
+            reading.textContent = aspect.values.map((value, i) => i ? headers[i] + ' ' + value : value).join(' · ');
+        } else {
+            reading.textContent = '';
+        }
+    }
+    select.addEventListener('change', update);
+    // Compare finite chords in screen pixels so short conjunctions can be
+    // selected by touch as well. The native picker disambiguates intersections.
+    svg.addEventListener('click', event => {
+        const matrix = svg.getScreenCTM();
+        if (!matrix) return;
+        let nearest = null;
+        let distance = 10;
+        for (const [key, {line}] of aspects) {
+            const a = new DOMPoint(line.x1.baseVal.value, line.y1.baseVal.value).matrixTransform(matrix);
+            const b = new DOMPoint(line.x2.baseVal.value, line.y2.baseVal.value).matrixTransform(matrix);
+            const dx = b.x - a.x, dy = b.y - a.y;
+            const length2 = dx * dx + dy * dy;
+            const projection = length2 ? ((event.clientX - a.x) * dx + (event.clientY - a.y) * dy) / length2 : 0;
+            const t = Math.max(0, Math.min(1, projection));
+            const delta = Math.hypot(event.clientX - a.x - t * dx, event.clientY - a.y - t * dy);
+            if (delta < distance) {
+                distance = delta;
+                nearest = key;
+            }
+        }
+        if (nearest !== null) {
+            select.value = nearest;
+            update();
+        }
+    });
+    picker.querySelector('[data-wheel-control]').hidden = false;
+    update();
+}
+
+for (const root of document.querySelectorAll('[data-astro-wheel]')) bindWheel(root);

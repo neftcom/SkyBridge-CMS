@@ -12,6 +12,7 @@ Dans la structure choisir vue, champs, disposition, variante, ordre, pagination 
 
 | Composant |
 |---|
+| components/astrology-aspect-picker.php |
 | components/field-control.php |
 | components/file-upload.php |
 | components/media-picker.php |

@@ -31,7 +31,13 @@ $diagramTitle=static fn(string $key):string=>cms_mt('astro-calculations',$key,$k
 
 <h3 data-astro-stage="chart"><?=$t('wheel')?></h3>
 <?php $wheelScene=mod_astro_calculations__wheel_scene($chart,$facts,$diagramTitle('wheel'),$diagramPalette,$wheel); ?>
-<?=cms_visualizer_svg($wheelScene)['svg']?>
+<div data-astro-wheel><?=cms_visualizer_svg($wheelScene)['svg']?>
+<?php
+$wheelPositions=$chart['positions'];$wheelPairs=$facts['aspects'];$wheelBody=static fn(string $id): string=>$t('body_'.$id);$wheelRulers=null;
+$component='components/astrology-aspect-picker.php';
+$picker=(isset($block['theme_root'])?cms_theme_file($block['theme_root'],$component):null)??dirname(__DIR__,4).'/templates/base-minimal/'.$component;
+if(is_file($picker)) require $picker;
+?></div>
 <p><?=$t('wheel_help')?></p>
 <ol><?php foreach($chart['positions'] as $r): ?><li><?=$t('body_'.$r['body'])?> · <?=cms_h($r['longitude'])?>°</li><?php endforeach; ?></ol>
 <?php if($chart['profile']['zodiac']==='sidereal'): ?>

@@ -18,6 +18,7 @@ Support the four presets and their authorized collection/detail, full pages, fie
 
 | Component |
 |---|
+| components/astrology-aspect-picker.php |
 | components/field-control.php |
 | components/file-upload.php |
 | components/media-picker.php |

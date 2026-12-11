@@ -158,6 +158,7 @@ try {
     $prashna=mod_astro_calculations__chart(array_replace($input,['profile'=>'prashna']),$provider);
     foreach([$b,$prashna] as $chart) {
         $html=$renderHorary($chart);$last=-1;
+        astro_check(str_contains($html,'data-astro-wheel')&&str_contains($html,'data-wheel-key="aspect-0"'),'Archive uses shared wheel selection');
         foreach(['context','chart','asc-moon','house-rulers','dignities','aspects','supplemental-aspects'] as $stage) {
             $next=strpos($html,'data-astro-stage="'.$stage.'"');
             astro_check($next!==false&&$next>$last,'Ordered horary section '.$stage);$last=$next;

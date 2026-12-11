@@ -1922,5 +1922,12 @@
   "thematic_blocks": 1497,
   "document_prepare_apply": 306,
   "setup_pg_owner_password": 1898,
-  "setup_pg_review_failed": 1899
+  "setup_pg_review_failed": 1899,
+  "visualizer_wheel_select": 1900,
+  "visualizer_wheel_all": 1901,
+  "visualizer_wheel_aspects": 1902,
+  "visualizer_wheel_pair": 1903,
+  "visualizer_wheel_angle": 1904,
+  "visualizer_wheel_distance": 1905,
+  "visualizer_wheel_orb": 1906
 }

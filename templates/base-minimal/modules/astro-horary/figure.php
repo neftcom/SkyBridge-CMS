@@ -34,8 +34,15 @@ $palette=$style['diagram']+array_map(static fn(array $v): string=>$v['paper'],$s
 $wheel=cms_visualizer_astro_wheel($f['chart'],$f['frame']);
 $scene=cms_visualizer_astro_wheel_scene($f['chart'],$f['aspects'],cms_mt('astro-horary','title'),$palette,$wheel);
 ?>
-<figure data-horary-chart><?=cms_visualizer_svg($scene)['svg']?>
+<div data-astro-wheel><figure data-horary-chart><?=cms_visualizer_svg($scene)['svg']?>
 <figcaption><?=$t('convention')?> · <?=$h($f['instant']['utc'])?> · <?=$h($f['provider'])?> <?=$h($f['version'])?></figcaption></figure>
+<?php
+$wheelPositions=$f['chart']['positions'];$wheelPairs=$f['aspects'];$wheelBody=$planet;
+$wheelRulers=$m['judgment']?[$m['judgment']['querent'],$m['judgment']['subject']]:null;
+$component='components/astrology-aspect-picker.php';
+$picker=(isset($block['theme_root'])?cms_theme_file($block['theme_root'],$component):null)??dirname(__DIR__,4).'/templates/base-minimal/'.$component;
+if(is_file($picker)) require $picker;
+?></div>
 <ol><?php foreach($f['chart']['positions'] as $p): ?><li><?=$planet($p['body'])?> · <?=$h($p['longitude'])?>° · <?=$t('house')?> <?=$h($p['house'])?></li><?php endforeach; ?></ol>
 <?php if($r=$m['judgment']): ?>
 <section data-horary-rules><h3><?=$t('topic_'.$r['topic'])?></h3>

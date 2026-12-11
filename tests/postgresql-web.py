@@ -112,9 +112,12 @@ def verify(php, work, site, env, receipt, password, login_password, origin, brow
                         assert form.locator('[name=latitude]').input_value().startswith('48.86')
                         assert form.locator('[name=local_time]').evaluate('e=>Date.parse(e.value+"Z")') == page.evaluate('s=>Date.parse(s+"Z")', expected_utc)
                         assert not form.locator('[name=horary_topic], [name=horary_days]').count()
+                        form.locator('[name=local_time]').fill('2000-01-01T12:00:01')
                         form.locator('button[value=chart]').click()
                         page.locator('[data-horary-chart] svg').wait_for()
                         assert not page.locator('[data-horary-rules]').count()
+                        wheel_check = runpy.run_path(str(source / 'tests/astro-wheel-browser.py'))['check']
+                        wheel_check(page)
                         form.evaluate('f=>{f.querySelector("button").value="rules";f.requestSubmit(f.querySelector("button"))}')
                         page.locator('[role=status]').first.wait_for()
                         assert not page.locator('[data-horary-rules]').count()
@@ -140,6 +143,7 @@ def verify(php, work, site, env, receipt, password, login_password, origin, brow
                         assert lunar.locator('svg [data-object-id^="contact-"]').count() == rows.count()
                         assert lunar.locator('svg [data-object-id^="lane-"]').count() == 6
                         page.set_viewport_size({'width': 360, 'height': 780})
+                        wheel_check(page)
                         for graphic in ('[data-horary-chart] svg', '[data-horary-lunar] svg'):
                             bounds = page.locator(graphic).bounding_box()
                             assert 0 < bounds['width'] and bounds['x'] + bounds['width'] <= 361, bounds

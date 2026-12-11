@@ -1898,7 +1898,14 @@
     "up_centre_command_interrupted",
     "up_centre_command_unknown",
     "setup_pg_owner_password",
-    "setup_pg_review_failed"
+    "setup_pg_review_failed",
+    "visualizer_wheel_select",
+    "visualizer_wheel_all",
+    "visualizer_wheel_aspects",
+    "visualizer_wheel_pair",
+    "visualizer_wheel_angle",
+    "visualizer_wheel_distance",
+    "visualizer_wheel_orb"
   ],
   "aliases": {
     "content_files": "files",

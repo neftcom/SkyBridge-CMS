@@ -1897,3 +1897,10 @@ Richiesta interrotta; non verrà ripetuta automaticamente.
 Impossibile confermare l’esito della richiesta. Aggiornare lo stato prima di un’altra azione.
 Password del proprietario del database per l’installazione su PostgreSQL
 Verificare la password del proprietario del database e i moduli del piano PostgreSQL approvato.
+Seleziona un aspetto sulla ruota
+Ruota intera
+Tabella degli aspetti della carta
+Corpi in aspetto
+Angolo esatto
+Distanza angolare sulla carta
+Orbe dell’aspetto

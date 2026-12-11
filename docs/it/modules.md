@@ -3,9 +3,9 @@
 | ID | Versione | Memoria | Schema | Gruppo | Scopo |
 |---|---|---|---|---|---|
 | `ai-chat` | `0.2.0-dev.12` | `sql` | 6 | `ai` | Chat ospite/account, citazioni, cronologia, IA/operatore autorizzato. |
-| `astro-calculations` | `0.1.0-dev.41` | `sql` | 1 | `services` | Calcolo e archivio privato delle carte, metodi tradizionali e confronto. |
+| `astro-calculations` | `0.1.0-dev.42` | `sql` | 1 | `services` | Calcolo e archivio privato delle carte, metodi tradizionali e confronto. |
 | `astro-calendar` | `0.1.0-dev.5` | `none` | 1 | `services` | Calendario lunare tipizzato, Panchang e mesi lunari. |
-| `astro-horary` | `0.1.0-dev.4` | `none` | 1 | `services` | Carta del momento della domanda, governatori delle case e aspetti. |
+| `astro-horary` | `0.1.0-dev.5` | `none` | 1 | `services` | Carta del momento della domanda, governatori delle case e aspetti. |
 | `astro-interpretation` | `0.1.0-dev.8` | `sql` | 1 | `ai` | Regole tradizionali versionate, valutazione approvata e spiegazione IA. |
 | `avatars` | `0.1.0-dev.6` | `records` | 1 | `community` | Avatar grigi facoltativi, priorità al caricamento proprio, fallback neutro. |
 | `contact-inbox` | `0.1.0-dev.7` | `records` | 1 | `services` | Richieste da moduli e ricevute, risoluzione esplicita della consegna incerta. |
