@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "53503db0a46d7158e47b92bcfc647256e20fabae",
-  "local_candidate": "Integrated main development build 20261210050, logical schema 70. Protected offline catalogue publication proposal verifies exact signed bytes, retained immutable Git artifacts, prior offers and source-pinned development/browser evidence; private Git index creates an unactivated proposal commit without changing main or the checkout. Build 049 package publication contracts passed 68 checks across eight archives and six families. New proposal contracts pending; actual signing, publication, native PostgreSQL service enrollment and production approval remain closed. No thematic implementation or live deployment changes.",
-  "inventory_sha256": "80146cd81792e841d21859ef9b54708b0a9ab97eadfa263a31039d7dc129c54f",
+  "base_code_commit": "74fd21b17b98428aa0a4c858e257b9474423fd6d",
+  "local_candidate": "Integrated main development build 20261210051, logical schema 70. Separately signed exact Git protocol-2 protected agent slot and independent root-owned intake, pinned enrolled trust and development qualification, no automatic activation. Build 050 publication proposal passed 21 checks and packaging passed 68 checks. New agent-slot contract and root intake tests pending; production signing, publication, service enrollment and live site remain unchanged. No thematic implementation changes.",
+  "inventory_sha256": "f629b271b7797b4210b54c86b90f408c9d01e358f9c8e7a6f64c09d6a0a16323",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -23,8 +23,8 @@
     },
     {
       "path": ".github/workflows/update-centre-contracts.yml",
-      "bytes": 6500,
-      "git_blob_sha1": "0be8bc2965d45f4f393f1dec54fe5f032548db3a"
+      "bytes": 6753,
+      "git_blob_sha1": "588a3100a69dd2da5091a15860d84ea35be6d984"
     },
     {
       "path": ".gitignore",
@@ -54,7 +54,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "cfa1ff25d09fec9fd83f79c2f2da351996400276"
+      "git_blob_sha1": "8767154cd6511da79518d0e230069594c4090b6b"
     },
     {
       "path": "account.php",
@@ -163,8 +163,8 @@
     },
     {
       "path": "docs/admin-updates.md",
-      "bytes": 90897,
-      "git_blob_sha1": "513c287ffc350a31540e9bf1617fc90028d6743e"
+      "bytes": 92895,
+      "git_blob_sha1": "0ee8c6bcd900028e7c6ac06e26901e606dce9196"
     },
     {
       "path": "docs/ai-core-api.md",
@@ -702,6 +702,11 @@
       "git_blob_sha1": "6d0e3bd33c87029dff0fc38a55f0b6fcf1521cbc"
     },
     {
+      "path": "docs/tools/sign-agent-slot.py",
+      "bytes": 7375,
+      "git_blob_sha1": "6ef042a4a099c9c597b6b1d989e0a0aebd484fce"
+    },
+    {
       "path": "docs/tools/sign-package-catalog.py",
       "bytes": 7649,
       "git_blob_sha1": "4e653befd5d66663e59c1c9ade51a01daa9b8845"
@@ -710,6 +715,11 @@
       "path": "docs/tools/sign-update-channel.py",
       "bytes": 2068,
       "git_blob_sha1": "af29180a3caf1b2512604ad0ba213b5566827889"
+    },
+    {
+      "path": "docs/tools/stage-agent-slot.py",
+      "bytes": 5874,
+      "git_blob_sha1": "548e5605b460257b1625cb1ecb0cd08b2af6373b"
     },
     {
       "path": "docs/tools/stage-browser-set.php",
@@ -11875,6 +11885,11 @@
       "path": "tests/update-agent-signing.py",
       "bytes": 1435,
       "git_blob_sha1": "97943e79f845b93d42c459c30f4e9ec6f2fb14d1"
+    },
+    {
+      "path": "tests/update-agent-slot-signing.py",
+      "bytes": 8070,
+      "git_blob_sha1": "dc5aa4d2ae840352b632ef8edec2e2d39966f6c6"
     },
     {
       "path": "tests/update-flat-worker.py",
