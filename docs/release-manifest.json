@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "a63e3943ad565a0e11365ecb9a140a17b45a17c9",
-  "local_candidate": "Initialize fresh PostgreSQL access rules, localized pages, module placements and navigation through the shared site installer; build 20261211008",
-  "inventory_sha256": "b08308dd414b8dde5d2fb751dee4e739cdc4dcedf9451b2881f348648c9a0012",
+  "base_code_commit": "77efbcfa23556e2a858c6ea4a874a823d402f06c",
+  "local_candidate": "Seed guest observation access through the shared public feature role at initial installation; build 20261211009",
+  "inventory_sha256": "c41ba4ccaba41ed340d75c437547988d82d03a7cb7b283c01a02aeac9b797506",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -54,7 +54,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "1dafff04fbae9714de96ba123bef22b28e5ea247"
+      "git_blob_sha1": "b85158170a2313a8d8ce9042d1435455db285063"
     },
     {
       "path": "account.php",
@@ -223,8 +223,8 @@
     },
     {
       "path": "docs/component-settings.md",
-      "bytes": 4330,
-      "git_blob_sha1": "7b1f49da99081577677a5b8d37c3193729af316e"
+      "bytes": 4793,
+      "git_blob_sha1": "f16e7272d0d67d71d65303c755fec466d41b8a3c"
     },
     {
       "path": "docs/core-api-reference.md",
@@ -5398,8 +5398,8 @@
     },
     {
       "path": "system/core/theme-setup.php",
-      "bytes": 8550,
-      "git_blob_sha1": "1e4f7a470ba839db9e66e8e47ade7a9e5a8f5327"
+      "bytes": 9092,
+      "git_blob_sha1": "176e7c122d756a4b0b6053aaab0800d11e1dc622"
     },
     {
       "path": "system/core/translation-records.php",
@@ -6108,8 +6108,8 @@
     },
     {
       "path": "system/install-site.php",
-      "bytes": 15855,
-      "git_blob_sha1": "760952eef0efab1fd6fed297aedf156f21f129cc"
+      "bytes": 16103,
+      "git_blob_sha1": "973165491bd712773a474c33035e60e7ec961696"
     },
     {
       "path": "system/locales/be.txt",
@@ -9018,8 +9018,8 @@
     },
     {
       "path": "templates/veda/template.json",
-      "bytes": 21701,
-      "git_blob_sha1": "e374c16f9482645294c8468da35c27440b2aba1a"
+      "bytes": 21837,
+      "git_blob_sha1": "dd3adb12be3ba7dc7d44a32608adbd33399f17fd"
     },
     {
       "path": "tests/acceptance-generic.py",
@@ -11853,8 +11853,8 @@
     },
     {
       "path": "tests/theme-setup-contract.php",
-      "bytes": 3645,
-      "git_blob_sha1": "62c44081da125c568931c57525870456bba01918"
+      "bytes": 3833,
+      "git_blob_sha1": "8ac2528888949e69e63572094d3579bfd0ce4c63"
     },
     {
       "path": "tests/theme-stage.py",
@@ -12143,8 +12143,8 @@
     },
     {
       "path": "tests/veda-install-matrix.php",
-      "bytes": 8439,
-      "git_blob_sha1": "be4fbd94629d6fe085cec5572ca987d0ff9def64"
+      "bytes": 8712,
+      "git_blob_sha1": "f62c6dbb4d96817d8f9fa9450997f0c605f2f867"
     },
     {
       "path": "tests/veda-install-matrix.py",

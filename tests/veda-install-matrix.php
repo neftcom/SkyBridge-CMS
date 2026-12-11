@@ -87,6 +87,9 @@ $sections=['sections'=>$model['rows'],'sections_complete'=>'1','site_language'=>
 sps_install_site(DR,'Veda fixture','owner@example.test',$origin,'fixture-'.bin2hex(random_bytes(12)),
     $sections,['mode'=>'theme','theme'=>'veda']);
 $db=cms_db();$GLOBALS['Config']=(object)cms_site_config($db);
+$public=cms_public_feature_policy($db)['permissions'];sort($public,SORT_STRING);
+matrix_check($public===['module.veda.calculate_astrology','module.veda.calculate_sky','module.veda.view_3d'],
+    'Only the three observation features are granted to guests at installation');
 matrix_check(cms_site_config($db)['template']==='veda','Theme selected');
 matrix_check(cms_language_settings()['default']===$lang,'Selected installation language');
 matrix_check(cms_core_site_block_selection($db)===$allBlocks,'All selected technical libraries');

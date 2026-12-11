@@ -22,7 +22,7 @@ function cms_theme_setup_locale_map($map,int $maxBytes): void {
 }
 function cms_theme_setup_validate($m,string $theme): array {
     $keys=['format','core_api','product_name','default_locale','home','profiles','core_blocks','modules','module_pages','component_settings'];
-    if(!is_array($m)||array_diff(array_keys($m),$keys)||array_diff($keys,array_keys($m))||
+    if(!is_array($m)||array_diff(array_keys($m),[...$keys,'public_features'])||array_diff($keys,array_keys($m))||
         $m['format']!==2||$m['core_api']!==CMS_MODULE_API||
         !is_string($m['product_name'])||trim($m['product_name'])===''||
         !in_array($m['default_locale'],CMS_LOCALE_IDS,true)||!is_array($m['home'])||
@@ -130,6 +130,15 @@ function cms_theme_setup_component_plan(array $setup,array $packages): array {
         if(!$p||($p['block']??null)!==true||!in_array($page['module'],$activate,true))
             throw new DomainException('Theme placement requires an activated module block.');
         cms_theme_setup_localized_config($page,$p);
+    }
+    $grants=$setup['public_features']??[];
+    if(!is_array($grants)||!array_is_list($grants)) throw new DomainException('Invalid initial public feature list.');
+    $eligible=[];
+    foreach($activate as $id) foreach($packages[$id]['public_permissions']??[] as $name)
+        $eligible['module.'.$id.'.'.$name]=true;
+    foreach($grants as $grant) {
+        if(!is_string($grant)||!isset($eligible[$grant])) throw new DomainException('Unavailable or repeated public feature.');
+        unset($eligible[$grant]);
     }
     cms_component_settings_plan($setup,$packages); // declarations and provider bytes only
     return ['blocks'=>$selected,'modules'=>array_keys($setup['modules']),'activate'=>$activate];

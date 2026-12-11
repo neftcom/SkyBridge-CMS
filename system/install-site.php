@@ -108,11 +108,12 @@ function sps_install_composition(array $input): array {
             throw new InvalidArgumentException('Invalid theme setup choice.');
         $theme=$input['theme'];$setup=cms_theme_setup($theme);
     } elseif($mode==='manual') {
-        if(array_diff(array_keys($input),['mode','blocks','modules','module_pages','component_settings']))
+        if(array_diff(array_keys($input),['mode','blocks','modules','module_pages','component_settings','public_features']))
             throw new InvalidArgumentException('Invalid manual setup choice.');
         $theme='base-minimal';$setup=cms_theme_setup($theme);
         $setup['core_blocks']=[];$setup['modules']=[];$setup['module_pages']=[];
         $setup['component_settings']=$input['component_settings']??[];
+        $setup['public_features']=$input['public_features']??[];
         $known=cms_core_service_blocks();$packages=cms_module_installation_packages();
         foreach(['blocks','modules'] as $kind) {
             $list=$input[$kind]??[];
@@ -201,6 +202,8 @@ function sps_install_site_inside(PDO $db,array $plan,string $title,string $email
         sps_install_language_inside($db,$language);
     }
     sps_install_components_inside($db,$plan,$origin);
+    if(!empty($setup['public_features']))
+        cms_access_named_role_save_inside($db,null,CMS_PUBLIC_FEATURE_ROLE,'Public features',0,$setup['public_features']);
     cms_site_config_write_inside($db,$config);
     sps_install_start_pages_inside($db,$sections,$origin,$modulePages,$language,$setup);
 }

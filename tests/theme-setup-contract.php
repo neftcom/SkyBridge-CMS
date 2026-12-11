@@ -20,6 +20,8 @@ reject(fn()=>sps_install_choice(['mode'=>'manual','modules'=>[$consumer]]));
 reject(fn()=>sps_install_choice(['mode'=>'manual','blocks'=>['geometry','geometry']]));
 reject(fn()=>sps_install_choice(['mode'=>'theme','theme'=>'../fixture-theme']));
 reject(fn()=>sps_install_choice(['mode'=>'manual','modules'=>['file_manager']]));
+reject(fn()=>sps_install_choice(['mode'=>'manual','public_features'=>['module.veda.view_3d']]));
+reject(fn()=>sps_install_choice(['mode'=>'manual','public_features'=>['files.private']]));
 $withPage=sps_install_choice(['mode'=>'manual','modules'=>['text-library'],'module_pages'=>[
     ['module'=>'text-library','slug'=>'books','title'=>'Books','config'=>['size'=>30,'collection'=>'']]]]);
 $pages=sps_install_module_plan($origin,'en',$withPage['setup'],$withPage['selection']);

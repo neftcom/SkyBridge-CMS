@@ -22,3 +22,10 @@ Composition and installation preflight validate declarations and fixed adapter f
 
 Fixtures exercise real production DDL, core language and News Digest writers, independently selectable fields, incompatible input, stale and ABA revisions, atomic rollback, no queue/data changes and nested pure block settings in disposable providers. See tests/component-settings.php and tests/core-block-dependencies.py. The main themes intentionally have empty component_settings until an actual owner-approved global preference is selected. Adding other supported settings is part of each component's development, not an unrestricted configuration import.
 
+
+
+A setup recipe may include an initial `public_features` list. Each permission must belong to
+an activated module and appear in that module's `public_permissions` declaration. The fresh
+installer stores the choices once using the same public role that the access administration
+screen edits. Later requests and theme changes preserve the administrator's decisions. A manual
+installation starts with an empty list unless its setup choice explicitly supplies one.

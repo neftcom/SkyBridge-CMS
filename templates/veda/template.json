@@ -1,6 +1,6 @@
 {
   "schema": "sps.theme",
-  "version": "0.1.0-dev.11",
+  "version": "0.1.0-dev.12",
   "files": {
     "common/chrome.php": [
       "theme_file_common_chrome_php",
@@ -914,6 +914,11 @@
         "activate": true
       }
     },
+    "public_features": [
+      "module.veda.view_3d",
+      "module.veda.calculate_sky",
+      "module.veda.calculate_astrology"
+    ],
     "component_settings": {}
   }
 }
