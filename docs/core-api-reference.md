@@ -162,15 +162,15 @@ Schema source: [`system/core/visualizer/api.php`](../system/core/visualizer/api.
 | `visualizer.camera_surface_scene` | 1 | read / viewer | `internal` | Fit an orthographic mesh and apply source-calculated face lighting. |
 | `visualizer.camera_surface_scene_private` | 1 | read / account | `internal` | Fit an orthographic mesh and apply source-calculated face lighting. |
 
-## Implemented thematic block extensions (158 operations)
+## Implemented thematic block extensions (177 operations)
 
 All four technical blocks are present in the standalone source catalogue, API generation 1, selected in the distribution descriptor; site selection, compatible dependency closure, code/data presence and runtime readiness are separate checks. Only the canonical registry and live state determine availability. Block providers return typed neutral data and receive no database handle, account identity or arbitrary I/O authority. The optional Astrology block follows the same service contract; it owns no account, chart archive, provider or theme.
 
 | Block | Library version | API generation | Direct block dependencies | Registered operations |
 |---|---|---:|---|---:|
 | `geometry` | 0.1.13 | 1 | None | 26 |
-| `position` | 0.1.31 | 1 | `geometry` | 58 |
-| `astronomy` | 0.1.27 | 1 | `geometry`, `position` | 44 |
+| `position` | 0.1.32 | 1 | `geometry` | 59 |
+| `astronomy` | 0.1.27 | 1 | `geometry`, `position` | 43 |
 | `astrology` | 0.1.23 | 1 | `geometry`, `position` | 49 |
 
 The operation name in each subsection is relative to the indicated prefix. Use the complete name when declaring/calling it. The exact nested input/result schema is in [service-blocks.json](../system/core/service-blocks.json); tables expose every operation, its exact version, required/optional top-level input names, result names and description. For semantics, numerical restrictions, model coverage and provenance, consult [core-service-blocks.md](core-service-blocks.md). The calculation marker indicates explicit opt-in to the common calculation facade, not automatic external exposure. A dash means no fields/opt-in.
@@ -223,6 +223,7 @@ The operation name in each subsection is relative to the indicated prefix. Use t
 | `ecef_to_geocentric` | 1 | `vector_m` | — | `radius_m`, `latitude`, `longitude` | — | Convert ECEF XYZ to geocentric angles in degrees and radial distance in metres. |
 | `geocentric_to_ecef` | 1 | `latitude`, `longitude`, `radius_m` | — | `vector_m` | — | Convert geocentric degrees and radial distance in metres to same-frame ECEF XYZ. |
 | `local_frame` | 1 | `ellipsoid`, `latitude_origin`, `longitude_origin`, `height_origin_m`, `direction`, `vector_m` | — | `vector_m` | — | Transform a same-frame ECEF point and local east-north-up coordinates, in metres. |
+| `local_frame_points` | 1 | `ellipsoid`, `latitude_origin`, `longitude_origin`, `height_origin_m`, `direction`, `points_m` | — | `points_m` | — | Transform up to 512 same-frame ECEF or local ENU points with one geographic origin, in metres, preserving order. |
 | `geodesic_inverse` | 2 | `ellipsoid`, `latitude_a`, `longitude_a`, `latitude_b`, `longitude_b` | — | `state`, `distance_m`, `azimuth_a`, `azimuth_b`, `alternatives` | — | Solve shortest ellipsoidal distance and forward endpoint azimuths, with explicit ambiguity and bounded nonconvergence. |
 | `geodesic_direct` | 1 | `ellipsoid`, `latitude`, `longitude`, `azimuth`, `distance_m` | — | `latitude`, `longitude`, `azimuth_b` | — | Compute destination and forward arrival azimuth from geodetic degrees, azimuth and metres. |
 | `project` | 2 | `crs`, `latitude`, `longitude` | — | `easting_m`, `northing_m` | — | Project WGS84 geographic degrees to Mercator, UTM or UPS named CRS in metres. |

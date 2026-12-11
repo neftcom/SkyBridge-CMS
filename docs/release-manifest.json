@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "805d9052e9ce89900e786ff91ec7dc41fb79113f",
-  "local_candidate": "Unpublished work-branch visualizer audit checkpoint; progressive map and city loading, idle city visibility optimization and regression tests; full qualification pending.",
-  "inventory_sha256": "c7940a9e5716bb7893b1147e8109dbdb9840cf19813b11d01cf48f3792c79ff0",
+  "base_code_commit": "99b6cff9209f18a74c724c56c64d675ea6cf6ffe",
+  "local_candidate": "Unpublished work-branch visualizer audit checkpoint; batched Position local frame conversion and scene identity parity; full qualification pending.",
+  "inventory_sha256": "8191a316e1aa4543d4c938e741687ce87fa57d0cc57c252b299588e5ab914731",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -228,13 +228,13 @@
     },
     {
       "path": "docs/core-api-reference.md",
-      "bytes": 75709,
-      "git_blob_sha1": "073de6de47866d3777136b6686a26761a207ce65"
+      "bytes": 75975,
+      "git_blob_sha1": "8f987c661a6873efe6b7798c6e81626338545401"
     },
     {
       "path": "docs/core-service-blocks.md",
-      "bytes": 32352,
-      "git_blob_sha1": "e1e2953a6ce97873a23602aade7913bc28028733"
+      "bytes": 32496,
+      "git_blob_sha1": "543d77b5ad36e61013adadb10914b13b73c197e4"
     },
     {
       "path": "docs/database-scaling.md",
@@ -283,8 +283,8 @@
     },
     {
       "path": "docs/en/core.md",
-      "bytes": 64311,
-      "git_blob_sha1": "610b241745f8274ffeba011dcd415f5f3bda4148"
+      "bytes": 64587,
+      "git_blob_sha1": "4b1f1e99d1f7982481ce5356e03fffe5d1a71bd8"
     },
     {
       "path": "docs/en/modules.md",
@@ -799,7 +799,7 @@
     {
       "path": "docs/veda-integration.md",
       "bytes": 21360,
-      "git_blob_sha1": "4060b63d8bf3e21f6297f4de4f90a3756097a560"
+      "git_blob_sha1": "55cbed7cfa1ac1f0278e88125e87d46b8c948232"
     },
     {
       "path": "docs/veda-observer-workspace.md",
@@ -938,8 +938,8 @@
     },
     {
       "path": "docs/visualizer.md",
-      "bytes": 43567,
-      "git_blob_sha1": "826df5b1b7a473bf0c9192c489abb727967c055f"
+      "bytes": 43992,
+      "git_blob_sha1": "562eaee7273f6c32f4c4212953286f9a698238fd"
     },
     {
       "path": "downloads/README.md",
@@ -5078,8 +5078,8 @@
     },
     {
       "path": "system/core/service-blocks.json",
-      "bytes": 300868,
-      "git_blob_sha1": "b20ab549ac0bd6788d09bd480ede8dbd2fa20330"
+      "bytes": 301773,
+      "git_blob_sha1": "73b03cfd33ab810948aace115edf8f144d714c40"
     },
     {
       "path": "system/core/service-blocks.php",
@@ -5393,18 +5393,18 @@
     },
     {
       "path": "system/core/service-blocks/position/api.php",
-      "bytes": 7128,
-      "git_blob_sha1": "cc767bc9df37a7e30ec4010e3675889dfcc1d93f"
+      "bytes": 7228,
+      "git_blob_sha1": "b799494e97e9cdf53000f1a05cd24611f9e79432"
     },
     {
       "path": "system/core/service-blocks/position/block.json",
-      "bytes": 86873,
-      "git_blob_sha1": "7a18f7ec2f416b9e78e887d2e76b835728ab6418"
+      "bytes": 87654,
+      "git_blob_sha1": "9a8f04b81458ec760ae2ba9bfa6582056bc9088b"
     },
     {
       "path": "system/core/service-blocks/position/ellipsoid-frames.php",
-      "bytes": 6365,
-      "git_blob_sha1": "32556e420ac934a4080da4384039c319791558c0"
+      "bytes": 6724,
+      "git_blob_sha1": "a097e992d92f97fa742b94743060c9bdf56435e5"
     },
     {
       "path": "system/core/service-blocks/position/geodesics.php",
@@ -6028,8 +6028,8 @@
     },
     {
       "path": "system/core/visualizer/sky-spatial.php",
-      "bytes": 13038,
-      "git_blob_sha1": "b05c5188e0d5c4d0062f7c253205a6ad75079faa"
+      "bytes": 12938,
+      "git_blob_sha1": "ce12830f5ff53c8d3fbfbd58d93b2c619504e8fe"
     },
     {
       "path": "system/core/visualizer/sky-terrain.php",
@@ -9624,7 +9624,7 @@
     {
       "path": "templates/veda/template.json",
       "bytes": 26756,
-      "git_blob_sha1": "dab0b28f6fd3d670ddc98d60cd240392d3786931"
+      "git_blob_sha1": "0d4b7d8db9fcb59db663f5a62c52d0cfc35ff03b"
     },
     {
       "path": "tests/acceptance-generic.py",
@@ -11353,8 +11353,8 @@
     },
     {
       "path": "tests/fixtures/core-api-catalog.json",
-      "bytes": 10299,
-      "git_blob_sha1": "7565ec262457e57c15afbe524bfc19c511ec5937"
+      "bytes": 10338,
+      "git_blob_sha1": "43719343af33752bf664329a26475c846fea1b86"
     },
     {
       "path": "tests/fixtures/furka-geoid.json",
@@ -12018,8 +12018,13 @@
     },
     {
       "path": "tests/position-geodesy.php",
-      "bytes": 12713,
-      "git_blob_sha1": "787f0e04cff0e918053fe0123c855e4630d4433c"
+      "bytes": 12764,
+      "git_blob_sha1": "55bc0117a97455953df95f45c8655bd375c96d18"
+    },
+    {
+      "path": "tests/position-local-frame-batch.php",
+      "bytes": 3023,
+      "git_blob_sha1": "f504c1c76afe474dbc49c5fb909a2666818fa1a4"
     },
     {
       "path": "tests/position-observer-dem-import.py",

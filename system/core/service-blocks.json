@@ -873,7 +873,7 @@
     },
     "position": {
       "api": 1,
-      "version": "0.1.31",
+      "version": "0.1.32",
       "operations": {
         "instant": {
           "version": 1,
@@ -1115,6 +1115,37 @@
           "result": {
             "vector_m": {
               "$list": "string"
+            }
+          }
+        },
+        "local_frame_points": {
+          "version": 1,
+          "description": "Transform up to 512 same-frame ECEF or local ENU points with one geographic origin, in metres, preserving order.",
+          "fields": {
+            "ellipsoid": "string",
+            "latitude_origin": "string",
+            "longitude_origin": "string",
+            "height_origin_m": "string",
+            "direction": "string",
+            "points_m": {
+              "$list": {
+                "$list": "string"
+              }
+            }
+          },
+          "required": [
+            "ellipsoid",
+            "latitude_origin",
+            "longitude_origin",
+            "height_origin_m",
+            "direction",
+            "points_m"
+          ],
+          "result": {
+            "points_m": {
+              "$list": {
+                "$list": "string"
+              }
             }
           }
         },

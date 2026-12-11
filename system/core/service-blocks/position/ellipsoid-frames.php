@@ -101,11 +101,16 @@ function cms_position_geodesy_enu_apply(float $lat,float $lon,array $offset,arra
         'points'=>array_map(static fn(array $v)=>cms_position_geodesy_vector_text(cms_position_geodesy_xyz($v)),$vectors),
         'mode'=>cms_position_geodesy_enu_mode($direction)],null,1)['points'];
 }
-function cms_position_geodesy_local_frame(array $in): array {
+function cms_position_geodesy_local_frame_points(array $in): array {
+    $points=$in['points_m'];
+    if(!$points||count($points)>512) throw new InvalidArgumentException('position_point_batch');
     $m=cms_position_geodesy_ellipsoid($in['ellipsoid']);[$lat,$lon]=cms_position_geodesy_latlon($in,'_origin');
     $origin=cms_position_geodesy_geodetic_xyz($m,$lat,$lon,cms_position_geodesy_height($in['height_origin_m']));
-    $points=cms_position_geodesy_enu_apply($lat,$lon,$origin,[$in['vector_m']],$in['direction']);
-    return ['vector_m'=>$points[0]];
+    return ['points_m'=>cms_position_geodesy_enu_apply($lat,$lon,$origin,$points,$in['direction'])];
+}
+function cms_position_geodesy_local_frame(array $in): array {
+    // The existing scalar operation keeps its exact contract and arithmetic.
+    return ['vector_m'=>cms_position_geodesy_local_frame_points($in+['points_m'=>[$in['vector_m']]])['points_m'][0]];
 }
 function cms_position_geodesy_local_vectors(array $in): array {
     [$lat,$lon]=cms_position_geodesy_latlon($in,'_origin');

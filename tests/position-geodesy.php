@@ -163,6 +163,7 @@ foreach(['standard_grid','split_antimeridian'] as $name)
 echo "POSITION_EXTENDED=PASS UTM_ROUNDTRIPS=".$utmCases." UPS_ROUNDTRIPS=".$upsCases."\n";
 
 echo "POSITION_GEODESY=PASS GEODETIC_ROUNDTRIPS=".$positionCases." PROJECTION_ROUNDTRIPS=".$projectionCases."\n";
+require __DIR__.'/position-local-frame-batch.php';
 require __DIR__.'/position-geodesy-part-2.php';
 require __DIR__.'/position-geodesy-part-3.php';
 require __DIR__.'/position-geodesy-part-4.php';

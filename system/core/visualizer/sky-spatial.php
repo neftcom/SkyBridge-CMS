@@ -16,15 +16,18 @@ function cms_visualizer_spatial_sky_vectors(array $angles,string $radius,?CmsCor
     }
     return $out;
 }
-function cms_visualizer_spatial_sky_ecef(array $vectors,array $observer,?CmsCoreApiContext $context): array {
+function cms_visualizer_spatial_sky_frame(array $vectors,array $observer,string $direction,?CmsCoreApiContext $context): array {
     $out=[];
-    foreach(array_chunk($vectors,64) as $batch) {
-        $in=array_map(static fn($v)=>['ellipsoid'=>'WGS84','latitude_origin'=>$observer['latitude'],
-            'longitude_origin'=>$observer['longitude'],'height_origin_m'=>$observer['height_m'],
-            'direction'=>'enu_to_ecef','vector_m'=>$v],$batch);
-        foreach(cms_core_api_read_many('block.position.local_frame',$in,$context) as $r) $out[]=$r['vector_m'];
+    foreach(array_chunk($vectors,512) as $batch) {
+        $r=cms_core_api_call('block.position.local_frame_points',['ellipsoid'=>'WGS84',
+            'latitude_origin'=>$observer['latitude'],'longitude_origin'=>$observer['longitude'],
+            'height_origin_m'=>$observer['height_m'],'direction'=>$direction,'points_m'=>$batch],$context,1);
+        array_push($out,...$r['points_m']);
     }
     return $out;
+}
+function cms_visualizer_spatial_sky_ecef(array $vectors,array $observer,?CmsCoreApiContext $context): array {
+    return cms_visualizer_spatial_sky_frame($vectors,$observer,'enu_to_ecef',$context);
 }
 function cms_visualizer_spatial_sky(array $track,?array $profile,array $options,array $labels,string $radius,
     ?CmsCoreApiContext $context=null,?array &$fallbackOut=null,bool $includeReference=false,?array $terrain=null,?array $section=null): array {
@@ -122,11 +125,8 @@ function cms_visualizer_spatial_sky(array $track,?array $profile,array $options,
         $vectors=[];
         if($geo) {
             $ecef=cms_core_api_read_many('block.position.geodetic_to_ecef',$geo,$context);
-            $localInputs=array_map(static fn($r)=>['ellipsoid'=>'WGS84',
-                'latitude_origin'=>$observer['latitude'],'longitude_origin'=>$observer['longitude'],
-                'height_origin_m'=>$observer['height_m'],'direction'=>'ecef_to_enu','vector_m'=>$r['vector_m']],$ecef);
-            foreach(cms_core_api_read_many('block.position.local_frame',$localInputs,$context) as $j=>$localFrame)
-                $vectors[$indices[$j]]=$localFrame['vector_m'];
+            foreach(cms_visualizer_spatial_sky_frame(array_column($ecef,'vector_m'),$observer,'ecef_to_enu',$context) as $j=>$v)
+                $vectors[$indices[$j]]=$v;
         }
         $run=[];$runId=0;
         $flush=static function()use(&$run,&$runId,&$sharedObjects,$path):void {
@@ -142,11 +142,11 @@ function cms_visualizer_spatial_sky(array $track,?array $profile,array $options,
     $cols=[];foreach(['id','x','y','z'] as $key)$cols[]=['id'=>$key,'label'=>$key,'kind'=>$key==='id'?'text':'number'];
     $local=['format'=>1,'columns'=>$cols,'rows'=>$rows];$earth=$local;$earth['rows']=[];
     $vectors=array_map(static fn($row)=>array_slice($row,1),$rows);
-    $ecef=cms_visualizer_spatial_sky_ecef($vectors,$observer,$context);
-    foreach($rows as $i=>$row)$earth['rows'][]=[$row[0],...$ecef[$i]];
     $camera=['position'=>array_map(static fn($x)=>sprintf('%.17H',$x*$sphereRadius),[1.6,-2.2,2.4]),
         'target'=>['0','0','0'],'up'=>['0','0','1']];
-    [$eye,$target]=cms_visualizer_spatial_sky_ecef([$camera['position'],$camera['target']],$observer,$context);
+    $ecef=cms_visualizer_spatial_sky_ecef([...$vectors,$camera['position'],$camera['target']],$observer,$context);
+    foreach($rows as $i=>$row)$earth['rows'][]=[$row[0],...$ecef[$i]];
+    [$eye,$target]=array_slice($ecef,-2);
     $up=cms_core_api_call('block.position.local_vectors',['latitude_origin'=>$observer['latitude'],
         'longitude_origin'=>$observer['longitude'],'direction'=>'enu_to_ecef','vectors'=>[['0','0','1']]],$context,1)['vectors'][0];
     $appearance=['points'=>$pointStyles,'paths'=>$pathStyles];
@@ -203,6 +203,6 @@ function cms_visualizer_spatial_sky(array $track,?array $profile,array $options,
         ['panel'=>1,'scene_sha256'=>$digests[1],'object_id'=>$id]]];
     return ['earth'=>$c,'local'=>$t,'chart'=>$chart,'observation'=>$observation,'samples'=>$samples,
         'legend'=>$options['series'],'terrain_points'=>$terrainCount,
-        'binding'=>cms_visualizer_spatial_binding($models,$groups,$observationHash),
+        'binding'=>cms_visualizer_browser_selection_group($panels,$groups)['binding']+['observation_sha256'=>$observationHash],
         'timeline'=>cms_visualizer_timeline_model($panels,$projection['epochs'],$time)];
 }

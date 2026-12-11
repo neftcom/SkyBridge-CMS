@@ -16,7 +16,7 @@ Veda is a selectable open CMS composition. It uses the common core, four indepen
 | [astro-jyotish](../modules/astro-jyotish/module.json) | Natal divisional charts, periods, planetary strength and Ashtakavarga. |
 | [veda theme](../templates/veda/template.json) | Localized appearance and reviewed setup, including Library and Astrology placements. |
 
-The module manager installs and enables the components through normal CMS contracts. The theme setup requires Geometry 0.1.13, Position 0.1.31, Astronomy 0.1.27 and Astrology 0.1.23, API 1. Its module list is:
+The module manager installs and enables the components through normal CMS contracts. The theme setup requires Geometry 0.1.13, Position 0.1.32, Astronomy 0.1.27 and Astrology 0.1.23, API 1. Its module list is:
 
 | Module | Minimum version | Recipe activation |
 |---|---|---|

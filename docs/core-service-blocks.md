@@ -9,7 +9,7 @@ Each installed block owns its contract in its package manifest. The core retains
 | Block | API | Version | Purpose |
 |---|---:|---|---|
 | Geometry | 1 | 0.1.13 | Pure spatial and numerical primitives: vectors, matrices, affine transforms, angles, intersections, topology, mesh camera and disc overlap. |
-| Position | 1 | 0.1.31 | Civil time, geographic coordinates, ellipsoid and reference frames, geodesics, projections, prepared maps, regional terrain, profiles, horizon and ray checks. |
+| Position | 1 | 0.1.32 | Civil time, geographic coordinates, ellipsoid and reference frames, geodesics, projections, prepared maps, regional terrain, profiles, horizon and ray checks. |
 | Astronomy | 1 | 0.1.27 | Physical celestial coordinates, observer tracks, celestial events, angular loci, visibility, sampled solar/lunar shadows and terrain illumination. |
 | Astrology | 1 | 0.1.23 | Pure traditional astrological classifications, periods, relationships, dignity, strength, Ashtakavarga, yoga conditions and aspects; not physical ephemeris or predictions. |
 
@@ -104,6 +104,7 @@ Direct dependencies: `geometry` API 1, minimum 0.1.9; `normalize_exact` v1, `sph
 | `ecef_to_geocentric` | 1 | Convert ECEF XYZ to geocentric angles in degrees and radial distance in metres. |
 | `geocentric_to_ecef` | 1 | Convert geocentric degrees and radial distance in metres to same-frame ECEF XYZ. |
 | `local_frame` | 1 | Transform a same-frame ECEF point and local east-north-up coordinates, in metres. |
+| `local_frame_points` | 1 | Transform up to 512 same-frame ECEF or local ENU points with one geographic origin, in metres, preserving order. |
 | `geodesic_inverse` | 2 | Solve shortest ellipsoidal distance and forward endpoint azimuths, with explicit ambiguity and bounded nonconvergence. |
 | `geodesic_direct` | 1 | Compute destination and forward arrival azimuth from geodetic degrees, azimuth and metres. |
 | `project` | 2 | Project WGS84 geographic degrees to Mercator, UTM or UPS named CRS in metres. |

@@ -131,6 +131,7 @@
   "block.position.ecef_to_geocentric",
   "block.position.geocentric_to_ecef",
   "block.position.local_frame",
+  "block.position.local_frame_points",
   "block.position.geodesic_inverse",
   "block.position.geodesic_direct",
   "block.position.project",

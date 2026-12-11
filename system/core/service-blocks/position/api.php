@@ -38,6 +38,7 @@ return [
             ['latitude'=>cms_position_geodesy_text($lat),'longitude'=>cms_position_geodesy_text($lon),'radius'=>cms_position_geodesy_text($r)],null,1)['vector']];
     },
     'local_frame'=>static fn(array $in):array=>cms_position_geodesy_local_frame($in),
+    'local_frame_points'=>static fn(array $in):array=>cms_position_geodesy_local_frame_points($in),
     'geodesic_inverse'=>static fn(array $in):array=>cms_position_geodesy_geodesic_inverse($in),
     'geodesic_direct'=>static fn(array $in):array=>cms_position_geodesy_geodesic_direct($in),
     'project'=>static fn(array $in):array=>cms_position_geodesy_project($in),
