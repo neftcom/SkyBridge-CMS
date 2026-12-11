@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "8044d566be6b3919ed1c05eb3caf8ac4a51902dc",
-  "local_candidate": "Build 20261211038 link the natal aspect figures, focal planet and closest orbs to their readings",
-  "inventory_sha256": "09ee0f35cca754b043703c9e0df9efcd1ed2cd5952bc72bc85bbb41306cc1fa4",
+  "base_code_commit": "d6584dbccbad5f5e9b83802437339a20a25d8e25",
+  "local_candidate": "Plan a full clean server replacement and interpretation acceptance on the test stand",
+  "inventory_sha256": "5b1116a0871ac330257d16d296c971ca34439c8af0bd603fad387eae6d228d92",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -833,8 +833,8 @@
     },
     {
       "path": "docs/veda/development-roadmap.md",
-      "bytes": 23197,
-      "git_blob_sha1": "695d827a21e4a79037e88182ae67ba1a661e6879"
+      "bytes": 29301,
+      "git_blob_sha1": "5f7ba16d52a9c110c3e7cd18e918b0aae57c7ebf"
     },
     {
       "path": "docs/veda/interpretation-implementation.md",
