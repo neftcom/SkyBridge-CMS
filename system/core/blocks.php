@@ -217,7 +217,8 @@ function cms_block_save_inside(PDO $db,array $post,bool $rebindManaged=false): i
                 throw new InvalidArgumentException(cms_t('request_rejected'));
         }
         if (!empty($feed['feed_inherit'])) $config['feed_inherit']=$feed['feed_inherit'];
-        $managed=$id?cms_query($db,"SELECT json_extract(b.config_json,'$.type') AS type_key,json_extract(b.config_json,'$.set') AS set_key
+        $type=cms_database_json_text_sql($db,'b.config_json','type');$set=cms_database_json_text_sql($db,'b.config_json','set');
+        $managed=$id?cms_query($db,"SELECT $type AS type_key,$set AS set_key
             FROM core_site_instances i JOIN core_page_blocks b ON b.id=i.block_id WHERE i.block_id=?",[$id])->fetch():false;
         if ($rebindManaged&&!$managed) throw new DomainException('Managed placement required.');
         if ($managed) {

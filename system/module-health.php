@@ -32,7 +32,7 @@ function sps_module_registry_errors(array $registry): array {
     }
     return $errors;
 }
-function sps_module_health_one(string $id,array $def,callable $exists,callable $requested,callable $handlers,callable $file,callable $extension): array {
+function sps_module_health_one(string $id,array $def,callable $exists,callable $requested,callable $handlers,callable $file,callable $extension,?PDO $db=null): array {
     $installed=$exists($id);$want=null;$stateError=false;
     try {$want=$requested($id);} catch (Throwable $e) {$stateError=true;}
     $missing=$installed?$handlers($id):[];
@@ -41,7 +41,7 @@ function sps_module_health_one(string $id,array $def,callable $exists,callable $
     $blocks=array_map(static fn(array $row)=>$row['state'],cms_core_module_block_report($def));
     $missing=array_values(array_unique($missing));
     $extensions=[];
-    foreach ($def['extensions'] ?? [] as $name) if (!$extension($name)) $extensions[]=$name;
+    foreach (cms_module_php_extensions($def,$db) as $name) if (!$extension($name)) $extensions[]=$name;
     $state=!$installed?'missing':($stateError?'state-error':($want===false?'off':(($missing||in_array(false,array_map(static fn($v)=>$v==='ready',$blocks),true))?'incomplete':($extensions?'degraded':'ready'))));
     return ['id'=>$id,'installed'=>$installed,'requested'=>$want,'state'=>$state,'missing'=>$missing,'extensions'=>$extensions,
         'optional'=>!empty($def['optional']),'internal'=>!empty($def['internal']),'title'=>$def['title'],'group'=>!empty($def['core'])?'Ядро':$def['group'],
@@ -79,7 +79,7 @@ function sps_module_health_projection(array $registry,?PDO $db,bool $dbError=fal
             [Module::class,'missingHandlers'],static function(string $relative): bool {
                 $path=DR.'/'.$relative;
                 return is_file($path) && realpath($path)===$path && is_readable($path);
-            },'extension_loaded');
+            },'extension_loaded',$db);
         $row['schema']=$schemas[$id];
         if ($row['requested']===true&&in_array($row['schema']['status'],['error','update'],true)) $row['state']='schema-error';
         $rows[$id]=$row;

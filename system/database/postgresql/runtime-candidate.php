@@ -7,6 +7,12 @@ require_once dirname(__DIR__).'/baseline-receipts.php';
 
 final class CmsPostgresqlRuntimeCandidate {
     private static ?WeakMap $active=null;
+    private static ?PDO $setup=null;
+    public static function setupConnection(): ?PDO {
+        if(self::$setup!==null&&!self::$setup->inTransaction()) throw new LogicException('Installation transaction ended.');
+        return self::$setup;
+    }
+
     private static function fixtureInside(PDO $db): void {
         cms_pg_schema_transaction($db);
         if(PHP_SAPI!=='cli'||$db->query("SELECT current_database()='cms_adapter_fixture'
@@ -52,11 +58,16 @@ final class CmsPostgresqlRuntimeCandidate {
         $snapshot=$plan->verifyInside($db,$reference);
         $state=CmsDatabaseBaselineReceipts::verifyRows($db,'postgresql',CmsDatabaseBaselineReceipts::derive($db,$plan,'postgresql',$snapshot));
         cms_database_reserve_writer($db);
-        if($db->query('SELECT 1 FROM core_database_updates UNION ALL SELECT 1 FROM core_accounts
-            UNION ALL SELECT 1 FROM core_records LIMIT 1')->fetchColumn()!==false)
-            throw new DomainException('Fresh unconfigured PostgreSQL site required.');
-        return self::withStateInside($db,$plan,$roles,$state,static fn(PDO $db)=>
-            sps_install_pg_configure_inside($db,$composition,$site,$password));
+        if($db->query('SELECT 1 FROM core_database_updates UNION ALL SELECT 1 FROM core_pages
+            UNION ALL SELECT 1 FROM core_named_roles UNION ALL SELECT 1 FROM core_content_types
+            UNION ALL SELECT 1 FROM core_navigation_groups LIMIT 1')->fetchColumn()!==false)
+            throw new DomainException('Site content is already present.');
+        return self::withStateInside($db,$plan,$roles,$state,static function(PDO $db) use($composition,$site,$password): array {
+            if(self::$setup!==null) throw new LogicException('Installation transaction already active.');
+            self::$setup=$db;
+            try {return sps_install_pg_configure_inside($db,$composition,$site,$password);}
+            finally {self::$setup=null;}
+        });
     }
     private static function withStateInside(PDO $db,CmsPostgresqlSchemaPlan $plan,CmsPostgresqlRoles $roles,
         array $state,callable $operation): mixed {

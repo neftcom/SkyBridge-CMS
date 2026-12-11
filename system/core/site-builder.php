@@ -103,7 +103,8 @@ function cms_site_builder_apply_inside(PDO $db,array $input,string $primary,bool
         $flags=cms_content_rule_values($item);
         if (cms_query($db,"SELECT 1 FROM core_site_sections WHERE coalesce(host_origin,'')=? AND route_path=? AND page_uid<>?",[$origin??'',$path,$old['page_uid']??''])->fetchColumn()!==false)
             throw new DomainException('Section address already used.');
-        if ($origin===null&&cms_query($db,"SELECT 1 FROM core_pages p WHERE '/'||p.slug=? COLLATE NOCASE AND p.uid<>? AND NOT EXISTS(SELECT 1 FROM core_site_sections WHERE page_uid=p.uid)",[$path,$old['page_uid']??''])->fetchColumn()!==false)
+        $foldedSlug=cms_database_ascii_order_sql($db,'p.slug');
+        if ($origin===null&&cms_query($db,"SELECT 1 FROM core_pages p WHERE $foldedSlug=? AND p.uid<>? AND NOT EXISTS(SELECT 1 FROM core_site_sections WHERE page_uid=p.uid)",[strtolower(substr($path,1)),$old['page_uid']??''])->fetchColumn()!==false)
             throw new DomainException('Page address already used.');
         if (!$old) {
             $source=cms_site_builder_source_plan($preset,$item);

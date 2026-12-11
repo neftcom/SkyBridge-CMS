@@ -78,7 +78,7 @@ $features=[
     'news-digest'=>['transport','editor','unicode'],
     'telegram'=>['transport','unicode'],'max'=>['transport'],'contact-inbox'=>[],
 ];
-$coreExtensions=['avatars'=>['pdo_sqlite'],'ai-chat'=>['pdo_sqlite'],'news-digest'=>['iconv']];
+$coreExtensions=['avatars'=>['pdo'],'ai-chat'=>['pdo'],'news-digest'=>['iconv']];
 $packages=cms_module_discovery()['packages'];
 foreach ($registry as $id=>&$definition) {
     $definition['builtin']=true;

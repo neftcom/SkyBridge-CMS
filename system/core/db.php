@@ -19,6 +19,7 @@ function cms_sqlite_supported(?string $version): bool {
 }
 function cms_db_path(): string {return sps_data_path('private/core/site.sqlite3');}
 function cms_db_exists(): bool {
+    if(cms_db_setup_connection()!==null) return true;
     $path=cms_db_path();
     if (file_exists($path) && !is_file($path)) throw new RuntimeException('Invalid database path.');
     if (is_link($path)||(is_file($path)&&realpath($path)!==$path)) throw new RuntimeException('Invalid database location.');
@@ -33,6 +34,20 @@ function cms_db_require_version(PDO $db): void {
     if (!cms_sqlite_supported(cms_database_adapter('sqlite')->version($db)))
         throw new RuntimeException('PDO_SQLITE '.CMS_SQLITE_TARGET.' or newer is required.');
 }
+function cms_db_seed_site_inside(PDO $db): void {
+    if(!$db->inTransaction()) throw new LogicException('Site initialization requires a transaction.');
+    require_once __DIR__.'/access.php';
+    cms_access_initialize($db);
+    require_once __DIR__.'/pages.php';
+    cms_page_initialize($db);
+    require_once __DIR__.'/content.php';
+    cms_content_initialize($db);
+}
+// Some installers' page and module callbacks use the regular site connection.
+// Keep every nested call on the same verified transaction during CLI setup.
+function cms_db_setup_connection(): ?PDO {
+    return class_exists('CmsPostgresqlRuntimeCandidate',false)?CmsPostgresqlRuntimeCandidate::setupConnection():null;
+}
 function cms_db_initialize(PDO $db): void {
     $version=cms_sqlite_schema_version($db);
     if ($version===CMS_DB_SCHEMA) return;
@@ -40,12 +55,7 @@ function cms_db_initialize(PDO $db): void {
         throw new RuntimeException('Database schema requires explicit maintenance; run system/cli/database-update.php plan.');
     cms_transaction($db,static function(PDO $db) {
         cms_core_install_inside($db);
-        require_once __DIR__.'/access.php';
-        cms_access_initialize($db);
-        require_once __DIR__.'/pages.php';
-        cms_page_initialize($db);
-        require_once __DIR__.'/content.php';
-        cms_content_initialize($db);
+        cms_db_seed_site_inside($db);
         cms_db_integrity($db);
     });
 }
@@ -82,6 +92,7 @@ function cms_db_read_existing(string $site): ?PDO {
     $cache[$path]=['identity'=>$identity,'db'=>$db];return $db;
 }
 function cms_db(): PDO {
+    if(($setup=cms_db_setup_connection())!==null) return $setup;
     static $db=null;
     if ($db!==null) return $db;
     $dir=sps_private_area('core');$path=cms_db_path();

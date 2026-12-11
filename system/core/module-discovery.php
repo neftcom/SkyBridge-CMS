@@ -83,6 +83,15 @@ function cms_module_required_members(array $m): array {
     if (isset($m['admin_download'])) $files[]='download.php';
     return array_values(array_unique($files));
 }
+function cms_module_php_extensions(array $def,?PDO $db=null): array {
+    $extensions=$def['extensions']??[];
+    if(in_array('pdo',$extensions,true)) {
+        require_once dirname(__DIR__).'/database/adapter.php';
+        $adapter=CmsDatabaseConnections::adapter($db);
+        $extensions[]=$adapter instanceof CmsPostgresqlAdapter?'pdo_pgsql':'pdo_sqlite';
+    }
+    return array_values(array_unique($extensions));
+}
 function cms_module_extension_definition(array $m): array {
     $id=$m['id'];
     foreach(['title','description'] as $field)
@@ -96,7 +105,7 @@ function cms_module_extension_definition(array $m): array {
         throw new InvalidArgumentException('Public provider requires a block.');
     $def=['title'=>$m['title'],'description'=>$m['description'],'group'=>$group,'purpose'=>$purpose,'hooks'=>$admin?['admin']:[],
         'views'=>cms_module_action_names($m['views']??[]),'writes'=>cms_module_action_names($m['writes']??[]),
-        'optional'=>true,'relations'=>[],'health_files'=>[],'extensions'=>['pdo_sqlite'],
+        'optional'=>true,'relations'=>[],'health_files'=>[],'extensions'=>['pdo'],
         'technical'=>[],'requires'=>$m['requires'],'schema_version'=>$m['schema_version'],'storage'=>$m['storage'],
         'uses'=>$m['uses']??[],'core_blocks'=>$m['core_blocks']??[],'api_operations'=>$m['api_operations']??[]];
     foreach(cms_module_required_members($m) as $member) $def['health_files'][]='modules/'.$id.'/'.$member;

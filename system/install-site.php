@@ -191,6 +191,24 @@ function sps_install_owner_inside(PDO $db,string $title,string $email,string $pa
     return $config;
 }
 
+function sps_install_site_inside(PDO $db,array $plan,string $title,string $email,string $origin,string $password,
+    array $sections,array $modulePages): void {
+    $setup=$plan['setup'];
+    $config=sps_install_owner_inside($db,$title,$email,$password,$plan['theme']);
+    $language=cms_ui_language($sections['site_language']??$setup['default_locale']);
+    sps_install_home_language($db,$language,$setup);
+    if (array_key_exists('site_language',$sections??[])) {
+        sps_install_language_inside($db,$language);
+    }
+    sps_install_components_inside($db,$plan,$origin);
+    cms_site_config_write_inside($db,$config);
+    sps_install_start_pages_inside($db,$sections,$origin,$modulePages,$language,$setup);
+}
+function sps_install_start_pages_inside(PDO $db,array $sections,string $origin,array $modulePages,string $language,array $setup): void {
+    cms_site_builder_apply_inside($db,$sections,cms_origin_normalize($origin));
+    sps_install_module_pages_inside($db,$modulePages);
+    sps_install_section_translations_inside($db,$language,$setup);
+}
 function sps_install_site(string $site,string $title,string $email,string $origin,string $password,?array $sections=null,?array $choice=null): void {
     $choice??=['mode'=>'manual'];
     $plan=sps_install_choice($choice);$setup=$plan['setup'];
@@ -218,18 +236,8 @@ function sps_install_site(string $site,string $title,string $email,string $origi
         if($checked!==$plan) throw new DomainException('Installation composition changed. Review again.');
         cms_core_distribution_block_preflight($checked['packages']);
         $db=cms_db();
-        cms_transaction($db,static function(PDO $db) use($title,$email,$origin,$password,$sections,$modulePages,$plan,$setup) {
-            $config=sps_install_owner_inside($db,$title,$email,$password,$plan['theme']);
-            $language=cms_ui_language($sections['site_language']??$setup['default_locale']);
-            sps_install_home_language($db,$language,$setup);
-            if (array_key_exists('site_language',$sections??[])) {
-                sps_install_language_inside($db,$language);
-            }
-            sps_install_components_inside($db,$plan,$origin);
-            cms_site_config_write_inside($db,$config);
-            cms_site_builder_apply_inside($db,$sections,cms_origin_normalize($origin));
-            sps_install_module_pages_inside($db,$modulePages);
-            sps_install_section_translations_inside($db,$language,$setup);
+        cms_transaction($db,static function(PDO $db) use($title,$email,$origin,$password,$sections,$modulePages,$plan) {
+            sps_install_site_inside($db,$plan,$title,$email,$origin,$password,$sections,$modulePages);
         });
     } finally {fclose($lock);}
 }

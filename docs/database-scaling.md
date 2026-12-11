@@ -544,5 +544,14 @@ lines on stdin contain the restricted database runtime password and the new webs
 password, in that order. Run from a fresh distribution. The command checks the physical schema
 and module receipts before creating the owner, applying the core settings and activating the selected
 components. All changes share a single transaction. Repeating setup preserves the original
-credentials and configuration. The returned summary contains the theme, origin, language and
-component IDs. Web request-time PostgreSQL connections and page initialization are separate stages.
+credentials and configuration. The same transaction initializes the default access roles, landing page,
+content types, navigation, declared sections, module placements and their translations. Module activation
+checks the PDO driver for the selected database. The test matrix also exercises a module setting through
+its own settings writer and verifies the stored value. The returned summary contains the theme, origin,
+language and component IDs.
+
+For a database prepared by the earlier configuration-only CLI, repeat the site command with its
+original target, schema receipt, site details and website owner's password. It authenticates the
+existing owner, matches the stored settings and creates the initial content once. Existing pages
+or access roles stop this operation. The web application still uses its existing SQLite connection
+outside the PostgreSQL CLI setup transaction.

@@ -22,6 +22,35 @@ function sps_install_pg_password(): string {
     return rtrim($line,"\r\n");
 }
 
+// A previously configured site can finish the initial content phase. Authenticate
+// its existing owner and check the stored composition before writing any rows.
+function sps_install_pg_pending_owner(PDO $db,array $composition,string $title,string $email,string $origin,string $language,string $password): bool {
+    $owner=cms_owner_row($db);
+    if($owner===null) {
+        if($db->query('SELECT 1 FROM core_accounts UNION ALL SELECT 1 FROM core_records LIMIT 1')->fetchColumn()!==false)
+            throw new DomainException('Unexpected application data in the prepared database.');
+        return false;
+    }
+    require_once dirname(__DIR__,2).'/admin-credentials.php';
+    $config=cms_site_settings_read($db);
+    $profile=sps_site_profile_record(null,$db);
+    $state=sps_storage_json_read(sps_data_path('config/module-state.dat'),[],$db);
+    $active=array_keys(array_filter($state,static fn($value)=>$value===true));sort($active,SORT_STRING);
+    $wanted=$composition['selection']['activate'];sort($wanted,SORT_STRING);
+    if((int)$db->query('SELECT count(*) FROM core_accounts')->fetchColumn()!==1||
+        !sps_admin_password_verify($password,$owner['password_hash'])||$email!==$owner['email']||
+        $config['header']!==htmlspecialchars($title,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')||$config['template']!==$composition['theme']||
+        $profile['origin']!==$origin||$profile['core_blocks']!==$composition['selection']['blocks']||
+        cms_language_settings_snapshot($db)['default']!==$language||$active!==$wanted)
+        throw new DomainException('Existing ownership or installation configuration differs.');
+    foreach($composition['settings_plan'] as $target=>$entry) {
+        $values=cms_component_settings_read($db,$target,$entry)['values'];
+        foreach($entry['desired'] as $key=>$value) if($values[$key]!==$value)
+            throw new DomainException('Existing component settings differ.');
+    }
+    return true;
+}
+
 function sps_install_pg_configure_inside(PDO $db,array $composition,array $site,string $password): array {
     if(array_diff(array_keys($site),['title','email','origin','language'])||
         !is_string($site['title']??null)||!is_string($site['email']??null)||!is_string($site['origin']??null))
@@ -30,10 +59,18 @@ function sps_install_pg_configure_inside(PDO $db,array $composition,array $site,
     $origin=sps_site_primary_choice(sps_site_origin_configured(null,$db),$origin);
     $language=$site['language']??$composition['setup']['default_locale'];
     if(!in_array($language,CMS_LOCALE_IDS,true)) throw new InvalidArgumentException('Unsupported installation language.');
-    $config=sps_install_owner_inside($db,$title,$email,$password,$composition['theme']);
-    sps_install_language_inside($db,$language);
-    sps_install_components_inside($db,$composition,$origin);
-    cms_site_config_write_inside($db,$config);
+    $setup=$composition['setup'];
+    $builder=sps_install_profile_model(cms_site_builder_model(null,$origin),$language,true,$setup);
+    $sections=['sections'=>$builder['rows'],'sections_complete'=>'1','site_language'=>$language];
+    $placements=sps_install_module_plan(cms_origin_normalize($origin),$language,$setup,$composition['selection']);
+    $pending=sps_install_pg_pending_owner($db,$composition,$title,$email,$origin,$language,$password);
+    cms_db_seed_site_inside($db);
+    if($pending) {
+        sps_install_home_language($db,$language,$setup);
+        sps_install_start_pages_inside($db,$sections,$origin,$placements,$language,$setup);
+    } else {
+        sps_install_site_inside($db,$composition,$title,$email,$origin,$password,$sections,$placements);
+    }
     return ['schema'=>CMS_DB_SCHEMA,'origin'=>$origin,'theme'=>$composition['theme'],'language'=>$language,
         'active_modules'=>$composition['selection']['activate'],'blocks'=>$composition['selection']['blocks']];
 }

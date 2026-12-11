@@ -81,7 +81,11 @@ def run(php, bindir, work):
         for role in (OWNER, RUNTIME):
             sql(f"CREATE ROLE {role} LOGIN PASSWORD '{passwords[role]}'")
         core_ddl = None
-        for dbname, choice in [('clean_basic', {'mode': 'manual'}), ('clean_veda', {'mode': 'theme', 'theme': 'veda'})]:
+        custom = {'mode': 'manual', 'modules': ['news-digest'], 'component_settings': {
+            'core:language': {'version': 1, 'values': {'digest': 'de'}},
+            'module:news-digest': {'version': 1, 'values': {'sort_order': 'oldest'}}}}
+        for dbname, choice in [('clean_basic', {'mode': 'manual'}), ('clean_veda', {'mode': 'theme', 'theme': 'veda'}),
+                               ('clean_custom', custom)]:
             sql(f'CREATE DATABASE {dbname} OWNER {OWNER} TEMPLATE template0')
             sql(f'REVOKE ALL ON DATABASE {dbname} FROM PUBLIC; GRANT CONNECT ON DATABASE {dbname} TO {OWNER},{RUNTIME}')
             sql('REVOKE ALL ON SCHEMA public FROM PUBLIC', dbname)
@@ -105,7 +109,7 @@ def run(php, bindir, work):
             install('prepare', target, receipt, succeeds=False)
             assert sql(exists, dbname) == 'f'
             receipt.write_text(json.dumps(preview))
-            if choice['mode'] == 'manual':
+            if dbname == 'clean_basic':
                 sql('CREATE TABLE public.keep_data(n int); INSERT INTO public.keep_data VALUES (42)', dbname)
                 install('prepare', target, receipt, succeeds=False)
                 assert sql('SELECT n FROM public.keep_data', dbname) == '42' and sql(exists, dbname) == 'f'
@@ -129,7 +133,7 @@ def run(php, bindir, work):
             tables = sql("SELECT count(*) FROM pg_tables WHERE schemaname='cms_site'", dbname)
             modules = sql('SELECT count(*) FROM cms_site.core_module_schema', dbname)
             assert int(modules) == len(preview['context']['modules'])
-            assert (int(modules) > 0) == (choice['mode'] == 'theme')
+            assert (int(modules) > 0) == (dbname != 'clean_basic')
             assert sql('SELECT version FROM cms_site.core_schema_migrations WHERE checkpoint_id IS NULL ORDER BY version', dbname) == '70'
             assert sql('SELECT count(*) FROM cms_site.core_database_updates', dbname) == '0'
             install('prepare', target, receipt, succeeds=False)
@@ -162,7 +166,16 @@ def run(php, bindir, work):
             assert sql('SELECT count(*) FROM cms_site.core_accounts', dbname) == '0'
             assert sql('SELECT count(*) FROM cms_site.core_records', dbname) == '0'
 
-            result = configure()
+            assert sql('SELECT count(*) FROM cms_site.core_pages', dbname) == '0'
+            assert sql('SELECT count(*) FROM cms_site.core_named_roles', dbname) == '0'
+            if dbname == 'clean_custom':
+                with concurrent.futures.ThreadPoolExecutor(2) as pool:
+                    jobs = [pool.submit(configure) for _ in range(2)]
+                completed = [job.result() for job in jobs if job.exception() is None]
+                assert len(completed) == 1, 'Expected exactly one completed installation'
+                result = completed[0]
+            else:
+                result = configure()
             template_id = choice.get('theme', 'base-minimal')
             assert result['theme'] == template_id and result['schema'] == 70
             assert result['origin'] == origin and result['language'] == 'en'
@@ -177,16 +190,61 @@ def run(php, bindir, work):
             command([php, '-r', """[$p,$h]=json_decode(stream_get_contents(STDIN),true);
                 exit(str_starts_with($h,'sps-v2:') && password_verify(hash('sha256',$p),substr($h,7)) ? 0 : 1);"""],
                     environ=env, stdin=json.dumps([site_password, stored]))
-            assert record('languages.json') == {'default': 'en', 'digest': 'en'}
+            assert record('languages.json') == {'default': 'en', 'digest': 'de' if dbname == 'clean_custom' else 'en'}
             profile = record('site-profile.json')
             assert profile['origin'] == origin and profile['core_blocks'] == result['blocks']
             enabled = sorted(k for k,v in record('module-state.dat').items() if v)
             assert enabled == sorted(result['active_modules'])
+            recipe = json.loads((distribution / 'templates' / template_id / 'template.json').read_text())['setup']
+            routes = {p['address'].strip('/') for p in recipe['profiles'].values()}
+            expected_slugs = sorted({'index'} | routes | {p['slug'] for p in recipe['module_pages']})
+            address = "coalesce(ltrim(s.route_path,'/'),p.slug)"
+            pages = "cms_site.core_pages p LEFT JOIN cms_site.core_site_sections s ON s.page_uid=p.uid"
+            published = sql(f"SELECT {address} FROM {pages} WHERE p.published=1 ORDER BY 1", dbname).splitlines()
+            assert published == expected_slugs, (published, expected_slugs)
+            nav = sql(f"SELECT {address} FROM {pages} JOIN cms_site.core_navigation_links n ON p.uid=n.page_uid "
+                      "WHERE n.group_id='gorizont' ORDER BY 1", dbname)
+            assert nav.splitlines() == expected_slugs
+            assert sql("SELECT role_id FROM cms_site.core_roles WHERE role_id='member'", dbname) == 'member'
+            assert sql('SELECT route_path FROM cms_site.core_site_sections ORDER BY route_path', dbname).splitlines() == sorted('/'+p for p in routes)
+            for page in recipe['module_pages']:
+                placement = sql(f"SELECT p.title||'|'||b.module_id FROM cms_site.core_pages p JOIN cms_site.core_page_blocks b "
+                                f"ON b.page_uid=p.uid WHERE p.slug='{page['slug']}' AND b.enabled=1", dbname)
+                assert placement == page['titles']['en'] + '|' + page['module']
+            assert sql("SELECT count(*) FROM cms_site.core_content_translations t JOIN cms_site.core_pages p ON t.subject=p.uid "
+                       "WHERE p.slug='index' AND t.locale='ru'", dbname) == '1'
+            if dbname == 'clean_custom':
+                prefix = sql("SELECT table_prefix FROM cms_site.core_module_schema WHERE module_id='news-digest'", dbname)
+                catalog = json.loads(sql(f"SELECT payload FROM cms_site.{prefix}records WHERE record_key='catalog.dat'", dbname))
+                assert catalog['sort_order'] == 'oldest'
+            print(f'{dbname} pages={len(expected_slugs)} sections={len(routes)} placements={len(recipe["module_pages"])} PASS', flush=True)
             configure(secrets.token_hex(24), success=False)
             assert config == record('config.dat') and sql('SELECT count(*) FROM cms_site.core_accounts', dbname) == '1'
             assert sql("SELECT password_hash FROM cms_site.core_accounts WHERE login='owner'", dbname) == stored
             assert install('verify', target, receipt) == preview
             assert not list((distribution / 'data').rglob('*.sqlite3*'))
+            if dbname == 'clean_basic':
+                # Reproduce a configuration-only installation using just its stored account
+                # and settings. The previous phase did not create site content or ACL rows.
+                sql(f'CREATE DATABASE clean_pending OWNER {OWNER} TEMPLATE template0')
+                sql(f'REVOKE ALL ON DATABASE clean_pending FROM PUBLIC; GRANT CONNECT ON DATABASE clean_pending TO {OWNER},{RUNTIME}')
+                sql('REVOKE ALL ON SCHEMA public FROM PUBLIC', 'clean_pending')
+                target_record = json.loads(site_target.read_text())
+                site_target.write_text(json.dumps({**target_record, 'database': 'clean_pending'}))
+                pending_review = install('preview', site_target)
+                receipt.write_text(json.dumps(pending_review))
+                install('prepare', site_target, receipt)
+                rows = pg('pg_dump', '-w', '-U', ADMIN, '-d', dbname, '--data-only', '--column-inserts',
+                          '--table=cms_site.core_records', '--table=cms_site.core_accounts', '--table=cms_site.core_site_owner',
+                          environ=dict(pg_env, PGPASSWORD=passwords[ADMIN])).stdout
+                sql(rows, 'clean_pending')
+                configure('wrong-password', success=False)
+                assert sql('SELECT count(*) FROM cms_site.core_pages', 'clean_pending') == '0'
+                assert configure() == result
+                assert sql('SELECT count(*) FROM cms_site.core_pages', 'clean_pending') == '1'
+                assert sql('SELECT password_hash FROM cms_site.core_accounts', 'clean_pending') == stored
+                configure(success=False)
+                print('clean_pending existing owner and settings preserved; pages initialized once PASS', flush=True)
             print(f'{dbname} owner=1 theme={template_id} active_modules={len(enabled)} retry=protected PASS', flush=True)
             print(f"{dbname} schema=70 tables={tables} modules={modules} update_history=0 PASS", flush=True)
     finally:
