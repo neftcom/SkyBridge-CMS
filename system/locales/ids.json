@@ -1991,5 +1991,9 @@
   "ui_context_site": 372,
   "native_confirm": 1347,
   "thematic_blocks": 1497,
-  "document_prepare_apply": 306
+  "document_prepare_apply": 306,
+  "visualizer_wheel_layer_signs": 1969,
+  "visualizer_wheel_layer_houses": 1970,
+  "visualizer_wheel_layer_axes": 1971,
+  "visualizer_wheel_layer_aspects": 1972
 }

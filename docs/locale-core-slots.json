@@ -1967,7 +1967,11 @@
     "astro_calculations_yogini_ulka",
     "astro_calculations_yogini_siddha",
     "astro_calculations_yogini_sankata",
-    "astro_calculations_yogini_title"
+    "astro_calculations_yogini_title",
+    "visualizer_wheel_layer_signs",
+    "visualizer_wheel_layer_houses",
+    "visualizer_wheel_layer_axes",
+    "visualizer_wheel_layer_aspects"
   ],
   "aliases": {
     "content_files": "files",

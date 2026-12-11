@@ -65,11 +65,12 @@ foreach($cluster as $i=>$angle) astro_check(cms_geometry_angle($cluster[($i+1)%1
 $palette=['background'=>'#ffffff','foreground'=>'#263531','hard_aspect'=>'#a64c38','soft_aspect'=>'#36788a',
     'other_aspect'=>'#777777','marker'=>'#b78a45','marker_border'=>'#685021','asc'=>'#527a66','mc'=>'#aa783e'];
 $scene=mod_astro_calculations__wheel_scene($a,$f,'Wheel <fixture>',$palette);
-$svg=cms_visualizer_svg($scene);$bodyObjects=array_column($scene['layers'][4]['objects'],null,'id');
-astro_check(count($scene['layers'][1]['objects'])===3&&count($scene['layers'][2]['objects'])===count($f['aspects'])&&
+$svg=cms_visualizer_svg($scene);$layers=array_column($scene['layers'],'objects','id');
+$bodyObjects=array_column($layers['wheel-bodies'],null,'id');$axes=array_column($layers['wheel-axes'],null,'id');
+astro_check(count($layers['wheel-rings'])===3&&count($layers['wheel-aspects'])===count($f['aspects'])&&
     count(array_filter($bodyObjects,static fn($o)=>$o['type']==='circle'))===12&&
-    $bodyObjects['asc-axis']['x2']==='39'&&$bodyObjects['asc-axis']['y2']==='210'&&
-    $bodyObjects['dsc-axis']['x2']==='381'&&$bodyObjects['dsc-axis']['y2']==='210'&&
+    $axes['asc-axis']['x2']==='39'&&$axes['asc-axis']['y2']==='210'&&
+    $axes['dsc-axis']['x2']==='381'&&$axes['dsc-axis']['y2']==='210'&&
     str_contains($svg['svg'],'Wheel &lt;fixture&gt;'),'Shared wheel renderer and exact aspect/axis geometry');
 $style=json_decode(file_get_contents(dirname(__DIR__).'/templates/admin/assets/astrology/chart-style.json'),true,512,JSON_THROW_ON_ERROR);
 $atlas=$style['diagram']+array_map(static fn($v)=>$v['paper'],$style['elements']);
@@ -88,7 +89,7 @@ foreach([[359,1,0,359],[1,359,0,1],[310,8,60,10],[50,348,60,350],
     }
 }
 echo "ASTRO_ORB_GEOMETRY=PASS direct, reverse, zero crossing, conjunction and opposition at three rotations\n";
-$bands=array_slice($styled['layers'][0]['objects'],1);
+$bands=array_column($styled['layers'],'objects','id')['wheel-sign-bands'];
 astro_check(count($bands)===12&&count(array_unique(array_map(static fn($b)=>$b['style']['fill'],$bands)))===4
     &&$bands[0]['style']['fill']===$bands[4]['style']['fill'],'Twelve sign bands share four element inks');
 foreach(['north','south'] as $layout) {

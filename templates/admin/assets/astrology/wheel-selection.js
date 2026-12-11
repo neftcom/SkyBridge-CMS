@@ -2,7 +2,29 @@
 function bindWheel(root) {
     const picker = root.querySelector('[data-wheel-picker]');
     const svg = root.querySelector('svg');
-    if (!picker || !svg) return;
+    if (!svg) return;
+    const layers = root.querySelector('[data-wheel-layers]');
+    const aspectLayer = svg.querySelector('[data-layer-id="wheel-aspects"]');
+    const onLayersChanged = () => root.dispatchEvent(new Event('astro:wheel-layers'));
+    if (layers) {
+        for (const control of layers.querySelectorAll('[data-wheel-layer]')) {
+            const id = control.dataset.wheelLayer;
+            const groups = [svg.querySelector('[data-layer-id="wheel-' + id + '"]')];
+            if (id === 'signs') groups.push(svg.querySelector('[data-layer-id="wheel-sign-bands"]'));
+            if (groups.some(group => !group)) {
+                control.disabled = true;
+                continue;
+            }
+            const apply = () => {
+                for (const group of groups) group.setAttribute('display', control.checked ? 'inline' : 'none');
+                onLayersChanged();
+            };
+            control.addEventListener('change', apply);
+            apply();
+        }
+        layers.hidden = false;
+    }
+    if (!picker) return;
     const select = picker.querySelector('[data-wheel-select]');
     const reading = picker.querySelector('[data-wheel-reading]');
     const headers = Array.from(picker.querySelectorAll('thead th'), cell => cell.textContent.trim());
@@ -51,7 +73,7 @@ function bindWheel(root) {
             for (const el of [edge.line, edge.row, ...edge.members]) el?.classList.add('wheel-picked');
         }
         for (const cell of cells) cell.classList.toggle('wheel-picked', selected.includes(aspects.get(cell.dataset.wheelChoice)));
-        const showOrb = Boolean(aspect && orbLayer && guide && aspect.marks.every(Boolean));
+        const showOrb = Boolean(aspect && aspectLayer?.getAttribute('display') !== 'none' && orbLayer && guide && aspect.marks.every(Boolean));
         if (orbLayer) orbLayer.setAttribute('display', showOrb ? 'inline' : 'none');
         if (guide) guide.hidden = !showOrb;
         if (showOrb) {
@@ -69,10 +91,12 @@ function bindWheel(root) {
             reading.textContent = '';
         }
     }
+    root.addEventListener('astro:wheel-layers', update);
     select.addEventListener('change', update);
     // Compare finite chords in screen pixels so short conjunctions can be
     // selected by touch as well. The native picker disambiguates intersections.
     svg.addEventListener('click', event => {
+        if (aspectLayer?.getAttribute('display') === 'none') return;
         const matrix = svg.getScreenCTM();
         if (!matrix) return;
         let nearest = null;

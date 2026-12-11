@@ -30,6 +30,29 @@ def check(page, *, has_preferred=False):
     meter = root.locator('[data-wheel-meter]')
     assert meter.is_visible()
     assert meter.evaluate('el => [el.value, el.max]') == [float(row.get_attribute(k)) for k in ('data-orb', 'data-limit')]
+    layers = root.locator('[data-wheel-layers]')
+    layers.locator('summary').click()
+    def toggle(layer):
+        return layers.locator(f'[data-wheel-layer="{layer}"]')
+    def item(name):
+        return root.locator(f'[data-object-id="{name}"]')
+    for layer, hidden, visible in [
+        ('signs', ['band-1', 'sign-1-label'], ['house-1-label', 'asc-label']),
+        ('houses', ['house-1-label', 'house-1-edge'], ['sign-1-label', 'asc-label']),
+        ('axes', ['asc-label', 'mc-axis'], ['house-1-edge', 'body-1-marker']),
+        ('bodies', ['body-1-marker', 'body-1-tick'], ['mc-axis', 'sign-1-label']),
+    ]:
+        toggle(layer).uncheck()
+        assert all(not item(name).is_visible() for name in hidden)
+        assert all(item(name).is_visible() for name in visible)
+        toggle(layer).check()
+        assert all(item(name).is_visible() for name in hidden)
+    toggle('aspects').uncheck()
+    assert not orb.is_visible() and not meter.is_visible() and not item(key).is_visible()
+    assert select.input_value()==key and names in root.locator('[data-wheel-reading]').inner_text()
+    toggle('aspects').check()
+    assert orb.is_visible() and meter.is_visible() and item(key).is_visible()
+    layers.locator('summary').click()
     select.select_option('')
     assert root.locator('.wheel-picked').count() == 0 and not root.locator('[data-wheel-reading]').inner_text()
     assert not meter.is_visible() and not orb.is_visible()

@@ -81,8 +81,8 @@ function cms_visualizer_astro_sign_band(int $sign,float $asc,string $ink): array
 }
 function cms_visualizer_astro_wheel_scene(array $chart,array $aspectedPairs,string $title,array $palette,array $w): array {
     $p=cms_visualizer_astro_diagram_palette($palette);
-    $bands=[];$axis=[];$aspects=[];$labels=[];$bodies=[];$center=[210,210];
-    foreach([197,171,60] as $i=>$radius) $axis[]=cms_visualizer_astro_diagram_circle('ring-'.$i,$center,$radius,'none',$p['foreground']);
+    $bands=[];$rings=[];$aspects=[];$signs=[];$houses=[];$bodies=[];$axes=[];$center=[210,210];
+    foreach([197,171,60] as $i=>$radius) $rings[]=cms_visualizer_astro_diagram_circle('ring-'.$i,$center,$radius,'none',$p['foreground']);
     $longitudes=array_column($chart['positions'],'longitude','body');
     foreach($aspectedPairs as $i=>$a) {
         if(!isset($longitudes[$a['a']],$longitudes[$a['b']])) continue;
@@ -94,13 +94,13 @@ function cms_visualizer_astro_wheel_scene(array $chart,array $aspectedPairs,stri
     foreach($w['signs'] as $s) {
         $id='sign-'.$s['sign'];
         $bands[]=cms_visualizer_astro_sign_band($s['sign'],(float)$chart['ascendant'],cms_visualizer_astro_sign_ink($s['sign'],$p));
-        $labels[]=cms_visualizer_astro_diagram_line($id.'-edge',$s['from'],$s['to'],$p['foreground']);
-        $labels[]=cms_visualizer_astro_diagram_label($id.'-label',$s['label'],cms_visualizer_astro_sign_glyph($s['sign']),cms_visualizer_astro_sign_ink($s['sign'],$p));
+        $signs[]=cms_visualizer_astro_diagram_line($id.'-edge',$s['from'],$s['to'],$p['foreground']);
+        $signs[]=cms_visualizer_astro_diagram_label($id.'-label',$s['label'],cms_visualizer_astro_sign_glyph($s['sign']),cms_visualizer_astro_sign_ink($s['sign'],$p));
     }
     foreach($w['cusps'] as $s) {
         $id='house-'.$s['house'];
-        $labels[]=cms_visualizer_astro_diagram_line($id.'-edge',$s['from'],$s['to'],$p['foreground'],$s['kind']==='angular'?'1.5':'0.8');
-        $labels[]=cms_visualizer_astro_diagram_label($id.'-label',$s['label'],(string)$s['house'],$p['foreground'],10);
+        $houses[]=cms_visualizer_astro_diagram_line($id.'-edge',$s['from'],$s['to'],$p['foreground'],$s['kind']==='angular'?'1.5':'0.8');
+        $houses[]=cms_visualizer_astro_diagram_label($id.'-label',$s['label'],(string)$s['house'],$p['foreground'],10);
     }
     foreach($w['markers'] as $m) {
         $id='body-'.$m['number'];
@@ -113,17 +113,20 @@ function cms_visualizer_astro_wheel_scene(array $chart,array $aspectedPairs,stri
     foreach($w['axes'] as $key=>$longitude) {
         $angle=(float)$longitude;
         $color=$p[in_array($key,['asc','dsc'],true)?'asc':'mc'];
-        $bodies[]=cms_visualizer_astro_diagram_line($key.'-axis',
+        $axes[]=cms_visualizer_astro_diagram_line($key.'-axis',
             cms_visualizer_astro_wheel_point($angle,$asc,148),cms_visualizer_astro_wheel_point($angle,$asc,171),$color,'1.8');
-        $bodies[]=cms_visualizer_astro_diagram_label($key.'-label',cms_visualizer_astro_wheel_point($angle,$asc,201),strtoupper($key),$p['foreground'],9);
+        $axes[]=cms_visualizer_astro_diagram_label($key.'-label',cms_visualizer_astro_wheel_point($angle,$asc,201),strtoupper($key),$p['foreground'],9);
     }
     return cms_visualizer_scene(['format'=>1,'title'=>$title,'description'=>'','width'=>420,'height'=>420,
         'layers'=>[['id'=>'diagram-background','visible'=>true,'objects'=>[
-            cms_visualizer_chart_rect('background',0,0,420,420,$p['background']),...$bands]],
-            ['id'=>'wheel-rings','visible'=>true,'objects'=>$axis],
+            cms_visualizer_chart_rect('background',0,0,420,420,$p['background'])]],
+            ['id'=>'wheel-sign-bands','visible'=>true,'objects'=>$bands],
+            ['id'=>'wheel-rings','visible'=>true,'objects'=>$rings],
             ['id'=>'wheel-aspects','visible'=>true,'objects'=>$aspects],
-            ['id'=>'wheel-houses-signs','visible'=>true,'objects'=>$labels],
-            ['id'=>'wheel-bodies','visible'=>true,'objects'=>$bodies]]]);
+            ['id'=>'wheel-signs','visible'=>true,'objects'=>$signs],
+            ['id'=>'wheel-houses','visible'=>true,'objects'=>$houses],
+            ['id'=>'wheel-bodies','visible'=>true,'objects'=>$bodies],
+            ['id'=>'wheel-axes','visible'=>true,'objects'=>$axes]]]);
 }
 
 // Place the second body and the nearest exact ray on the same wheel radius.

@@ -24,3 +24,7 @@
 .astro-natal-matrix button[data-kind=soft]{background:#207685}
 .astro-natal-matrix button[data-kind=other]{background:#72588e}
 .astro-natal-matrix button.wheel-picked{outline:3px solid #795320;outline-offset:-3px}
+
+.astro-wheel-layers{width:fit-content;max-width:100%;margin-block:.5rem}
+.astro-wheel-layers summary{cursor:pointer}
+.astro-wheel-layers label{display:inline-flex;align-items:center;gap:.35rem;min-height:2.75rem;margin-inline-end:.85rem}

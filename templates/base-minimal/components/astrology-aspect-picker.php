@@ -4,6 +4,12 @@
 $numbers=array_flip(array_column($wheelPositions,'body'));
 $wheelText=static fn(string $id): string=>cms_h(cms_t('visualizer_wheel_'.$id));
 ?>
+<details class="astro-wheel-layers" data-wheel-layers hidden>
+<summary><?=cms_h(cms_t('visualizer_layers'))?></summary>
+<?php foreach(['signs','houses','axes','bodies','aspects'] as $layer): if($layer==='aspects'&&!$wheelPairs)continue; ?>
+<label><input type="checkbox" checked data-wheel-layer="<?=$layer?>"> <?=$layer==='bodies'?cms_h(cms_t('visualizer_sky_bodies')):$wheelText('layer_'.$layer)?></label>
+<?php endforeach; ?>
+</details>
 <?php if($wheelPairs): ?>
 <div class="astro-wheel-picker" data-wheel-picker>
 <label hidden data-wheel-control><?=$wheelText('select')?>
@@ -27,6 +33,6 @@ $wheelText=static fn(string $id): string=>cms_h(cms_t('visualizer_wheel_'.$id));
 <th scope="row"><?=$wheelBody($a)?> · <?=$wheelBody($b)?></th>
 <td><?=cms_h($pair['aspect'])?>°</td><td><?=cms_h($pair['separation'])?>°</td><td><?=cms_h($pair['orb'])?>°</td></tr>
 <?php endforeach; ?></tbody></table></details></div>
-<link rel="stylesheet" href="/templates/admin/assets/astrology/wheel-selection.css?v=3">
-<script type="module" src="/templates/admin/assets/astrology/wheel-selection.js?v=3"></script>
 <?php endif; ?>
+<link rel="stylesheet" href="/templates/admin/assets/astrology/wheel-selection.css?v=4">
+<script type="module" src="/templates/admin/assets/astrology/wheel-selection.js?v=4"></script>

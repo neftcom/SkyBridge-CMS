@@ -1966,3 +1966,7 @@ JSON сетки региона: region, anchor_longitude, window_rows, window_co
 Сиддха
 Санката
 Йогини-даша
+Знаки зодиака
+Дома
+Оси карты
+Аспекты
