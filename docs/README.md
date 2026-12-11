@@ -5,6 +5,19 @@ are Geometry, Position, Astronomy and Astrology. Application modules own domain
 behavior and data; templates own presentation and setup recipes. The neutral
 theme and Veda are two selectable compositions of this same platform.
 
+## Where to start
+
+| Task | Entry point |
+|---|---|
+| Configure pages, permissions and templates | [Language manuals](#manuals-by-language) |
+| Install a site or select its database | [Runtime requirements](runtime-dependencies.md) and [PostgreSQL web setup](database-scaling.md#selecting-the-database-in-the-web-installer) |
+| Operate an installed site | [Administration and updates](admin-updates.md) and [protected update service](update-agent.md) |
+| Develop a module, block or theme | [Platform description and API](#platform-description-and-api) |
+| Work on sky, terrain, charts or interpretation | [Veda guide](veda/README.md) and [component and output reference](veda-integration.md) |
+| Qualify a build | [Isolated acceptance stand](acceptance-stand.md) |
+
+## Runtime at a glance
+
 The authoritative application identity is [VERSION](../VERSION).
 
 | Runtime contract | Value |
@@ -18,7 +31,7 @@ The authoritative application identity is [VERSION](../VERSION).
 | Technical block catalogue | 2 |
 | Theme setup contract | 2 |
 | SQLite | 3.54.1+ |
-| PostgreSQL | 16+, separately qualified physical candidate, not an installation target |
+| PostgreSQL | 16+, reviewed empty database with separate setup and runtime roles |
 | PHP | 8.4 |
 | Presets | news, forum, gallery, blog |
 
@@ -29,7 +42,7 @@ The authoritative application identity is [VERSION](../VERSION).
 | [Architecture](architecture.md) | Ownership, common data and access boundaries |
 | [Platform requirements](development-plan.md) | Permanent implementation and integration requirements |
 | [Unified core API](core-api-reference.md) | Typed core and technical-block operations |
-| [Technical libraries](core-service-blocks.md) | Geometry, Position, Astronomy and their dependencies |
+| [Technical libraries](core-service-blocks.md) | Shared block contracts, dependencies and access |
 | [Module catalogue and API](modules-reference.md) | Module functions, rights and operations |
 | [Module package contract](module-package-layout.md) | Required files, manifest, schema, package lifecycle |
 | [Presentation blocks and template requirements](presentation-reference.md) | Collection/detail views, block functions, variants, setup |
@@ -44,6 +57,9 @@ The authoritative application identity is [VERSION](../VERSION).
 | [Purchased access](paid-access.md) | Entitlements and authorized use |
 
 ## Manuals by language
+
+The table lists the six translated manuals. The site also offers Sanskrit
+(`sa`). See [Sanskrit interface and edition languages](veda/interpretation-implementation.md).
 
 | Language | Core | Modules | Templates | Commands |
 |---|---|---|---|---|

@@ -1,6 +1,6 @@
 # Architecture and ownership
 
-SkyBridge CMS is a PHP application with its own core, universal relational data model and optional independent packages. SQLite is the supported installation backend; PostgreSQL is the second-backend development target, not a separate CMS. Ordinary website functions work without AI, a third-party application framework or an external server database. The core is the only owner of shared identities, authorization and common operations; templates own presentation; application modules own specific behavior and their private data. The [platform requirements](development-plan.md) describe permanent implementation boundaries.
+SkyBridge CMS is a PHP application with its own core, universal relational data model and optional independent packages. Fresh installations create schema 70 on SQLite or on a reviewed empty PostgreSQL database. The site uses the backend selected during setup. Ordinary website functions work without AI, a third-party application framework or an external server database. The core is the only owner of shared identities, authorization and common operations; templates own presentation; application modules own specific behavior and their private data. The [platform requirements](development-plan.md) describe permanent implementation boundaries.
 
 ## Database subsystem and core contracts
 

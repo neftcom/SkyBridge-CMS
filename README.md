@@ -5,11 +5,11 @@ constructor, editor, visualizer, calculations, scheduling, backup, diagnostics
 and AI services. A site selects autonomous modules and presentation templates.
 Veda is an optional thematic composition of the same CMS, not a fork.
 
-- [Technical documentation](docs/README.md)
+- [Technical documentation](docs/README.md) · [Руководства на русском](docs/ru/README.md)
 - [Unified API](docs/core-api-reference.md)
 - [Modules and their APIs](docs/modules-reference.md)
 - [Presentation blocks and template requirements](docs/presentation-reference.md)
-- [Veda](docs/veda-integration.md)
+- [Veda, astrology and the observer workspace](docs/veda/README.md)
 - [Vendor localization](docs/vendor-localization.md)
 - [Application identity](VERSION)
 

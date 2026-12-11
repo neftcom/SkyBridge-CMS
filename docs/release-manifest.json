@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "e8985bd53804400452b6d48c0cccba0891a5f6bf",
-  "local_candidate": "Resume prepared Veda test deployments across SSH disconnects",
-  "inventory_sha256": "7c72b028bb0b0bc61ee3c876251a6921ae4125b53d7745779d3bae8da4babd97",
+  "base_code_commit": "a637e109d355eda826f92d88eb8ff316360ea48f",
+  "local_candidate": "Align platform guides with fresh schema 70 installation and backend selection",
+  "inventory_sha256": "64e6912f7305864499f1c043e302d77bba0c5e4377eae1b0c7247764b3e399b7",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -48,8 +48,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 1400,
-      "git_blob_sha1": "978acd6b39658f6a3ad7e31fbd8d22d8deb63298"
+      "bytes": 1500,
+      "git_blob_sha1": "94db8920ca9b9851d20ecf1e8082dca9192d1fd9"
     },
     {
       "path": "VERSION",
@@ -153,8 +153,8 @@
     },
     {
       "path": "docs/README.md",
-      "bytes": 4481,
-      "git_blob_sha1": "127560d32a126b56fe5a211eff7245ec492dd2da"
+      "bytes": 5430,
+      "git_blob_sha1": "9e42e8c7da9dd985ee7284089c45dddc52d4f5f1"
     },
     {
       "path": "docs/acceptance-stand.md",
@@ -178,13 +178,13 @@
     },
     {
       "path": "docs/architecture-core.md",
-      "bytes": 8664,
-      "git_blob_sha1": "9af24d4d30e1e72d07864bff0a051ab8fb3acbc9"
+      "bytes": 7484,
+      "git_blob_sha1": "43b3b93ef510029bee0ba00585aa7f86ad356492"
     },
     {
       "path": "docs/architecture.md",
-      "bytes": 11157,
-      "git_blob_sha1": "76ff728f687dbb3255aea16aa82bbb284c0bd622"
+      "bytes": 11178,
+      "git_blob_sha1": "22113ed7c1b62bddc2ee5145550a67319ee37e7e"
     },
     {
       "path": "docs/be/README.md",
@@ -238,8 +238,8 @@
     },
     {
       "path": "docs/database-scaling.md",
-      "bytes": 80476,
-      "git_blob_sha1": "c240b39b7f91da8b05ae1efff3d1329ac5db7100"
+      "bytes": 77940,
+      "git_blob_sha1": "cc6e88647e21c196bc959a10dace32cff44088c7"
     },
     {
       "path": "docs/de/README.md",
@@ -268,8 +268,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 24159,
-      "git_blob_sha1": "2a717d4e98be8feed972860ba52693c9968c1eb5"
+      "bytes": 24217,
+      "git_blob_sha1": "a05b968ec0940d417cdc70eabfb8cc1726186f14"
     },
     {
       "path": "docs/en/README.md",
@@ -453,8 +453,8 @@
     },
     {
       "path": "docs/ru/README.md",
-      "bytes": 424,
-      "git_blob_sha1": "eaf82e7e5b84f6fb55fc71df685377f303f51fd4"
+      "bytes": 1016,
+      "git_blob_sha1": "13906bf4b5be55446ece706908b99eb781264b38"
     },
     {
       "path": "docs/ru/commands.md",
@@ -478,8 +478,8 @@
     },
     {
       "path": "docs/runtime-dependencies.md",
-      "bytes": 8080,
-      "git_blob_sha1": "e272aaf9ade3aef833236e562e7dd2b453905a9a"
+      "bytes": 8021,
+      "git_blob_sha1": "3b568b6ea668e983e5fe2635c99b2cd2e9e2b6ac"
     },
     {
       "path": "docs/source-size-debt.json",

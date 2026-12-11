@@ -1,10 +1,11 @@
 # Runtime dependencies
 
-Core PHP 8.4, qualification PHP 8.4.28+ in the 8.4 branch. SQLite 3.54.1+ must be the actual library used by PDO; the sqlite3 shell version does not prove that. The application uses its own core and standard PHP extensions, not a mandatory application framework. PostgreSQL 16+ and PDO_PGSQL are used only for the separate connection-development candidate. They are not required for SQLite sites and do not yet enable PostgreSQL installation. See [database subsystem](database-scaling.md).
+The core uses PHP 8.4. Qualification runs use PHP 8.4.28 or later in the 8.4 branch. On SQLite, verify that PDO links to SQLite 3.54.1 or later. On PostgreSQL, use PostgreSQL 16 or later, PDO_PGSQL, a reviewed empty UTF8 database and the setup and runtime roles described in [database setup](database-scaling.md#fresh-postgresql-schema).
 
 | Scope | Dependencies | Purpose |
 |---|---|---|
-| Core | ctype, fileinfo, filter, hash, iconv, json, pdo, pdo_sqlite, session, zlib | Typed data, MIME, SQLite, sessions and positional dictionaries |
+| Core | ctype, fileinfo, filter, hash, iconv, json, pdo, session, zlib | Typed data, MIME, sessions and positional dictionaries |
+| Database connection | pdo_sqlite for SQLite, pdo_pgsql for PostgreSQL | Driver for the selected site backend |
 | Editing and import | dom, libxml | HTML/XML validation and feeds; changed HTML is refused without validator |
 | Archives | zip | ZIP packaging, backup and maintenance; unpacked core does not need ZIP to render |
 | Images | gd, exif, WebP | Verified derivatives and orientation; original and ACL remain authoritative |

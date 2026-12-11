@@ -14,8 +14,9 @@
   coherent backups and controlled restore. Do not retain obsolete internal
   development formats as alternate runtime paths.
 - The [architecture](architecture.md) and [database contracts](database-scaling.md)
-  define ownership and backend requirements. SQLite is installable;
-  PostgreSQL physical schemas do not independently authorize installation.
+  define ownership and backend requirements. Create schema 70 directly on a fresh
+  SQLite site or through reviewed PostgreSQL setup. Qualify maintenance and
+  recovery for each backend separately.
 
 ## Modules and technical libraries
 
@@ -117,7 +118,7 @@ Implementation sequence:
    Each astrology type has one independently installable module covering its
    specific calculations, evaluation, rule-based interpretation and optional
    AI interpretation. Domain operations shared by two or more modules belong
-   to the owning thematic block. See the [method ownership and migration plan](veda/astrology.md).
+   to the owning thematic block. See the [method ownership and shared operations](veda/astrology.md).
 6. Qualify exact package composition, missing/disabled vendor and block
    behavior, version compatibility, six-language localization, CSP and
    Trusted Types, data rights, source receipts, time/selection consistency,
