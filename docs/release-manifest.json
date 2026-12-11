@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "39222ac36b06625fbc70dc800e03aab44dd19e74",
-  "local_candidate": "Keep the common roadmap index in English and the Veda roadmap in Russian. Build 20261211005, schema 70.",
-  "inventory_sha256": "31d9423b98d164b209c33e3cf42b0e98fea08d5a8b66011295321bc9678b7362",
+  "base_code_commit": "18bd5ad36df240d9cae3036c4544fe0eeeecc12a",
+  "local_candidate": "Qualify direct clean schema 70 installation and reopening without executed updates. Build 20261211005.",
+  "inventory_sha256": "440df100b208261a90ccb10461473487ff2f7a110ec57c726fa3a2743c17b33f",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -268,8 +268,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 24076,
-      "git_blob_sha1": "f2b46ef80009a933f6356618e9d43d17b3c83df9"
+      "bytes": 24159,
+      "git_blob_sha1": "2a717d4e98be8feed972860ba52693c9968c1eb5"
     },
     {
       "path": "docs/en/README.md",
@@ -828,8 +828,8 @@
     },
     {
       "path": "docs/veda/development-roadmap.md",
-      "bytes": 17528,
-      "git_blob_sha1": "c1ebb3ba4d2da60f5f1350c86e8159f2472318a4"
+      "bytes": 17614,
+      "git_blob_sha1": "c8da615c3e918aa93591ebd2c8e054dd85679c66"
     },
     {
       "path": "docs/veda/interpretation-implementation.md",
@@ -9673,8 +9673,8 @@
     },
     {
       "path": "tests/clean-schema70-database.php",
-      "bytes": 1656,
-      "git_blob_sha1": "8f2f89bfda79df69bc5fc7034c9b6cc72991808f"
+      "bytes": 2193,
+      "git_blob_sha1": "cdffbf4ba5e269bc4f523ac38e65a9ee63d961b6"
     },
     {
       "path": "tests/clean-site-candidate.py",

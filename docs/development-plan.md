@@ -357,9 +357,9 @@ publish credentials or private deployment data. Use the
 ### Integrated installer and astrology roadmap — 2026-12-11
 
 The integration on `work/cms-20261210` combines the sky-first workspace with
-the main-branch installer at logical schema 70. The previously published
-schema-69 candidate is retained as a migration reference. Production
-PostgreSQL admission, signed publication and an actual test-site upgrade
-have their own acceptance results.
+the main-branch installer at logical schema 70. For a new site, initialize the complete schema 70 in an empty database.
+Qualify the clean package with the base template and Veda, check that
+the update history is empty, then reopen the site and verify the same
+baseline. Site installation on PostgreSQL has its own acceptance result.
 
 [Implementation sequence, site and administration interfaces, terrain and charts by method](veda/development-roadmap.md)
