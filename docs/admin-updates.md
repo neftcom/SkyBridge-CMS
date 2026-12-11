@@ -1311,3 +1311,13 @@ new external package-catalog.json, signature and independent receipt;
 it never pushes or publishes a channel. Production qualification,
 operator approval and a separate publication commit remain necessary.
 The new fixture uses ephemeral keys and a disposable Git repository.
+
+The publication contract test builds eight independently reviewed
+synthetic archives (all six families, including a full SQLite migration
+and editor configuration), checks byte-for-byte reproducibility, and
+signs two monotonic catalogues after committing the actual ZIP blobs to
+a disposable Git repository. The signed offers are sent through the
+recipient's private staging path. Verify refusal of modified reviewed
+receipts, migration inputs, artifact digests, changed commits, duplicate
+offers, and catalogue rollback. Neither the builder nor the signer
+replaces a native qualification report.

@@ -7,11 +7,9 @@ The output contains the immutable archive and a separate draft offer.
 """
 import argparse
 import hashlib
-import json
 import os
 from pathlib import Path
 import runpy
-import shutil
 import stat
 import tempfile
 import zipfile
@@ -112,21 +110,24 @@ def build(recipe,output,limits=None):
     target=recipe['target']['receipt'];P['receipt'](family,target)
     sources=recipe['sources'];need(type(sources) is list and bool(sources),'Reviewed source recipes required')
     root,role,after=checked_tree(recipe['target'],family,ident,output,limits)
-    transitions=[];before_rows=[]
+    transitions=[]
     for desc in sources:
         _,_,before=checked_tree(desc,family,ident,output,limits)
-        before_rows.append(before)
         transitions.append({'receipt':desc['receipt'],'files':list(before.values()),
                             'delete':sorted(set(before)-set(after))})
     db=recipe['database']
     P['shape'](db,('effect','backend','native_plan','inputs_root','inputs'),'Invalid database build recipe')
     effect,backend=db['effect'],db['backend'];native=db['native_plan'];inputs=db['inputs']
+    if family in ('block','template'):
+        need(effect=='files-only' and target['schema'] is None,'Block/template packages are files-only')
+    if family.startswith('core-'):
+        need(effect in ('files-only','migration'),'Unsupported core configuration plan')
     inputs=M['inventory'](inputs,M['migration_path'])
     input_files={}
     if inputs:
         ir=canonical_dir(db['inputs_root']);need(separate(ir,output),'Database inputs overlap output')
         st=ir.stat();irole={'uid':st.st_uid,'gid':st.st_gid};K['protected_site'](ir,irole)
-        need(K['walk'](ir,[],irole,False,lambda _:False)==set(inputs),'Exact migration input tree required')
+        K['verify_tree'](ir,irole,inputs)
         for path,row in inputs.items():
             K['transfer'](ir,path,irole,row)
             input_files[path]=(ir,irole,row)

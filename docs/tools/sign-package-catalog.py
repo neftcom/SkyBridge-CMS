@@ -11,7 +11,6 @@ import os
 from pathlib import Path
 import re
 import runpy
-import stat
 import subprocess
 import tempfile
 
@@ -29,8 +28,14 @@ def sign(message,key,der,openssl,work):
     return sig
 
 
+def git_environment():
+    # Ignore ambient repository/object overrides and replacement refs.
+    return {k:v for k,v in os.environ.items() if not k.startswith('GIT_')}
+
+
 def git(repo,*args):
-    return subprocess.check_output(['git','-C',str(repo),*args],timeout=120)
+    return subprocess.check_output(['git','--no-replace-objects','-C',str(repo),*args],
+                                   env=git_environment(),timeout=120)
 
 
 def artifact(repo,offer,work,limits):
@@ -45,8 +50,8 @@ def artifact(repo,offer,work,limits):
     need(int(git(repo,'cat-file','-s',object_name))==a['bytes']<=limits['archive_bytes'],
          'Immutable artifact size differs')
     archive=work/'package.zip';h=hashlib.sha256();count=0
-    with archive.open('xb') as f,subprocess.Popen(['git','-C',str(repo),'cat-file','blob',object_name],
-                                                stdout=subprocess.PIPE) as proc:
+    with archive.open('xb') as f,subprocess.Popen(['git','--no-replace-objects','-C',str(repo),'cat-file','blob',object_name],
+                                                env=git_environment(),stdout=subprocess.PIPE) as proc:
         os.fchmod(f.fileno(),0o600)
         try:
             for chunk in iter(lambda:proc.stdout.read(S['CHUNK']),b''):
