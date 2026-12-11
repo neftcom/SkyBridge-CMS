@@ -1,7 +1,7 @@
 {
   "id": "astro-natal",
   "api": 1,
-  "version": "0.1.0-dev.8",
+  "version": "0.1.0-dev.9",
   "schema_version": 1,
   "storage": "sql",
   "requires": [],
@@ -35,7 +35,7 @@
     },
     "astrology": {
       "api": 1,
-      "min_version": "0.1.22"
+      "min_version": "0.1.23"
     }
   },
   "api_operations": {

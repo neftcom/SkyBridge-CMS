@@ -21,7 +21,7 @@ function mod_astro_interpretation__active_conflicts(array $result): array {
     return array_values($out);
 }
 function mod_astro_interpretation__ai_messages(array $result,string $language): array {
-    if (!in_array($language,['ru','en','de','fr','it','be'],true)) mod_astro_interpretation__fail('invalid_rule_value');
+    if (!isset(cms_ui_languages()[$language])) mod_astro_interpretation__fail('invalid_rule_value');
     $rules=array_values(array_filter($result['rules'],static fn($r)=>$r['state']==='matched'));
     if (!$rules) throw new AstroRulesUnavailable('no_matched_rules');
     $sources=array_column($result['sources'],null,'id');

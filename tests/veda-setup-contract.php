@@ -6,6 +6,11 @@ function veda_check($ok,$label): void {if(!$ok) throw new LogicException($label)
 function setup_reject(callable $fn): void {try {$fn();}catch(InvalidArgumentException|DomainException|RuntimeException $e){return;}throw new LogicException('Expected setup rejection.');}
 $origin='https://veda.example.test';
 $config=cms_theme_setup('veda');$base=cms_theme_setup('base-minimal');
+veda_check(isset($config['home']['sa'])&&isset($base['home']['sa']),'Sanskrit starter home in both themes');
+foreach($config['module_pages'] as $page) {
+    veda_check(isset($page['titles']['sa'],$page['localized_config']['sa']),'Sanskrit starter titles and placement fields');
+}
+
 veda_check(!is_file($source.'/system/core/veda-setup.json')&&!is_file($source.'/install/demo/site.json')&&!is_file($source.'/system/core/composition-profiles.json'),'One source per template');
 veda_check(array_keys(cms_theme_setup_catalogue())===['base-minimal','veda'],'Both recipes registered');
 veda_check(array_keys(sps_site_template_catalog())===['base-minimal','veda']&&!sps_site_template_discovery()['errors'],'Theme catalogue');

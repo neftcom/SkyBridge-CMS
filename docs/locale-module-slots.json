@@ -1752,7 +1752,9 @@
       "research_delete",
       "collections",
       "all_works",
-      "collection_labels"
+      "collection_labels",
+      "lang_sa-deva",
+      "lang_sa-latn"
     ],
     "shared": {
       "search": -379,

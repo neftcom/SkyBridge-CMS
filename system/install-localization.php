@@ -41,9 +41,9 @@ function sps_install_home_language(PDO $db,string $language,array $setup): void 
     $old=cms_page_edit_snapshot($db,$seed['slug']);
     if ($old!==null&&$old['uid']===$seed['uid']&&(int)$old['revision']===1&&$old['name']===$seed['name']&&$old['title']===$seed['title']&&$old['body_json']===$seed['body_json']) {
         cms_page_store_document_inside($db,$seed['uid'],1,['name'=>cms_h($title),'title'=>cms_h($title),'body_json'=>json_encode($body,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),'modified'=>time()],$old);
-        foreach(CMS_LOCALE_IDS as $lang) if ($lang!==$language) {
+        foreach($setup['home'] as $lang=>$translation) if ($lang!==$language) {
             cms_translation_record_write_inside($db,'page',$seed['uid'],$lang,[
-                'title'=>cms_t('settings_homepage',$lang),'summary'=>'','body'=>$setup['home'][$lang]
+                'title'=>cms_t('settings_homepage',$lang),'summary'=>'','body'=>$translation
             ],0);
         }
     }

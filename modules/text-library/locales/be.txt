@@ -113,3 +113,5 @@ ID іншага раздзела
 Collections
 All works
 Collection navigation: key|Label per line
+Санскрыт (дэванагары)
+Санскрыт (лацінскае пісьмо)

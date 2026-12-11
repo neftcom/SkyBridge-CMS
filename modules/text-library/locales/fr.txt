@@ -113,3 +113,5 @@ Supprimer la recherche
 Collections
 All works
 Collection navigation: key|Label per line
+Sanskrit (dévanagari)
+Sanskrit (alphabet latin)

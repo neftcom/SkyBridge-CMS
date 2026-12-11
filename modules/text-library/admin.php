@@ -69,7 +69,7 @@ $form=static function(string $action,int $id,int $revision)use($h,$url): void {e
 $input=static function(string $k,array $row,bool $required=false,bool $area=false)use($tr,$h): void {
     echo '<label>'.$tr($k=== 'title'?'edition_title':$k);$v=$row[$k]??'';
     if($area) echo '<textarea name="'.$k.'" rows="4"'.($required?' required':'').'>'.$h($v).'</textarea>';
-    else echo '<input name="'.$k.'" value="'.$h($v).'"'.($required?' required':'').'>';
+    else echo '<input name="'.$k.'" value="'.$h($v).'"'.($k==='language'?' list="edition-language-options"':'').($required?' required':'').'>';
     echo '</label>';
 };
 $select=static function(string $key,array $values,string $current,string $prefix)use($tr,$h): void {echo '<label>'.$tr($key).'<select name="'.$key.'">';foreach($values as $v) echo '<option value="'.$h($v).'"'.($v===$current?' selected':'').'>'.$tr($prefix.$v).'</option>';echo '</select></label>';};
@@ -78,6 +78,11 @@ $editionFields=static function(array $row)use($input,$select): void {$input('tit
 $sectionFields=static function(array $row,int $e,int $ev,int $parent)use($input,$h): void {echo '<input type="hidden" name="edition_id" value="'.$e.'"><input type="hidden" name="edition_revision" value="'.$ev.'">';foreach(['parent_id','position','reference','label','entry_id','entry_revision'] as $k) $input($k,$row+['parent_id'=>$parent,'position'=>1],in_array($k,['parent_id','position','reference','label'],true));};
 ?>
 <section class="content">
+<datalist id="edition-language-options">
+<?php foreach(cms_ui_languages()+['sa-Deva'=>cms_mt('text-library','lang_sa-deva'),'sa-Latn'=>cms_mt('text-library','lang_sa-latn')] as $code=>$name): ?>
+<option value="<?=$h($code)?>" label="<?=$h($name)?>"></option>
+<?php endforeach; ?>
+</datalist>
 <?php if($notice!==''): ?><p role="<?=$error?'alert':'status'?>"><?=$notice?></p><?php endif; ?>
 <p><?=$tr('owner_help')?></p>
 <nav><a href="<?=$h($url)?>"><?=$tr('catalog')?></a><?php if($work): ?> · <a href="<?=$h($link(['work'=>$w]))?>"><?=$tr('work')?> #<?=$w?></a><?php endif; ?><?php if($edition): ?> · <a href="<?=$h($link(['work'=>$w,'edition'=>$e]))?>"><?=$h($edition['title'])?></a><?php endif; ?><?php if($section): ?> · <a href="<?=$h($link(['work'=>$w,'edition'=>$e,'section'=>(int)($section['parent_id']??0)]))?>"><?=$tr('parent_id')?></a> · <?=$h($section['label'])?> #<?=$s?><?php endif; ?></nav>

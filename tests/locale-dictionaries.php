@@ -6,6 +6,11 @@ require_once DR.'/system/core/runtime-utilities.php';
 require_once DR.'/error.php';
 $n=0;function ck($ok,string $label): void {global $n;if (!$ok) throw new LogicException($label);++$n;}
 function reject(callable $fn): void {try {$fn();}catch(RuntimeException|InvalidArgumentException|JsonException $e){ck(true,'invalid catalog rejected');return;}throw new LogicException('Invalid catalog accepted.');}
+require_once __DIR__.'/locale-module-contract.php';
+ck(cms_ui_languages()['sa']==='संस्कृतम्'&&CMS_AI_LANGUAGES['sa']==='Sanskrit','Sanskrit in the installed interface selector and AI language names');
+foreach(['astro-horary','astro-natal','astro-prashna','astro-jyotish','veda','text-library'] as $module)
+    ck(cms_test_locale_module_contract($module,'sa'),'complete Sanskrit module and shared strings '.$module);
+ck(cms_content_language_code('sa-Latn')==='sa-latn','keep the script independently of the selected UI language');
 $core=cms_core_dictionary();
 foreach($core as $key=>$row) foreach(CMS_LOCALE_IDS as $lang) {
     $id=cms_locale_slot(CMS_LOCALE_DIR,$key);

@@ -113,3 +113,5 @@ Delete study
 Collections
 All works
 Collection navigation: key|Label per line
+Sanskrit (Devanagari)
+Sanskrit (Latin script)

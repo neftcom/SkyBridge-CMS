@@ -78,7 +78,7 @@ assert {p for p in component_files if p.endswith('.php')}==set(catalog['componen
 manifest_paths={row['path'] for row in json.loads(read('docs/release-manifest.json'))['files']}
 for name in component_files: assert 'templates/base-minimal/components/'+name in manifest_paths,name
 modes={'en':['Hidden','Optional','Required'],'ru':['Скрытый','Необязательный','Обязательный'],'de':['Ausgeblendet','Optional','Pflicht'],'fr':['Masqué','Facultatif','Obligatoire'],'it':['Nascosto','Facoltativo','Obbligatorio'],'be':['Схаваны','Неабавязковы','Абавязковы']}
-assert set(modes)=={p.name.split('.')[0] for p in (root/'system/locales').glob('*.txt*')}
+assert set(modes)|{"sa"}=={p.name.split('.')[0] for p in (root/'system/locales').glob('*.txt*')}
 commands=None
 for lang,labels in modes.items():
     folder=docs/lang

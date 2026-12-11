@@ -113,3 +113,5 @@ Elimina ricerca
 Collections
 All works
 Collection navigation: key|Label per line
+Sanscrito (devanagari)
+Sanscrito (alfabeto latino)

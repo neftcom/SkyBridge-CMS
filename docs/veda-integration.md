@@ -12,25 +12,25 @@ Veda is a selectable open CMS composition. It uses the common core, four indepen
 | [astro-interpretation](../modules/astro-interpretation/module.json) | Versioned traditional rules, explicit approval, evaluation and authorized AI explanation. |
 | [veda theme](../templates/veda/template.json) | Localized appearance and reviewed setup, including Library and Astrology placements. |
 
-The module manager installs and enables the components through normal CMS contracts. The theme setup requires Geometry 0.1.13, Position 0.1.31, Astronomy 0.1.27 and Astrology 0.1.22, API 1. Its module list is:
+The module manager installs and enables the components through normal CMS contracts. The theme setup requires Geometry 0.1.13, Position 0.1.31, Astronomy 0.1.27 and Astrology 0.1.23, API 1. Its module list is:
 
 | Module | Minimum version | Recipe activation |
 |---|---|---|
-| `text-library` | 0.1.0-dev.15 | yes |
+| `text-library` | 0.1.0-dev.16 | yes |
 | `astro-calculations` | 0.1.0-dev.46 | yes |
 | `astro-calendar` | 0.1.0-dev.4 | yes |
-| `astro-prashna` | 0.1.0-dev.5 | yes |
-| `astro-jyotish` | 0.1.0-dev.5 | yes |
-| `astro-natal` | 0.1.0-dev.8 | yes |
-| `astro-horary` | 0.1.0-dev.11 | yes |
-| `astro-interpretation` | 0.1.0-dev.6 | yes |
+| `astro-prashna` | 0.1.0-dev.6 | yes |
+| `astro-jyotish` | 0.1.0-dev.6 | yes |
+| `astro-natal` | 0.1.0-dev.9 | yes |
+| `astro-horary` | 0.1.0-dev.12 | yes |
+| `astro-interpretation` | 0.1.0-dev.9 | yes |
 | `sitemap` | 0.2.0-dev.11 | yes |
 | `feeds` | 0.2.0-dev.6 | yes |
 | `news-digest` | 0.1.0-dev.9 | yes |
 | `contact-inbox` | 0.1.0-dev.7 | yes |
 | `telegram` | 0.2.0-dev.5 | yes |
 | `max` | 0.2.0-dev.3 | yes |
-| `veda` | 0.1.0-dev.46 | yes |
+| `veda` | 0.1.0-dev.47 | yes |
 
 A neutral installation needs none of the Veda modules. The theme is selected explicitly. The setup creates `/library`, `/astrology` and `/horary` placements; the chart placement has `candidate_mode: off` by default. Calculation grants are separate from module activation. No personal site records or provider credentials are included in the recipe.
 
@@ -56,7 +56,7 @@ The common visualizer owns neutral models. The module's browser adapters render 
 
 ## Typed Astrology library API
 
-Source of truth: the [Astrology package manifest](../system/core/service-blocks/astrology/block.json), version 0.1.22, API 1. All 49 operations are registered through the same shared typed dispatcher: `cms_core_api_call('block.astrology.'.$operation, $input, $context, $version)`. The calculation module declares the block and its consumed operation versions. The block pins Geometry and Position for exact normalization and geographic transport, and uses the existing dependency checks. No generic HTTP, native, calculation-scheduler or AI execution grant is implied. Personal chart access remains in the application.
+Source of truth: the [Astrology package manifest](../system/core/service-blocks/astrology/block.json), version 0.1.23, API 1. All 49 operations are registered through the same shared typed dispatcher: `cms_core_api_call('block.astrology.'.$operation, $input, $context, $version)`. The calculation module declares the block and its consumed operation versions. The block pins Geometry and Position for exact normalization and geographic transport, and uses the existing dependency checks. No generic HTTP, native, calculation-scheduler or AI execution grant is implied. Personal chart access remains in the application.
 
 | Operation | Version | Required fields | Result fields | Description |
 |---|---:|---|---|---|

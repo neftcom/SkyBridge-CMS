@@ -1,6 +1,6 @@
 {
   "schema": "sps.theme",
-  "version": "0.1.0-dev.14",
+  "version": "0.1.0-dev.15",
   "files": {
     "common/chrome.php": [
       "theme_file_common_chrome_php",
@@ -672,7 +672,8 @@
       "de": "SkyBridge CMS",
       "fr": "SkyBridge CMS",
       "it": "SkyBridge CMS",
-      "be": "SkyBridge CMS"
+      "be": "SkyBridge CMS",
+      "sa": "SkyBridge CMS"
     },
     "profiles": {},
     "core_blocks": {},

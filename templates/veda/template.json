@@ -1,6 +1,6 @@
 {
   "schema": "sps.theme",
-  "version": "0.1.0-dev.41",
+  "version": "0.1.0-dev.42",
   "files": {
     "common/chrome.php": [
       "theme_file_common_chrome_php",
@@ -728,7 +728,8 @@
           "de": "Artikel und Wissen",
           "fr": "Articles et connaissances",
           "it": "Articoli e conoscenze",
-          "be": "Артыкулы і веды"
+          "be": "Артыкулы і веды",
+          "sa": "लेखाः ज्ञानं च"
         }
       },
       "forum": {
@@ -741,7 +742,8 @@
           "de": "Gemeinschaft",
           "fr": "Communauté",
           "it": "Comunità",
-          "be": "Супольнасць"
+          "be": "Супольнасць",
+          "sa": "समुदायः"
         }
       },
       "gallery": {
@@ -754,7 +756,8 @@
           "de": "Galerie",
           "fr": "Galerie",
           "it": "Galleria",
-          "be": "Галерэя"
+          "be": "Галерэя",
+          "sa": "चित्रशाला"
         }
       },
       "blog": {
@@ -767,7 +770,8 @@
           "de": "Blogs",
           "fr": "Blogs",
           "it": "Blog",
-          "be": "Блогі"
+          "be": "Блогі",
+          "sa": "जालदैनन्दिन्यः"
         }
       }
     },
@@ -778,7 +782,8 @@
       "de": "SkyBridge Veda ist eine Bibliothek und Gemeinschaft für vedische Literatur, Jyotisha, Prashna und westliche traditionelle Astrologie. Hier entstehen eine Quellenbibliothek, Berechnungswerkzeuge und Forschung.",
       "fr": "SkyBridge Veda est une bibliothèque et une communauté consacrées aux textes védiques, au jyotisha, au prashna et à l’astrologie traditionnelle occidentale. Le portail développe des ressources, des outils de calcul et des recherches.",
       "it": "SkyBridge Veda è una biblioteca e una comunità dedicate alla letteratura vedica, a Jyotisha, Prashna e all’astrologia tradizionale occidentale. Il portale sviluppa fonti, strumenti di calcolo e ricerca.",
-      "be": "SkyBridge Veda — бібліятэка і супольнасць для вывучэння ведычнай літаратуры, джйотышу, прашны і заходняй традыцыйнай астралогіі. Партал развівае бібліятэку першакрыніц, разліковыя інструменты і даследаванні."
+      "be": "SkyBridge Veda — бібліятэка і супольнасць для вывучэння ведычнай літаратуры, джйотышу, прашны і заходняй традыцыйнай астралогіі. Партал развівае бібліятэку першакрыніц, разліковыя інструменты і даследаванні.",
+      "sa": "SkyBridge Veda वैदिकवाङ्मयस्य ज्योतिषस्य प्रश्नशास्त्रस्य पाश्चात्त्यज्योतिषस्य च अध्ययनार्थं ग्रन्थालयः समुदायश्च। अत्र मूलग्रन्थाः गणनासाधनानि ज्योतिषपरम्पराणाम् अध्ययनं च उपलभ्यन्ते।"
     },
     "default_locale": "ru",
     "module_pages": [
@@ -791,7 +796,8 @@
           "de": "Bibliothek",
           "fr": "Bibliothèque",
           "it": "Biblioteca",
-          "be": "Бібліятэка"
+          "be": "Бібліятэка",
+          "sa": "ग्रन्थालयः"
         },
         "config": {
           "size": 20,
@@ -815,6 +821,9 @@
           },
           "be": {
             "collection_labels": "vedas|Веды\nvedic-literature|Ведычная літаратура\nvedangas|Ведангі\nepics|Эпас\npuranas|Пураны\nphilosophy|Індыйская філасофія\njyotisha|Джйотыш\nprashna|Прашна\nwestern-astrology|Заходняя традыцыйная астралогія\nsanskrit|Санскрыт і слоўнікі\nresearch|Сучасныя даследаванні"
+          },
+          "sa": {
+            "collection_labels": "vedas|वेदाः\nvedic-literature|वैदिकवाङ्मयम्\nvedangas|वेदाङ्गानि\nepics|महाकाव्यानि\npuranas|पुराणानि\nphilosophy|भारतीयदर्शनम्\njyotisha|ज्योतिषम्\nprashna|प्रश्नशास्त्रम्\nwestern-astrology|पाश्चात्त्यज्योतिषम्\nsanskrit|संस्कृतं शब्दकोशाश्च\nresearch|आधुनिकानुसन्धानम्"
           }
         }
       },
@@ -827,7 +836,8 @@
           "de": "Astrologie — private Horoskope",
           "fr": "Astrologie — thèmes privés",
           "it": "Astrologia — carte private",
-          "be": "Астралогія — асабістыя карты"
+          "be": "Астралогія — асабістыя карты",
+          "sa": "ज्योतिषम् — निजकुण्डल्यः"
         },
         "config": {
           "candidate_mode": "off",
@@ -840,7 +850,8 @@
           "de": {},
           "fr": {},
           "it": {},
-          "be": {}
+          "be": {},
+          "sa": {}
         }
       },
       {
@@ -852,7 +863,8 @@
           "de": "Westliches Stundenhoroskop",
           "fr": "Carte horaire occidentale",
           "it": "Carta oraria occidentale",
-          "be": "Заходняя харарная карта"
+          "be": "Заходняя харарная карта",
+          "sa": "पाश्चात्त्यप्रश्नकुण्डली"
         },
         "config": {},
         "localized_config": {
@@ -861,7 +873,8 @@
           "de": {},
           "fr": {},
           "it": {},
-          "be": {}
+          "be": {},
+          "sa": {}
         }
       },
       {
@@ -873,7 +886,8 @@
           "de": "Westliches Geburtshoroskop",
           "fr": "Thème natal occidental",
           "it": "Carta natale occidentale",
-          "be": "Заходняя натальная карта"
+          "be": "Заходняя натальная карта",
+          "sa": "पाश्चात्त्यजन्मकुण्डली"
         },
         "config": {},
         "localized_config": {
@@ -882,7 +896,8 @@
           "de": {},
           "fr": {},
           "it": {},
-          "be": {}
+          "be": {},
+          "sa": {}
         }
       },
       {
@@ -894,7 +909,8 @@
           "de": "Prashna · Fragenhoroskop",
           "fr": "Prashna · carte de la question",
           "it": "Prashna · carta della domanda",
-          "be": "Прашна · карта пытання"
+          "be": "Прашна · карта пытання",
+          "sa": "प्रश्नकुण्डली"
         },
         "config": {},
         "localized_config": {
@@ -903,7 +919,8 @@
           "de": {},
           "fr": {},
           "it": {},
-          "be": {}
+          "be": {},
+          "sa": {}
         }
       },
       {
@@ -915,7 +932,8 @@
           "de": "Jyotish-Geburtshoroskop",
           "fr": "Thème natal en jyotish",
           "it": "Tema natale jyotish",
-          "be": "Натальны джйотыш"
+          "be": "Натальны джйотыш",
+          "sa": "भारतीयजन्मकुण्डली"
         },
         "config": {},
         "localized_config": {
@@ -924,7 +942,8 @@
           "de": {},
           "fr": {},
           "it": {},
-          "be": {}
+          "be": {},
+          "sa": {}
         }
       }
     ],
@@ -944,13 +963,13 @@
       },
       "astrology": {
         "api": 1,
-        "version": "0.1.22"
+        "version": "0.1.23"
       }
     },
     "modules": {
       "text-library": {
         "api": 1,
-        "min_version": "0.1.0-dev.15",
+        "min_version": "0.1.0-dev.16",
         "activate": true
       },
       "astro-calculations": {
@@ -965,7 +984,7 @@
       },
       "astro-interpretation": {
         "api": 1,
-        "min_version": "0.1.0-dev.6",
+        "min_version": "0.1.0-dev.9",
         "activate": true
       },
       "sitemap": {
@@ -1000,27 +1019,27 @@
       },
       "veda": {
         "api": 1,
-        "min_version": "0.1.0-dev.46",
+        "min_version": "0.1.0-dev.47",
         "activate": true
       },
       "astro-horary": {
         "api": 1,
-        "min_version": "0.1.0-dev.11",
+        "min_version": "0.1.0-dev.12",
         "activate": true
       },
       "astro-natal": {
         "api": 1,
-        "min_version": "0.1.0-dev.8",
+        "min_version": "0.1.0-dev.9",
         "activate": true
       },
       "astro-prashna": {
         "api": 1,
-        "min_version": "0.1.0-dev.5",
+        "min_version": "0.1.0-dev.6",
         "activate": true
       },
       "astro-jyotish": {
         "api": 1,
-        "min_version": "0.1.0-dev.5",
+        "min_version": "0.1.0-dev.6",
         "activate": true
       }
     },

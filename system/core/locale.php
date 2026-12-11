@@ -34,6 +34,10 @@ function cms_language($value): string {
     if (!cms_locale_code($value)) throw new InvalidArgumentException('Invalid language code.');
     return $value;
 }
+// Content keeps the complete language and script tag independently of installed UI packs.
+function cms_content_language_code($value): string {
+    return cms_language(is_string($value)?strtolower($value):$value);
+}
 function cms_language_tag($tag): ?string {
     if (!is_string($tag)) return null;
     $code=strtolower(str_replace('_','-',$tag));

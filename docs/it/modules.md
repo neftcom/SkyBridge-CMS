@@ -5,11 +5,11 @@
 | `ai-chat` | `0.2.0-dev.13` | `sql` | 6 | `ai` | Chat ospite/account, citazioni, cronologia, IA/operatore autorizzato. |
 | `astro-calculations` | `0.1.0-dev.48` | `sql` | 1 | `services` | Calcolo e archivio privato delle carte, metodi tradizionali e confronto. |
 | `astro-calendar` | `0.1.0-dev.5` | `none` | 1 | `services` | Calendario lunare tipizzato, Panchang e mesi lunari. |
-| `astro-horary` | `0.1.0-dev.11` | `none` | 1 | `services` | Carta del momento della domanda, governatori delle case e aspetti. |
-| `astro-interpretation` | `0.1.0-dev.8` | `sql` | 1 | `ai` | Regole tradizionali versionate, valutazione approvata e spiegazione IA. |
-| `astro-jyotish` | `0.1.0-dev.5` | `sql` | 1 | `services` | Carte divisionali di nascita, periodi dasha e forze planetarie. |
-| `astro-natal` | `0.1.0-dev.8` | `sql` | 1 | `services` | Carta di nascita, matrice degli aspetti e calcoli personali. |
-| `astro-prashna` | `0.1.0-dev.5` | `none` | 1 | `services` | Carta indiana della domanda, navamsha ed elementi lunari del panchang. |
+| `astro-horary` | `0.1.0-dev.12` | `none` | 1 | `services` | Carta del momento della domanda, governatori delle case e aspetti. |
+| `astro-interpretation` | `0.1.0-dev.9` | `sql` | 1 | `ai` | Regole tradizionali versionate, valutazione approvata e spiegazione IA. |
+| `astro-jyotish` | `0.1.0-dev.6` | `sql` | 1 | `services` | Carte divisionali di nascita, periodi dasha e forze planetarie. |
+| `astro-natal` | `0.1.0-dev.9` | `sql` | 1 | `services` | Carta di nascita, matrice degli aspetti e calcoli personali. |
+| `astro-prashna` | `0.1.0-dev.6` | `none` | 1 | `services` | Carta indiana della domanda, navamsha ed elementi lunari del panchang. |
 | `avatars` | `0.1.0-dev.6` | `records` | 1 | `community` | Avatar grigi facoltativi, priorità al caricamento proprio, fallback neutro. |
 | `contact-inbox` | `0.1.0-dev.7` | `records` | 1 | `services` | Richieste da moduli e ricevute, risoluzione esplicita della consegna incerta. |
 | `feeds` | `0.2.0-dev.6` | `none` | 1 | `materials` | RSS e JSON Feed pubblici, impostazioni indipendenti. |
@@ -19,8 +19,8 @@
 | `site-diagnostics` | `0.2.0-dev.10` | `none` | 1 | `analytics` | Diagnostica riprendibile, PageSpeed pianificato, import Chromium/Lighthouse, traduzione IA, avvisi, report filtrati e cronologia. |
 | `sitemap` | `0.2.0-dev.11` | `sql` | 1 | `indexing` | Mappa HTML/XML, invio e monitoraggio, osservazioni URL e IndexNow; niente report aggregati. |
 | `telegram` | `0.2.0-dev.5` | `records` | 1 | `services` | Consegna Telegram e assistente con connessioni e ricevute comuni. |
-| `text-library` | `0.1.0-dev.15` | `sql` | 6 | `materials` | Opere, testimoni manoscritti, sezioni annidate, edizioni e lettura parallela. |
-| `veda` | `0.1.0-dev.46` | `none` | 1 | `services` | Punto di osservazione, composizione dei renderer e profili del terreno. |
+| `text-library` | `0.1.0-dev.16` | `sql` | 6 | `materials` | Opere, testimoni manoscritti, sezioni annidate, edizioni e lettura parallela. |
+| `veda` | `0.1.0-dev.47` | `none` | 1 | `services` | Punto di osservazione, composizione dei renderer e profili del terreno. |
 
 ## Installazione e utilizzo
 

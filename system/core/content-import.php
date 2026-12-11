@@ -100,7 +100,7 @@ function cms_content_import_draft(PDO $db,string $source,string $identity,string
         throw new InvalidArgumentException('Choose one import body representation.');
     $body=array_key_exists('document',$input)?cms_content_import_structured_body($input['document']):cms_content_import_body($input['paragraphs']??[]);
     if (array_key_exists('document',$input)&&$body==='') throw new DomainException('No recognized text to import.');
-    $locale=cms_language($input['locale']??null);
+    $locale=cms_content_language_code($input['locale']??null);
     // A trusted importer may join an existing writer transaction to bind
     // source authorization and the new canonical document to one snapshot.
     $write=static function(PDO $db) use($source,$identity,$evidence,$key,$schema,$url,$title,$summary,$body,$locale,$values,$sets,$author,$aliases): array {

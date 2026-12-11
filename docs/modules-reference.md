@@ -9,11 +9,11 @@ The module manager discovers deployment-trusted packages under `modules/<id>/mod
 | [`ai-chat`](../modules/ai-chat/module.json) | 0.2.0-dev.13 | sql | 6 | ai | Placement, AI, Account | Private AI conversations and account analytics. |
 | [`astro-calculations`](../modules/astro-calculations/module.json) | 0.1.0-dev.48 | sql | 1 | services | Admin, Placement, Account | Independent calculation and private chart archive for owner qualification; not a public astrology service. |
 | [`astro-calendar`](../modules/astro-calendar/module.json) | 0.1.0-dev.5 | none | 1 | services | Admin | Independent local-time calendar presentation of typed lunar boundary windows; no ephemeris duplication. |
-| [`astro-horary`](../modules/astro-horary/module.json) | 0.1.0-dev.11 | none | 1 | services | Placement, AI | Western horary wheel and topic-based reading. |
-| [`astro-interpretation`](../modules/astro-interpretation/module.json) | 0.1.0-dev.8 | sql | 1 | ai | Admin | Independent versioned rule evaluation and reviewed AI explanation; no astronomical computation or foreign module reads. |
-| [`astro-jyotish`](../modules/astro-jyotish/module.json) | 0.1.0-dev.5 | sql | 1 | services | Placement, AI, Account | Divisional birth charts, dashas, partial Shadbala and private history. |
-| [`astro-natal`](../modules/astro-natal/module.json) | 0.1.0-dev.8 | sql | 1 | services | Placement, AI, Account | Western birth chart, private inputs, history and comparison. |
-| [`astro-prashna`](../modules/astro-prashna/module.json) | 0.1.0-dev.5 | none | 1 | services | Placement, AI, Account | Indian question chart, D9 and panchang boundaries. |
+| [`astro-horary`](../modules/astro-horary/module.json) | 0.1.0-dev.12 | none | 1 | services | Placement, AI | Western horary wheel and topic-based reading. |
+| [`astro-interpretation`](../modules/astro-interpretation/module.json) | 0.1.0-dev.9 | sql | 1 | ai | Admin | Independent versioned rule evaluation and reviewed AI explanation; no astronomical computation or foreign module reads. |
+| [`astro-jyotish`](../modules/astro-jyotish/module.json) | 0.1.0-dev.6 | sql | 1 | services | Placement, AI, Account | Divisional birth charts, dashas, partial Shadbala and private history. |
+| [`astro-natal`](../modules/astro-natal/module.json) | 0.1.0-dev.9 | sql | 1 | services | Placement, AI, Account | Western birth chart, private inputs, history and comparison. |
+| [`astro-prashna`](../modules/astro-prashna/module.json) | 0.1.0-dev.6 | none | 1 | services | Placement, AI, Account | Indian question chart, D9 and panchang boundaries. |
 | [`avatars`](../modules/avatars/module.json) | 0.1.0-dev.6 | records | 1 | community | Admin | Automatic grayscale account avatars. |
 | [`contact-inbox`](../modules/contact-inbox/module.json) | 0.1.0-dev.7 | records | 1 | services | Service |  |
 | [`feeds`](../modules/feeds/module.json) | 0.2.0-dev.6 | none | 1 | materials | Service | RSS and JSON Feed from a shared public content projection. |
@@ -23,8 +23,8 @@ The module manager discovers deployment-trusted packages under `modules/<id>/mod
 | [`site-diagnostics`](../modules/site-diagnostics/module.json) | 0.2.0-dev.10 | none | 1 | analytics | Admin | Extended site diagnostics and export from the common health observation store. |
 | [`sitemap`](../modules/sitemap/module.json) | 0.2.0-dev.11 | sql | 1 | indexing | Admin, Placement | HTML/XML sitemap, search engine delivery, IndexNow notifications and operational history. |
 | [`telegram`](../modules/telegram/module.json) | 0.2.0-dev.5 | records | 1 | services | Service |  |
-| [`text-library`](../modules/text-library/module.json) | 0.1.0-dev.15 | sql | 6 | materials | Admin, Placement | Work catalogue, editions, manuscript witnesses, nested sections and parallel reading of common CMS materials. |
-| [`veda`](../modules/veda/module.json) | 0.1.0-dev.46 | none | 1 | services | Admin | Observer-centred spatial presentation and thematic composition; no independent numerical engine. |
+| [`text-library`](../modules/text-library/module.json) | 0.1.0-dev.16 | sql | 6 | materials | Admin, Placement | Work catalogue, editions, manuscript witnesses, nested sections and parallel reading of common CMS materials. |
+| [`veda`](../modules/veda/module.json) | 0.1.0-dev.47 | none | 1 | services | Admin | Observer-centred spatial presentation and thematic composition; no independent numerical engine. |
 
 ## Module requirements and exposed functions
 

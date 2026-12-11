@@ -73,7 +73,7 @@ with tempfile.TemporaryDirectory(prefix='cms-horary-standalone-') as name:
     def revoke_ai():
         subprocess.run([php, '-r', DISABLE_AI], cwd=site, env=env, check=True)
     with report_provider(env, revoke_ai) as requests, serve(php, work, site, env, origin):
-        url = origin + '/question'
+        url = origin + '/question?lang=sa'
         form = client.open(url).read().decode()
         def field(name, html):
             return re.search(fr'name="{name}" value="([^"]+)"', html)[1]
@@ -83,6 +83,7 @@ with tempfile.TemporaryDirectory(prefix='cms-horary-standalone-') as name:
         def post(url, values):
             data = urllib.parse.urlencode(values).encode()
             return client.open(urllib.request.Request(url, data=data, headers={'Origin':origin})).read().decode()
+        assert 'संस्कृतम्' in form and re.search(r'lang="sa"', form), 'Sanskrit must be selectable and active'
         prefix = 'natal' if method == 'jyotish' else method
         form = chart_form(form)
         values = {prefix+'_block':field(prefix+'_block', form), prefix+'_mode':'chart', 'csrf':field('csrf', form),
@@ -139,6 +140,8 @@ with tempfile.TemporaryDirectory(prefix='cms-horary-standalone-') as name:
             'jyotish': ['house-lord', 'birth-dasha', 'positional-strength', 'raw-sarva']
         }[method]
         assert 'data-reading-handbook' in result and all('SkyBridge 1 · '+key in result for key in expected)
+        guides = json.loads((site / 'system/core/service-blocks/astrology/guide-sa.json').read_text())
+        assert all(guides[key][0] in result for key in expected), 'Native handbook headings in actual results'
         assert 'value="ai"' not in owner_form and 'value="extended"' not in owner_form
         subprocess.run([php, '-r', ENABLE_TASK], cwd=site, env=env, check=True)
         guest = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(
@@ -160,6 +163,7 @@ with tempfile.TemporaryDirectory(prefix='cms-horary-standalone-') as name:
         assert [s['reference']['id'] for s in requests[-1]['sections']] == expected
         assert all('Test reading '+key in report for key in expected)
         assert list(sorted(expected, key=lambda key: report.index('Test reading '+key))) == expected
+        assert requests[-1]['language'] == 'sa'
         packet = json.dumps(requests[-1])
         assert all(key not in packet for key in ('birth_date','latitude','longitude','email','actor_id','2000-01-01','51.4779'))
         invalid = request_mode('extended')

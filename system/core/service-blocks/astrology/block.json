@@ -2,7 +2,7 @@
   "format": 1,
   "id": "astrology",
   "api": 1,
-  "version": "0.1.22",
+  "version": "0.1.23",
   "operations": {
     "divisions": {
       "version": 1,
@@ -2142,7 +2142,8 @@
     "guide-be.json",
     "guide-de.json",
     "guide-fr.json",
-    "guide-it.json"
+    "guide-it.json",
+    "guide-sa.json"
   ],
   "sources": [
     "classical-rules.php",

@@ -1,7 +1,7 @@
 {
   "id": "astro-horary",
   "api": 1,
-  "version": "0.1.0-dev.11",
+  "version": "0.1.0-dev.12",
   "schema_version": 1,
   "storage": "none",
   "requires": [],
@@ -33,7 +33,7 @@
     },
     "astrology": {
       "api": 1,
-      "min_version": "0.1.22"
+      "min_version": "0.1.23"
     }
   },
   "api_operations": {

@@ -51,8 +51,9 @@ $f1=fixture_media($db,'leaf-1.png',$png)['address'];$f2=fixture_media($db,'leaf-
     return [material($db,'Manuscript A',''),$a,material($db,'Translation','<p>Перевод рукописи</p>')];
 });
 $work=$tx(fn(PDO $db)=>mod_text_library__save_work($db,['entry_id'=>$source,'entry_revision'=>1,'kind'=>'manuscript','collection'=>'history']));
-$fields=['work_id'=>$work,'title'=>'Original','language'=>'en','kind'=>'original','bibliography'=>'Fixture provenance','license'=>'Fixture license','attribution'=>'Fixture author','evidence'=>'PRIVATE evidence'];
+$fields=['work_id'=>$work,'title'=>'Original','language'=>'sa-Deva','kind'=>'original','bibliography'=>'Fixture provenance','license'=>'Fixture license','attribution'=>'Fixture author','evidence'=>'PRIVATE evidence'];
 $ed=$tx(fn(PDO $db)=>mod_text_library__save_edition($db,$fields));
+ck(mod_text_library__row($db,'edition',$ed)['language']==='sa-deva','edition preserves the script in the normalized storage tag');
 $browse=static fn(array $p=[])=>$tx(fn(PDO $db)=>mod_text_library__browse($db,$p+['number'=>1,'size'=>20,'collection'=>'','work'=>0,'edition'=>0,'section'=>0,'comparison'=>1,'q'=>'']));
 $discovery=static fn(string $collection='')=>$tx(fn(PDO $db)=>iterator_to_array(mod_text_library__discovery_rows($db,['config'=>['collection'=>$collection]],'all'),false));
 ck($discovery()===[],'draft absent from common discovery');

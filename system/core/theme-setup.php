@@ -16,7 +16,7 @@ function cms_theme_setup(string $theme): array {
 }
 // All shipped setup translations are checked before selecting a locale.
 function cms_theme_setup_locale_map($map,int $maxBytes): void {
-    if(!is_array($map)||array_diff(CMS_LOCALE_IDS,array_keys($map))||array_diff(array_keys($map),CMS_LOCALE_IDS))
+    if(!is_array($map)||array_diff(CMS_LOCALE_IDS,array_keys($map))||array_filter(array_keys($map),static fn($lang)=>!cms_locale_code($lang)))
         throw new InvalidArgumentException('Incomplete or unknown setup locale.');
     foreach($map as $value) cms_plain_text($value,$maxBytes);
 }
@@ -65,7 +65,7 @@ function cms_theme_setup_validate($m,string $theme): array {
         if($route['path']!=='/'.$page['slug']||isset($routes[$route['path']]))
             throw new InvalidArgumentException('Duplicate theme page address.');
         $routes[$route['path']]=true;
-        if(array_diff(CMS_LOCALE_IDS,array_keys($page['localized_config']))||array_diff(array_keys($page['localized_config']),CMS_LOCALE_IDS))
+        if(array_diff(array_keys($page['titles']),array_keys($page['localized_config']))||array_diff(array_keys($page['localized_config']),array_keys($page['titles'])))
             throw new InvalidArgumentException('Incomplete module placement locales.');
         cms_theme_setup_localized_config($page);
     }
