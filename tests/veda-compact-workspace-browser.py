@@ -222,7 +222,8 @@ with sync_playwright() as pw:
         # Real SVG overlay and shared markup with a deterministic camera,
         # without another GPU canvas or a network ephemeris provider.
         page=browser.new_page(viewport={'width':1200,'height':900})
-        modules={'local-hud.js','local-hud-geometry.js','renderer-location.js','astrology-layer.js','house-renderer.js','zodiac-renderer.js'}
+        modules={'local-hud.js','local-hud-geometry.js','renderer-location.js','astrology-layer.js',
+                 'analysis-presentation.js','house-renderer.js','zodiac-renderer.js'}
         def local_route(route):
             url=route.request.url
             if url=='https://local-hud.test/':

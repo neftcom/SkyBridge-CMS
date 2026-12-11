@@ -68,6 +68,13 @@ def check(page, url):
     planet.uncheck()
     assert places.is_disabled()
     layers.click()
+    chart_settings=stage.locator('[data-result-tab="layers"]')
+    zodiac=stage.locator('[data-astrology-zodiac]')
+    houses=stage.locator('[data-house-system]')
+    chart_settings.click()
+    assert zodiac.input_value()=='lahiri' and houses.input_value()=='equal'
+    zodiac.select_option('tropical')
+    houses.select_option('whole-sign')
     chart=stage.locator('[data-result-tab="chart"]')
     chart.click()
     sphere.focus()
@@ -116,6 +123,18 @@ def check(page, url):
     planet.check()
     assert places.is_enabled() and not places.is_checked()
     layers.click()
+    chart_settings.click()
+    assert zodiac.input_value()=='tropical' and houses.input_value()=='whole-sign'
+    assert stage.locator('[data-house-positions] li').count()>=2
+    assert stage.locator('[data-house-status]').is_hidden()
+    positions=stage.locator('[data-astrology-positions] li')
+    tropical=positions.all_text_contents()
+    assert tropical
+    zodiac.select_option('lahiri')
+    assert positions.all_text_contents()!=tropical
+    zodiac.select_option('tropical')
+    assert positions.all_text_contents()==tropical
+    print('ASTROLOGY_DISPLAY_OPTIONS=PASS tropical zodiac and whole-sign houses after moving observer, derived positions redrawn')
     assert sum(kind == 'document' for kind, _, _ in requests) == 1
     assert sum(kind == 'xhr' and method == 'POST' for kind, method, _ in requests) == 2
     assert not errors, errors

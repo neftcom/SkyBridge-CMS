@@ -10,6 +10,25 @@ const controls=[['data-spatial-panel-toggle','panels'],['data-earth-globe','plan
 // The site keeps the observation stage when replacing a preview or a result.
 const stageLayerChoices=new WeakMap();
 
+function sceneChoices(root){
+    const stage=root.closest?.('[data-observer-stage]')??root;
+    if(!stageLayerChoices.has(stage))stageLayerChoices.set(stage,new Map());
+    return stageLayerChoices.get(stage);
+}
+
+// Restore permitted options before drawing the zodiac and houses for the new instant.
+export function attachChartOptions(root,zodiac,houseSystem,signal){
+    const choices=sceneChoices(root);
+    for(const [key,control] of [['zodiac-mode',zodiac],['house-system',houseSystem]]){
+        if(!control||control.disabled)continue;
+        const saved=choices.get(key);
+        if(saved!==undefined&&[...control.options].some(option=>option.value===saved&&!option.disabled))control.value=saved;
+        control.addEventListener('change',()=>{
+            if(!control.disabled)choices.set(key,control.value);
+        },{signal});
+    }
+}
+
 function layerKey(input){
     return input?.dataset.spatialLayer??controls.find(([attr])=>input?.hasAttribute(attr))?.[1];
 }
@@ -17,9 +36,7 @@ function layerKey(input){
 export function attachLayerChoices(root,signal){
     const menu=root?.querySelector('[data-display-menu]');
     if(!menu)return;
-    const stage=root.closest('[data-observer-stage]')??root;
-    if(!stageLayerChoices.has(stage))stageLayerChoices.set(stage,new Map());
-    const choices=stageLayerChoices.get(stage),inputs=new Map();
+    const choices=sceneChoices(root),inputs=new Map();
     for(const input of menu.querySelectorAll('input[type="checkbox"]')){
         const key=layerKey(input);
         if(key&&key!=='panels')inputs.set(key,input);

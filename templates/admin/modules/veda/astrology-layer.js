@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Validate the thematic payload against the exact physical sample identities.
 // This display layer never computes astrology or new spatial coordinates.
+import {attachChartOptions} from './analysis-presentation.js';
 import {zodiacSigns as signs,zodiacFrameBasis} from './zodiac-renderer.js';
 import {houseFrame} from './house-renderer.js';
 const numeric=(s,max)=>typeof s==='string'&&/^[0-9]+(?:\.[0-9]+)?$/.test(s)&&Number(s)>=0&&Number(s)<max;
@@ -45,6 +46,7 @@ export function mountAstrologyLayer(root,models,panels,names,locale,signal){
     let frames;
     try{frames=astrologyFrames(models);}catch{clear();clearRing();clearHouses();output.replaceChildren();aspects.replaceChildren();status.hidden=false;toggle.disabled=mode.disabled=true;for(const control of [aspectToggle,ringToggle,houseToggle,houseSystem])if(control)control.disabled=true;return ()=>{};}
     toggle.disabled=mode.disabled=false;status.hidden=true;
+    attachChartOptions(root,mode,houseSystem,signal);
     const formatter=new Intl.NumberFormat(locale,{maximumFractionDigits:3,useGrouping:false});
     let index=0;
     function draw(){
