@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "bfa41df6e701aa2c324ff781638810061610895a",
-  "local_candidate": "Prepare pinned schema-69 history for shallow build 056 qualification",
-  "inventory_sha256": "1a6fa792737151c687d0dd97ea9860176151a0795b4a353f03b702332c388f1c",
+  "base_code_commit": "90076becf5c20bbb487ca2b149fbdf423e970e55",
+  "local_candidate": "Qualify the local Git transfer from the release owner to the test account",
+  "inventory_sha256": "00ba8706b5d40c6c6855e76d424a59ff9740af5def9baa965ea3b3068d2e564b",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -573,8 +573,8 @@
     },
     {
       "path": "docs/tools/install-veda-test-release.sh",
-      "bytes": 5732,
-      "git_blob_sha1": "614e43d03ab6af481709e88e07d69e6712c03074"
+      "bytes": 6014,
+      "git_blob_sha1": "071d06cc5f98d8b3d67039d91d2354486bb45f03"
     },
     {
       "path": "docs/tools/launch-package-agent.py",

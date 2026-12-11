@@ -71,8 +71,11 @@ as_qa(){ runuser -u "$qa" -- env LD_LIBRARY_PATH="$sqlite_lib" "$@"; }
 qa_source=$results/checkout
 echo "Preparing private checkout for $qa"
 as_qa git init -q "$qa_source"
-as_qa git -C "$qa_source" fetch --no-tags --depth=2 "$source_dir" \
-    "$sha" "$schema69:refs/skybridge/qualification/schema69"
+# Local Git transport drops the caller's command-scope safe.directory settings.
+# Authorize only this root-owned repository in the upload-pack process.
+local_reader="git -c safe.directory='$source_dir' -c safe.directory='$source_dir/.git' upload-pack"
+as_qa git -C "$qa_source" fetch --upload-pack="$local_reader" --no-tags --depth=2 \
+    "$source_dir" "$sha" "$schema69:refs/skybridge/qualification/schema69"
 as_qa git -C "$qa_source" checkout -q --detach "$sha"
 [[ $(as_qa git -C "$qa_source" rev-parse HEAD^) == "$prev" ]]
 as_qa git -C "$qa_source" cat-file -e "$schema69^{tree}"
