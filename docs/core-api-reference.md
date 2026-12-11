@@ -171,7 +171,7 @@ All four technical blocks are present in the standalone source catalogue, API ge
 | `geometry` | 0.1.13 | 1 | None | 26 |
 | `position` | 0.1.31 | 1 | `geometry` | 58 |
 | `astronomy` | 0.1.27 | 1 | `geometry`, `position` | 43 |
-| `astrology` | 0.1.15 | 1 | `geometry`, `position` | 39 |
+| `astrology` | 0.1.16 | 1 | `geometry`, `position` | 40 |
 
 The operation name in each subsection is relative to the indicated prefix. Use the complete name when declaring/calling it. The exact nested input/result schema is in [service-blocks.json](../system/core/service-blocks.json); tables expose every operation, its exact version, required/optional top-level input names, result names and description. For semantics, numerical restrictions, model coverage and provenance, consult [core-service-blocks.md](core-service-blocks.md). The calculation marker indicates explicit opt-in to the common calculation facade, not automatic external exposure. A dash means no fields/opt-in.
 
@@ -360,6 +360,7 @@ The operation name in each subsection is relative to the indicated prefix. Use t
 | `scene_houses` | 1 | `epoch`, `system`, `ayanamsa`, `ascendant`, `midheaven`, `cusps`, `positions` | — | `format`, `epoch`, `system`, `modes` | — | Classify identified objects in equal or whole-sign houses in both zodiacs from supplied equal-house cusps. |
 | `house_frame` | 1 | `ascendant`, `midheaven`, `cusps` | — | `axes`, `houses` | — | Build four chart axes and twelve ordered house sectors with widths, midpoints and angular, succedent or cadent classes from supplied cusps. |
 | `domicile_positions` | 1 | `longitudes` | — | `rows` | — | Classify snapshot longitudes by zodiac sign and classical domicile ruler, preserving input order and repeated positions. |
+| `aspect_directions` | 1 | `profile` | — | `targets` | — | List the exact directed zodiac angles of an aspect profile, with a single target for conjunction and opposition. |
 
 ### Example: explicit contract and consumer declaration
 

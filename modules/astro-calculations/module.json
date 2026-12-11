@@ -1,7 +1,7 @@
 {
   "id": "astro-calculations",
   "api": 1,
-  "version": "0.1.0-dev.40",
+  "version": "0.1.0-dev.41",
   "schema_version": 1,
   "storage": "sql",
   "requires": [],
@@ -36,7 +36,7 @@
     },
     "astrology": {
       "api": 1,
-      "min_version": "0.1.15"
+      "min_version": "0.1.16"
     }
   },
   "title": "Astrology calculations",
@@ -928,7 +928,8 @@
     "block.astrology.shadbala_kala": 1,
     "block.astrology.neecha_bhanga": 1,
     "block.astrology.house_frame": 1,
-    "block.astrology.domicile_positions": 1
+    "block.astrology.domicile_positions": 1,
+    "block.astrology.aspect_directions": 1
   },
   "database_candidates": {
     "postgresql": {

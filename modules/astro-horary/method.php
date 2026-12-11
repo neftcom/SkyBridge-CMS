@@ -13,7 +13,8 @@ function mod_astro_horary__chart(array $input): array {
         'latitude'=>$instant['latitude'], 'longitude'=>$instant['longitude'],
         'ayanamsa'=>'none', 'houses'=>'regiomontanus', 'nodes'=>'mean'
     ],null,1);
-    return mod_astro_horary__figure($sample)+['instant'=>$instant,'provider'=>$sample['provider'],'version'=>$sample['version']];
+    $engine=array_intersect_key($sample,array_flip(['provider','version','commit','data_sha256','frame']));
+    return mod_astro_horary__figure($sample)+['instant'=>$instant,'engine'=>$engine,'provider'=>$sample['provider'],'version'=>$sample['version']];
 }
 
 function mod_astro_horary__figure(array $sample): array {

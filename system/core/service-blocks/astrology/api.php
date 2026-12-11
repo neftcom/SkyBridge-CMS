@@ -10,6 +10,14 @@ return [
         }
         return ['rows'=>$rows];
     },
+    'aspect_directions'=>static function(array $in): array {
+        $targets=[];
+        foreach(array_keys(cms_astrology_aspect_limits($in['profile'])) as $aspect) {
+            $targets[]=['aspect'=>$aspect,'degrees'=>$aspect,'branch'=>'direct'];
+            if($aspect>0&&$aspect<180) $targets[]=['aspect'=>$aspect,'degrees'=>360-$aspect,'branch'=>'reverse'];
+        }
+        return ['targets'=>$targets];
+    },
     'house_frame'=>static fn(array $in):array=>cms_astrology_house_frame($in),
     'scene_frame'=>static fn(array $in):array=>cms_astrology_scene_frame($in),
     'scene_houses'=>static fn(array $in):array=>cms_astrology_scene_houses($in),

@@ -31,3 +31,10 @@ Questions · Partnership (house VII)
 Questions · Career (house X)
 Questions · Long journey (house IX)
 Questions · Home and property (house IV)
+Search period after the question (days)
+Exact aspects between the significators
+Aspect angle
+Aspect time bracket (UTC)
+The search found no exact aspects for this pair in the selected period.
+Positions are sampled every three hours. Detected crossings are narrowed to one second. A touch or repeated crossings between samples can be missed.
+The aspects for this period could not be calculated.

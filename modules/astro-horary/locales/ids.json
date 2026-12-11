@@ -31,5 +31,12 @@
   "permission.topic_partnership": 30,
   "permission.topic_career": 31,
   "permission.topic_journey": 32,
-  "permission.topic_home": 33
+  "permission.topic_home": 33,
+  "interval": 34,
+  "contacts": 35,
+  "contact_angle": 36,
+  "contact_utc": 37,
+  "no_contacts": 38,
+  "sample_limit": 39,
+  "timing_unavailable": 40
 }

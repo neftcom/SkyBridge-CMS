@@ -54,12 +54,17 @@ function mod_astro_calculations__transit_window(array $chart,array $input,VedaAs
     if ($start<mod_astro_calculations__event_time($chart['input']['utc'])) throw new VedaAstroInput('invalid_event_window');
     $body=$input['body']??null;$natal=$input['natal_body']??null;$angle=$input['aspect']??null;
     $bodies=array_slice(mod_astro_calculations__bodies(),0,10);
-    if (!in_array($body,$bodies,true)||!in_array($natal,$bodies,true)||!in_array($angle,[0,60,90,120,180],true))
+    if (!in_array($body,$bodies,true)||!in_array($natal,$bodies,true)||!is_int($angle))
         throw new VedaAstroInput('invalid_event_target');
+    $targets=[];
+    foreach(mod_astro_calculations__traditional_call('aspect_directions',['profile'=>'major'])['targets'] as $row) {
+        if($row['aspect']===$angle) $targets[$row['branch']]=(float)$row['degrees'];
+    }
+    if(!$targets) throw new VedaAstroInput('invalid_event_target');
     $id=mod_astro_calculations__angular_identity($provider);
     foreach($id as $k=>$v) if ($chart['engine'][$k]!==$v) throw new VedaAstroUnavailable('event_engine_mismatch');
     $positions=array_column($chart['positions'],null,'body');$fixed=(float)$positions[$natal]['longitude'];
-    $targets=['direct'=>(float)$angle];if ($angle!==0&&$angle!==180) $targets['reverse']=360.0-$angle;
+
     $profile=$chart['profile'];
     $scan=mod_astro_calculations__angular_crossings(static fn(int $time): float=>
         mod_astro_calculations__angle(mod_astro_calculations__angular_point($provider,$time,$profile,[$body])[$body]['longitude']-$fixed),

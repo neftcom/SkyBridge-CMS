@@ -31,3 +31,10 @@ Fragen · Partnerschaft (Haus VII)
 Fragen · Beruf (Haus X)
 Fragen · Fernreise (Haus IX)
 Fragen · Heim und Besitz (Haus IV)
+Suchzeitraum nach der Frage (Tage)
+Exakte Aspekte zwischen den Signifikatoren
+Aspektwinkel
+Zeitintervall des Aspekts (UTC)
+Im gewählten Zeitraum wurden für dieses Paar keine exakten Aspekte gefunden.
+Die Positionen werden alle drei Stunden geprüft. Erkannte Durchgänge werden auf eine Sekunde eingegrenzt. Berührungen oder mehrfache Durchgänge zwischen Messpunkten können fehlen.
+Die Aspekte für diesen Zeitraum konnten nicht berechnet werden.

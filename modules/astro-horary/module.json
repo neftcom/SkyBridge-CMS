@@ -1,7 +1,7 @@
 {
   "id": "astro-horary",
   "api": 1,
-  "version": "0.1.0-dev.2",
+  "version": "0.1.0-dev.3",
   "schema_version": 1,
   "storage": "none",
   "requires": [],
@@ -33,7 +33,7 @@
     },
     "astrology": {
       "api": 1,
-      "min_version": "0.1.15"
+      "min_version": "0.1.16"
     }
   },
   "api_operations": {
@@ -43,7 +43,9 @@
     "block.geometry.circular_partition": 1,
     "block.astrology.longitude_aspect_pairs": 1,
     "block.astrology.mutual_domicile": 1,
-    "block.astrology.domicile_positions": 1
+    "block.astrology.domicile_positions": 1,
+    "block.astrology.aspect_directions": 1,
+    "block.astronomy.angular_window": 1
   },
   "title": "Western horary chart",
   "description": "Chart for the moment of a question, its house rulers and their aspects.",
@@ -65,7 +67,8 @@
   "package_files": [
     "method.php",
     "workspace.php",
-    "README.md"
+    "README.md",
+    "timing.php"
   ],
   "template_files": [
     "templates/base-minimal/modules/astro-horary/block.php",

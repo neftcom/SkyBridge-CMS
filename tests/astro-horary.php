@@ -10,6 +10,13 @@ $edge=cms_core_api_call('block.astrology.domicile_positions',['longitudes'=>[
 ]],null,1)['rows'];
 horary_check(array_column($edge,'sign')===[12,1,1,2,2]&&array_column($edge,'ruler')===['jupiter','mars','mars','venus','venus'],
     'Exact sign boundaries and repeated cusp or planet positions');
+$directions=mod_astro_horary__aspect_targets();
+horary_check(array_values($directions['types'])===[0,60,60,90,90,120,120,180]&&
+    array_column($directions['angles'],'degrees')===['0','60','300','90','270','120','240','180'],'Directed aspect targets');
+foreach(['0','8','30.0','007'] as $choice) {
+    try {mod_astro_horary__days($choice);} catch(InvalidArgumentException $expected) {continue;}
+    throw new LogicException('Unsupported interval');
+}
 $sample=['ascendant'=>'10','midheaven'=>'290','cusps'=>[],'positions'=>[]];
 foreach(range(0,11) as $i) $sample['cusps'][]=['house'=>$i+1,'longitude'=>(string)($i*30)];
 foreach(['sun'=>310,'moon'=>42,'mercury'=>15,'venus'=>13,'mars'=>197,'jupiter'=>304,'saturn'=>75] as $body=>$degree) {

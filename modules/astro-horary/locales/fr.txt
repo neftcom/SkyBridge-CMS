@@ -31,3 +31,10 @@ Questions · Partenariat (maison VII)
 Questions · Carrière (maison X)
 Questions · Voyage lointain (maison IX)
 Questions · Foyer et immobilier (maison IV)
+Période de recherche après la question (jours)
+Aspects exacts entre les significateurs
+Angle de l’aspect
+Encadrement de l’instant de l’aspect (UTC)
+La recherche n’a trouvé aucun aspect exact pour cette paire dans la période choisie.
+Les positions sont relevées toutes les trois heures. Les passages détectés sont encadrés à une seconde près. Un contact tangent ou des passages multiples entre relevés peuvent échapper à la recherche.
+Le calcul des aspects sur cette période a échoué.

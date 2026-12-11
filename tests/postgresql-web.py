@@ -111,7 +111,7 @@ def verify(php, work, site, env, receipt, password, login_password, origin, brow
                         form = page.locator('[data-horary-form]')
                         assert form.locator('[name=latitude]').input_value().startswith('48.86')
                         assert form.locator('[name=local_time]').evaluate('e=>Date.parse(e.value+"Z")') == page.evaluate('s=>Date.parse(s+"Z")', expected_utc)
-                        assert not form.locator('[name=horary_topic]').count()
+                        assert not form.locator('[name=horary_topic], [name=horary_days]').count()
                         form.locator('button[value=chart]').click()
                         page.locator('[data-horary-chart] svg').wait_for()
                         assert not page.locator('[data-horary-rules]').count()
@@ -126,10 +126,14 @@ def verify(php, work, site, env, receipt, password, login_password, origin, brow
                         form = page.locator('[data-horary-form]')
                         form.locator('[name=latitude]').fill('51.4779')
                         form.locator('[name=longitude]').fill('0')
+                        form.locator('[name=local_time]').fill('2000-01-01T12:00:01')
                         form.locator('[name=horary_topic]').select_option('career')
+                        form.locator('[name=horary_days]').select_option('30')
                         form.locator('button[value=rules]').click()
                         page.locator('[data-horary-rules]').wait_for()
                         assert page.locator('[data-horary-chart] svg').count() == 1
+                        page.locator('[data-horary-timing]').wait_for()
+                        assert form.locator('[name=horary_days]').input_value() == '30'
                         assert form.locator('button[value=ai]').count() == 0
                         print('HORARY_WEB=PASS observer transfer, guest chart, denied guest rules, owner local reading', flush=True)
                         page.goto(origin + '/vid/')

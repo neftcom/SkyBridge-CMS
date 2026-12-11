@@ -31,3 +31,10 @@ Domande · Relazione (casa VII)
 Domande · Carriera (casa X)
 Domande · Lungo viaggio (casa IX)
 Domande · Casa e proprietà (casa IV)
+Periodo di ricerca dopo la domanda (giorni)
+Aspetti esatti tra i significatori
+Angolo dell’aspetto
+Intervallo dell’istante dell’aspetto (UTC)
+Nel periodo scelto la ricerca non ha trovato aspetti esatti per questa coppia.
+Le posizioni vengono campionate ogni tre ore. Gli attraversamenti rilevati sono circoscritti a un secondo. I contatti tangenti o ripetuti tra campioni possono sfuggire.
+Non è stato possibile calcolare gli aspetti per questo periodo.

@@ -2588,7 +2588,14 @@
       "permission.topic_partnership",
       "permission.topic_career",
       "permission.topic_journey",
-      "permission.topic_home"
+      "permission.topic_home",
+      "interval",
+      "contacts",
+      "contact_angle",
+      "contact_utc",
+      "no_contacts",
+      "sample_limit",
+      "timing_unavailable"
     ],
     "shared": {}
   }

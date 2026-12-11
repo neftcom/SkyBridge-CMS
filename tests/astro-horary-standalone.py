@@ -36,6 +36,7 @@ with tempfile.TemporaryDirectory(prefix='cms-horary-standalone-') as name:
         sps_install_site(DR,'Horary','owner@example.test',getenv('SPS_SITE_URL'),bin2hex(random_bytes(16)),null,$choice);
         if(cms_site_config(cms_db())['template']!=='base-minimal') exit(2);"""
     subprocess.run([php, '-r', setup], cwd=site, env=env, check=True)
+    subprocess.run([php, source / 'tests/astro-horary-contacts.php'], cwd=site, env=env, check=True)
     subprocess.run(['openssl','req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=127.0.0.1',
                     '-addext','subjectAltName=IP:127.0.0.1','-keyout','server.key','-out','server.crt'],
                    cwd=work, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

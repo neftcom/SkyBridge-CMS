@@ -19,6 +19,9 @@ if($m['csrf']===null) {echo '<p>'.$t('chart_access').'</p>';return;}
 <label><?=$t('topic')?> <select name="horary_topic"><?php foreach($m['topics'] as $topic): ?>
 <option value="<?=$h($topic)?>" <?=$m['topic']===$topic?'selected':''?>><?=$t('topic_'.$topic)?></option>
 <?php endforeach; ?></select></label>
+<label><?=$t('interval')?> <select name="horary_days"><?php foreach([1,7,30] as $days): ?>
+<option value="<?=$days?>" <?=$m['days']===$days?'selected':''?>><?=$days?></option>
+<?php endforeach; ?></select></label>
 <button name="horary_mode" value="rules"><?=$t('rules')?></button>
 <?php if($m['ai']): ?><button name="horary_mode" value="ai"><?=$t('ai')?></button><?php endif; ?>
 <?php endif; ?>
@@ -38,5 +41,15 @@ $scene=cms_visualizer_astro_wheel_scene($f['chart'],$f['aspects'],cms_mt('astro-
 <section data-horary-rules><h3><?=$t('topic_'.$r['topic'])?></h3>
 <p><?=$t('querent')?> · <?=$planet($r['querent'])?><br><?=$t('subject')?> · <?=$planet($r['subject'])?> (<?=$t('house')?> <?=$h($r['house'])?>)</p>
 <p><?=$t('phase_'.$r['phase'])?><?php if($r['aspect']!==null): ?> · <?=$h($r['aspect'])?>° (<?=$t('orb')?> <?=$h($r['orb'])?>°)<?php endif; ?></p>
-<?php if($r['mutual_domicile']): ?><p><?=$t('reception')?></p><?php endif; ?></section>
+<?php if($r['mutual_domicile']): ?><p><?=$t('reception')?></p><?php endif; ?>
+<?php if($m['timing_error']): ?><p role="status"><?=$t('timing_unavailable')?></p><?php endif; ?>
+<?php if(($timing=$m['timing'])!==null&&!$timing['shared']): ?>
+<section data-horary-timing><h4><?=$t('contacts')?></h4>
+<p><?=$h(gmdate('Y-m-d H:i:s',$timing['start']))?> — <?=$h(gmdate('Y-m-d H:i:s',$timing['end']))?> UTC</p>
+<?php if(!$timing['events']): ?><p><?=$t('no_contacts')?></p><?php else: ?>
+<table><thead><tr><th scope="col"><?=$t('contact_angle')?></th><th scope="col"><?=$t('contact_utc')?></th></tr></thead>
+<tbody><?php foreach($timing['events'] as $event): ?><tr><td><?=$h($event['aspect'])?>°</td>
+<td><time><?=$h($event['from_utc'])?></time><?php if($event['to_utc']!==$event['from_utc']): ?> – <time><?=$h($event['to_utc'])?></time><?php endif; ?></td></tr><?php endforeach; ?></tbody></table>
+<?php endif; ?><p><?=$t('sample_limit')?></p></section>
+<?php endif; ?></section>
 <?php endif; if($m['explanation']!==null): ?><p class="cms-preserve" data-horary-ai><?=$h($m['explanation'])?></p><?php endif; ?>

@@ -1,6 +1,6 @@
 <?php
 // SPDX-License-Identifier: MIT
-require_once __DIR__.'/method.php';
+require_once __DIR__.'/timing.php';
 require_once dirname(__DIR__,2).'/system/core/account-session.php';
 require_once dirname(__DIR__,2).'/system/core/form-values.php';
 require_once dirname(__DIR__,2).'/system/admin-session.php';
@@ -46,7 +46,7 @@ function mod_astro_horary__workspace(array $block,object $page): array {
     $rights=mod_astro_horary__rights($db);
     $inputs=['local_time'=>gmdate('Y-m-d\TH:i:s'),'zone'=>'UTC','offset'=>'','latitude'=>'','longitude'=>''];
     $model=['title'=>$block['config']['title']?:cms_mt('astro-horary','title'),'inputs'=>$inputs,'topic'=>'',
-        'topics'=>[],'figure'=>null,'judgment'=>null,'explanation'=>null,'error'=>null,'csrf'=>null,'ai'=>false];
+        'days'=>7,'timing'=>null,'timing_error'=>false,'topics'=>[],'figure'=>null,'judgment'=>null,'explanation'=>null,'error'=>null,'csrf'=>null,'ai'=>false];
     if(!cms_module_output_allowed(cms_section_output_modes($db,$page->uid),'astro-horary','figure')) return $model;
     if(!$rights['allowed']['chart']||!defined('HTTPS')||!HTTPS) return $model;
     $scope='astro-horary/'.$block['id'].'/'.$block['revision'];
@@ -96,6 +96,11 @@ function mod_astro_horary__submitted(array $model): array {
     }
     $model['topic']=in_array($topic,$model['topics'],true)?$topic:'';
     try {
+        if($mode!=='chart') {
+            $choice=$post['horary_days']??'7';
+            if(!is_string($choice)) throw new InvalidArgumentException('Invalid horary search interval.');
+            $model['days']=mod_astro_horary__days($choice);
+        }
         foreach($model['inputs'] as $key=>$default) {
             $value=$post[$key]??'';
             if(!is_string($value)||strlen($value)>100) throw new InvalidArgumentException('Invalid chart field.');
@@ -110,6 +115,11 @@ function mod_astro_horary__submitted(array $model): array {
         if($mode==='chart') return $model;
         $judgment=mod_astro_horary__judgment($figure,$topic);
         $model['judgment']=$judgment;
+        try {
+            $model['timing']=mod_astro_horary__timing($figure,$judgment,$model['days']);
+        } catch(Throwable $e) {
+            $model['timing_error']=true;
+        }
         if($mode==='ai') {
             $guard=static function()use($db,$rights,$topic,$placement): void {
                 $now=mod_astro_horary__rights($db);
@@ -127,11 +137,12 @@ function mod_astro_horary__submitted(array $model): array {
     } catch(Throwable $e) {
         $model['error']='block_unavailable';
     }
-    if($mode==='ai'&&$model['error']!==null) {
+    if($model['judgment']!==null) {
         $current=mod_astro_horary__rights($db);
         if($current['actor']!==$rights['actor']||$current['owner']!==$rights['owner']
             ||!mod_astro_horary__placement_current($db,$placement)||!mod_astro_horary__allowed($current,'rules',$topic)) {
-            $model['figure']=$model['judgment']=$model['explanation']=null;
+            $model['figure']=$model['judgment']=$model['timing']=$model['explanation']=null;
+            $model['error']='request_rejected';
         }
     }
     return $model;

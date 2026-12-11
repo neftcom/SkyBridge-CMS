@@ -7272,7 +7272,7 @@
     },
     "astrology": {
       "api": 1,
-      "version": "0.1.15",
+      "version": "0.1.16",
       "operations": {
         "divisions": {
           "version": 1,
@@ -9008,6 +9008,25 @@
               "$list": {
                 "sign": "positive",
                 "ruler": "string"
+              }
+            }
+          }
+        },
+        "aspect_directions": {
+          "version": 1,
+          "description": "List the exact directed zodiac angles of an aspect profile, with a single target for conjunction and opposition.",
+          "fields": {
+            "profile": "string"
+          },
+          "required": [
+            "profile"
+          ],
+          "result": {
+            "targets": {
+              "$list": {
+                "aspect": "integer",
+                "degrees": "integer",
+                "branch": "string"
               }
             }
           }
