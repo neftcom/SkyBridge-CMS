@@ -2595,7 +2595,15 @@
       "contact_utc",
       "no_contacts",
       "sample_limit",
-      "timing_unavailable"
+      "timing_unavailable",
+      "lunar_title",
+      "lunar_sign",
+      "lunar_ingress",
+      "lunar_window_end",
+      "lunar_partner",
+      "lunar_empty",
+      "lunar_overlap",
+      "lunar_unavailable"
     ],
     "shared": {}
   }

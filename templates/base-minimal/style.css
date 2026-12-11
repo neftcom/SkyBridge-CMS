@@ -405,3 +405,5 @@ a.cms-channel-link:focus-visible{outline:2px solid currentColor;outline-offset:2
 
 /* Shared neutral astrology diagrams remain responsive at their intrinsic aspect ratio. */
 .astro-result>svg{display:block;width:100%;max-width:520px;height:auto;margin:1rem auto}
+
+.astro-workspace figure svg{display:block;max-width:100%;height:auto}

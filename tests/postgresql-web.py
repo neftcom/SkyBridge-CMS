@@ -133,9 +133,20 @@ def verify(php, work, site, env, receipt, password, login_password, origin, brow
                         page.locator('[data-horary-rules]').wait_for()
                         assert page.locator('[data-horary-chart] svg').count() == 1
                         page.locator('[data-horary-timing]').wait_for()
+                        lunar = page.locator('[data-horary-lunar]')
+                        lunar.locator('svg').wait_for()
+                        rows = lunar.locator('tbody tr')
+                        assert rows.count() > 0
+                        assert lunar.locator('svg [data-object-id^="contact-"]').count() == rows.count()
+                        assert lunar.locator('svg [data-object-id^="lane-"]').count() == 6
+                        page.set_viewport_size({'width': 360, 'height': 780})
+                        for graphic in ('[data-horary-chart] svg', '[data-horary-lunar] svg'):
+                            bounds = page.locator(graphic).bounding_box()
+                            assert 0 < bounds['width'] and bounds['x'] + bounds['width'] <= 361, bounds
+                        page.set_viewport_size({'width': 1280, 'height': 720})
                         assert form.locator('[name=horary_days]').input_value() == '30'
                         assert form.locator('button[value=ai]').count() == 0
-                        print('HORARY_WEB=PASS observer transfer, guest chart, denied guest rules, owner local reading', flush=True)
+                        print('HORARY_WEB=PASS observer transfer, guest chart, denied guest rules, owner local reading, six-lane lunar timeline at 360px', flush=True)
                         page.goto(origin + '/vid/')
                         page.locator('.dash-grid').wait_for()
                     finally:

@@ -38,5 +38,13 @@
   "contact_utc": 37,
   "no_contacts": 38,
   "sample_limit": 39,
-  "timing_unavailable": 40
+  "timing_unavailable": 40,
+  "lunar_title": 41,
+  "lunar_sign": 42,
+  "lunar_ingress": 43,
+  "lunar_window_end": 44,
+  "lunar_partner": 45,
+  "lunar_empty": 46,
+  "lunar_overlap": 47,
+  "lunar_unavailable": 48
 }

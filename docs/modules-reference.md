@@ -9,7 +9,7 @@ The module manager discovers deployment-trusted packages under `modules/<id>/mod
 | [`ai-chat`](../modules/ai-chat/module.json) | 0.2.0-dev.12 | sql | 6 | ai | Service |  |
 | [`astro-calculations`](../modules/astro-calculations/module.json) | 0.1.0-dev.41 | sql | 1 | services | Admin, Placement, Account | Independent calculation and private chart archive for owner qualification; not a public astrology service. |
 | [`astro-calendar`](../modules/astro-calendar/module.json) | 0.1.0-dev.5 | none | 1 | services | Admin | Independent local-time calendar presentation of typed lunar boundary windows; no ephemeris duplication. |
-| [`astro-horary`](../modules/astro-horary/module.json) | 0.1.0-dev.3 | none | 1 | services | Placement, AI | Western horary wheel and topic-based reading. |
+| [`astro-horary`](../modules/astro-horary/module.json) | 0.1.0-dev.4 | none | 1 | services | Placement, AI | Western horary wheel and topic-based reading. |
 | [`astro-interpretation`](../modules/astro-interpretation/module.json) | 0.1.0-dev.8 | sql | 1 | ai | Admin | Independent versioned rule evaluation and reviewed AI explanation; no astronomical computation or foreign module reads. |
 | [`avatars`](../modules/avatars/module.json) | 0.1.0-dev.6 | records | 1 | community | Admin | Automatic grayscale account avatars. |
 | [`contact-inbox`](../modules/contact-inbox/module.json) | 0.1.0-dev.7 | records | 1 | services | Service |  |

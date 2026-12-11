@@ -49,6 +49,12 @@ function cms_visualizer_astro_diagram_palette(array $palette): array {
     }
     unset($color);return $palette;
 }
+function cms_visualizer_astro_sign_glyph(int $sign): string {
+    return ['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓'][$sign-1]??throw new InvalidArgumentException('Invalid zodiac sign.');
+}
+function cms_visualizer_astro_aspect_ink(int $aspect,array $palette): string {
+    return match($aspect) {90,180=>$palette['hard_aspect'],60,120=>$palette['soft_aspect'],default=>$palette['other_aspect']};
+}
 function cms_visualizer_astro_sign_ink(int $sign,array $palette): string {
     return $palette[['fire','earth','air','water'][($sign-1)%4]];
 }
@@ -80,17 +86,16 @@ function cms_visualizer_astro_wheel_scene(array $chart,array $aspectedPairs,stri
     $longitudes=array_column($chart['positions'],'longitude','body');
     foreach($aspectedPairs as $i=>$a) {
         if(!isset($longitudes[$a['a']],$longitudes[$a['b']])) continue;
-        $color=match((int)$a['aspect']) {90,180=>$p['hard_aspect'],60,120=>$p['soft_aspect'],default=>$p['other_aspect']};
+        $color=cms_visualizer_astro_aspect_ink((int)$a['aspect'],$p);
         $aspects[]=cms_visualizer_astro_diagram_line('aspect-'.$i,
             cms_visualizer_astro_wheel_point((float)$longitudes[$a['a']],(float)$chart['ascendant'],57),
             cms_visualizer_astro_wheel_point((float)$longitudes[$a['b']],(float)$chart['ascendant'],57),$color,in_array((int)$a['aspect'],[90,180],true)?'1.8':'1');
     }
-    $glyphs=['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓'];
     foreach($w['signs'] as $s) {
         $id='sign-'.$s['sign'];
         $bands[]=cms_visualizer_astro_sign_band($s['sign'],(float)$chart['ascendant'],cms_visualizer_astro_sign_ink($s['sign'],$p));
         $labels[]=cms_visualizer_astro_diagram_line($id.'-edge',$s['from'],$s['to'],$p['foreground']);
-        $labels[]=cms_visualizer_astro_diagram_label($id.'-label',$s['label'],$glyphs[$s['sign']-1],cms_visualizer_astro_sign_ink($s['sign'],$p));
+        $labels[]=cms_visualizer_astro_diagram_label($id.'-label',$s['label'],cms_visualizer_astro_sign_glyph($s['sign']),cms_visualizer_astro_sign_ink($s['sign'],$p));
     }
     foreach($w['cusps'] as $s) {
         $id='house-'.$s['house'];

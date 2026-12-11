@@ -38,3 +38,11 @@ Encadrement de l’instant de l’aspect (UTC)
 La recherche n’a trouvé aucun aspect exact pour cette paire dans la période choisie.
 Les positions sont relevées toutes les trois heures. Les passages détectés sont encadrés à une seconde près. Un contact tangent ou des passages multiples entre relevés peuvent échapper à la recherche.
 Le calcul des aspects sur cette période a échoué.
+Aspects de la Lune avant le changement de signe
+Signe de la Lune à l’instant de la question (1–12)
+Entrée de la Lune dans le signe suivant
+La chronologie se termine à la limite de la période choisie.
+Planète en aspect avec la Lune
+Aucun aspect lunaire exact n’a été détecté dans cet intervalle.
+Les intervalles de l’aspect et du changement de signe se recouvrent.
+Le calcul de la chronologie des aspects lunaires a échoué.

@@ -484,3 +484,5 @@ body.base-minimal{background:var(--veda-page)}
     .base-surface-layout:has(>.veda-site-sidebar:not([open]))>.base-main{grid-row:2}
     .veda-site-nav{grid-column:1/-1;grid-row:2}
 }
+
+.astro-workspace figure svg{display:block;max-width:100%;height:auto}

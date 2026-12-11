@@ -38,3 +38,11 @@ Intervallo dell’istante dell’aspetto (UTC)
 Nel periodo scelto la ricerca non ha trovato aspetti esatti per questa coppia.
 Le posizioni vengono campionate ogni tre ore. Gli attraversamenti rilevati sono circoscritti a un secondo. I contatti tangenti o ripetuti tra campioni possono sfuggire.
 Non è stato possibile calcolare gli aspetti per questo periodo.
+Aspetti della Luna prima del cambio di segno
+Segno lunare al momento della domanda (1–12)
+Ingresso della Luna nel segno successivo
+La scala temporale termina al limite del periodo scelto.
+Pianeta in aspetto con la Luna
+In questo intervallo non sono stati rilevati aspetti lunari esatti.
+Gli intervalli dell’aspetto e del cambio di segno si sovrappongono.
+Non è stato possibile calcolare la sequenza degli aspetti lunari.

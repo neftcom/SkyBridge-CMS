@@ -38,3 +38,11 @@ Zeitintervall des Aspekts (UTC)
 Im gewählten Zeitraum wurden für dieses Paar keine exakten Aspekte gefunden.
 Die Positionen werden alle drei Stunden geprüft. Erkannte Durchgänge werden auf eine Sekunde eingegrenzt. Berührungen oder mehrfache Durchgänge zwischen Messpunkten können fehlen.
 Die Aspekte für diesen Zeitraum konnten nicht berechnet werden.
+Mondaspekte bis zum Zeichenwechsel
+Mondzeichen zum Fragezeitpunkt (1–12)
+Eintritt des Mondes ins nächste Zeichen
+Die Zeitachse endet mit dem gewählten Suchzeitraum.
+Planet im Aspekt zum Mond
+In diesem Abschnitt wurden keine exakten Mondaspekte gefunden.
+Die Zeitintervalle für Aspekt und Zeichenwechsel überschneiden sich.
+Die Zeitachse der Mondaspekte konnte nicht berechnet werden.

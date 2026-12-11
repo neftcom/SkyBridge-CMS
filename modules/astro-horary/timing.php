@@ -38,9 +38,14 @@ function mod_astro_horary__timing(array $figure,array $reading,int $days): array
     $bodies=[$reading['querent'],$reading['subject']];
     $report=['start'=>$start,'end'=>$end,'shared'=>$bodies[0]===$bodies[1],'events'=>[]];
     if($report['shared']) return $report;
-    $targets=mod_astro_horary__aspect_targets();
-    foreach(mod_astro_horary__scan($figure['engine'],$start,$end,$bodies,$targets['angles']) as $event) {
-        $report['events'][]=['aspect'=>$targets['types'][$event['target']],'from_utc'=>$event['from_utc'],'to_utc'=>$event['to_utc']];
-    }
+    $report['events']=mod_astro_horary__contacts($figure['engine'],$start,$end,$bodies,mod_astro_horary__aspect_targets());
     return $report;
+}
+
+function mod_astro_horary__contacts(array $engine,int $start,int $end,array $bodies,array $targets): array {
+    $rows=[];
+    foreach(mod_astro_horary__scan($engine,$start,$end,$bodies,$targets['angles']) as $event) {
+        $rows[]=['aspect'=>$targets['types'][$event['target']],'from_utc'=>$event['from_utc'],'to_utc'=>$event['to_utc']];
+    }
+    return $rows;
 }

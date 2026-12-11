@@ -38,3 +38,11 @@ Aspect time bracket (UTC)
 The search found no exact aspects for this pair in the selected period.
 Positions are sampled every three hours. Detected crossings are narrowed to one second. A touch or repeated crossings between samples can be missed.
 The aspects for this period could not be calculated.
+Lunar aspects before the next sign
+Moon sign at the question (1–12)
+Moon enters the next sign
+The timeline ends at the selected search limit.
+Planet aspecting the Moon
+No exact lunar aspects were detected in this interval.
+The aspect and ingress brackets overlap.
+The lunar aspect timeline could not be calculated.

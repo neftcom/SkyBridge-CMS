@@ -50,6 +50,8 @@ $scene=cms_visualizer_astro_wheel_scene($f['chart'],$f['aspects'],cms_mt('astro-
 <table><thead><tr><th scope="col"><?=$t('contact_angle')?></th><th scope="col"><?=$t('contact_utc')?></th></tr></thead>
 <tbody><?php foreach($timing['events'] as $event): ?><tr><td><?=$h($event['aspect'])?>°</td>
 <td><time><?=$h($event['from_utc'])?></time><?php if($event['to_utc']!==$event['from_utc']): ?> – <time><?=$h($event['to_utc'])?></time><?php endif; ?></td></tr><?php endforeach; ?></tbody></table>
-<?php endif; ?><p><?=$t('sample_limit')?></p></section>
 <?php endif; ?></section>
+<?php endif; if($m['lunar_error']): ?><p role="status"><?=$t('lunar_unavailable')?></p><?php endif;
+if(($lunar=$m['lunar'])!==null) require __DIR__.'/lunar.php'; ?>
+<?php if($lunar!==null||($timing!==null&&!$timing['shared'])): ?><p><?=$t('sample_limit')?></p><?php endif; ?></section>
 <?php endif; if($m['explanation']!==null): ?><p class="cms-preserve" data-horary-ai><?=$h($m['explanation'])?></p><?php endif; ?>
