@@ -5,6 +5,11 @@ require dirname(__DIR__).'/modules/astro-horary/workspace.php';
 function horary_check(bool $ok,string $label): void {
     if(!$ok) throw new LogicException($label);
 }
+$edge=cms_core_api_call('block.astrology.domicile_positions',['longitudes'=>[
+    '359.9999999999','0.0000000000','29.9999999999','30.0000000000','30.0000000000'
+]],null,1)['rows'];
+horary_check(array_column($edge,'sign')===[12,1,1,2,2]&&array_column($edge,'ruler')===['jupiter','mars','mars','venus','venus'],
+    'Exact sign boundaries and repeated cusp or planet positions');
 $sample=['ascendant'=>'10','midheaven'=>'290','cusps'=>[],'positions'=>[]];
 foreach(range(0,11) as $i) $sample['cusps'][]=['house'=>$i+1,'longitude'=>(string)($i*30)];
 foreach(['sun'=>310,'moon'=>42,'mercury'=>15,'venus'=>13,'mars'=>197,'jupiter'=>304,'saturn'=>75] as $body=>$degree) {
@@ -28,6 +33,22 @@ $packet=json_decode(mod_astro_horary__messages($r,'ru')[1]['content'],true,16,JS
 horary_check($packet===['language'=>'ru','judgment'=>$r]&&!array_intersect(['utc','latitude','longitude','actor','question'],array_keys($r)),
     'AI receives only this rule result');
 horary_check(mod_astro_horary__ai_text('{"explanation":"Qualified account of the aspect."}')==='Qualified account of the aspect.','AI text contract');
+// Exercise the real CMS grant, payload and response adapter with an in-memory transport.
+$task='explain-figure';
+$declaration=cms_module_package('astro-horary')['capabilities']['ai']['tasks'][$task];
+$profile='ai-'.str_repeat('a',24);
+$connection=['provider'=>'openai','url'=>'https://api.openai.com/v1/chat/completions','model'=>'fixture','key'=>'fixture','ready'=>true];
+$grant=['profile'=>$profile,'declaration'=>cms_ai_declaration_hash('astro-horary',$task,$declaration),
+    'destination'=>sps_ai_fingerprint($connection),'generation'=>str_repeat('b',32)];
+$resolve=static fn()=>cms_ai_binding('astro-horary',$task,$declaration,$grant,[$profile=>$connection],true);
+$messages=mod_astro_horary__messages($r,'ru');
+$send=static function($c,$url,$payload) use($messages): array {
+    horary_check($payload['messages']===$messages&&$payload['response_format']===['type'=>'json_object'],'Horary provider payload');
+    return ['choices'=>[['message'=>['content'=>'{"explanation":"Test reading."}']]]];
+};
+$checks=0;
+$reply=cms_ai_exchange($messages,$resolve,$send,$resolve()['stamp'],static function()use(&$checks){++$checks;});
+horary_check(mod_astro_horary__ai_text($reply)==='Test reading.'&&$checks===2,'Horary model adapter and access guards');
 foreach(['{"extra":1}','{"explanation":""}','{"explanation":"<script>test</script>"}'] as $bad) {
     try {mod_astro_horary__ai_text($bad);} catch(RuntimeException|InvalidArgumentException $expected) {continue;}
     throw new LogicException('Invalid AI response accepted');

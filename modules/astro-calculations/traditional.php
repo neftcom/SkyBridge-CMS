@@ -87,9 +87,12 @@ function mod_astro_calculations__traditional_facts(array $chart,?array $rules=nu
         $rows[]=['body'=>$body,'sign'=>$sign,'dispositor'=>$dispositor,
             'conditions'=>mod_astro_calculations__sign_conditions($body,$sign,$western,$rules)];
     }
-    foreach($chart['cusps'] as $r) {
-        $sign=mod_astro_calculations__varga_sign($r['longitude'],1);
-        $lord=mod_astro_calculations__sign_ruler($sign,$rules);$p=$positions[$lord];
+    $cuspDomiciles=mod_astro_calculations__traditional_call('domicile_positions',[
+        'longitudes'=>array_column($chart['cusps'],'longitude')
+    ])['rows'];
+    foreach($chart['cusps'] as $i=>$r) {
+        $sign=$cuspDomiciles[$i]['sign'];
+        $lord=$cuspDomiciles[$i]['ruler'];$p=$positions[$lord];
         $houses[]=['house'=>$r['house'],'cusp_sign'=>$sign,'ruler'=>$lord,'ruler_house'=>$p['house'],'ruler_sign'=>$p['sign']];
     }
     // Western reciprocal sign rulership only; not a judgment about reception

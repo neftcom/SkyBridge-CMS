@@ -12,14 +12,14 @@ Veda is a selectable open CMS composition. It uses the common core, four indepen
 | [astro-interpretation](../modules/astro-interpretation/module.json) | Versioned traditional rules, explicit approval, evaluation and authorized AI explanation. |
 | [veda theme](../templates/veda/template.json) | Localized appearance and reviewed setup, including Library and Astrology placements. |
 
-The module manager installs and enables the components through normal CMS contracts. The theme setup requires Geometry 0.1.13, Position 0.1.31, Astronomy 0.1.27 and Astrology 0.1.14, API 1. Its module list is:
+The module manager installs and enables the components through normal CMS contracts. The theme setup requires Geometry 0.1.13, Position 0.1.31, Astronomy 0.1.27 and Astrology 0.1.15, API 1. Its module list is:
 
 | Module | Minimum version | Recipe activation |
 |---|---|---|
 | `text-library` | 0.1.0-dev.15 | yes |
-| `astro-calculations` | 0.1.0-dev.39 | yes |
+| `astro-calculations` | 0.1.0-dev.40 | yes |
 | `astro-calendar` | 0.1.0-dev.4 | yes |
-| `astro-horary` | 0.1.0-dev.1 | yes |
+| `astro-horary` | 0.1.0-dev.2 | yes |
 | `astro-interpretation` | 0.1.0-dev.6 | yes |
 | `sitemap` | 0.2.0-dev.11 | yes |
 | `feeds` | 0.2.0-dev.6 | yes |
@@ -53,7 +53,7 @@ The common visualizer owns neutral models. The module's browser adapters render 
 
 ## Typed Astrology library API
 
-Source of truth: the `astrology` entry of [service-blocks.json](../system/core/service-blocks.json), version 0.1.14, API 1. All 38 operations are registered through the same shared typed dispatcher: `cms_core_api_call('block.astrology.'.$operation, $input, $context, $version)`. The calculation module declares the block and its consumed operation versions. The block pins Geometry and Position for exact normalization and geographic transport, and uses the existing dependency checks. No generic HTTP, native, calculation-scheduler or AI execution grant is implied. Personal chart access remains in the application.
+Source of truth: the `astrology` entry of [service-blocks.json](../system/core/service-blocks.json), version 0.1.15, API 1. All 39 operations are registered through the same shared typed dispatcher: `cms_core_api_call('block.astrology.'.$operation, $input, $context, $version)`. The calculation module declares the block and its consumed operation versions. The block pins Geometry and Position for exact normalization and geographic transport, and uses the existing dependency checks. No generic HTTP, native, calculation-scheduler or AI execution grant is implied. Personal chart access remains in the application.
 
 | Operation | Version | Required fields | Result fields | Description |
 |---|---:|---|---|---|
@@ -95,6 +95,7 @@ Source of truth: the `astrology` entry of [service-blocks.json](../system/core/s
 | `scene_frame` | 1 | `epoch`, `ayanamsa`, `positions` | `epoch`, `positions`, `aspects` | Attach tropical and Lahiri signs and directed input-order major aspect pairs to identified objects at a supplied epoch. |
 | `scene_houses` | 1 | `epoch`, `system`, `ayanamsa`, `ascendant`, `midheaven`, `cusps`, `positions` | `format`, `epoch`, `system`, `modes` | Classify identified objects in equal or whole-sign houses in both zodiacs from supplied equal-house cusps. |
 | `house_frame` | 1 | `ascendant`, `midheaven`, `cusps` | `axes`, `houses` | Build four chart axes and twelve ordered house sectors with widths, midpoints and angular, succedent or cadent classes from supplied cusps. |
+| `domicile_positions` | 1 | `longitudes` | `rows` | Classify snapshot longitudes by zodiac sign and classical domicile ruler, preserving input order and repeated positions. |
 
 See [module reference](modules-reference.md) for all externally declared module operations and permissions. The classical methods are traditional conventions, not scientifically established predictions.
 

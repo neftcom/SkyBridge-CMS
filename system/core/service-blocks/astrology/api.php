@@ -1,6 +1,15 @@
 <?php
 // SPDX-License-Identifier: MIT
 return [
+    'domicile_positions'=>static function(array $in): array {
+        if(count($in['longitudes'])>128) throw new InvalidArgumentException('astrology_position_budget');
+        $rows=[];
+        foreach($in['longitudes'] as $longitude) {
+            $sign=cms_astrology_varga_sign($longitude,1);
+            $rows[]=['sign'=>$sign,'ruler'=>cms_astrology_classical_ruler($sign)];
+        }
+        return ['rows'=>$rows];
+    },
     'house_frame'=>static fn(array $in):array=>cms_astrology_house_frame($in),
     'scene_frame'=>static fn(array $in):array=>cms_astrology_scene_frame($in),
     'scene_houses'=>static fn(array $in):array=>cms_astrology_scene_houses($in),

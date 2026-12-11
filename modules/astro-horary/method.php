@@ -39,15 +39,12 @@ function mod_astro_horary__figure(array $sample): array {
     $sectors=cms_core_api_call('block.geometry.circular_partition',[
         'starts'=>$starts,'angles'=>$angles,'minimum_width'=>'0.00000001'
     ],null,1)['sectors'];
-    $signInputs=array_map(static fn(string $lon): array=>['longitude'=>$lon,'division'=>1],[...$starts,...$angles]);
-    $signs=array_column(cms_core_api_read_many('block.astrology.varga_sign',$signInputs),'sign');
-    $rulers=array_column(cms_core_api_call('block.astrology.classical_rules',[],null,1)['signs'],'ruler','sign');
-    $houseRulers=[];
-    foreach($frame['houses'] as $i=>$house) $houseRulers[$house['house']]=$rulers[$signs[$i]];
+    $domiciles=cms_core_api_call('block.astrology.domicile_positions',['longitudes'=>[...$starts,...$angles]],null,1)['rows'];
+    $houseRulers=array_combine(array_column($chart['cusps'],'house'),array_column(array_slice($domiciles,0,12),'ruler'));
     $members=$pairs=$names=[];
     foreach($bodies as $i=>&$body) {
         $body['house']=$sectors[$i];
-        $body['sign']=$signs[12+$i];
+        $body['sign']=$domiciles[12+$i]['sign'];
         $members[]=['body'=>$body['body'],'sign'=>$body['sign']];
     }
     unset($body);

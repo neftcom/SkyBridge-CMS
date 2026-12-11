@@ -7272,7 +7272,7 @@
     },
     "astrology": {
       "api": 1,
-      "version": "0.1.14",
+      "version": "0.1.15",
       "operations": {
         "divisions": {
           "version": 1,
@@ -8988,6 +8988,26 @@
                 "width": "string",
                 "midpoint": "string",
                 "kind": "string"
+              }
+            }
+          }
+        },
+        "domicile_positions": {
+          "version": 1,
+          "description": "Classify snapshot longitudes by zodiac sign and classical domicile ruler, preserving input order and repeated positions.",
+          "fields": {
+            "longitudes": {
+              "$list": "string"
+            }
+          },
+          "required": [
+            "longitudes"
+          ],
+          "result": {
+            "rows": {
+              "$list": {
+                "sign": "positive",
+                "ruler": "string"
               }
             }
           }

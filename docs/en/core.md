@@ -307,6 +307,7 @@ The following built-in operations are defined by `cms_core_builtin_api_definitio
 | `block.astrology.scene_frame` | 1 | `public` | `read` | `epoch`, `ayanamsa`, `positions` | Attach tropical and Lahiri signs and directed input-order major aspect pairs to identified objects at a supplied epoch. |
 | `block.astrology.scene_houses` | 1 | `public` | `read` | `epoch`, `system`, `ayanamsa`, `ascendant`, `midheaven`, `cusps`, `positions` | Classify identified objects in equal or whole-sign houses in both zodiacs from supplied equal-house cusps. |
 | `block.astrology.house_frame` | 1 | `public` | `read` | `ascendant`, `midheaven`, `cusps` | Build four chart axes and twelve ordered house sectors with widths, midpoints and angular, succedent or cadent classes from supplied cusps. |
+| `block.astrology.domicile_positions` | 1 | `public` | `read` | `longitudes` | Classify snapshot longitudes by zodiac sign and classical domicile ruler, preserving input order and repeated positions. |
 
 [Commands](commands.md) · [Modules](modules.md) · [Templates](templates.md) · [Architecture](../architecture.md) · [Development plan](../development-plan.md)
 
