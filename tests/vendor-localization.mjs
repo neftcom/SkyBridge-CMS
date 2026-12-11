@@ -34,7 +34,8 @@ assert.equal(api.vedaLocale('de-DE'),'de');assert.equal(api.vedaLocale('be_BY'),
 assert.equal(api.vedaLocale('unknown'),'en');assert.equal(api.vedaLocale('../ru'),'en');
 const registered=new Map();
 const E={registerLocale:(k,v)=>registered.set(k,v)};
-for(const l of lang){
+assert.equal(api.vedaLocale('sa-Deva'),'sa');
+for(const l of [...lang,'sa']){
     const locale=api.vedaChartLocale(E,l);
     assert.equal(locale,l==='en'?'EN':'CMS-'+l.toUpperCase());
     if(l!=='en'){
@@ -43,7 +44,7 @@ for(const l of lang){
         assert.ok(data.legend.selector.all&&data.toolbox.restore.title);
     }
 }
-assert.equal(registered.size,5);
+assert.equal(registered.size,6);
 const frame=read('templates/admin/assets/wysiwyg/alternate-frame.js');
 assert.ok(frame.includes('event.origin!==origin')&&frame.includes('languages.has(requestedLanguage)'));
 assert.ok(frame.includes('i18n:{[language]:locale}')&&frame.includes('lang:locale'));

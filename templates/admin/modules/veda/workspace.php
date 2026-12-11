@@ -34,7 +34,8 @@ $resultViews=['layers'=>'sphere','positions'=>'sphere','aspects'=>'sphere '.$pla
     'plane'=>$planeViews,'chart'=>'sphere '.$planeViews,
     'samples'=>'sphere '.$planeViews,'terrain'=>($sectionMarkup!==''?'terrain':'sphere').($hasGround?' ground':''),'ground'=>'ground','native-metrics'=>'ground gradients','solar-cells'=>'solar sphere ground','section-rays'=>'terrain','section-shadow'=>'terrain','info'=>implode(' ',array_keys($views))];
 ?>
-<div class="cms-observation-workspace" data-workspace-build="<?=defined('BUILD_ID')?(int)BUILD_ID:0?>" data-visualizer-workspace <?=$hasAstrology?'data-astrology-layer':''?>
+<div class="cms-observation-workspace" data-workspace-build="<?=defined('BUILD_ID')?(int)BUILD_ID:0?>" data-visualizer-workspace
+    <?php if($hasAstrology): ?>data-zodiac-labels="<?=cms_h(json_encode(array_map(static fn($n)=>cms_t('zodiac_sign_'.$n),range(1,12)),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE))?>"<?php endif; ?> <?=$hasAstrology?'data-astrology-layer':''?>
     data-observer-label="<?=$vw('observer_marker')?>"
     data-initial-view="<?=$unifiedScene?'unified':'both'?>"
     data-mode-topocentric="<?=$vw('mode_topocentric')?>" data-mode-geocentric="<?=$vw('mode_geocentric')?>">

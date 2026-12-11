@@ -2001,5 +2001,17 @@
   "reading_synthesis": 1975,
   "reading_limits": 1976,
   "reading_compare": 1977,
-  "reading_values_changed": 1978
+  "reading_values_changed": 1978,
+  "zodiac_sign_1": 1979,
+  "zodiac_sign_2": 1980,
+  "zodiac_sign_3": 1981,
+  "zodiac_sign_4": 1982,
+  "zodiac_sign_5": 1983,
+  "zodiac_sign_6": 1984,
+  "zodiac_sign_7": 1985,
+  "zodiac_sign_8": 1986,
+  "zodiac_sign_9": 1987,
+  "zodiac_sign_10": 1988,
+  "zodiac_sign_11": 1989,
+  "zodiac_sign_12": 1990
 }

@@ -11,8 +11,8 @@ $bodyNumbers=array_flip(array_column($wheelPositions,'body'));
 ?>
 <tr data-wheel-group="<?=$key?>" data-wheel-members="<?=$bodyNumbers[$point['body']]+1?>" data-wheel-houses="<?=(int)$point['ruled_house']?>">
 <th scope="row"><span data-wheel-group-title><?=$t('role_'.$role)?></span></th>
-<td><?=$t('house')?> <?=(int)$point['ruled_house']?> · <?=cms_visualizer_astro_sign_glyph($point['cusp_sign'])?></td>
-<td><span data-wheel-group-bodies><?=$planet($point['body'])?> · <?=cms_visualizer_astro_sign_glyph($point['sign'])?> · <?=$t('house')?> <?=(int)$point['occupied_house']?><br>
+<td><?=$t('house')?> <?=(int)$point['ruled_house']?> · <?=cms_h(cms_t('zodiac_sign_'.$point['cusp_sign']))?></td>
+<td><span data-wheel-group-bodies><?=$planet($point['body'])?> · <?=cms_h(cms_t('zodiac_sign_'.$point['sign']))?> · <?=$t('house')?> <?=(int)$point['occupied_house']?><br>
 <?=$t('sign_ruler')?> · <?=$planet($point['sign_ruler'])?></span>
 <button type="button" hidden aria-label="<?=$t('show_ruler')?> · <?=$t('role_'.$role)?>" data-wheel-group-link="<?=$key?>"><?=$t('show_ruler')?></button></td></tr>
 <?php endforeach; ?></tbody></table>

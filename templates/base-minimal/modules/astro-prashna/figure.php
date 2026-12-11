@@ -20,7 +20,7 @@ if($m['csrf']===null) {echo '<p>'.$t('chart_access').'</p>';return;}
 require_once dirname(__DIR__,4).'/system/core/visualizer/svg.php';
 $style=json_decode(file_get_contents(dirname(__DIR__,3).'/admin/assets/astrology/chart-style.json'),true,512,JSON_THROW_ON_ERROR);
 $palette=$style['diagram']+array_map(static fn(array $v):string=>$v['paper'],$style['elements']);
-$sign=static fn(int $id):string=>cms_h(cms_visualizer_astro_sign_glyph($id).' '.$id);
+$sign=static fn(int $id):string=>cms_h(cms_t('zodiac_sign_'.$id));
 ?>
 <p><?=$t('convention')?> · <time><?=cms_h($f['utc'])?></time> · <?=cms_h($f['provider'].' '.$f['version'])?></p>
 <?php foreach($f['divisions'] as $name=>$division): ?>

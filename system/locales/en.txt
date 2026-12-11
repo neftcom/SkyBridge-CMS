@@ -1976,3 +1976,15 @@ How the indicators fit together
 Limits of this interpretation
 Compare interpretation indicators
 Values changed
+♈ Aries
+♉ Taurus
+♊ Gemini
+♋ Cancer
+♌ Leo
+♍ Virgo
+♎ Libra
+♏ Scorpio
+♐ Sagittarius
+♑ Capricorn
+♒ Aquarius
+♓ Pisces

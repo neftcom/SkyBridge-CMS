@@ -1976,3 +1976,15 @@ Zusammenhang der Indikatoren
 Grenzen dieser Deutung
 Deutungsmerkmale vergleichen
 Werte geändert
+♈ Widder
+♉ Stier
+♊ Zwillinge
+♋ Krebs
+♌ Löwe
+♍ Jungfrau
+♎ Waage
+♏ Skorpion
+♐ Schütze
+♑ Steinbock
+♒ Wassermann
+♓ Fische

@@ -1977,7 +1977,19 @@
     "reading_synthesis",
     "reading_limits",
     "reading_compare",
-    "reading_values_changed"
+    "reading_values_changed",
+    "zodiac_sign_1",
+    "zodiac_sign_2",
+    "zodiac_sign_3",
+    "zodiac_sign_4",
+    "zodiac_sign_5",
+    "zodiac_sign_6",
+    "zodiac_sign_7",
+    "zodiac_sign_8",
+    "zodiac_sign_9",
+    "zodiac_sign_10",
+    "zodiac_sign_11",
+    "zodiac_sign_12"
   ],
   "aliases": {
     "content_files": "files",

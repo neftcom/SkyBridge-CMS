@@ -4,10 +4,11 @@ import fr from './vendor-i18n/echarts-fr.js';
 import it from './vendor-i18n/echarts-it.js';
 import ru from './vendor-i18n/echarts-ru.js';
 import be from './vendor-i18n/echarts-be.js';
-const dictionaries={de,fr,it,ru,be};
+import sa from './vendor-i18n/echarts-sa.js';
+const dictionaries={de,fr,it,ru,be,sa};
 export function vedaLocale(value){
     const lang=typeof value==='string'?value.toLowerCase().split(/[-_]/,1)[0]:'';
-    return ['en','de','fr','it','ru','be'].includes(lang)?lang:'en';
+    return (lang==='en'||Object.hasOwn(dictionaries,lang))?lang:'en';
 }
 export function vedaChartLocale(E,value){
     const lang=vedaLocale(value);

@@ -14,7 +14,7 @@ $asSaved=$m['reference']!==null;$options=$asSaved?$_GET:$_POST;
 $layout=($options['jy_layout']??'north')==='south'?'south':'north';
 $var=filter_var($options['jy_varga']??9,FILTER_VALIDATE_INT);
 if(!in_array($var,$choices,true)||$var===1) $var=9;
-$sign=static fn(int $id):string=>cms_h(cms_visualizer_astro_sign_glyph($id).' '.$id);
+$sign=static fn(int $id):string=>cms_h(cms_t('zodiac_sign_'.$id));
 ?>
 <p><?=$t('convention')?> · <time><?=cms_h($f['utc'])?></time> · <?=cms_h($f['provider'].' '.$f['version'])?></p>
 <?php if($asSaved): ?><form method="get" class="settings-fields">

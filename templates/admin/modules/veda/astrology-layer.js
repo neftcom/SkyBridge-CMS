@@ -39,6 +39,7 @@ export function mountAstrologyLayer(root,models,panels,names,locale,signal){
         aspectToggle=section.querySelector('[data-aspect-toggle]'),ringToggle=section.querySelector('[data-zodiac-toggle]'),
         houseToggle=section.querySelector('[data-house-toggle]'),houseSystem=section.querySelector('[data-house-system]'),houseStatus=section.querySelector('[data-house-status]'),
         houseOutput=section.querySelector('[data-house-positions]');
+    const signLabels=JSON.parse(section.dataset?.zodiacLabels ?? 'null') ?? signs;
     const spatial=panels.slice(0,2);
     const clear=()=>{for(const panel of spatial)try{panel.setAspectLinks?.([]);}catch{}};
     const clearRing=()=>{for(const panel of spatial)try{panel.setZodiacRing?.(null);}catch{}};
@@ -56,7 +57,7 @@ export function mountAstrologyLayer(root,models,panels,names,locale,signal){
         const labels=new Map();
         for(const p of frame.positions){
             const label=names.get(p.body)??p.body,z=p[zodiac];labels.set(p.object_id,label);
-            const li=document.createElement('li');li.textContent=label+' · '+signs[z.sign-1]+' · λ '+formatter.format(Number(z.longitude))+'°';output.append(li);
+            const li=document.createElement('li');li.textContent=label+' · '+signLabels[z.sign-1]+' · λ '+formatter.format(Number(z.longitude))+'°';output.append(li);
         }
         for(const a of frame.aspects){
             const li=document.createElement('li');li.textContent=labels.get(a.a)+' — '+labels.get(a.b)+' · '+a.aspect+'° (Δ '+formatter.format(Number(a.orb))+'°)';aspects.append(li);
