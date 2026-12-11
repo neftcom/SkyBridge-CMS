@@ -4,14 +4,16 @@
 # Reuses the existing code transaction and managed browser-set transaction.
 set -Eeuo pipefail
 umask 077
-PUBLISHED= PUBLISHED_SHA=
+PUBLISHED= PUBLISHED_SHA= EXPECTED=
 if [[ $# == 12 && ${12} == --writers-paused ]]; then
     :
+elif [[ $# == 14 && ${12} == --expected-folder-sha256 && ${13} =~ ^[0-9a-f]{64}$ && ${14} == --writers-paused ]]; then
+    EXPECTED=${13}
 elif [[ $# == 15 && ${12} == --published-folder && ${15} == --writers-paused ]]; then
     PUBLISHED=${13} PUBLISHED_SHA=${14}
     [[ -n $PUBLISHED && $PUBLISHED_SHA =~ ^[0-9a-f]{64}$ ]]
 else
-    echo 'Usage: managed-test-visualizer-update.sh SOURCE_SHA SITE PHP FPM FPM_CONF FPM_UNIT WEB_USER BASELINE_ZIP BASELINE_SHA256 VENDOR_LOCK_SHA256 WORK [--published-folder TARGET_ZIP TARGET_SHA256] --writers-paused' >&2
+    echo 'Usage: managed-test-visualizer-update.sh SOURCE_SHA SITE PHP FPM FPM_CONF FPM_UNIT WEB_USER BASELINE_ZIP BASELINE_SHA256 VENDOR_LOCK_SHA256 WORK [--published-folder TARGET_ZIP TARGET_SHA256 | --expected-folder-sha256 SHA256] --writers-paused' >&2
     exit 2
 fi
 REV=$1 SITE=$2 PHP=$3 FPM=$4 CONF=$5 UNIT=$6 WEBUSER=$7
@@ -113,6 +115,9 @@ if [[ -z $PUBLISHED ]]; then
     python3 -B docs/tools/folder-package.py "$NEWZIP" --include-candidate-baseline
     NEWSHA=$(sha256sum "$NEWZIP" | awk '{print $1}')
 fi
+if [[ -n $EXPECTED && $NEWSHA != "$EXPECTED" ]]; then
+    echo 'Rebuilt package differs from the folder approved in the web interface.' >&2; exit 2
+fi
 echo "PACKAGE=$NEWZIP"
 echo "SHA256=$NEWSHA"
 
@@ -149,7 +154,9 @@ finish(){
     exit "$rc"
 }
 trap finish EXIT
-python3 -I -B docs/tools/candidate-host-config.py local \
+schema_args=()
+if [[ -n $EXPECTED ]]; then schema_args+=(--installed-schema-contract); fi
+python3 -I -B docs/tools/candidate-host-config.py local "${schema_args[@]}" \
     --site "$SITE" --php "$PHP" --service "$UNIT" --no-external-writers \
     --baseline-folder "$BASELINE" --baseline-sha256 "$OLDSHA" \
     --target-folder "$NEWZIP" --sha256 "$NEWSHA"

@@ -95,8 +95,14 @@ def local(args):
     require(not G['pending'](site),'Recover pending deployment before applying')
     with tempfile.TemporaryDirectory(prefix='cms-reviewed-local-') as name:
         work=Path(name);old=work/'old.zip';target=work/'new.zip'
-        baseline=G['extract_folder'](args.baseline_folder,args.baseline_sha256,old)
-        identity=G['extract_folder'](args.target_folder,args.sha256,target)
+        contract=None
+        if args.installed_schema_contract:
+            contract=trusted(site/'system/core/schema-contract.json').read_bytes()
+            owner=G['M']['as_owner'](site/'data/private/core/site.sqlite3')
+            require(G['M']['check_plan'](args.php,site,owner)==json.loads(contract)['target'],
+                    'Installed database is not at the target schema')
+        baseline=G['extract_folder'](args.baseline_folder,args.baseline_sha256,old,installed_contract=contract)
+        identity=G['extract_folder'](args.target_folder,args.sha256,target,installed_contract=contract)
         require(G['IDENTITY']['build_key'](baseline[1])<G['IDENTITY']['build_key'](identity[1]),
                 'Target must be newer')
         G['switch'](site,args.php,args.service,old,DIGEST(old),target,DIGEST(target),baseline,identity)
@@ -121,6 +127,7 @@ def main():
                 p.add_argument('--offer',type=Path,required=True);p.add_argument('--revision',required=True)
             else:
                 p.add_argument('--target-folder',type=Path,required=True)
+                p.add_argument('--installed-schema-contract',action='store_true')
     args=parser.parse_args()
     require(os.geteuid()==0,'Root operator required')
     os.umask(0o077)

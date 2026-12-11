@@ -1,0 +1,18 @@
+{
+  "baseline": "dbb8c5c9044abac2899388f054ba9b4ad686e09b",
+  "source": "69f899a86251d06fe38782da08a951c9e6c1e0b9",
+  "from_build": 20261211056,
+  "build": 20261211057,
+  "files": [
+    "VERSION",
+    "modules/veda/module.json",
+    "templates/admin/modules/veda/observation-page.js",
+    "templates/admin/modules/veda/observer-location.js",
+    "templates/admin/modules/veda/owner.js",
+    "templates/admin/modules/veda/viewport-controls.css",
+    "templates/admin/modules/veda/workspace.php",
+    "templates/veda/site/workspace-result.php",
+    "templates/veda/template.json"
+  ],
+  "changes": "Карта неба остаётся видимой при позиционировании и загрузке 3D. Обновление с 056 сохраняет данные сайта, схема БД 70."
+}

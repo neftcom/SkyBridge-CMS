@@ -100,7 +100,7 @@ def offer_record(o):
     return o
 
 
-def extract_folder(folder,pin,dest,offer=None):
+def extract_folder(folder,pin,dest,offer=None,*,installed_contract=None):
     require(SHA.fullmatch(pin) and folder.is_file() and folder.stat().st_size<=LIMIT
             and DIGEST(folder)==pin,'Folder archive SHA-256 differs')
     if offer:
@@ -115,9 +115,17 @@ def extract_folder(folder,pin,dest,offer=None):
         meta=json.loads(z.read('release.json'))
         with z.open('release.zip') as inp,dest.open('xb') as out:
             shutil.copyfileobj(inp,out)
-        require(DIGEST(dest)==meta['zip'] and meta['base']==meta['target'],'Not a same-schema payload')
+        require(DIGEST(dest)==meta['zip'],'Payload checksum differs')
+        if installed_contract is None:
+            require(meta['base']==meta['target'],'Not a same-schema payload')
+        else:
+            contract=json.loads(installed_contract)
+            require((meta['base'],meta['target'])==(contract['base'],contract['target']),
+                    'Installed schema range differs')
     with zipfile.ZipFile(dest) as z:
         require(M['members'](z)==meta['files'],'Payload inventory differs')
+        if installed_contract is not None:
+            require(z.read('system/core/schema-contract.json')==installed_contract,'Installed schema contract differs')
         identity=IDENTITY['release_identity'](z.read('VERSION'))
     require(meta['version']==identity[0],'Payload version differs')
     if offer:
@@ -162,6 +170,9 @@ def report(state,a,site,active=False):
 
 def prepare(state,a):
     o=offer_record(a['offer'])
+    if 'visualizer_test' in a:
+        require(DIGEST(trusted(state/'visualizer-folder.zip',private=True))==o['sha256'],'Prepared visualizer folder changed')
+        return
     require(REV.fullmatch(a['revision']),'Invalid reviewed revision')
     with tempfile.TemporaryDirectory(dir=state,prefix='prepare-') as name:
         work=Path(name)
@@ -192,6 +203,10 @@ def switch(site,php,service,old,old_sha,target,target_sha,baseline,identity):
 
 def apply(state,c,site,a):
     o=offer_record(a['offer'])
+    if 'visualizer_test' in a:
+        runner=runpy.run_path(str(ROOT/'docs/tools/visualizer-test-offer.py'))
+        runner['apply_reviewed'](state,c,site,a)
+        return
     p=read(state/'prepared.json')
     require(p['sha256']==o['sha256'] and SHA.fullmatch(p['payload']),'Prepared package differs')
     old=trusted(state/'baseline.zip',private=True)
@@ -258,7 +273,8 @@ def serve(state):
                     apply(state,c,site,a)
                     set_phase(state,'accepted')
             except BaseException:
-                set_phase(state,'recovery_required' if pending(site) else 'failed')
+                recovering=pending(site) or (op=='apply' and current(site)!=tuple(a['baseline']))
+                set_phase(state,'recovery_required' if recovering else 'failed')
                 raise
 
 

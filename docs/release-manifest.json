@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "1ca89c26ae002784f9cf9ede493d1caf7d5e8ffc",
-  "local_candidate": "20261211057: keep the calculated guest sky visible through observer positioning and 3D startup",
-  "inventory_sha256": "6d777b7cedfbf4f873708c91e181b29e9e30384a48182dfbf90fa8097d56cfa4",
+  "base_code_commit": "69f899a86251d06fe38782da08a951c9e6c1e0b9",
+  "local_candidate": "Operator: prepare the approved visualizer patch for the existing test-site owner update button",
+  "inventory_sha256": "3371c32a77b6154424e2dfde26044bed73cbc9af1a03e62fb86c0aaa50e96b22",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -508,13 +508,13 @@
     },
     {
       "path": "docs/tools/candidate-host-config.py",
-      "bytes": 6981,
-      "git_blob_sha1": "343f86b50f52d23806a4fad1d995cef0b43acfc6"
+      "bytes": 7508,
+      "git_blob_sha1": "74a2abec5f137a014305939674cd678ad146e26f"
     },
     {
       "path": "docs/tools/candidate-host.py",
-      "bytes": 10927,
-      "git_blob_sha1": "431b555e92a1f19ea2bffb5950e1e19872792a8f"
+      "bytes": 11851,
+      "git_blob_sha1": "f5cb79a154c5208f8c107b1fd17fef2dbaef6470"
     },
     {
       "path": "docs/tools/check-clean-site.php",
@@ -598,8 +598,8 @@
     },
     {
       "path": "docs/tools/managed-test-visualizer-update.sh",
-      "bytes": 10073,
-      "git_blob_sha1": "2bbf56a1b7c0f68376f005bd42a77802cc933790"
+      "bytes": 10516,
+      "git_blob_sha1": "34ebf817e02ca5d3651b2b430d5d420ddc1da04c"
     },
     {
       "path": "docs/tools/managed-update-inventory.py",
@@ -772,6 +772,11 @@
       "git_blob_sha1": "ff011648d9f4863d264cb809893a3f864b1b6158"
     },
     {
+      "path": "docs/tools/visualizer-test-offer.py",
+      "bytes": 8306,
+      "git_blob_sha1": "3b9b5aa1fa4335993c07a7841f523ee982be3b55"
+    },
+    {
       "path": "docs/tools/visualizer-vendor-integrity.py",
       "bytes": 4005,
       "git_blob_sha1": "41adaa52e0a9dbcb7448afd2a1e3a0cddc0226d3"
@@ -888,8 +893,13 @@
     },
     {
       "path": "docs/veda/test-installation.md",
-      "bytes": 11356,
-      "git_blob_sha1": "293c87cb3d7f915b9195cff5e928bf83a8789779"
+      "bytes": 13512,
+      "git_blob_sha1": "92201fc0646a779f5baf4aa03b73f1028ab5ca2b"
+    },
+    {
+      "path": "docs/veda/test-update-release.json",
+      "bytes": 808,
+      "git_blob_sha1": "aba60d9ac3e6c64457c086cddb6b8a556ef76d6d"
     },
     {
       "path": "docs/veda/third-party/CesiumJS-LICENSE.md",
@@ -10388,8 +10398,8 @@
     },
     {
       "path": "tests/candidate-host.py",
-      "bytes": 1254,
-      "git_blob_sha1": "8640c328502a2578cfe7bfe7c7555a7c76c01936"
+      "bytes": 2839,
+      "git_blob_sha1": "9d9284a445683f2bb5d87e22fac4a325fa9aa45f"
     },
     {
       "path": "tests/catalog-batch.php",
