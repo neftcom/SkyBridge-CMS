@@ -44,10 +44,10 @@ ck(!str_contains(cms_field_control('values[body]',['type'=>'textarea']),'rows=')
 $multi=cms_field_control('values[choices]',$schema['choices'],"alpha\nbeta");
 ck(substr_count($multi,'name="values[choices][]"')===2&&substr_count($multi,' selected')===2&&str_contains($multi,' multiple'),'multiple sentinel and selection');
 ck(str_contains($multi,'&lt;Beta&gt;'),'option label escaped');
-$choice=['field_type'=>'choice','options'=>['alpha'=>['title'=>'Base','title_i18n'=>'{"ru":"Русский","en":"English","de":"Deutsch","fr":"Français","it":"Italiano","be":"Беларуская"}']]];
+$choice=['field_type'=>'choice','options'=>['alpha'=>['title'=>'Base','title_i18n'=>json_encode(cms_languages(),JSON_THROW_ON_ERROR)]]];
 foreach(cms_languages() as $lang=>$label) {
     $html=cms_material_control($choice,'choice','alpha',$lang);
-    ck(str_contains($html,'value="alpha" selected')&&str_contains($html,cms_h($label==='Русский'?'Русский':$label)),'localized choice '.$lang);
+    ck(str_contains($html,'value="alpha" selected')&&str_contains($html,cms_h($label)),'localized choice '.$lang);
 }
 foreach([...cms_material_field_types(),'choice','choices'] as $kind) ck(cms_form_input_kind($kind),'canonical input kind '.$kind);
 foreach(['file','image','reference','references','phone','unknown'] as $kind) ck(!cms_form_input_kind($kind),'not a direct schema input '.$kind);

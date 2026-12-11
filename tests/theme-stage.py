@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory() as d:
     run('--stage',dest,'--confirm',confirm,ok=False)
     # A PHP file and a complete locale review can advance as one revision.
     locale_dir=root/'templates/base-minimal/locales'
-    locale_files=['ids.json',*[lang+'.txt' for lang in ('ru','en','de','fr','it','be')]]
+    locale_files=['ids.json', *sorted(p.name for p in locale_dir.glob('*.txt'))]
     bundle={'schema':'sps.theme.review','files':{}}
     for name in locale_files:
         active=(locale_dir/name).read_bytes();after=active if name!='en.txt' else active.replace(b'Skip to content\n',b'Skip to main content\n',1)

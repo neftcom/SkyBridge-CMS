@@ -10,6 +10,7 @@ $vw=static function(string $key)use($visualizerWorkspaceLabels):string {
 };
 require_once dirname(__DIR__,2).'/components/icons.php';
 $hasAstrology=isset($visualizerWorkspaceLabels['astrology_layer']);
+if($hasAstrology)require_once dirname(__DIR__,4).'/system/core/locale.php';
 $unifiedScene=($visualizerInitialView??null)==='unified';
 $hasLocalHud=$unifiedScene&&isset($visualizerWorkspaceLabels['local_hud'],$visualizerWorkspaceLabels['local_hud_help'],$visualizerWorkspaceLabels['cardinal_labels']);
 $terrainMarkup=is_string($visualizerTerrainMarkup??null)?$visualizerTerrainMarkup:'';

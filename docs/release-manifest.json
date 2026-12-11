@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "d7f2715f816080f6bd18c97f3c39611e3a791f4d",
-  "local_candidate": "Record verified build 053 and prepare the test host installer",
-  "inventory_sha256": "53533f7bae4101a077746c09c07bd3220f2729a6a25aa88f4cd0797919d021bf",
+  "base_code_commit": "0cfd0e348bb45a607d53c7c5cf922bd8384a34c9",
+  "local_candidate": "Build 054: qualify Sanskrit editing, visualizer boot and owner-isolated package tests",
+  "inventory_sha256": "fa749e6b94ed2f1ac907fcc374e4b929b11c489101a466cd308ad00bd70dd74f",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -54,7 +54,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "f183369106670fcd3f3a4604168ec2a5f0598521"
+      "git_blob_sha1": "63c190f6474f72061df743e691b7d9d7821904f2"
     },
     {
       "path": "account.php",
@@ -573,8 +573,8 @@
     },
     {
       "path": "docs/tools/install-veda-test-release.sh",
-      "bytes": 3903,
-      "git_blob_sha1": "99c57128de27e7d30fefea131bd4fc20ad05537b"
+      "bytes": 4563,
+      "git_blob_sha1": "d38b43b1e7fe52f5c4b141c92c00e8d7d0096f9d"
     },
     {
       "path": "docs/tools/launch-package-agent.py",
@@ -2903,8 +2903,8 @@
     },
     {
       "path": "modules/veda/module.json",
-      "bytes": 5661,
-      "git_blob_sha1": "1c82044ba9c6933b9f67f7ef2d681d36b1c1590a"
+      "bytes": 5723,
+      "git_blob_sha1": "b069bb6f79e4c9c3a17833671f9fd6af02682310"
     },
     {
       "path": "modules/veda/renderer.php",
@@ -8183,8 +8183,8 @@
     },
     {
       "path": "templates/admin/modules/veda/workspace.php",
-      "bytes": 18232,
-      "git_blob_sha1": "d460e6abc0d5bf29ed0ef5a61d829583e8a7e13c"
+      "bytes": 18308,
+      "git_blob_sha1": "98bd2a0023ec252c973a63b18a02f0a477598a79"
     },
     {
       "path": "templates/admin/modules/veda/zodiac-renderer.js",
@@ -9843,8 +9843,8 @@
     },
     {
       "path": "tests/admin-module-tabs.php",
-      "bytes": 11266,
-      "git_blob_sha1": "2376bb9d6296c6ebe0783aca05ec9d8eb8b22eb6"
+      "bytes": 11303,
+      "git_blob_sha1": "e5894c9608e4231f5c04275f124baf915ff0669f"
     },
     {
       "path": "tests/admin-navigation-branches-browser.py",
@@ -11663,8 +11663,8 @@
     },
     {
       "path": "tests/locale-translate-browser.py",
-      "bytes": 2289,
-      "git_blob_sha1": "b1c9bd59bb4739cc8c76e1f863d9201d4adba645"
+      "bytes": 2323,
+      "git_blob_sha1": "86ac14e501b502cda834585db5a775e1f6088666"
     },
     {
       "path": "tests/locale-unified.php",
@@ -12598,13 +12598,13 @@
     },
     {
       "path": "tests/theme-draft-tools-browser.py",
-      "bytes": 3387,
-      "git_blob_sha1": "59bad1058ab838015a22786be194b853aeaeb02b"
+      "bytes": 3425,
+      "git_blob_sha1": "78b1f80d09a97c137fa5d2604371585947caad32"
     },
     {
       "path": "tests/theme-draft-tools.php",
-      "bytes": 6646,
-      "git_blob_sha1": "75721124eed08abcf42e71221fa1f9df1a85e4e1"
+      "bytes": 6667,
+      "git_blob_sha1": "75865c0aaccfdf471a54ec55121f30eb857761c5"
     },
     {
       "path": "tests/theme-editor-browser.py",
@@ -12613,8 +12613,8 @@
     },
     {
       "path": "tests/theme-localization.php",
-      "bytes": 6825,
-      "git_blob_sha1": "8666d5daa87ae5644cf2746cd8372d3551beea00"
+      "bytes": 6873,
+      "git_blob_sha1": "9f18a16131a6558fadf800032f01cd5c02378995"
     },
     {
       "path": "tests/theme-manifest-localization.php",
@@ -12648,8 +12648,8 @@
     },
     {
       "path": "tests/theme-stage.py",
-      "bytes": 5915,
-      "git_blob_sha1": "573f88abb94ac40093b546848e39a5b9a6155d49"
+      "bytes": 5907,
+      "git_blob_sha1": "1a7e03b523909725f71b6b3bbd321ef6160117c3"
     },
     {
       "path": "tests/theme-without-modules.py",
@@ -12688,8 +12688,8 @@
     },
     {
       "path": "tests/unified-forms.php",
-      "bytes": 11418,
-      "git_blob_sha1": "58ff7ededa09c0adeed43338aabd742ebf945023"
+      "bytes": 11307,
+      "git_blob_sha1": "6468c524bd1267f8c75f5043cf9f51ab4bb07198"
     },
     {
       "path": "tests/update-agent-bootstrap.py",
@@ -12833,8 +12833,8 @@
     },
     {
       "path": "tests/update-agent-package-stage.py",
-      "bytes": 10034,
-      "git_blob_sha1": "5c6549ba877387be2ea3a4581617560bfb2e065a"
+      "bytes": 10044,
+      "git_blob_sha1": "fab2e20895f6dcf7b6f38a83835a122159a6ba09"
     },
     {
       "path": "tests/update-agent-package-transaction.py",

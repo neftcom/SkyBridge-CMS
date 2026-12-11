@@ -16,7 +16,7 @@ with sync_playwright() as p:
     page.evaluate('''() => {window.requests=[];window.mode='good';window.fetch=async (url,options)=>{
         const body=Object.fromEntries(options.body);requests.push({url,body});
         if(mode==='error')return {ok:false};
-        const result={ru:body.source,en:'EN',de:'DE',fr:'FR',it:'IT',be:'BE'};
+        const result={ru:body.source,en:'EN',de:'DE',fr:'FR',it:'IT',be:'BE',sa:'SA'};
         if(mode==='invalid')delete result.fr;
         if(mode==='stale')document.querySelector('#one [name=title]').value='Edited';
         return {ok:true,json:async()=>({translations:result})};
@@ -26,7 +26,7 @@ with sync_playwright() as p:
     def click():
         page.locator('#one [data-label-translate]').click();page.wait_for_function("!document.querySelector('#one [data-label-translate]').disabled")
     ck(page.locator('#off [data-label-translate]').is_disabled(),'unavailable AI disabled')
-    click();ck(val('one','ru')=='Source' and val('one','de')=='DE','source and empty target populated')
+    click();ck(val('one','ru')=='Source' and val('one','de')=='DE' and val('one','sa')=='SA','source and empty target populated')
     ck(val('one','en')=='Existing','manual translation preserved')
     ck(val('two','de')=='' and val('two','en')=='Existing','other form isolated')
     ck(page.evaluate('requests[0].body')=={'action':'translate-label','csrf':'fixture','source':'Source','source_locale':'ru'},'only selected label sent')

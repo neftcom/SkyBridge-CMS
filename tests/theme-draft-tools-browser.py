@@ -30,7 +30,7 @@ with sync_playwright() as p:
     ck(page.evaluate('window.bad===undefined') and not dialogs and not requests,'no execution or network requests')
     page.evaluate('''() => {window.requests=[];window.mode='good';window.fetch=async (url,options)=>{
         const body=Object.fromEntries(options.body);requests.push({url,body});
-        const result={en:body.source,ru:'RU {id}',de:'DE {id}',fr:'FR {id}',it:'IT {id}',be:'BE {id}'};
+        const result={en:body.source,ru:'RU {id}',de:'DE {id}',fr:'FR {id}',it:'IT {id}',be:'BE {id}',sa:'SA {id}'};
         if(mode==='stale')document.querySelector('#row input[name="translations[en]"]').value='Changed {id}';
         if(mode==='invalid')delete result.fr;
         return {ok:true,json:async()=>({translations:result})};
@@ -40,7 +40,7 @@ with sync_playwright() as p:
     def val(lang):return row.locator(f'input[name="translations[{lang}]"]').input_value()
     def click():
         row.locator('[data-label-translate]').click();page.wait_for_function("!document.querySelector('#row [data-label-translate]').disabled")
-    click();ck(val('en')=='Original {id}' and val('ru')=='RU {id}' and val('de')=='Existing','source and existing translation preserved')
+    click();ck(val('en')=='Original {id}' and val('ru')=='RU {id}' and val('sa')=='SA {id}' and val('de')=='Existing','source and existing translation preserved')
     ck(page.evaluate('requests[0].body')=={'action':'translate-theme-label','csrf':'fixture','source':'Original {id}','source_locale':'en'},'only selected row sent')
     row.locator('[data-label-overwrite]').check();click();ck(val('de')=='DE {id}','explicit replacement')
     for mode in ('invalid','stale'):

@@ -35,17 +35,31 @@ source_dir=$work/source; results=$work/results
 install -d -m 0700 -o "$qa" -g "$(id -gn "$qa")" "$results"
 echo "RELEASE=$build CURRENT=$old SOURCE=$sha TEST_SITE=$origin WORK=$work"
 git init -q "$source_dir"
-git -C "$source_dir" fetch --no-tags --depth=2 https://github.com/neftcom/SkyBridge-CMS.git "$sha"
+bootstrap=$(git -C "$(dirname -- "$(realpath -- "$0")")" rev-parse --show-toplevel)
+if git -C "$bootstrap" rev-parse --verify --quiet "$sha^" >/dev/null; then
+    echo "Preparing release from the downloaded commits"
+    git -C "$source_dir" fetch --no-tags --depth=2 "$bootstrap" "$sha"
+else
+    echo "Downloading release source"
+    git -C "$source_dir" fetch --progress --no-tags --depth=2 https://github.com/neftcom/SkyBridge-CMS.git "$sha"
+fi
 git -C "$source_dir" checkout -q --detach FETCH_HEAD
 [[ $(git -C "$source_dir" rev-parse HEAD) == "$sha" && $(sed -n '2p' "$source_dir/VERSION") == "$build" ]]
 prev=$(git -C "$source_dir" rev-parse HEAD^)
-# The release source stays root-owned while the acceptance user runs its tests.
+# Privileged deployment reads only the root-owned source. Native qualification
+# checks require code owned by the account performing the disposable trials.
 export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0="$source_dir"
 as_qa(){ runuser -u "$qa" -- env LD_LIBRARY_PATH="$sqlite_lib" "$@"; }
+qa_source=$results/checkout
+echo "Preparing private checkout for $qa"
+as_qa cp -R -- "$source_dir" "$qa_source"
 as_qa mkdir -m 700 "$results/qa"
-as_qa python3 -B "$source_dir/docs/tools/prepare-sky-test-tree.py" --fetch --output "$results/sky"
-as_qa env CMS_TEST_SPATIAL_SKY_ROOT="$results/sky" bash "$source_dir/docs/tools/server-qualification.sh" "$sha" "$prev" "$results/qa"
-as_qa python3 -B "$source_dir/docs/tools/clean-site-candidate.py" --sha "$sha" --output "$results/candidate" --renderers \
+echo "Preparing astronomy provider"
+as_qa python3 -B "$qa_source/docs/tools/prepare-sky-test-tree.py" --fetch --output "$results/sky"
+echo "Running server tests. Logs: $results/qa/logs"
+as_qa env CMS_TEST_SPATIAL_SKY_ROOT="$results/sky" bash "$qa_source/docs/tools/server-qualification.sh" "$sha" "$prev" "$results/qa"
+echo "Building installation candidate"
+as_qa python3 -B "$qa_source/docs/tools/clean-site-candidate.py" --sha "$sha" --output "$results/candidate" --renderers \
     --provider-source "$results/sky/vendor/astronomy-php/library" --php "$php"
 # Compare extracted file content, independent of zlib and ZIP timestamps.
 as_qa python3 - "$results/candidate/site" "$members" <<'PY'

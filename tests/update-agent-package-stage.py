@@ -119,7 +119,7 @@ with tempfile.TemporaryDirectory(prefix='cms-staged-package-') as name:
     bad((raw,archive),limits=dict(S['DEFAULT_BUDGET'],reserve_bytes=2**62))
     inside=site/'staging';inside.mkdir(mode=0o700)
     reject(lambda:stage((raw,archive),location=inside));inside.rmdir()
-    unsafe=top/'unsafe';unsafe.mkdir(mode=0o755)
+    unsafe=top/'unsafe';unsafe.mkdir();unsafe.chmod(0o755)
     reject(lambda:stage((raw,archive),location=unsafe))
     linked=top/'linked';linked.symlink_to(root,target_is_directory=True)
     reject(lambda:stage((raw,archive),location=linked))

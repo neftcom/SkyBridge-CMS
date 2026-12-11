@@ -9,7 +9,7 @@ function reject(callable $fn): void {try {$fn();} catch(InvalidArgumentException
 $root=DR.'/templates';$dir=$root.'/base-minimal/locales';$original=cms_locale_index($dir);$sources=[];
 foreach(cms_theme_locale_files(true) as $file) $sources[$file]=cms_locale_read($root.'/base-minimal/'.$file);
 $index=$original;$bundle=compact('index','original','sources');
-$values=cms_theme_locale_row($bundle,'skip_to_content');ck(array_keys($values)===CMS_LOCALE_IDS,'one row in all languages');
+$values=cms_theme_locale_row($bundle,'skip_to_content');ck(array_keys($values)===array_keys(cms_ui_languages()),'one row in all languages');
 $next=cms_theme_locale_row($bundle,'skip_to_content',array_replace($values,['en'=>'Revised {id}']));
 $expected=preg_replace('/^[^\n]*\n/',"Revised {id}\n",$sources['locales/en.txt'],1);
 ck($next['locales/en.txt']===$expected&&array_diff_assoc($next,$sources)===['locales/en.txt'=>$expected],'only selected locale row changed');
@@ -17,7 +17,7 @@ foreach(['menu','missing','../secret'] as $bad) reject(fn()=>cms_theme_locale_ro
 foreach([array_slice($values,1,true),$values+['xx'=>'extra'],array_replace($values,['en'=>"two\nrows"]),array_replace($values,['en'=>[]]),array_replace($values,['en'=>"\xef\xbb\xbftext"])] as $bad) reject(fn()=>cms_theme_locale_row($bundle,'skip_to_content',$bad));
 foreach([['custom.one'=>$index['count']+1,'custom.two'=>$index['count']+1],['custom.one'=>$index['count']+2]] as $bad) {
     $changed=$sources;$changed['locales/ids.json']=json_encode($index['ids']+$bad);
-    foreach(CMS_LOCALE_IDS as $lang) $changed['locales/'.$lang.'.txt'].=str_repeat("New\n",max($bad)-$index['count']);
+    foreach(array_keys($values) as $lang) $changed['locales/'.$lang.'.txt'].=str_repeat("New\n",max($bad)-$index['count']);
     reject(fn()=>cms_theme_locale_validate_bundle($changed,$original));
 }
 $labels=cms_theme_locale_labels(['index'=>$index,'sources'=>$next],'en');

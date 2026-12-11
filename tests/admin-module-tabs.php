@@ -52,8 +52,8 @@ module_tabs_check(array_keys($overview)===['index','backup_files','notifications
 module_tabs_check(sps_panel_active('update',null,null)==='update'&&sps_panel_context('update','index')['active']==='core','independent update workspace');
 module_tabs_check(!isset(sps_panel_area_tabs('files')['backup_files'])&&!isset(sps_panel_area_tabs('index')['diagnostics'])&&!isset(sps_panel_area_tabs('setting')['mt_update']),'maintenance does not duplicate other workspaces');
 $updateTabs=sps_panel_area_tabs('update');
-module_tabs_check(array_keys($updateTabs)===['core','blocks','modules','templates','vendor'],'five update categories');
-foreach(['blocks','templates','vendor'] as $kind) {
+module_tabs_check(array_keys($updateTabs)===['centre','core','blocks','modules','templates','vendor'],'update centre and five package categories');
+foreach(['centre','blocks','templates','vendor'] as $kind) {
     $_GET=['kind'=>$kind];module_tabs_check(sps_panel_context('update','index')['active']===$kind,'update kind '.$kind);
 }
 $_GET=['group'=>'diagnostics'];module_tabs_check(sps_panel_active('modules',null,null)==='update'&&sps_panel_context('modules','index')['active']==='modules','module ZIP single navigation owner');

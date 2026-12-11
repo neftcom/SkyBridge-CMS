@@ -103,6 +103,7 @@
     "templates/admin/modules/veda/vendor-i18n/echarts-it.js",
     "templates/admin/modules/veda/vendor-i18n/echarts-ru.js",
     "templates/admin/modules/veda/vendor-i18n/echarts-be.js",
+    "templates/admin/modules/veda/vendor-i18n/echarts-sa.js",
     "templates/admin/modules/veda/vendor-locale.js",
     "templates/admin/modules/veda/vendor-i18n/NOTICE.txt",
     "templates/admin/modules/veda/vendor-i18n/LICENSE.txt",
