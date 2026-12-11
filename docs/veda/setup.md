@@ -148,6 +148,16 @@ python3 -B docs/tools/clean-site-candidate.py --sha FULL_SHA --check /private/ne
 компоненты; обнаружение старой БД или постороннего файла запрещает замену.
 Тест `tests/clean-site-candidate.py` входит в серверный набор.
 
+Для повторной проверки готового полного ZIP укажите его путь и SHA-256 из отдельной записи о сборке. Четыре изолированные установки проверяют публичную карту и локальную трактовку. Серверный набор использует визуализаторы и эфемериды самого ZIP; для браузерной проверки нужен Chromium из конфигурации тестов.
+
+```sh
+for method in horary natal prashna jyotish; do
+    python3 -B tests/astro-horary-standalone.py "$archive" "$method" --sha256 "$digest" || exit 1
+done
+python3 -B tests/postgresql-clean-install.py --clean-zip "$archive" --sha256 "$digest" \
+    --php "$pg_php" --bindir "$pg_bindir" --sqlite-php "$sqlite_php" --browser
+```
+
 После успешной квалификации точного SHA оператор тестового виртуального
 хоста может выполнить из проверенного checkout от имени root:
 

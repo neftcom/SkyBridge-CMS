@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "b151a82bc75c4989f55ca738c7e4f986e9188f51",
-  "local_candidate": "Build 20261211039 trace both horary roles from the interpretation to their houses and significators",
-  "inventory_sha256": "908c697f91e86ff11cffd06b87b40cd616d391da50e154b5326f01748288c813",
+  "base_code_commit": "c08ab9e9e75ddf87f0d6c5fa0d9ddb7e4454908d",
+  "local_candidate": "Qualify build 20261211039 from its full ZIP and document remaining thematic registration work",
+  "inventory_sha256": "a313cf18d99f8f3c34cf07f701fc37936077a6f63146d90e7b479d127600538b",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -833,8 +833,8 @@
     },
     {
       "path": "docs/veda/development-roadmap.md",
-      "bytes": 29301,
-      "git_blob_sha1": "5f7ba16d52a9c110c3e7cd18e918b0aae57c7ebf"
+      "bytes": 32847,
+      "git_blob_sha1": "7663c88f34fb7e4be40e985ad47453da7cb89a00"
     },
     {
       "path": "docs/veda/interpretation-implementation.md",
@@ -858,8 +858,8 @@
     },
     {
       "path": "docs/veda/setup.md",
-      "bytes": 38493,
-      "git_blob_sha1": "cc61654555ae36077fc8915124065c78a46f43cd"
+      "bytes": 39375,
+      "git_blob_sha1": "fa97f6c8ad986ab2e8b37e4f91f10887d6bab36f"
     },
     {
       "path": "docs/veda/third-party/CesiumJS-LICENSE.md",
@@ -9938,8 +9938,8 @@
     },
     {
       "path": "tests/astro-horary-standalone.py",
-      "bytes": 5132,
-      "git_blob_sha1": "b83cd66c5a9525d0a0cdc9496b41b33c028d8bcf"
+      "bytes": 7648,
+      "git_blob_sha1": "d1d3e13f68b66fc32ed1b5a3ef43e22c6fe9da82"
     },
     {
       "path": "tests/astro-horary.php",
@@ -10250,6 +10250,11 @@
       "path": "tests/clean-site-candidate.py",
       "bytes": 3331,
       "git_blob_sha1": "b560d7c3ecf076e42a9677110041fd938fd46323"
+    },
+    {
+      "path": "tests/clean_package_fixture.py",
+      "bytes": 1085,
+      "git_blob_sha1": "db97d05d26a9432594c6c458da0bf77d790f1b19"
     },
     {
       "path": "tests/code-comparison-browser.py",
@@ -11988,8 +11993,8 @@
     },
     {
       "path": "tests/postgresql-clean-install.py",
-      "bytes": 21213,
-      "git_blob_sha1": "c92a5047c6c9cd9242b5b654b58a8e9d64d9d1d2"
+      "bytes": 21833,
+      "git_blob_sha1": "fde522bc28b275bfc2364a5214d2b83233801253"
     },
     {
       "path": "tests/postgresql-ddl-source.py",
@@ -12068,8 +12073,8 @@
     },
     {
       "path": "tests/postgresql-web.py",
-      "bytes": 13369,
-      "git_blob_sha1": "d92c4531c925b3b27a8d89e9b5239084c1e9a85e"
+      "bytes": 13437,
+      "git_blob_sha1": "58e70f04b4bd9865e60cbffab0e8500c06403597"
     },
     {
       "path": "tests/presentation-extension.php",

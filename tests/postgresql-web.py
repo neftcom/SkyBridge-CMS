@@ -12,21 +12,22 @@ import urllib.parse
 import urllib.request
 
 
-def verify(php, work, site, env, receipt, password, login_password, origin, browser=False):
+def verify(php, work, site, env, receipt, password, login_password, origin, browser=False, *, packaged=False):
     ctx = json.loads(receipt.read_text())['context']
     pgpass = work / 'runtime.pgpass'
     pgpass.write_text(f"{ctx['host']}:{ctx['port']}:{ctx['database']}:{ctx['roles']['runtime']}:{password}\n")
     pgpass.chmod(0o600)
     if browser:
         source = Path(__file__).resolve().parents[1]
-        provider = Path(env['CMS_TEST_SPATIAL_SKY_ROOT']) / 'vendor/astronomy-php/library'
-        installed = site / 'vendor/astronomy-php/library'
-        installed.parent.mkdir(exist_ok=True)
-        runpy.run_path(str(source / 'docs/tools/prepare-astro-provider.py'))['stage'](provider, installed)
         build = (site / 'VERSION').read_text().splitlines()[1]
         env = dict(env, CMS_VISUALIZER_CANDIDATE=build)
-        subprocess.run([php, source / 'docs/tools/stage-browser-set.php', 'spatial-renderers',
-                        source, site, build], env=env, check=True, stdout=subprocess.DEVNULL)
+        if not packaged:
+            provider = Path(env['CMS_TEST_SPATIAL_SKY_ROOT']) / 'vendor/astronomy-php/library'
+            installed = site / 'vendor/astronomy-php/library'
+            installed.parent.mkdir(exist_ok=True)
+            runpy.run_path(str(source / 'docs/tools/prepare-astro-provider.py'))['stage'](provider, installed)
+            subprocess.run([php, source / 'docs/tools/stage-browser-set.php', 'spatial-renderers',
+                            source, site, build], env=env, check=True, stdout=subprocess.DEVNULL)
     with serve(php, work, site, dict(env, SKYBRIDGE_PG_SITE_RECEIPT=str(receipt), PGPASSFILE=str(pgpass)), origin) as log:
         def new_client():
             return urllib.request.build_opener(

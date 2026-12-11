@@ -16,12 +16,17 @@ ROOT = Path(__file__).resolve().parents[1]
 ADMIN, OWNER, RUNTIME = 'qa_admin', 'site_owner', 'site_runtime'
 
 
-def run(php, bindir, work, browser=False, sqlite_php=None):
+def run(php, bindir, work, browser=False, sqlite_php=None, archive=None, sha256=None):
     web = runpy.run_path(str(ROOT / 'tests/postgresql-web.py'))
     env = {k: v for k, v in os.environ.items() if not k.startswith('PG')}
     pg_env = {k: v for k, v in env.items() if k != 'LD_LIBRARY_PATH'}
     distribution = work / 'site'
-    shutil.copytree(ROOT, distribution, ignore=shutil.ignore_patterns('.git', '.github', 'downloads', 'tests', 'docs'))
+    fixture_root = ROOT
+    if archive:
+        from clean_package_fixture import unpack
+        fixture_root = work / 'clean-archive'
+        unpack(archive, sha256, fixture_root)
+    shutil.copytree(fixture_root, distribution, ignore=shutil.ignore_patterns('.git', '.github', 'downloads', 'tests', 'docs'))
     entry = distribution / 'system/cli/init-site.php'
     passwords = {role: secrets.token_hex(24) for role in (ADMIN, OWNER, RUNTIME)}
 
@@ -103,7 +108,7 @@ def run(php, bindir, work, browser=False, sqlite_php=None):
             preview = install('preview', target)
             assert preview['context']['schema'] == 70 and sql(exists, dbname) == 'f'
             if choice['mode'] == 'theme':
-                template = json.loads((ROOT / 'templates/veda/template.json').read_text())
+                template = json.loads((fixture_root / 'templates/veda/template.json').read_text())
                 manual_target = work / 'same-modules.json'
                 manual = dict(mode='manual', blocks=list(template['setup']['core_blocks']),
                               modules=list(reversed(preview['context']['modules'])))
@@ -232,7 +237,7 @@ def run(php, bindir, work, browser=False, sqlite_php=None):
             assert install('verify', target, receipt) == preview
             assert not list((distribution / 'data').rglob('*.sqlite3*'))
             if dbname == 'clean_veda':
-                web['verify'](php, work, distribution, env, receipt, passwords[RUNTIME], site_password, origin, browser)
+                web['verify'](php, work, distribution, env, receipt, passwords[RUNTIME], site_password, origin, browser, packaged=bool(archive))
             if dbname == 'clean_accounts':
                 from account_module_panels import check_panels
                 from browser_runtime import launch_chromium
@@ -282,12 +287,12 @@ def run(php, bindir, work, browser=False, sqlite_php=None):
         approved = work / 'wizard-review.json'
         approved.write_text(json.dumps(install('preview', target)))
         assert sql("SELECT to_regnamespace('cms_site') IS NULL", 'clean_wizard') == 't'
-        exercise_installer(php, work, ROOT, env, approved, passwords, OWNER, RUNTIME, browser)
+        exercise_installer(php, work, fixture_root, env, approved, passwords, OWNER, RUNTIME, browser)
         assert sql('SELECT count(*) FROM cms_site.core_site_owner', 'clean_wizard') == '1'
         assert int(sql('SELECT count(*) FROM cms_site.core_pages', 'clean_wizard')) == veda_page_count
         assert sql('SELECT count(*) FROM cms_site.core_database_updates', 'clean_wizard') == '0'
         if sqlite_php is not None or command([php,'-r',"echo (int)in_array('sqlite',PDO::getAvailableDrivers());"],environ=env).stdout=='1':
-            exercise_installer(sqlite_php or php, work, ROOT, env, None, passwords, OWNER, RUNTIME, browser)
+            exercise_installer(sqlite_php or php, work, fixture_root, env, None, passwords, OWNER, RUNTIME, browser)
     finally:
         if (work / 'data/postmaster.pid').exists():
             pg('pg_ctl', '-D', 'data', '-m', 'immediate', '-w', 'stop')
@@ -299,6 +304,10 @@ if __name__ == '__main__':
     parser.add_argument('--bindir', required=True, type=Path)
     parser.add_argument('--browser', action='store_true', help='Exercise Chromium with the pinned provider under CMS_TEST_SPATIAL_SKY_ROOT')
     parser.add_argument('--sqlite-php', type=Path, help='Additional PHP runtime for the SQLite web wizard')
+    parser.add_argument('--clean-zip', type=Path, help='Use the runtime and vendors from this exact clean installation ZIP')
+    parser.add_argument('--sha256', help='Expected SHA-256 of --clean-zip')
     args = parser.parse_args()
+    if bool(args.clean_zip) != bool(args.sha256):
+        parser.error('--clean-zip and --sha256 must be specified together')
     with tempfile.TemporaryDirectory(prefix='cms-clean-pg-', dir='/tmp') as tmp:
-        run(args.php.resolve(strict=True), args.bindir.resolve(strict=True), Path(tmp), args.browser, args.sqlite_php)
+        run(args.php.resolve(strict=True), args.bindir.resolve(strict=True), Path(tmp), args.browser, args.sqlite_php, args.clean_zip, args.sha256)
