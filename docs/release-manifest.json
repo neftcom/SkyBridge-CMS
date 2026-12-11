@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "37253ae63f1243a3d84235a42d9b05486570697b",
-  "local_candidate": "Build 046: link local references and extended AI reports to four chart workspaces",
-  "inventory_sha256": "aa77e4184a42f0ee374f2b7452a5fc1e7e330f59f66656695c419493834dff4a",
+  "base_code_commit": "f8b4227b948ac0924da8f6bacceafc173b620a35",
+  "local_candidate": "Build 047: plan expanded reference articles, library editions and aligned translations",
+  "inventory_sha256": "5fba87103628c3631a91c4ee0ddacb80c5d23ae2440e663b1f0213491d6db156",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -54,7 +54,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "e87b0494c97746b5d8d187ab1b3a738fa3c33bc9"
+      "git_blob_sha1": "6f5bd3d13fd5f901382eddd4a78f7f0dfc27899e"
     },
     {
       "path": "account.php",
@@ -833,8 +833,8 @@
     },
     {
       "path": "docs/veda/development-roadmap.md",
-      "bytes": 35947,
-      "git_blob_sha1": "4a8eea8f6cb963ff334bd854487d2e1ba4bf17cc"
+      "bytes": 39260,
+      "git_blob_sha1": "b1d666c2a8950afc7e6bf9a8a44124d77eef7241"
     },
     {
       "path": "docs/veda/interpretation-implementation.md",
