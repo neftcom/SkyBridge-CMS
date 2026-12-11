@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "e189748387070ca335e07ae2ee7ad0a3b61be722",
-  "local_candidate": "Build 055: keep account and password settings usable on small tablets",
-  "inventory_sha256": "d9866ab6af475b4092e160071747efdf3afbd079ebc5a00dba7c2e4095dd3e23",
+  "base_code_commit": "0df3293e1ebb6377baf5f90a333054d4f022e397",
+  "local_candidate": "Pin the schema-70 clean test installation at build 055",
+  "inventory_sha256": "99fe1ea27759b48c50d721746edd9cc0346143873156802ce5489f90d69ef5b0",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -869,7 +869,7 @@
     {
       "path": "docs/veda/test-install-release.json",
       "bytes": 337,
-      "git_blob_sha1": "fe5c62ec0c1c462dab5bc4bba0bedde22ac0cb39"
+      "git_blob_sha1": "301399e07ca06dce827bfd006d366bcd6b8cc60c"
     },
     {
       "path": "docs/veda/third-party/CesiumJS-LICENSE.md",

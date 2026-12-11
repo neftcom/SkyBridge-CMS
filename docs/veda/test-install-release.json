@@ -1,8 +1,8 @@
 {
-  "build": "20261211053",
-  "source_commit": "d7f2715f816080f6bd18c97f3c39611e3a791f4d",
-  "sha256": "f348506a8ed5462854b0a620713da59c5d319dd7289aa4f97eeb5b918bfda918",
-  "members_sha256": "bc4fb8647a5af83376c537452d9f1f9218b99032965dbbeb791dedd9f13af3fd",
-  "file": "SkyBridge-CMS-0.2a.3-dev.20261211053-clean.zip",
+  "build": "20261211055",
+  "source_commit": "0df3293e1ebb6377baf5f90a333054d4f022e397",
+  "sha256": "3c62311788e3a30d61efd48a0930baee2414ce95fbe60af8e903bedf3497f379",
+  "members_sha256": "4be3d696048518380d1112573f28f26079f08600c050eed3f321ee1933ce57a2",
+  "file": "SkyBridge-CMS-0.2a.3-dev.20261211055-clean.zip",
   "files": 2219
 }
