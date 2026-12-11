@@ -97,7 +97,8 @@ def check_three_strokes():
     add('controls',v/'examples/jsm/controls/OrbitControls.js',{'three':'three'})
     add('visualizer',core/'visualizer.js');add('terrain',core/'terrain-region-selection.js')
     add('shared',core.parent/'spatial/renderer-shared.js',{'../core/visualizer.js':'visualizer'})
-    add('zodiac',core.parent/'astrology/zodiac-renderer.js');add('houses',core.parent/'astrology/house-renderer.js',{'./zodiac-renderer.js':'zodiac'})
+    add('style',core.parent/'astrology/chart-style.json')
+    add('zodiac',core.parent/'astrology/zodiac-renderer.js',{'./chart-style.json':'style'});add('houses',core.parent/'astrology/house-renderer.js',{'./zodiac-renderer.js':'zodiac'})
     add('cesium-camera',core/'visualizer-cesium-camera.js')
     add('three-camera',core/'visualizer-three-camera.js',{'./terrain-region-selection.js':'terrain'})
     add('location',core.parent/'spatial/renderer-location.js',{'../core/visualizer-cesium-camera.js':'cesium-camera'});add('strokes',core.parent/'spatial/renderer-strokes.js');add('solar',core.parent/'astronomy/solar-display.js')
@@ -116,7 +117,7 @@ def check_three_strokes():
                     const urls=new Map();
                     for(const [name,raw,imports] of rows){let source=raw;
                         for(const [key,target] of Object.entries(imports))source=source.replaceAll("'"+key+"'","'"+urls.get(target)+"'");
-                        urls.set(name,URL.createObjectURL(new Blob([source],{type:'text/javascript'})));
+                        urls.set(name,URL.createObjectURL(new Blob([source],{type:name==='style'?'application/json':'text/javascript'})));
                     }
                     try{await import(urls.get('fixture'));}finally{for(const url of urls.values())URL.revokeObjectURL(url);}
                 }""",rows)

@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "9ecdcd3b7b71e9636283071b6c7dbdb98aad396a",
-  "local_candidate": "Integrated main installer and independently verified site-scoped PostgreSQL generation evidence. Build 20261211002, schema 70.",
-  "inventory_sha256": "8938778c2b1657d21673055508e74b159671defc0ea8a85eb2fb8b15bed6b573",
+  "base_code_commit": "0e7fa133c1272a5495cfef2f84cbfff61acc4122",
+  "local_candidate": "Sky and paper astrology palette, zodiac sectors and diagram styles. Build 20261211003, schema 70.",
+  "inventory_sha256": "e20dac96d6d46b960e36af67b801a050b65cf7977cb0c2e2b6f1ba9f253430b0",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -54,7 +54,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "03959e1220e72880cb7e9bc000321668d9be6f00"
+      "git_blob_sha1": "769d6d91cd1786bb5abe05859828f7cb70210a1e"
     },
     {
       "path": "account.php",
@@ -603,8 +603,8 @@
     },
     {
       "path": "docs/tools/managed-vendor-install.py",
-      "bytes": 25831,
-      "git_blob_sha1": "8ad3f3bcf0b5468afa6933fe616803ba45ca4812"
+      "bytes": 25905,
+      "git_blob_sha1": "e0e2b625aa714f96f5c3f99c1338d52a064d830a"
     },
     {
       "path": "docs/tools/position_terrain_envelope.py",
@@ -1223,8 +1223,8 @@
     },
     {
       "path": "modules/astro-calculations/charts.php",
-      "bytes": 10786,
-      "git_blob_sha1": "4fd86880c907507e3a8c1e7755ddd2db5d49c187"
+      "bytes": 12114,
+      "git_blob_sha1": "0cf05eb4bd02ba8581dfea0639c8505f4e7d51ab"
     },
     {
       "path": "modules/astro-calculations/comparison.php",
@@ -6472,14 +6472,19 @@
       "git_blob_sha1": "db2bf6bc216cbbe48c523b22cd5f575c5f6233d2"
     },
     {
+      "path": "templates/admin/assets/astrology/chart-style.json",
+      "bytes": 511,
+      "git_blob_sha1": "4f39928d678e4cbc52b2b4c351833a29a27fad00"
+    },
+    {
       "path": "templates/admin/assets/astrology/house-renderer.js",
       "bytes": 2648,
       "git_blob_sha1": "efefc7beda3fe20293a6af3b87d04fc27c341dc9"
     },
     {
       "path": "templates/admin/assets/astrology/zodiac-renderer.js",
-      "bytes": 5023,
-      "git_blob_sha1": "a70f16a7f0aeca877c90d7551034d234af163b0e"
+      "bytes": 5155,
+      "git_blob_sha1": "4d13c9200f77a24a09e1e8d659c9699a3e55ef64"
     },
     {
       "path": "templates/admin/assets/astronomy/solar-display.js",
@@ -8053,8 +8058,8 @@
     },
     {
       "path": "templates/base-minimal/modules/astro-calculations/visualizations.php",
-      "bytes": 9877,
-      "git_blob_sha1": "41d247c7be2f84c14af09115825a6e6f04c333ac"
+      "bytes": 9942,
+      "git_blob_sha1": "79ab1a78558396dabeef5f4dd503dff420365f67"
     },
     {
       "path": "templates/base-minimal/modules/astro-calculations/workspace.php",
@@ -9338,8 +9343,8 @@
     },
     {
       "path": "tests/astro-calculations-facts.php",
-      "bytes": 9456,
-      "git_blob_sha1": "6a7663ed293673c4b654b21a0ca3ed58f740d107"
+      "bytes": 10018,
+      "git_blob_sha1": "6548dcf3034fe4f9a7f2616c5a415f2f1c028375"
     },
     {
       "path": "tests/astro-calculations-model.php",
@@ -10888,8 +10893,8 @@
     },
     {
       "path": "tests/managed-browser-set.py",
-      "bytes": 10070,
-      "git_blob_sha1": "4bf39ae75926c4b48d46374ff4ecba59e90b1171"
+      "bytes": 10144,
+      "git_blob_sha1": "facebbe5fab9f894877096dcd5f20d955b313bfe"
     },
     {
       "path": "tests/managed-code-checkpoint.py",
@@ -12078,8 +12083,8 @@
     },
     {
       "path": "tests/veda-astrology-layer.mjs",
-      "bytes": 7962,
-      "git_blob_sha1": "db6163ef6b79d793ec009c8cc9429518495383f3"
+      "bytes": 8068,
+      "git_blob_sha1": "6ac45e2c8252ed8de9d75e84e1e9619c06e79767"
     },
     {
       "path": "tests/veda-astrology-layer.php",
@@ -12093,8 +12098,8 @@
     },
     {
       "path": "tests/veda-compact-workspace-browser.py",
-      "bytes": 24434,
-      "git_blob_sha1": "93c1f15587d4a39b5847d5a436337f74379cb95c"
+      "bytes": 24484,
+      "git_blob_sha1": "76f2ef07613301ab8ecc63b65807d591d64a291d"
     },
     {
       "path": "tests/veda-earth-basemap.py",
@@ -12273,8 +12278,8 @@
     },
     {
       "path": "tests/veda-three-strokes-browser.py",
-      "bytes": 10056,
-      "git_blob_sha1": "62358d3319af31c9dbe4db5a6406d1d81f02080d"
+      "bytes": 10179,
+      "git_blob_sha1": "e4bfa77af4074a6a250aa70fd152db8c825beeab"
     },
     {
       "path": "tests/veda-vendor-offline.py",

@@ -22,6 +22,8 @@ const near=(a,b)=>a.length===b.length&&a.every((x,i)=>Math.abs(x-b[i])<1e-7);
 const [earth,local]=zodiacFrameBasis(frames[0],'tropical');
 const ring=zodiacGeometry(earth,[10,20,30],100);
 assert.equal(ring.length,12);
+assert.equal(new Set(ring.map(s=>s.color)).size,4);
+assert(ring.every((s,i)=>s.color===ring[i%4].color));
 assert.deepEqual(ring.map(s=>s.label.text),zodiacSigns);
 assert(near(ring[0].arc[0],[98,20,30]));
 assert(near(ring[11].arc[6],ring[0].arc[0]));

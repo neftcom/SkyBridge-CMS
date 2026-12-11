@@ -2,7 +2,8 @@
 // Draw an auxiliary circle in the authoritative dated ecliptic basis. All
 // trigonometry below is tessellation of the display ring, not an ephemeris.
 export const zodiacSigns=Object.freeze(['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓']);
-const colors=['#f1bd61','#b58b44'];
+import chartStyle from './chart-style.json' with {type:'json'};
+const colors=['fire','earth','air','water'].map(element=>chartStyle.elements[element].sky);
 const unitVector=v=>{
     if(!Array.isArray(v)||v.length!==3||!v.every(x=>typeof x==='string'&&x.trim()===x&&x!==''&&Number.isFinite(Number(x))))throw Error('Zodiac vector');
     const n=v.map(Number);
@@ -30,7 +31,7 @@ export function zodiacGeometry(basis,origin,radius){
     const sectors=[];
     for(let i=0;i<12;i++){
         const start=i*30;
-        sectors.push({color:colors[i%2],arc:Array.from({length:7},(_,j)=>point(start+j*5,.88)),
+        sectors.push({color:colors[i%colors.length],arc:Array.from({length:7},(_,j)=>point(start+j*5,.88)),
             tick:[point(start,.83),point(start,.92)],label:{text:zodiacSigns[i],position:point(start+15,.95)}});
     }
     return sectors;

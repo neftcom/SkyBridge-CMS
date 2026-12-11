@@ -7,9 +7,9 @@ if (isset($block)&&($block['view']??null)==='ext-astro-calculations') {
 $h='cms_h';
 $traditional=$facts['traditional'];$isHorary=$traditional['horary']!==null;
 // Template supplies the visual palette and localized captions only.
-$diagramPalette=['background'=>'#ffffff','foreground'=>'#263531','hard_aspect'=>'#a64c38',
-    'soft_aspect'=>'#36788a','other_aspect'=>'#777777','marker'=>'#b78a45',
-    'marker_border'=>'#685021','asc'=>'#527a66','mc'=>'#aa783e'];
+$chartStyle=json_decode(file_get_contents(dirname(__DIR__,3).'/admin/assets/astrology/chart-style.json'),true,512,JSON_THROW_ON_ERROR);
+$diagramPalette=$chartStyle['diagram'];
+foreach(['fire','earth','air','water'] as $element) $diagramPalette[$element]=$chartStyle['elements'][$element]['paper'];
 $diagramTitle=static fn(string $key):string=>cms_mt('astro-calculations',$key,$key);
 ?>
 <div class="astro-result">

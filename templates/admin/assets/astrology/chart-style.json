@@ -1,0 +1,19 @@
+{
+  "diagram": {
+    "background": "#fbf5e8",
+    "foreground": "#223844",
+    "hard_aspect": "#ad463d",
+    "soft_aspect": "#207685",
+    "other_aspect": "#72588e",
+    "marker": "#a06a20",
+    "marker_border": "#795320",
+    "asc": "#357556",
+    "mc": "#926420"
+  },
+  "elements": {
+    "fire":  { "paper": "#9f4133", "sky": "#ff997b" },
+    "earth": { "paper": "#3e704c", "sky": "#9dd7a1" },
+    "air":   { "paper": "#72528f", "sky": "#d6b3fd" },
+    "water": { "paper": "#126b80", "sky": "#72d3df" }
+  }
+}

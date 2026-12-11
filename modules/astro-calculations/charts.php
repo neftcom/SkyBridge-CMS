@@ -59,12 +59,20 @@ function mod_astro_calculations__diagram_palette(array $palette): array {
     require_once dirname(__DIR__,2).'/system/core/visualizer/chart.php';
     require_once dirname(__DIR__,2).'/system/core/visualizer/svg.php';
     $keys=['background','foreground','hard_aspect','soft_aspect','other_aspect','marker','marker_border','asc','mc'];
-    cms_visualizer_keys($palette,$keys);
+    $elements=['fire','earth','air','water'];
+    if(count($palette)===count($keys)) {
+        cms_visualizer_keys($palette,$keys);
+        foreach($elements as $element) $palette[$element]=$palette['foreground'];
+    }
+    cms_visualizer_keys($palette,array_merge($keys,$elements));
     foreach($palette as &$color) {
         $color=cms_visualizer_color($color);
         if($color==='none') throw new InvalidArgumentException('astro_diagram_palette');
     }
     unset($color);return $palette;
+}
+function mod_astro_calculations__sign_ink(int $sign,array $palette): string {
+    return $palette[['fire','earth','air','water'][($sign-1)%4]];
 }
 function mod_astro_calculations__diagram_line(string $id,array $a,array $b,string $color,string $width='0.8'): array {
     return cms_visualizer_chart_line($id,$a[0],$a[1],$b[0],$b[1],cms_visualizer_chart_style('none',$color,$width));
@@ -77,9 +85,19 @@ function mod_astro_calculations__diagram_circle(string $id,array $p,float $r,str
         'cx'=>cms_visualizer_chart_coordinate($p[0]),'cy'=>cms_visualizer_chart_coordinate($p[1]),
         'r'=>cms_visualizer_chart_coordinate($r)];
 }
+function mod_astro_calculations__sign_band(int $sign,float $asc,string $ink): array {
+    $points=[];$start=($sign-1)*30;
+    foreach([197=>range(0,30,5),171=>range(30,0,-5)] as $radius=>$offsets) {
+        foreach($offsets as $offset) {
+            [$x,$y]=mod_astro_calculations__wheel_point($start+$offset,$asc,$radius);
+            $points[]=['x'=>cms_visualizer_chart_coordinate($x),'y'=>cms_visualizer_chart_coordinate($y)];
+        }
+    }
+    return ['id'=>'band-'.$sign,'type'=>'polygon','style'=>cms_visualizer_chart_style($ink,'none','0','0.17'),'points'=>$points];
+}
 function mod_astro_calculations__wheel_scene(array $chart,array $facts,string $title,array $palette): array {
     $p=mod_astro_calculations__diagram_palette($palette);$w=mod_astro_calculations__wheel($chart);
-    $axis=[];$aspects=[];$labels=[];$bodies=[];$center=[210,210];
+    $bands=[];$axis=[];$aspects=[];$labels=[];$bodies=[];$center=[210,210];
     foreach([197,171,60] as $i=>$radius) $axis[]=mod_astro_calculations__diagram_circle('ring-'.$i,$center,$radius,'none',$p['foreground']);
     $longitudes=array_column($chart['positions'],'longitude','body');
     foreach($facts['aspects'] as $i=>$a) {
@@ -87,12 +105,14 @@ function mod_astro_calculations__wheel_scene(array $chart,array $facts,string $t
         $color=match((int)$a['aspect']) {90,180=>$p['hard_aspect'],60,120=>$p['soft_aspect'],default=>$p['other_aspect']};
         $aspects[]=mod_astro_calculations__diagram_line('aspect-'.$i,
             mod_astro_calculations__wheel_point((float)$longitudes[$a['a']],(float)$chart['ascendant'],57),
-            mod_astro_calculations__wheel_point((float)$longitudes[$a['b']],(float)$chart['ascendant'],57),$color,'1.1');
+            mod_astro_calculations__wheel_point((float)$longitudes[$a['b']],(float)$chart['ascendant'],57),$color,in_array((int)$a['aspect'],[90,180],true)?'1.8':'1');
     }
+    $glyphs=['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓'];
     foreach($w['signs'] as $s) {
         $id='sign-'.$s['sign'];
+        $bands[]=mod_astro_calculations__sign_band($s['sign'],(float)$chart['ascendant'],mod_astro_calculations__sign_ink($s['sign'],$p));
         $labels[]=mod_astro_calculations__diagram_line($id.'-edge',$s['from'],$s['to'],$p['foreground']);
-        $labels[]=mod_astro_calculations__diagram_label($id.'-label',$s['label'],(string)$s['sign'],$p['foreground']);
+        $labels[]=mod_astro_calculations__diagram_label($id.'-label',$s['label'],$glyphs[$s['sign']-1],mod_astro_calculations__sign_ink($s['sign'],$p));
     }
     foreach($w['cusps'] as $s) {
         $id='house-'.$s['house'];
@@ -112,7 +132,7 @@ function mod_astro_calculations__wheel_scene(array $chart,array $facts,string $t
     }
     return cms_visualizer_scene(['format'=>1,'title'=>$title,'description'=>'','width'=>420,'height'=>420,
         'layers'=>[['id'=>'diagram-background','visible'=>true,'objects'=>[
-            cms_visualizer_chart_rect('background',0,0,420,420,$p['background'])]],
+            cms_visualizer_chart_rect('background',0,0,420,420,$p['background']),...$bands]],
             ['id'=>'wheel-rings','visible'=>true,'objects'=>$axis],
             ['id'=>'wheel-aspects','visible'=>true,'objects'=>$aspects],
             ['id'=>'wheel-houses-signs','visible'=>true,'objects'=>$labels],
@@ -143,7 +163,7 @@ function mod_astro_calculations__division_scene(string $name,array $division,str
     foreach($cells as $cell) {
         $id='cell-'.$cell['sign'];$x=$cell['x'];$y=$cell['y'];
         $labels[]=mod_astro_calculations__diagram_label($id.'-sign',$shift([$x,$y+($layout==='north'?-8:-20)]),
-            (string)$cell['sign'].($cell['asc']?' · ASC':''),$p['foreground']);
+            (string)$cell['sign'].($cell['asc']?' · ASC':''),mod_astro_calculations__sign_ink($cell['sign'],$p));
         foreach(array_chunk(array_column($cell['bodies'],'number'),4) as $i=>$nums)
             $labels[]=mod_astro_calculations__diagram_label($id.'-bodies-'.$i,
                 $shift([$x,$y+($layout==='north'?4+$i*10:-3+$i*12)]),implode(' ',$nums),$p['foreground'],$layout==='north'?9:10);

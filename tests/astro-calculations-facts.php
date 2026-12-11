@@ -22,6 +22,12 @@ astro_check(count($scene['layers'][1]['objects'])===3&&count($scene['layers'][2]
     count(array_filter($bodyObjects,static fn($o)=>$o['type']==='circle'))===12&&
     $bodyObjects['asc-axis']['x2']==='39'&&$bodyObjects['asc-axis']['y2']==='210'&&
     str_contains($svg['svg'],'Wheel &lt;fixture&gt;'),'Shared wheel renderer and exact aspect/axis geometry');
+$style=json_decode(file_get_contents(dirname(__DIR__).'/templates/admin/assets/astrology/chart-style.json'),true,512,JSON_THROW_ON_ERROR);
+$atlas=$style['diagram']+array_map(static fn($v)=>$v['paper'],$style['elements']);
+$styled=mod_astro_calculations__wheel_scene($a,$f,'Atlas',$atlas);
+$bands=array_slice($styled['layers'][0]['objects'],1);
+astro_check(count($bands)===12&&count(array_unique(array_map(static fn($b)=>$b['style']['fill'],$bands)))===4
+    &&$bands[0]['style']['fill']===$bands[4]['style']['fill'],'Twelve sign bands share four element inks');
 foreach(['north','south'] as $layout) {
     $scene=mod_astro_calculations__division_scene('D1',$f['divisions']['D1'],$layout,'Division '.$layout,$palette);
     $labels=$scene['layers'][2]['objects'];$signLabels=array_filter($labels,static fn($o)=>str_ends_with($o['id'],'-sign'));

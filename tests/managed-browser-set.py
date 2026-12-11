@@ -72,6 +72,7 @@ try:
                      'templates/admin/assets/position/earth-basemap.js',
                      'templates/admin/assets/position/earth-places.js',
                      'templates/admin/assets/astrology/zodiac-renderer.js',
+                     'templates/admin/assets/astrology/chart-style.json',
                      'templates/admin/assets/astrology/house-renderer.js',
                      'templates/admin/assets/astronomy/solar-display.js',
                            'templates/admin/assets/core/visualizer-cesium-camera.js',
