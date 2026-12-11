@@ -152,6 +152,9 @@ def prepare(repo,base,source,catalogue,signature,catalogue_pin,evidence,receipt_
     base_rows=inventory(repo,base);source_rows=inventory(repo,source)
     doc=manifest(repo,base,base_rows);manifest(repo,source,source_rows)
     need(code(base_rows)==code(source_rows),'Code differs from qualified source')
+    for path in ('downloads/release.pub','downloads/agent.pub'):
+        need(path in source_rows and source_rows[path]==base_rows.get(path),
+             'Trust keys differ from qualified source; review rotation separately')
     proof=qualification(repo,source,source_rows,evidence,receipt_pin)
     for path in (catalogue,signature):
         need(B['separate'](repo,Path(path)),'Reviewed signed input must be outside checkout')
