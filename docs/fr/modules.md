@@ -7,7 +7,7 @@
 | `astro-calendar` | `0.1.0-dev.5` | `none` | 1 | `services` | Calendrier lunaire typé, Panchang et mois lunaires. |
 | `astro-horary` | `0.1.0-dev.10` | `none` | 1 | `services` | Carte du moment de la question, maîtres des maisons et aspects. |
 | `astro-interpretation` | `0.1.0-dev.8` | `sql` | 1 | `ai` | Règles traditionnelles versionnées, évaluation approuvée et explication IA. |
-| `astro-jyotish` | `0.1.0-dev.2` | `sql` | 1 | `services` | Cartes divisionnaires de naissance, périodes des dashas et forces planétaires. |
+| `astro-jyotish` | `0.1.0-dev.3` | `sql` | 1 | `services` | Cartes divisionnaires de naissance, périodes des dashas et forces planétaires. |
 | `astro-natal` | `0.1.0-dev.6` | `sql` | 1 | `services` | Thème de naissance, matrice des aspects et calculs personnels. |
 | `astro-prashna` | `0.1.0-dev.4` | `none` | 1 | `services` | Carte indienne de la question, navamsha et éléments lunaires du panchang. |
 | `avatars` | `0.1.0-dev.6` | `records` | 1 | `community` | Avatars gris facultatifs, priorité au fichier propre, défaut neutre. |

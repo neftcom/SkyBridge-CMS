@@ -68,5 +68,11 @@
   "yogini_ulka": -1965,
   "yogini_siddha": -1966,
   "yogini_sankata": -1967,
-  "yogini": -1968
+  "yogini": -1968,
+  "sarva_title": 17,
+  "sarva_scale": 18,
+  "sarva_table": 19,
+  "sarva_total": 20,
+  "sarva_high": 21,
+  "sarva_low": 22
 }

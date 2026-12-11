@@ -14,3 +14,9 @@ Tracer les cartes natales jyotish
 Accès à la lecture natale jyotish
 Explication par IA du thème natal jyotish
 Longitude à une limite de signe. Les divisions utilisent dix décimales.
+Ashtakavarga par signe
+Sarvashtakavarga avant réductions. L’échelle va de 0 à 56 points par signe.
+Bindus des sept planètes par signe
+Total
+Signes ayant le plus de bindus
+Signes ayant le moins de bindus

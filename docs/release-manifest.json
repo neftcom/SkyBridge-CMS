@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "44ed4b533bc36e5f40b3d9351d0a73cd4462b576",
-  "local_candidate": "Build 043: qualify module-owned portable chart tables and current API, access and camera contracts",
-  "inventory_sha256": "30376229deab8bc383910e3c804714ee442acffb25dbb8c8088eb8916154ded4",
+  "base_code_commit": "79c42ff2dba101a68954f01a21f3b93cd82039d3",
+  "local_candidate": "Build 044: Jyotish Ashtakavarga chart, planet worksheet and evidence-based reading",
+  "inventory_sha256": "00f2a8a8c232e2fc067ecd6ea755bcaad9a3e39e6b7310fbadc467cbf2c7903d",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -54,7 +54,7 @@
     {
       "path": "VERSION",
       "bytes": 23,
-      "git_blob_sha1": "473dae606cba5a44f276847d988e3fe055865131"
+      "git_blob_sha1": "a7350563bfb107d1fd5575e2bb0aa7e2d09b7aff"
     },
     {
       "path": "account.php",
@@ -204,7 +204,7 @@
     {
       "path": "docs/be/modules.md",
       "bytes": 6735,
-      "git_blob_sha1": "7427a906069056d24cb2cc730479883c59b1674c"
+      "git_blob_sha1": "bc810a1267c9b9337dd640b3288609c54f783d93"
     },
     {
       "path": "docs/be/templates.md",
@@ -259,7 +259,7 @@
     {
       "path": "docs/de/modules.md",
       "bytes": 4959,
-      "git_blob_sha1": "43a6395bb0f4c9cc9caf1748c9c160a495e92c92"
+      "git_blob_sha1": "7f8a3bf648ad113360bc8f3a4a3afc61f5345a4c"
     },
     {
       "path": "docs/de/templates.md",
@@ -289,7 +289,7 @@
     {
       "path": "docs/en/modules.md",
       "bytes": 13636,
-      "git_blob_sha1": "ae4fb305b39346273ebc8531ed12be37868dc7fb"
+      "git_blob_sha1": "8a2be7b76c7d8509efe079b8e8813d7713fe9c19"
     },
     {
       "path": "docs/en/templates.md",
@@ -364,7 +364,7 @@
     {
       "path": "docs/fr/modules.md",
       "bytes": 4989,
-      "git_blob_sha1": "07b5db51fbf6095988504611fc2bc2fc51015622"
+      "git_blob_sha1": "5c418db41752b5001e46529062fd2a8aa78c63d8"
     },
     {
       "path": "docs/fr/templates.md",
@@ -394,7 +394,7 @@
     {
       "path": "docs/it/modules.md",
       "bytes": 4819,
-      "git_blob_sha1": "c022a1a6dc79eb0e2a5180cfaa5ca07e0b7cd5dc"
+      "git_blob_sha1": "00ce64c01fad15159c8822d0b4b99af6d266cc10"
     },
     {
       "path": "docs/it/templates.md",
@@ -429,7 +429,7 @@
     {
       "path": "docs/modules-reference.md",
       "bytes": 25719,
-      "git_blob_sha1": "328f4e72a386bf2c740aae0fcc732c805b1746ca"
+      "git_blob_sha1": "67cb2b4871b6e8a45877f02d5ee623e5a040c8f5"
     },
     {
       "path": "docs/paid-access.md",
@@ -469,7 +469,7 @@
     {
       "path": "docs/ru/modules.md",
       "bytes": 17043,
-      "git_blob_sha1": "7dc98ce599fc836406776e0c780dd79d3b0f7b2b"
+      "git_blob_sha1": "2d2056d1a6bc495f73fe2dc8fb1ae9dfdcb6859d"
     },
     {
       "path": "docs/ru/templates.md",
@@ -803,8 +803,8 @@
     },
     {
       "path": "docs/veda/astrology.md",
-      "bytes": 15544,
-      "git_blob_sha1": "85157d8a68a999a43b86632e4fc113cb15e4b68c"
+      "bytes": 16286,
+      "git_blob_sha1": "da6016446ac2ef4c496c4c929cf0ad768caf1905"
     },
     {
       "path": "docs/veda/chart-style.svg",
@@ -1598,8 +1598,8 @@
     },
     {
       "path": "modules/astro-jyotish/README.md",
-      "bytes": 1755,
-      "git_blob_sha1": "212ebb6021fb85a08ddb3a7217c17a86425a08fa"
+      "bytes": 2226,
+      "git_blob_sha1": "48b8170b47c58e6f298bbdd06aeb1816a88efd81"
     },
     {
       "path": "modules/astro-jyotish/block.php",
@@ -1608,48 +1608,48 @@
     },
     {
       "path": "modules/astro-jyotish/locales/be.txt",
-      "bytes": 1274,
-      "git_blob_sha1": "e364508f2c9d8b81c42e1f4b53ae1097b0f33f80"
+      "bytes": 1593,
+      "git_blob_sha1": "07d272671357f003588312859314070c9c93b0f1"
     },
     {
       "path": "modules/astro-jyotish/locales/de.txt",
-      "bytes": 754,
-      "git_blob_sha1": "ff2895d7ea8e6268aa2999b7b3aae590b943270c"
+      "bytes": 992,
+      "git_blob_sha1": "bea48d51cf49de31a6d87f7378f53d927734314d"
     },
     {
       "path": "modules/astro-jyotish/locales/en.txt",
-      "bytes": 715,
-      "git_blob_sha1": "616f6875ff8673d25852f316b6ae07c41ab01d92"
+      "bytes": 930,
+      "git_blob_sha1": "5ce93e1e5e16e2b54119bba8afd943d4c22b9244"
     },
     {
       "path": "modules/astro-jyotish/locales/fr.txt",
-      "bytes": 812,
-      "git_blob_sha1": "82ad88a9ee1af4b1324077b4e03732472bd6e4aa"
+      "bytes": 1021,
+      "git_blob_sha1": "72325a0163154ee1294204620216fe5c5ce717dc"
     },
     {
       "path": "modules/astro-jyotish/locales/ids.json",
-      "bytes": 1580,
-      "git_blob_sha1": "07dba6e7755eb9e279a2ca2f1d437063ea7fc0b7"
+      "bytes": 1703,
+      "git_blob_sha1": "0226ced7179d9e97f01b6b0944b6ca3e511c076d"
     },
     {
       "path": "modules/astro-jyotish/locales/it.txt",
-      "bytes": 752,
-      "git_blob_sha1": "91f17630e9cb3086a1b9f8c18256e0f9409265fa"
+      "bytes": 974,
+      "git_blob_sha1": "498029e6a9659bb4939e6b2e17baa9dfb1693171"
     },
     {
       "path": "modules/astro-jyotish/locales/ru.txt",
-      "bytes": 1300,
-      "git_blob_sha1": "e5b9f48772b7a57291a100dceb401670430a3a05"
+      "bytes": 1629,
+      "git_blob_sha1": "f2aa3a5f61782ebf3abebce54e38a7d048e60d1f"
     },
     {
       "path": "modules/astro-jyotish/method.php",
-      "bytes": 3687,
-      "git_blob_sha1": "799848f085f9102fc2de677076187db71364b71e"
+      "bytes": 4878,
+      "git_blob_sha1": "1e2570f0c9ce494b8b7e94257578b9d989a50eb5"
     },
     {
       "path": "modules/astro-jyotish/module.json",
-      "bytes": 3065,
-      "git_blob_sha1": "cf9cdecb8c69d436fc73ae41d417dfe112c2bb65"
+      "bytes": 3177,
+      "git_blob_sha1": "b62f858775068130cfdea3249cf5d091b343571f"
     },
     {
       "path": "modules/astro-jyotish/portable.json",
@@ -8537,14 +8537,19 @@
       "git_blob_sha1": "fc8811238ee714b1154049d3196724b1e1861553"
     },
     {
+      "path": "templates/base-minimal/modules/astro-jyotish/ashtakavarga.php",
+      "bytes": 2173,
+      "git_blob_sha1": "4c545a99f62aa77ba85164c2ef83ff7317b5a6bc"
+    },
+    {
       "path": "templates/base-minimal/modules/astro-jyotish/block.php",
       "bytes": 255,
       "git_blob_sha1": "5761d1aac7107d52304ad2f2bc9f18cf9f563dc0"
     },
     {
       "path": "templates/base-minimal/modules/astro-jyotish/figure.php",
-      "bytes": 3936,
-      "git_blob_sha1": "9a8dc8109be0a818f183505260871885a9d22e14"
+      "bytes": 4278,
+      "git_blob_sha1": "c55e37033b29825ec85286fad18cddc0f00d044f"
     },
     {
       "path": "templates/base-minimal/modules/astro-jyotish/history.php",
@@ -9559,7 +9564,7 @@
     {
       "path": "templates/veda/template.json",
       "bytes": 24869,
-      "git_blob_sha1": "d9e56d35cf736de05ea9a210e0cd6ec1c1b9886d"
+      "git_blob_sha1": "9e6257241eaa8758ffa61c5b3062a4a6469bd27f"
     },
     {
       "path": "tests/acceptance-generic.py",
@@ -9968,8 +9973,8 @@
     },
     {
       "path": "tests/astro-horary-standalone.py",
-      "bytes": 7648,
-      "git_blob_sha1": "d1d3e13f68b66fc32ed1b5a3ef43e22c6fe9da82"
+      "bytes": 7878,
+      "git_blob_sha1": "776e77ef9eb0d827d228d13da01ca3b24bdaf980"
     },
     {
       "path": "tests/astro-horary.php",
@@ -9983,8 +9988,8 @@
     },
     {
       "path": "tests/astro-jyotish-parity.php",
-      "bytes": 1684,
-      "git_blob_sha1": "d3b855c9eb9666e445d650d98e9dcd2bb1367fbd"
+      "bytes": 2236,
+      "git_blob_sha1": "19be568c5ad7442fd0ef6192a7249bd864f5cf45"
     },
     {
       "path": "tests/astro-months.php",
@@ -10798,8 +10803,8 @@
     },
     {
       "path": "tests/database-portable-archive.php",
-      "bytes": 4095,
-      "git_blob_sha1": "ecd9b428cde139cfc3b047dab5dd2062fbe255d4"
+      "bytes": 4616,
+      "git_blob_sha1": "97a9fc601e796aa3ed4c5b0b3982f7b4d8c033ec"
     },
     {
       "path": "tests/database-portable-data.php",
@@ -10828,8 +10833,8 @@
     },
     {
       "path": "tests/database-portable-seed.php",
-      "bytes": 13569,
-      "git_blob_sha1": "adfe407393c42ab7874db21a8b89dfbe7ab3875b"
+      "bytes": 14091,
+      "git_blob_sha1": "28b8cbbf8839792f0659d84d17259859dcaca35a"
     },
     {
       "path": "tests/database-portable-signed.php",
@@ -10838,8 +10843,8 @@
     },
     {
       "path": "tests/database-portable-source.php",
-      "bytes": 4454,
-      "git_blob_sha1": "b682f4dd70bbf0a3838de4f87bd66dd403437b71"
+      "bytes": 4537,
+      "git_blob_sha1": "83aa9dab0b9bd67e7f7b50c082d22716a4b4622b"
     },
     {
       "path": "tests/database-portable-title-index.php",

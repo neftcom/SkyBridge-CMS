@@ -14,3 +14,9 @@ Calcolare carte natali jyotish
 Accesso alla lettura natale jyotish
 Spiegazione del tema natale jyotish con IA
 Longitudine al confine di un segno. Le divisioni usano dieci decimali.
+Ashtakavarga per segno
+Sarvashtakavarga prima delle riduzioni. La scala va da 0 a 56 punti per segno.
+Bindu dei sette pianeti per segno
+Totale
+Segni con il totale più alto di bindu
+Segni con il totale più basso di bindu

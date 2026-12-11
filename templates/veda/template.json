@@ -1,6 +1,6 @@
 {
   "schema": "sps.theme",
-  "version": "0.1.0-dev.37",
+  "version": "0.1.0-dev.38",
   "files": {
     "common/chrome.php": [
       "theme_file_common_chrome_php",
@@ -1020,7 +1020,7 @@
       },
       "astro-jyotish": {
         "api": 1,
-        "min_version": "0.1.0-dev.2",
+        "min_version": "0.1.0-dev.3",
         "activate": true
       }
     },

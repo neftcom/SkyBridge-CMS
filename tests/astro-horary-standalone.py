@@ -108,6 +108,8 @@ with tempfile.TemporaryDirectory(prefix='cms-horary-standalone-') as name:
         else:
             assert 'data-jyotish-map="60" data-layout="south"' in response, response[-600:]
             assert 'data-jyotish-periods="vimshottari"' in response and 'data-jyotish-periods="yogini"' in response
+            assert 'data-jyotish-ashtakavarga' in response and '<td>337</td>' in response
+            assert 'data-jyotish-sarva-reading' not in response
             assert 'data-jyotish-strength' in response and 'data-jyotish-reading' not in response
         marker = 'data-jyotish-reading' if method == 'jyotish' else f'data-{method}-rules'
         values[prefix+'_mode'] = 'rules'
@@ -122,6 +124,7 @@ with tempfile.TemporaryDirectory(prefix='cms-horary-standalone-') as name:
         values['csrf'] = field('csrf', owner_form)
         result = post(url, values)
         assert marker in result and '<svg' in result, f'Missing {method} chart or local interpretation'
+        if method=='jyotish': assert 'data-jyotish-sarva-reading' in result
         assert 'value="ai"' not in owner_form
     assert before == core_files(site), 'Installing or using the method changed system files'
     print(method.upper() + '_STANDALONE=PASS base-minimal, one method, unchanged core, guest chart, owner rules')

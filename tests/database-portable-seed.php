@@ -2,12 +2,19 @@
 // SPDX-License-Identifier: MIT
 // Part of the native portable database qualification runner.
 if(!defined('CMS_PORTABLE_TEST_RUN')) exit(2);
-$seedFull=static function(PDO $db) use($binary,$hash,$scope,$payments): void {
-    cms_transaction($db,static function(PDO $db) use($binary,$hash,$scope,$payments): void {
+$seedFull=static function(PDO $db) use($binary,$hash,$scope,$payments,$chartModules): void {
+    cms_transaction($db,static function(PDO $db) use($binary,$hash,$scope,$payments,$chartModules): void {
         $pg=CmsDatabaseConnections::adapter($db) instanceof CmsPostgresqlAdapter;
         if($pg) $db->exec('SET LOCAL search_path TO cms_site,pg_catalog,pg_temp');
         $workspace=str_repeat('1',32);$node=str_repeat('2',32);
         cms_query($db,"INSERT INTO core_accounts(id,login,email,password_hash,created_at) VALUES(7,'full-fixture','full@example.test','fixture',1)");
+        foreach ($chartModules as $module) {
+            $prefix=cms_module_prefix($module);
+            $payload=pt_json(['fixture'=>$module]);
+            cms_query($db,"INSERT INTO {$prefix}inputs(account_id,data_json,revision) VALUES(7,?,2)",[$payload]);
+            cms_query($db,"INSERT INTO {$prefix}history(id,account_id,digest,created_at,moment,snapshot_json)
+                VALUES(?,7,?,10,'2000-01-01T12:00:00Z',?)",[str_repeat('a',32),hash('sha256',$payload),$payload]);
+        }
         cms_query($db,"INSERT INTO core_user_sessions(token_hash,account_id,origin,expires_at) VALUES(?,7,'https://example.test',4102444800)",[str_repeat('f',64)]);
         cms_query($db,"INSERT INTO core_workspaces(workspace_id,owner_account_id,state,created_at) VALUES(?,7,'active',1)",[$workspace]);
         cms_query($db,"INSERT INTO core_workspace_nodes(workspace_id,node_id,parent_id,name,kind,head_version,created_at,updated_at) VALUES(?,?,NULL,'Fixture.bin','file',1,1,1)",[$workspace,$node]);

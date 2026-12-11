@@ -36,9 +36,11 @@ $sign=static fn(int $id):string=>cms_h(cms_visualizer_astro_sign_glyph($id).' '.
 <th scope="row"><?=$i+1?></th><td><?=$planet($row['body'])?></td><td><?=$sign($row['sign'])?></td>
 <td><?=$sign(array_column($maps[$row['body']],'sign','division')[$var])?></td><td><?=$row['house']?></td></tr><?php endforeach; ?>
 </tbody></table>
-<?php require __DIR__.'/periods.php';require __DIR__.'/strength.php'; ?>
+<?php require __DIR__.'/periods.php';require __DIR__.'/strength.php';require __DIR__.'/ashtakavarga.php'; ?>
 <?php if($r=$m['reading']): ?><section data-jyotish-reading><h3><?=$t('rules')?></h3>
 <p><?=$t('lagna_reading')?> · <?=$planet($r['lagna_lord'])?> · <?=$t('house')?> <?=$r['lagna_lord_house']?></p>
 <p><?=$t('period_reading')?> · <?=$planet($r['birth_period_ruler'])?> · <?=$t('nakshatra')?> <?=$r['moon_nakshatra']?></p>
 <p><?=$t('strength_reading')?> · <?=implode(', ',array_map($planet,$r['sthana_leaders']))?> · <?=cms_h($r['sthana_virupas'])?> <?=$t('virupas')?></p>
+<p data-jyotish-sarva-reading><?=$t('sarva_high')?> · <?=implode(', ',array_map($sign,$r['sarva']['highest_signs']))?> (<?=cms_h($r['sarva']['highest_points'])?>)</p>
+<p><?=$t('sarva_low')?> · <?=implode(', ',array_map($sign,$r['sarva']['lowest_signs']))?> (<?=cms_h($r['sarva']['lowest_points'])?>)</p>
 </section><?php endif; if($m['explanation']!==null): ?><p class="cms-preserve"><?=cms_h($m['explanation'])?></p><?php endif; ?>

@@ -14,3 +14,9 @@ Jyotish-Geburtskarten erstellen
 Zugang zur Jyotish-Geburtsdeutung
 KI-Erklärung der Jyotish-Geburtskarte
 Länge an einer Zeichengrenze. Die Teilungen verwenden zehn Nachkommastellen.
+Ashtakavarga nach Zeichen
+Sarvashtakavarga vor den Reduktionen. Die Skala reicht von 0 bis 56 Punkten je Zeichen.
+Bindus der sieben Planeten nach Zeichen
+Summe
+Zeichen mit der höchsten Bindu-Summe
+Zeichen mit der niedrigsten Bindu-Summe

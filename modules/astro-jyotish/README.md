@@ -13,3 +13,5 @@ Vimshottari and Yogini use a 365.25-day year. The first displayed period starts 
 The manifest declares one account tab with input data, calculation, history and comparison. An account holder can use their profile birthday, save their private birth details, recall a stored calculation and compare two snapshots. History records the method result and the source ephemeris version. Saved records belong to the account and method on both supported database engines.
 
 The guest grant is `chart`. Traditional interpretation requires `interpret`. The AI task `explain-jyotish` also requires `explain` and a configured provider. Only the local indicators and language are sent to that task.
+
+The Ashtakavarga worksheet uses the D1 Lagna and the seven classical D1 signs from the current or recalled figure. The shared Astrology operation supplies the raw Bhinna points and twelve Sarva totals. The diagram has a fixed 0–56 scale. The table shows each planet's contribution and the grand total of 337. Local interpretation and the AI evidence identify all signs tied for the highest and lowest totals. Existing private snapshots supply the D1 inputs on recall.

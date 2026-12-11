@@ -14,3 +14,9 @@ Draw Jyotish birth charts
 Access Jyotish natal readings
 AI explanation of Jyotish birth charts
 Longitude at a sign boundary. Divisions use longitude rounded to ten decimal places.
+Ashtakavarga by sign
+Sarvashtakavarga before reductions. The scale runs from 0 to 56 points per sign.
+Bindus of the seven planets by sign
+Total
+Signs with the highest bindu totals
+Signs with the lowest bindu totals

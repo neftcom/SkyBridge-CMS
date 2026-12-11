@@ -35,20 +35,40 @@ function mod_astro_jyotish__chart(array $input): array {
         'vimshottari'=>$vim,'yogini'=>$yog,'strength'=>$strength];
 }
 
+// Derive the worksheet from the stored D1 signs as well as freshly calculated figures.
+function mod_astro_jyotish__ashtakavarga(array $chart): array {
+    $positions=[];
+    foreach ($chart['positions'] as $row) {
+        if (!in_array($row['body'],['north-node','south-node'],true))
+            $positions[]=['body'=>$row['body'],'sign'=>$row['sign']];
+    }
+    $maps=array_column($chart['maps'],'signs','body');
+    $lagna=array_column($maps['ascendant'],'sign','division')[1];
+    return cms_core_api_call('block.astrology.ashtakavarga_raw',['positions'=>$positions,'asc_sign'=>$lagna],null,1);
+}
+
+function mod_astro_jyotish__sarva_extremes(array $worksheet): array {
+    $points=array_combine($worksheet['signs'],$worksheet['sarva']);
+    $high=max($points);$low=min($points);
+    return ['highest_points'=>$high,'highest_signs'=>array_keys($points,$high,true),
+        'lowest_points'=>$low,'lowest_signs'=>array_keys($points,$low,true)];
+}
+
 function mod_astro_jyotish__reading(array $figure): array {
     $chart=$figure['chart'];$bodies=array_column($chart['positions'],null,'body');
     $rows=array_column($figure['strength']['rows'],'sthana','body');
     $maximum=max(array_map('floatval',$rows));
     $leaders=array_keys(array_filter($rows,static fn(string $v):bool=>(float)$v===$maximum));
-    return ['ruleset'=>'jyotish-natal-lagna-dasha-sthana/1','lagna_lord'=>$chart['asc_ruler'],
+    return ['ruleset'=>'jyotish-natal-lagna-dasha-sthana-sarva/2','lagna_lord'=>$chart['asc_ruler'],
         'lagna_lord_house'=>$bodies[$chart['asc_ruler']]['house'],'moon_nakshatra'=>$chart['initial']['nakshatra'],
         'birth_period_ruler'=>$figure['vimshottari']['periods'][0]['ruler'],'sthana_leaders'=>$leaders,
-        'sthana_virupas'=>$rows[$leaders[0]],'partial_strength'=>true];
+        'sthana_virupas'=>$rows[$leaders[0]],'partial_strength'=>true,
+        'sarva'=>mod_astro_jyotish__sarva_extremes(mod_astro_jyotish__ashtakavarga($chart))];
 }
 
 function mod_astro_jyotish__messages(array $reading,string $locale): array {
     return [
-        ['role'=>'system','content'=>'Explain these traditional Jyotish birth indicators in the requested language. Connect the Lagna lord, Moon mansion and birth-period ruler. Compare only positional strength in virupas. Do not infer a complete Shadbala total, dates or personal outcomes. Return a JSON object with the string field "explanation".'],
+        ['role'=>'system','content'=>'Explain these traditional Jyotish birth indicators in the requested language. Connect the Lagna lord, Moon mansion and birth-period ruler. Compare only positional strength in virupas. Describe the highest and lowest raw Sarvashtakavarga point totals by zodiac sign, preserving all ties. These points are separate from virupas. Do not infer a complete Shadbala total, dates or personal outcomes. Return a JSON object with the string field "explanation".'],
         ['role'=>'user','content'=>json_encode(['language'=>$locale,'reading'=>$reading],JSON_THROW_ON_ERROR)]
     ];
 }

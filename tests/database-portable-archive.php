@@ -44,6 +44,13 @@ if(!defined('CMS_PORTABLE_TEST_RUN')) exit(2);
     $restored=$archive->restore($streamDst,null,$zipPath,$zipCp,$budget,$rowBudget,1);
     pt_check($restored===$zipManifest['tables']&&$full->export($streamDst,null,$budget)===$fullWire,
         'direct SQLite ZIP restore has exact rows, bytes and durable floors');
+    foreach ($chartModules as $module) {
+        $prefix=cms_module_prefix($module);
+        $row=$streamDst->query("SELECT i.revision,i.data_json,h.snapshot_json FROM {$prefix}inputs i
+            JOIN {$prefix}history h ON i.account_id=h.account_id WHERE i.account_id=7")->fetch();
+        pt_check($row && (int)$row['revision']===2 && $row['data_json']===pt_json(['fixture'=>$module]) &&
+            $row['snapshot_json']===$row['data_json'],'Private inputs and snapshot retain the owner and module: '.$module);
+    }
     $sqliteLifecycle=pt_lifecycle_restored($streamDst,$full,null);
     pt_title_index_restored($streamDst,$full,null);
     pt_check($full->export($streamDst,null,$budget)===$fullWire,'SQLite index rehearsal does not change archive logical rows');

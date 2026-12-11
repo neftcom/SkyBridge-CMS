@@ -19,6 +19,7 @@ pt_check($full->plan->tables['core_content_publications']['mode']==='reconcile'&
     $full->plan->tables['core_workspace_grants']['identity']===['grant_id','counter'],'historical, trigger and durable sequence policies explicit');
 $fullSrc=$full->plan->sqliteFixture();
 $payments=isset($full->plan->modules['payments']);
+$chartModules=array_values(array_intersect(['astro-natal','astro-jyotish'],$ids));
 require __DIR__.'/database-portable-seed.php';
 $seedFull($fullSrc);
 $libraryBurn=isset($full->plan->modules['text-library'])?pt_library_burn($fullSrc,true):[];
