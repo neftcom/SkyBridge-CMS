@@ -80,7 +80,7 @@ function terrainProvider(C,grid,credit){
 
 // A static shaded tint makes regional height differences legible from space.
 // Lighting here is cartographic, independent of the observation's UTC.
-async function reliefImagery(C,grid,credit){
+function reliefImage(grid){
     const canvas=document.createElement('canvas');
     canvas.width=columns/2;canvas.height=rows/2;
     const ctx=canvas.getContext('2d'),image=ctx.createImageData(canvas.width,canvas.height);
@@ -96,7 +96,8 @@ async function reliefImagery(C,grid,credit){
         }
     }
     ctx.putImageData(image,0,0);
-    return C.SingleTileImageryProvider.fromUrl(canvas.toDataURL('image/png'),{credit});
+    const png=canvas.toDataURL('image/png');canvas.width=canvas.height=0;
+    return png;
 }
 
 export async function loadGlobeRelief(C,receipt){
@@ -104,20 +105,24 @@ export async function loadGlobeRelief(C,receipt){
         receipt.rows!==rows||!Number.isInteger(receipt.bytes)||receipt.bytes<1||receipt.bytes>2*1024*1024||
         typeof receipt.sha256!=='string'||!/^[0-9a-f]{64}$/.test(receipt.sha256))return null;
     try{
-        if(!cached||cached.sha!==receipt.sha256){
-            const entry={sha:receipt.sha256,promise:loadGrid(receipt)};
+        if(!cached||cached.sha!==receipt.sha256||cached.bytes!==receipt.bytes){
+            const entry={sha:receipt.sha256,bytes:receipt.bytes,promise:loadGrid(receipt),png:null};
             cached=entry;
             entry.promise.catch(()=>{if(cached===entry)cached=null;});
         }
-        const grid=await cached.promise,credit=new C.Credit('GEBCO 2025 · GMT · 10′',true);
+        const entry=cached,grid=await entry.promise,credit=new C.Credit('GEBCO 2025 · GMT · 10′',true);
         const terrain=terrainProvider(C,grid,credit);
-        const imagery=await reliefImagery(C,grid,credit).catch(()=>null);
+        let imagery=null;
+        try{
+            entry.png??=reliefImage(grid);
+            imagery=await C.SingleTileImageryProvider.fromUrl(entry.png,{credit});
+        }catch{}
         return {terrain,imagery};
     }catch{return null;}
 }
 
 // A reviewed regional mesh owns its own elevation datum and geometry.
-export function attachGlobeRelief(C,scene,relief){
+export function attachGlobeRelief(C,scene,relief,visible=true){
     const flat=scene.globe.terrainProvider;
     const tint=relief?.imagery?scene.imageryLayers.addImageryProvider(relief.imagery):null;
     function setVisible(show){
@@ -126,6 +131,30 @@ export function attachGlobeRelief(C,scene,relief){
         if(tint)tint.show=show;
         scene.requestRender();
     }
-    if(relief)setVisible(true);
+    if(relief)setVisible(visible);
     return setVisible;
+}
+
+// Optional overview data must never hold up the initial geometric scene.
+// Keep pending choices and refuse updates to retired widgets.
+export function prepareGlobeOverview(C,widget,host,receipt,regional,load=loadGlobeRelief){
+    const wanted=!regional&&receipt!==null;
+    host.dataset.reliefSource=regional?'regional':wanted?'pending':'unavailable';
+    let visible=true,apply=()=>{};
+    const ready=wanted?new Promise(resolve=>setTimeout(resolve,0)).then(()=>{
+        if(widget.isDestroyed())return null;
+        return load(C,receipt);
+    }).then(overview=>{
+        if(widget.isDestroyed())return false;
+        if(overview){
+            apply=attachGlobeRelief(C,widget.scene,overview,visible);
+            host.dataset.reliefSource='overview';return true;
+        }
+        host.dataset.reliefSource='unavailable';return false;
+    }).catch(()=>{
+        if(!widget.isDestroyed())host.dataset.reliefSource='unavailable';
+        return false;
+    }):Promise.resolve(regional);
+    return {ready,available:()=>host.dataset.reliefSource!=='unavailable',
+        setVisible(value){visible=value;if(!widget.isDestroyed())apply(value);}};
 }

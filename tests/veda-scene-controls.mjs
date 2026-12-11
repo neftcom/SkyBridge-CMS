@@ -93,3 +93,32 @@ assert.deepEqual(linked.cameraOrbit(),orbit);assert.deepEqual(linked.cameraPose(
 linked.dispose();assert.equal(linked.setSelection({scene_sha256:digest,selected:null}),false);
 console.log('VEDA_ONE_SPATIAL_RENDERER_CONTRACT=PASS');
 console.log('VEDA_SHARED_SCENE_PRESENTATION=PASS');
+
+{
+const {prepareGlobeOverview}=await import('../templates/admin/assets/core/visualizer-globe-relief.js');
+const host=()=>({dataset:{}});
+const fixtureWidget=()=>{
+    const flat={},tint={show:false};let destroyed=false,renders=0;
+    return {flat,tint,scene:{globe:{terrainProvider:flat},imageryLayers:{addImageryProvider(){return tint;}},
+        requestRender(){++renders;}},isDestroyed:()=>destroyed,destroy(){destroyed=true;},renders:()=>renders};
+};
+let finish,started=false;
+const widget=fixtureWidget(),target=host(),terrain={};
+const overview=prepareGlobeOverview({},widget,target,{},false,()=>{started=true;return new Promise(resolve=>finish=resolve);});
+assert.equal(target.dataset.reliefSource,'pending');assert.equal(started,false);
+overview.setVisible(false);
+await new Promise(resolve=>setTimeout(resolve,5));assert.equal(started,true);
+finish({terrain,imagery:{}});assert.equal(await overview.ready,true);
+assert.equal(target.dataset.reliefSource,'overview');assert.equal(widget.scene.globe.terrainProvider,widget.flat);
+assert.equal(widget.tint.show,false);overview.setVisible(true);
+assert.equal(widget.scene.globe.terrainProvider,terrain);assert.equal(widget.tint.show,true);
+const failedHost=host(),failed=prepareGlobeOverview({},fixtureWidget(),failedHost,{},false,async()=>{throw Error('offline');});
+assert.equal(await failed.ready,false);assert.equal(failed.available(),false);assert.equal(failedHost.dataset.reliefSource,'unavailable');
+const retired=fixtureWidget(),old=host();let late;
+const obsolete=prepareGlobeOverview({},retired,old,{},false,()=>new Promise(resolve=>late=resolve));
+await new Promise(resolve=>setTimeout(resolve,5));retired.destroy();old.dataset.reliefSource='regional';late({terrain,imagery:{}});
+assert.equal(await obsolete.ready,false);assert.equal(old.dataset.reliefSource,'regional');assert.equal(retired.renders(),0);
+const regionHost=host(),region=prepareGlobeOverview({},fixtureWidget(),regionHost,{},true,()=>{throw Error('Regional data must not request global relief');});
+assert.equal(await region.ready,true);assert.equal(regionHost.dataset.reliefSource,'regional');
+console.log('CORE_PROGRESSIVE_RELIEF=PASS pending choices, missing data, disposal, regional isolation');
+}

@@ -229,8 +229,12 @@ export function attachEarthControls(root,adapter,signal){
         missingPlaces=root.querySelector('[data-earth-places-missing]');
     const relief=root.querySelector('input[data-earth-relief]');
     if(relief){
-        relief.disabled=!adapter.terrainAvailable;
-        relief.checked=!relief.disabled&&adapter.spatialLayers().terrain;
+        const syncRelief=()=>{
+            if(signal.aborted)return;
+            relief.disabled=!adapter.terrainAvailable;
+            relief.checked=!relief.disabled&&adapter.spatialLayers().terrain;
+        };
+        syncRelief();adapter.reliefReady?.then(syncRelief);
         relief.addEventListener('change',()=>adapter.setSpatialLayers({...adapter.spatialLayers(),terrain:relief.checked}),{signal});
     }
     const hasPlanet=planet&&typeof adapter.setEarthGlobeVisible==='function';

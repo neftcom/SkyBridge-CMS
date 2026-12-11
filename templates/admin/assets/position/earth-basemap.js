@@ -69,7 +69,7 @@ export function renderEarthTexture(paths,makeCanvas=()=>document.createElement('
 // Cesium receives an ordinary PNG image created locally in memory. Its
 // pinned Resource implementation decodes data URIs without another network
 // request. No raster file is shipped and the original SVG remains the source.
-export async function loadEarthBasemap(C,{fetcher=globalThis.fetch,makeCanvas,cryptography=globalThis.crypto}={}){
+async function prepareEarthTexture({fetcher=globalThis.fetch,makeCanvas,cryptography=globalThis.crypto}={}){
     let status='map-fetch';
     const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),8000);
     try{
@@ -95,12 +95,25 @@ export async function loadEarthBasemap(C,{fetcher=globalThis.fetch,makeCanvas,cr
         canvas.width=canvas.height=0;
         if(!png.startsWith('data:image/png;base64,')||png.length>8388608)
             throw Error('Invalid texture');
-        status='map-texture';
+        return {png,status:'ready'};
+    }catch{return {png:null,status};}
+    finally{clearTimeout(timeout);}
+}
+let texture=null;
+export async function loadEarthBasemap(C,options){
+    // Explicit injection is isolated (including tests); production mounts share
+    // only the verified derived PNG, never a scene-owned imagery layer.
+    if(options===undefined&&!texture){
+        const pending=prepareEarthTexture();texture=pending;
+        pending.then(value=>{if(!value.png&&texture===pending)texture=null;});
+    }
+    const {png,status}=await (options===undefined?texture:prepareEarthTexture(options));
+    if(!png)return {provider:null,status};
+    try{
         const provider=await C.SingleTileImageryProvider.fromUrl(png,
             {credit:new C.Credit('Natural Earth · 1:110m',true)});
         if(!provider||provider.tileWidth!==2048||provider.tileHeight!==1024)
             throw Error('Invalid imagery provider');
         return {provider,status:'ready'};
-    }catch{return {provider:null,status};}
-    finally{clearTimeout(timeout);}
+    }catch{return {provider:null,status:'map-texture'};}
 }

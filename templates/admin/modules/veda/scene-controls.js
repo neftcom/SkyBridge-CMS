@@ -61,6 +61,7 @@ export function attachSpatialControls(root,earth,local,signal,initial=null){
     signal.addEventListener('abort',()=>{controls.hidden=true;},{once:true});
     const start=unified?(initial?{...initial,mode:'unified'}:initialSpatialPresentation(root)):initial;
     sync();if(start!==null&&!set(start))throw Error('Invalid restored presentation');
+    earth.reliefReady?.then(()=>{if(!signal.aborted)sync();});
     controls.hidden=false;
     return {snapshot,set};
 }

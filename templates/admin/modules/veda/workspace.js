@@ -23,26 +23,7 @@ import {attachSpatialControls,initialSpatialPresentation} from './scene-controls
 import {vedaLocale,vedaChartLocale} from './vendor-locale.js';
 import {regionalVisibleViewport,regionalCameraViewport,regionalViewportTransform} from '../../assets/core/terrain-region-selection.js';
 
-// Initial geographic globe reuses the admitted renderer and neutral model.
-export async function mountObserverGlobe(host,model,creditContainer){
-    const r=loadVisualizerRuntime('/vendor/spatial-renderers/assets/');
-    const adapter=await visualizerCesium(await r.cesium,host,model.scene??model,{locationPreview:true,openingSky:model.sky??[],creditContainer,reliefOverview:model.relief_overview});
-    const abort=new AbortController();
-    const view=host.closest('[data-observer-location-view]');
-    let resize,sync=()=>{},disposed=false;
-    try{
-        resize=new ResizeObserver(()=>adapter.resize());resize.observe(host);
-        sync=attachEarthControls(view,adapter,abort.signal);
-        attachLayerChoices(view,abort.signal);
-    }catch(e){abort.abort();resize?.disconnect();adapter.dispose();throw e;}
-    return {...adapter,setPreviewLocation(point){
-            const height=Number(view?.dataset.cameraHeight);
-            const ok=adapter.setPreviewLocation(point);
-            if(ok&&point&&Number.isFinite(height)&&height>0)adapter.restoreZoomHeight(height);
-            sync();return ok;
-        },
-        dispose(){if(disposed)return;disposed=true;abort.abort();resize.disconnect();adapter.dispose();}};
-}
+export {mountObserverGlobe} from './observer-globe.js';
 function attachPicking(host,adapter,panel,select,signal,pickHud=()=>false){
     const pointers=new Map();let dragged=false;
     host.addEventListener('pointerdown',e=>{
@@ -305,19 +286,26 @@ export async function mountVisualizerWorkspace(root,models,{assetBase='/vendor/s
     document.addEventListener('securitypolicyviolation',e=>state.violations.push({directive:e.violatedDirective,blocked:e.blockedURI}),{signal});
     const select=(panel,digest,selected)=>controller?.select(panel,{observation_sha256:models.binding.observation_sha256,scene_sha256:digest,selected});
     const attempt=async(name,init)=>{
-        try {adapters[name]=await init();engines[name]='ready';}
+        try {
+            const adapter=await init();
+            if(disposed){adapter.dispose();return;}
+            adapters[name]=adapter;engines[name]='ready';
+        }
         catch(e){engines[name]=String(e?.message||e);}
     };
     try{
         const r=loadVisualizerRuntime(assetBase);
-        await attempt('cesium',async()=>visualizerCesium(await r.cesium,hosts[0],models.earth,{observationMode:models.observation?.mode??null,observerLabel:root.dataset.observerLabel||'Observer',
+        const startup=[attempt('cesium',async()=>visualizerCesium(await r.cesium,hosts[0],models.earth,{observationMode:models.observation?.mode??null,observerLabel:root.dataset.observerLabel||'Observer',
             reliefOverview:models.relief_overview,creditContainer:root.querySelector('[data-earth-credit]')??undefined,
-            ...(unified?{localModel:models.local,observerCoordinates:models.observation.observer}:{})}));
+            ...(unified?{localModel:models.local,observerCoordinates:models.observation.observer}:{})})),
+            attempt('chart',async()=>{const E=await r.chart,lang=vedaLocale(root.lang||document.documentElement.lang);return visualizerECharts(E,hosts[2],models.chart,v=>select(2,v.scene_sha256,v.object_id),vedaChartLocale(E,lang),lang);})];
+        if(!unified)startup.push(attempt('three',async()=>{const [{visualizerThree},[T,O]]=await Promise.all([import('./renderer-three.js'),r.three]);return visualizerThree(T,hosts[1],models.local,O.OrbitControls,root.dataset.observerLabel||'Observer');}));
+        await Promise.all(startup);
+        if(disposed)throw Error('Renderer workspace disposed');
         if(unified){
             if(engines.cesium!=='ready')throw Error('Unified renderer startup: '+engines.cesium);
             adapters.enu=localAnalysisAdapter(models.local,adapters.cesium);
-        }else await attempt('three',async()=>{const [{visualizerThree},[T,O]]=await Promise.all([import('./renderer-three.js'),r.three]);return visualizerThree(T,hosts[1],models.local,O.OrbitControls,root.dataset.observerLabel||'Observer');});
-        await attempt('chart',async()=>{const E=await r.chart,lang=vedaLocale(root.lang||document.documentElement.lang);return visualizerECharts(E,hosts[2],models.chart,v=>select(2,v.scene_sha256,v.object_id),vedaChartLocale(E,lang),lang);});
+        }
         if(Object.values(engines).some(v=>v!=='ready'))throw new Error('Renderer startup: '+JSON.stringify(engines));
         const panels=state.panels=[adapters.cesium,unified?adapters.enu:adapters.three,adapters.chart];
         controller=state.controller=visualizerVendorController(models.binding,panels,v=>{

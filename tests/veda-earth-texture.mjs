@@ -75,3 +75,17 @@ for(const [factory,status,attempts] of [
 }
 assert.equal(providerCalls.length,4,'Invalid bytes cannot create an imagery provider');
 console.log('VEDA_EARTH_BASEMAP_CACHE_RECOVERY=PASS');
+
+// Two concurrent mounts and a subsequent recalculation derive one verified
+// texture, while a failed fetch is retried and providers remain independent.
+let downloads=0,canvases=0,created=0;
+globalThis.fetch=async()=>{++downloads;return downloads===1?new Response(null,{status:503}):new Response(bytes);};
+globalThis.document={createElement(tag){assert.equal(tag,'canvas');++canvases;return makeCanvas();}};
+const runtime={...C,SingleTileImageryProvider:{async fromUrl(){++created;return {...provider};}}};
+assert.deepEqual(await loadEarthBasemap(runtime),{provider:null,status:'map-fetch'});
+const pair=await Promise.all([loadEarthBasemap(runtime),loadEarthBasemap(runtime)]);
+const third=await loadEarthBasemap(runtime);
+assert.ok(pair.every(x=>x.status==='ready')&&third.status==='ready');
+assert.notEqual(pair[0].provider,pair[1].provider);assert.notEqual(pair[1].provider,third.provider);
+assert.deepEqual([downloads,canvases,created],[2,1,3]);
+console.log('CORE_EARTH_TEXTURE_REUSE=PASS one verified texture, retry, three independent providers');

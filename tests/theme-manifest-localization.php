@@ -35,6 +35,8 @@ $bad=$page;$bad['localized_config']['xx']=$bad['localized_config']['en'];manifes
 $bad=$page;unset($bad['localized_config']['be']);manifest_reject(fn()=>cms_theme_setup_localized_config($bad,$module));
 foreach(array_diff(array_keys(cms_locale_names()),CMS_LOCALE_IDS) as $locale) {
     $extra=$page;$extra['localized_config'][$locale]=$extra['localized_config']['en'];
+    manifest_reject(fn()=>cms_theme_setup_localized_config($extra,$module));
+    $extra['titles'][$locale]=$extra['titles']['en'];
     cms_theme_setup_localized_config($extra,$module);manifest_check(true,'installed extra locale');
 }
 $bad=$page;$bad['localized_config']['be']['collection_labels']="books|Кнігі\npoetry|Паэзія";
@@ -45,6 +47,8 @@ foreach(['books|Books','other|Books',"poetry|Poetry\nbooks|Books","books|Books\n
 $bad=$page;$bad['localized_config']['be']['size']='30';manifest_reject(fn()=>cms_theme_setup_localized_config($bad,$module));
 $bad=$page;foreach($bad['localized_config'] as &$config) $config=['unknown'=>'Label'];unset($config);manifest_reject(fn()=>cms_theme_setup_localized_config($bad,$module));
 $bad=$page;unset($bad['localized_config']['be']['collection_labels']);manifest_reject(fn()=>cms_theme_setup_localized_config($bad,$module));
+$manual=$page;$manual['titles']=['en'=>$page['titles']['en']];$manual['localized_config']=['en'=>$page['localized_config']['en']];
+cms_theme_setup_localized_config($manual,$module);manifest_check(true,'manual placement with matching locale');
 $recipe=$base;$recipe['modules']['text-library']=['api'=>1,'min_version'=>'0.1.0','activate'=>true];$recipe['module_pages']=[$page];
 $bad=$recipe;unset($bad['module_pages'][0]['localized_config']['be']);manifest_reject(fn()=>cms_theme_setup_validate($bad,'fixture'));
 $bad=$recipe;unset($bad['module_pages'][0]['titles']['fr']);manifest_reject(fn()=>cms_theme_setup_validate($bad,'fixture'));

@@ -138,7 +138,7 @@ function attachObserverView(form){
     refresh();
     if(host&&model){
         host.hidden=false;
-        import('./workspace.js').then(({mountObserverGlobe})=>mountObserverGlobe(host,JSON.parse(model.content.textContent),credit??undefined)).then(adapter=>{
+        import('./observer-globe.js').then(({mountObserverGlobe})=>mountObserverGlobe(host,JSON.parse(model.content.textContent),credit??undefined)).then(adapter=>{
             if(closed||!view.isConnected){adapter.dispose();return;}
             globe=adapter;lastPoint=undefined;refresh();host.dataset.ready='1';setObserverGlobeReady(view,true);caption.textContent=view.dataset.globeCaption;
         }).catch(async error=>{

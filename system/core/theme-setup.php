@@ -15,8 +15,8 @@ function cms_theme_setup(string $theme): array {
     return cms_theme_setup_validate($m,$theme);
 }
 // All shipped setup translations are checked before selecting a locale.
-function cms_theme_setup_locale_keys($map): void {
-    if(!is_array($map)||array_diff(CMS_LOCALE_IDS,array_keys($map))||array_diff(array_keys($map),array_keys(cms_locale_names())))
+function cms_theme_setup_locale_keys($map,bool $complete=true): void {
+    if(!is_array($map)||!$map||($complete&&array_diff(CMS_LOCALE_IDS,array_keys($map)))||array_diff(array_keys($map),array_keys(cms_locale_names())))
         throw new InvalidArgumentException('Incomplete or unknown setup locale.');
 }
 function cms_theme_setup_locale_map($map,int $maxBytes): void {
@@ -68,8 +68,6 @@ function cms_theme_setup_validate($m,string $theme): array {
         if($route['path']!=='/'.$page['slug']||isset($routes[$route['path']]))
             throw new InvalidArgumentException('Duplicate theme page address.');
         $routes[$route['path']]=true;
-        if(array_diff(array_keys($page['titles']),array_keys($page['localized_config']))||array_diff(array_keys($page['localized_config']),array_keys($page['titles'])))
-            throw new InvalidArgumentException('Incomplete module placement locales.');
         cms_theme_setup_localized_config($page);
     }
     return $m;
@@ -80,7 +78,13 @@ function cms_theme_setup_localized_config(array $page,?array $package=null): voi
     $base=$page['config']??null;$maps=$page['localized_config']??null;
     if(!is_array($base)||!is_array($maps)||!$maps||array_key_exists('title',$base))
         throw new InvalidArgumentException('Invalid module placement configuration.');
-    cms_theme_setup_locale_keys($maps);
+    // Manual placement may supply only its fallback locale. Shipped themes
+    // require all core titles at validation; configuration must match titles.
+    $titles=$page['titles']??null;
+    cms_theme_setup_locale_keys($titles,false);
+    cms_theme_setup_locale_keys($maps,false);
+    if(array_diff_key($titles,$maps)||array_diff_key($maps,$titles))
+        throw new InvalidArgumentException('Incomplete module placement locales.');
     $fields=null;$identities=[];
     foreach($maps as $values) {
         if(!is_array($values)||array_key_exists('title',$values)||array_intersect_key($base,$values))

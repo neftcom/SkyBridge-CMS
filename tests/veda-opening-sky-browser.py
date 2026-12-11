@@ -32,7 +32,8 @@ def check(page, url):
     places=controls.locator('[data-earth-places]')
     relief=controls.locator('[data-earth-relief]')
     globe=stage.locator('[data-observer-location-globe]')
-    assert globe.get_attribute('data-relief-source')=='overview',globe.get_attribute('data-relief-source')
+    page.wait_for_function("() => document.querySelector('[data-observer-location-globe]').dataset.reliefSource==='overview'", timeout=30000)
+    assert globe.get_attribute('data-relief-source')=='overview'
     assert places.is_enabled() and places.is_checked(), 'Initial city catalogue'
     assert relief.is_enabled() and relief.is_checked(), 'Initial overview relief'
     places.uncheck()

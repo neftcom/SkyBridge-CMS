@@ -4,6 +4,8 @@ The visualizer is an always available core service, not an optional thematic blo
 
 ## Integration-first rendering strategy
 
+The opening globe loads only the geographic preview and shared rendering dependencies, not the calculated workspace. Verified Natural Earth image bytes are derived once per document; each new renderer owns its own imagery layer. Optional global relief is loaded after initial scene creation, never on the camera/observation startup path. The relief state is pending, overview, regional or unavailable; pending layer choices survive the load and a missing overview never invalidates the geometric scene. Repeated mounts reuse the verified grid and derived shaded texture, but not disposed widget resources. Independent renderer downloads are started concurrently. The exact build-admission, digest and source-identity checks are unchanged.
+
 Retain the deterministic SVG/table fallback and one neutral rendering contract. The CMS uses its built-in rendering implementation. The shared spatial adapters use separately reviewed vendor assets; they do not change the core rendering contract. The core owns authorized scene bindings, identity, revisions, selection, time/view state, accessible rendering and export. Do not fetch unreviewed CDN code, transmit private datasets or install an unreviewed dependency.
 
 ### Shared view and selection context

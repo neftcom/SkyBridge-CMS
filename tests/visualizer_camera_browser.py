@@ -19,6 +19,7 @@ def relief_files(root):
 
 def check_preview_relief(view):
     globe=view.locator('[data-observer-location-globe]')
+    view.page.wait_for_function("() => document.querySelector('[data-observer-location-globe]').dataset.reliefSource==='overview'", timeout=30000)
     assert globe.get_attribute('data-relief-source')=='overview'
     relief=view.locator('[data-earth-relief]')
     assert relief.is_enabled() and relief.is_checked()
