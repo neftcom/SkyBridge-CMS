@@ -13,3 +13,5 @@ The local reading identifies the lord of Lagna, its house, the Moon's house and 
 ## Manifest and access
 
 The `chart` permission allows the figure and timeline. `interpret` enables the local reading. Using a configured AI provider additionally requires `explain` and the `explain-prashna` task. The package declares one account tab with a chart section and uses no persistent storage. The calculation request is handled by the selected page placement.
+
+Local readings include versioned reference articles from the Astrology block. The extended AI action uses the same task and access checks as the compact reading. Each section links to its local reference, followed by a synthesis and limitations. See [the interpretation contract](../../docs/veda/interpretation-implementation.md).

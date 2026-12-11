@@ -44,3 +44,4 @@ $sign=static fn(int $id):string=>cms_h(cms_visualizer_astro_sign_glyph($id).' '.
 <p data-jyotish-sarva-reading><?=$t('sarva_high')?> · <?=implode(', ',array_map($sign,$r['sarva']['highest_signs']))?> (<?=cms_h($r['sarva']['highest_points'])?>)</p>
 <p><?=$t('sarva_low')?> · <?=implode(', ',array_map($sign,$r['sarva']['lowest_signs']))?> (<?=cms_h($r['sarva']['lowest_points'])?>)</p>
 </section><?php endif; if($m['explanation']!==null): ?><p class="cms-preserve"><?=cms_h($m['explanation'])?></p><?php endif; ?>
+<?php require dirname(__DIR__,2).'/common/reading-report.php'; ?>

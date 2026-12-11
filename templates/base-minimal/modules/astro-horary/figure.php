@@ -23,7 +23,8 @@ if($m['csrf']===null) {echo '<p>'.$t('chart_access').'</p>';return;}
 <option value="<?=$days?>" <?=$m['days']===$days?'selected':''?>><?=$days?></option>
 <?php endforeach; ?></select></label>
 <button name="horary_mode" value="rules"><?=$t('rules')?></button>
-<?php if($m['ai']): ?><button name="horary_mode" value="ai"><?=$t('ai')?></button><?php endif; ?>
+<?php if($m['ai']): ?><button name="horary_mode" value="ai"><?=$t('ai')?></button>
+<button name="horary_mode" value="extended"><?=cms_h(cms_t('reading_extended'))?></button><?php endif; ?>
 <?php endif; ?>
 </form>
 <?php if($m['error']!==null): ?><p role="status"><?=$h(cms_t($m['error']))?></p><?php endif;
@@ -63,3 +64,4 @@ if($r=$m['judgment']) require __DIR__.'/significators.php';
 if(($lunar=$m['lunar'])!==null) require __DIR__.'/lunar.php'; ?>
 <?php if($lunar!==null||($timing!==null&&!$timing['shared'])): ?><p><?=$t('sample_limit')?></p><?php endif; ?>
 <?php endif; if($m['explanation']!==null): ?><p class="cms-preserve" data-horary-ai><?=$h($m['explanation'])?></p><?php endif; ?>
+<?php require dirname(__DIR__,2).'/common/reading-report.php'; ?>

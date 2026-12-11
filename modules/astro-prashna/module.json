@@ -1,7 +1,7 @@
 {
   "id": "astro-prashna",
   "api": 1,
-  "version": "0.1.0-dev.4",
+  "version": "0.1.0-dev.5",
   "schema_version": 1,
   "storage": "none",
   "requires": [],
@@ -34,7 +34,7 @@
     },
     "astrology": {
       "api": 1,
-      "min_version": "0.1.20"
+      "min_version": "0.1.22"
     }
   },
   "api_operations": {
@@ -43,7 +43,8 @@
     "block.astronomy.angular_window": 1,
     "block.astrology.sidereal_figure": 1,
     "block.astrology.panchang_targets": 1,
-    "block.astrology.panchang_boundaries": 1
+    "block.astrology.panchang_boundaries": 1,
+    "block.astrology.interpretation_guide": 1
   },
   "title": "Prashna · question chart",
   "description": "Indian question chart, Navamsa and lunar panchang elements.",

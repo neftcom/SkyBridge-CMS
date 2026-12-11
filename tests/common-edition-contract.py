@@ -70,7 +70,7 @@ assert set(read("templates/veda/template.json")["setup"]["core_blocks"]) == set(
 astrology = catalog["blocks"]["astrology"]
 consumer = modules["astro-calculations"]
 assert consumer["core_blocks"]["astrology"] == {"api": 1, "min_version": "0.1.21"}
-assert modules["astro-prashna"]["core_blocks"]["astrology"] == {"api": 1, "min_version": "0.1.20"}
+assert all(modules["astro-"+m]["core_blocks"]["astrology"] == {"api": 1, "min_version": astrology["version"]} for m in ("prashna","horary","natal","jyotish"))
 assert "astrology" in consumer["uses"]
 assert len(astrology["operations"]) == 49
 assert {op: ver for op, ver in consumer["api_operations"].items() if op.startswith("block.astrology.")} == {

@@ -27,6 +27,7 @@ $personal=$m['tab']==='data';$inputs=$personal?$m['personal']['inputs']:$m['inpu
 <?php else: ?><button name="natal_mode" value="chart"><?=$t('draw')?></button>
 <?php if($m['private']): ?><button name="natal_mode" value="remember"><?=$t('remember')?></button><?php endif; ?>
 <?php if($m['rules']): ?><button name="natal_mode" value="rules"><?=$t('rules')?></button><?php endif; ?>
-<?php if($m['ai']): ?><button name="natal_mode" value="ai"><?=$t('ai')?></button><?php endif; endif; ?>
+<?php if($m['ai']): ?><button name="natal_mode" value="ai"><?=$t('ai')?></button>
+<button name="natal_mode" value="extended"><?=cms_h(cms_t('reading_extended'))?></button><?php endif; endif; ?>
 </form>
 <?php endif; if($m['history']!==null) require $historyFile;

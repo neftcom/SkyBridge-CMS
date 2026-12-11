@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Independent native suites. Keep every failure visible; never convert failures to passes."""
 from pathlib import Path
+import os
 import subprocess
 import sys
 
@@ -101,8 +102,12 @@ VEDA = [
     *[('php', name+'.php') for name in (
         'veda-module-astrology', 'veda-astrology-layer', 'veda-setup-contract', 'veda-avatars', 'veda-native-metrics', 'veda-section-solar-timeline', 'veda-solar-windows', 'veda-solar-cache',
         'astro-calculations-archive', 'astro-horary', 'astro-natal-house-groups', 'astro-calendar', 'astro-panchang',
-        'astro-months', 'astro-interpretation', 'astro-ai-evidence')],
+        'astro-months', 'astro-interpretation', 'astro-ai-evidence', 'astrology-interpretation-guide', 'reading-report')],
 ]
+if sky_root := os.environ.get('CMS_TEST_SPATIAL_SKY_ROOT'):
+    library = Path(sky_root) / 'vendor/astronomy-php/library'
+    VEDA.extend(('python3', 'astro-horary-standalone.py', str(library), method)
+                for method in ('natal', 'horary', 'prashna', 'jyotish'))
 SUITES = {'core': CORE, 'spatial': SPATIAL, 'veda': VEDA}
 if len(sys.argv) != 2 or sys.argv[1] not in SUITES:
     raise SystemExit('Specify core, spatial or veda')

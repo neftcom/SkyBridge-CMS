@@ -5,6 +5,16 @@ require_once dirname(__DIR__,2).'/system/core/interactive-placement.php';
 require_once dirname(__DIR__,2).'/system/ai/client.php';
 require_once dirname(__DIR__,2).'/system/ai/prompts.php';
 
+require_once dirname(__DIR__,2).'/system/ai/reading-report.php';
+
+function mod_astro_prashna__sections(array $reading): array {
+    $lookup=static fn(string $entry,string $locale):array=>cms_core_api_call('block.astrology.interpretation_guide',compact('entry','locale'),null,1);
+    return cms_reading_sections($reading,[
+        'house-lord'=>['ruler','ruler_house'],
+        'lunar-divisions'=>['moon_house','moon_sign','moon_navamsa','moon_vargottama'],
+    ],$lookup,cms_locale());
+}
+
 function mod_astro_prashna__rights(PDO $db): array {
     return cms_interactive_placement_grants($db,'astro-prashna',['chart','interpret','explain'],['chart']);
 }
@@ -43,6 +53,8 @@ function mod_astro_prashna__submitted(array $m): array {
     $db=cms_db();
     if($db->inTransaction()) throw new LogicException('Submission inside a read transaction.');
     $rights=mod_astro_prashna__rights($db);$mode=$_POST['prashna_mode']??null;
+    $extended=$mode==='extended';
+    if($extended) $mode='ai';
     if(!is_string($mode)||!sps_same_origin()||!cms_form_csrf_valid('astro-prashna/'.$p['id'].'/'.$p['revision'],$_POST['csrf']??null)
         ||!mod_astro_prashna__allowed($rights,$mode)||($mode==='ai'&&!$m['ai'])
         ||!cms_interactive_placement_current($db,'astro-prashna','figure',$p)) {
@@ -64,18 +76,20 @@ function mod_astro_prashna__submitted(array $m): array {
         try {$m['timeline']=mod_astro_prashna__timeline($m['figure']['epoch']);}
         catch(Throwable $e) {$m['error']='block_unavailable';}
         if($mode!=='chart') $m['reading']=mod_astro_prashna__reading($m['figure']);
+        if($mode!=='chart') $m['sections']=mod_astro_prashna__sections($m['reading']);
         if($mode==='ai') {
-            $messages=[['role'=>'system','content'=>'Explain the supplied Lagna lord, Moon house and D1/D9 sign agreement in the requested language as traditional Prashna symbolism. Do not infer the question, an event or its outcome. Return JSON with one string field "explanation".'],
+            $messages=$extended?cms_reading_report_messages($m['sections'],cms_locale()):[['role'=>'system','content'=>'Explain the supplied Lagna lord, Moon house and D1/D9 sign agreement in the requested language as traditional Prashna symbolism. Do not infer the question, an event or its outcome. Return JSON with one string field "explanation".'],
                 ['role'=>'user','content'=>json_encode(['language'=>cms_locale(),'reading'=>$m['reading']],JSON_THROW_ON_ERROR)]];
             $stamp=cms_ai_permission_stamp('astro-prashna','explain-prashna');
             $answer=cms_ai_model('astro-prashna','explain-prashna',$messages,$stamp,$guard);
-            $m['explanation']=sps_ai_result_text(sps_ai_result_object($answer,['explanation'])['explanation'],3600,false);
+            if($extended) $m['report']=cms_reading_report_result($answer,$m['sections']);
+            else $m['explanation']=sps_ai_result_text(sps_ai_result_object($answer,['explanation'])['explanation'],3600,false);
         }
     } catch(InvalidArgumentException $e) {$m['error']=$m['figure']===null?'form_invalid':'block_unavailable';}
     catch(Throwable $e) {$m['error']='block_unavailable';}
     try {$guard();}
     catch(DomainException $e) {
-        $m['error']='request_rejected';$m['figure']=$m['timeline']=$m['reading']=$m['explanation']=null;
+        $m['error']='request_rejected';$m['figure']=$m['timeline']=$m['reading']=$m['explanation']=$m['sections']=$m['report']=null;
     }
     return $m;
 }

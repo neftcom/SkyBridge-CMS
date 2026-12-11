@@ -12,7 +12,8 @@ if($m['csrf']===null) {echo '<p>'.$t('chart_access').'</p>';return;}
 <?php endforeach; ?>
 <button name="prashna_mode" value="chart"><?=$t('draw')?></button>
 <?php if($m['rules']): ?><button name="prashna_mode" value="rules"><?=$t('rules')?></button><?php endif; ?>
-<?php if($m['ai']): ?><button name="prashna_mode" value="ai"><?=$t('ai')?></button><?php endif; ?>
+<?php if($m['ai']): ?><button name="prashna_mode" value="ai"><?=$t('ai')?></button>
+<button name="prashna_mode" value="extended"><?=cms_h(cms_t('reading_extended'))?></button><?php endif; ?>
 </form>
 <?php if($m['error']!==null): ?><p role="alert"><?=cms_h(cms_t($m['error']))?></p><?php endif; ?>
 <?php $f=$m['figure'];if($f===null) return;
@@ -40,3 +41,4 @@ if($r=$m['reading']): ?><section data-prashna-rules><h3><?=$t('rules')?></h3>
 <p><?=$t('moon_reading')?> · <?=$t('house')?> <?=$r['moon_house']?></p>
 <p><?=$t($r['moon_vargottama']?'moon_same':'moon_different')?> · D1 <?=$sign($r['moon_sign'])?> · D9 <?=$sign($r['moon_navamsa'])?></p></section><?php endif; ?>
 <?php if($m['explanation']!==null): ?><p class="cms-preserve" data-prashna-ai><?=cms_h($m['explanation'])?></p><?php endif; ?>
+<?php require dirname(__DIR__,2).'/common/reading-report.php'; ?>

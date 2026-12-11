@@ -276,7 +276,7 @@ function cms_theme_members(string $root): array {
     if ($root!==$base) {
         // Preserve the common view contract, but an alternate theme may choose
         // to omit optional navigation widgets or supply different variants.
-        $optional=['account/module-workspace.php','blocks/breadcrumbs.php','blocks/header-search.php','blocks/section-directory.php','blocks/page-tabs.php'];
+        $optional=['common/reading-report.php','account/module-workspace.php','blocks/breadcrumbs.php','blocks/header-search.php','blocks/section-directory.php','blocks/page-tabs.php'];
         $baseFiles=array_filter(array_keys(cms_theme_contract()),static fn($name)=>!str_starts_with($name,'blocks/variants/'));
         $mandatory=array_diff($baseFiles,$optional);
         if (array_diff($mandatory,$required)) throw new RuntimeException('Incomplete theme files.');

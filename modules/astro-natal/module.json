@@ -1,7 +1,7 @@
 {
   "id": "astro-natal",
   "api": 1,
-  "version": "0.1.0-dev.6",
+  "version": "0.1.0-dev.7",
   "schema_version": 1,
   "storage": "sql",
   "requires": [],
@@ -35,7 +35,7 @@
     },
     "astrology": {
       "api": 1,
-      "min_version": "0.1.17"
+      "min_version": "0.1.22"
     }
   },
   "api_operations": {
@@ -43,7 +43,8 @@
     "block.astronomy.ephemeris_sample": 1,
     "block.astrology.western_figure": 1,
     "block.astrology.western_natal_indicators": 1,
-    "block.geometry.normalize": 1
+    "block.geometry.normalize": 1,
+    "block.astrology.interpretation_guide": 1
   },
   "title": "Western birth chart",
   "description": "Birth chart, aspect matrix and personal calculations.",

@@ -36,3 +36,4 @@ require __DIR__.'/house-groups.php'; ?>
 <button type="button" hidden data-wheel-config-link="pattern-<?=$i?>"><?=$t('show_group')?></button></p>
 <?php endforeach; ?></section><?php endif; ?></div>
 <?php if($m['explanation']!==null): ?><p class="cms-preserve" data-natal-ai><?=cms_h($m['explanation'])?></p><?php endif; ?>
+<?php require dirname(__DIR__,2).'/common/reading-report.php'; ?>

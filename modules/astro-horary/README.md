@@ -9,3 +9,5 @@ An account needs interpretation permission and the permission for its selected s
 The role table separates the house a planet rules from the house it occupies. Each role shows the cusp sign, planet sign and domicile ruler of the latter. Select a role to highlight its planet and the cusp of the ruled house. Roles that share one planet still select different cusps. When an aspect is present a separate action selects the actual line and its orb. The local rule and the AI explanation use the same two role records.
 
 The expanded evidence changes the AI task declaration. On an existing installation an administrator must reassign the grant for `astro-horary / explain-figure` to the intended profile. Local rules use their existing permissions.
+
+Local readings include versioned reference articles from the Astrology block. The extended AI action uses the same task and access checks as the compact reading. Each section links to its local reference, followed by a synthesis and limitations. See [the interpretation contract](../../docs/veda/interpretation-implementation.md).

@@ -5,6 +5,16 @@ require_once dirname(__DIR__,2).'/system/core/interactive-placement.php';
 require_once dirname(__DIR__,2).'/system/ai/client.php';
 require_once dirname(__DIR__,2).'/system/ai/prompts.php';
 
+require_once dirname(__DIR__,2).'/system/ai/reading-report.php';
+
+function mod_astro_horary__sections(array $reading): array {
+    $lookup=static fn(string $entry,string $locale):array=>cms_core_api_call('block.astrology.interpretation_guide',compact('entry','locale'),null,1);
+    return cms_reading_sections($reading,[
+        'house-lord'=>['topic','house','roles'],
+        'horary-contact'=>['querent','subject','phase','aspect','orb','mutual_domicile'],
+    ],$lookup,cms_locale());
+}
+
 function mod_astro_horary__rights(PDO $db): array {
     $keys=['chart','interpret','explain'];
     foreach(mod_astro_horary__topics() as $topic=>$house) $keys[]='topic_'.$topic;
@@ -40,6 +50,7 @@ function mod_astro_horary__workspace(array $block,object $page): array {
     if(!cms_module_output_allowed(cms_section_output_modes($db,$page->uid),'astro-horary','figure')) return $model;
     if(!$rights['allowed']['chart']||!defined('HTTPS')||!HTTPS) return $model;
     $scope='astro-horary/'.$block['id'].'/'.$block['revision'];
+    header('Cache-Control: private, no-store');
     header('Referrer-Policy: same-origin');
     $model['csrf']=cms_form_csrf_issue($scope);
     foreach(mod_astro_horary__topics() as $id=>$house) {
@@ -73,6 +84,8 @@ function mod_astro_horary__submitted(array $model): array {
     $post=$_POST;
     $rights=mod_astro_horary__rights($db);
     $mode=$post['horary_mode']??null;
+    $extended=$mode==='extended';
+    if($extended) $mode='ai';
     $topic=$post['horary_topic']??'';
     $scope='astro-horary/'.$placement['id'].'/'.$placement['revision'];
     if(!sps_same_origin()||!cms_form_csrf_valid($scope,$post['csrf']??null)||!mod_astro_horary__placement_current($db,$placement)
@@ -111,6 +124,7 @@ function mod_astro_horary__submitted(array $model): array {
         } catch(Throwable $e) {
             $model['lunar_error']=true;
         }
+        if($mode!=='chart') $model['sections']=mod_astro_horary__sections($model['judgment']);
         if($mode==='ai') {
             $guard=static function()use($db,$rights,$topic,$placement): void {
                 $now=mod_astro_horary__rights($db);
@@ -119,9 +133,11 @@ function mod_astro_horary__submitted(array $model): array {
                     throw new DomainException('Grant changed.');
             };
             $stamp=cms_ai_permission_stamp('astro-horary','explain-figure');
-            $raw=cms_ai_model('astro-horary','explain-figure',mod_astro_horary__messages($judgment,cms_locale()),$stamp,$guard);
+            $messages=$extended?cms_reading_report_messages($model['sections'],cms_locale()):mod_astro_horary__messages($judgment,cms_locale());
+            $raw=cms_ai_model('astro-horary','explain-figure',$messages,$stamp,$guard);
             $guard();
-            $model['explanation']=mod_astro_horary__ai_text($raw);
+            if($extended) $model['report']=cms_reading_report_result($raw,$model['sections']);
+            else $model['explanation']=mod_astro_horary__ai_text($raw);
         }
     } catch(InvalidArgumentException $e) {
         $model['error']=$model['judgment']===null?'form_invalid':'block_unavailable';
@@ -132,7 +148,7 @@ function mod_astro_horary__submitted(array $model): array {
         $current=mod_astro_horary__rights($db);
         if($current['actor']!==$rights['actor']||$current['owner']!==$rights['owner']
             ||!mod_astro_horary__placement_current($db,$placement)||!mod_astro_horary__allowed($current,'rules',$topic)) {
-            $model['figure']=$model['judgment']=$model['timing']=$model['lunar']=$model['explanation']=null;
+            $model['figure']=$model['judgment']=$model['timing']=$model['lunar']=$model['explanation']=$model['sections']=$model['report']=null;
             $model['error']='request_rejected';
         }
     }

@@ -1,6 +1,6 @@
 {
   "schema": "sps.theme",
-  "version": "0.1.0-dev.39",
+  "version": "0.1.0-dev.40",
   "files": {
     "common/chrome.php": [
       "theme_file_common_chrome_php",
@@ -1005,22 +1005,22 @@
       },
       "astro-horary": {
         "api": 1,
-        "min_version": "0.1.0-dev.10",
+        "min_version": "0.1.0-dev.11",
         "activate": true
       },
       "astro-natal": {
         "api": 1,
-        "min_version": "0.1.0-dev.6",
+        "min_version": "0.1.0-dev.7",
         "activate": true
       },
       "astro-prashna": {
         "api": 1,
-        "min_version": "0.1.0-dev.4",
+        "min_version": "0.1.0-dev.5",
         "activate": true
       },
       "astro-jyotish": {
         "api": 1,
-        "min_version": "0.1.0-dev.3",
+        "min_version": "0.1.0-dev.4",
         "activate": true
       }
     },

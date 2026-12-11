@@ -1,7 +1,7 @@
 {
   "id": "astro-jyotish",
   "api": 1,
-  "version": "0.1.0-dev.3",
+  "version": "0.1.0-dev.4",
   "schema_version": 1,
   "storage": "sql",
   "requires": [],
@@ -35,7 +35,7 @@
     },
     "astrology": {
       "api": 1,
-      "min_version": "0.1.19"
+      "min_version": "0.1.22"
     }
   },
   "api_operations": {
@@ -46,7 +46,8 @@
     "block.astrology.yogini": 1,
     "block.astrology.shadbala_partial": 1,
     "block.geometry.normalize": 1,
-    "block.astrology.ashtakavarga_raw": 1
+    "block.astrology.ashtakavarga_raw": 1,
+    "block.astrology.interpretation_guide": 1
   },
   "title": "Jyotish birth chart",
   "description": "Divisional birth charts, dasha periods and planetary strength.",

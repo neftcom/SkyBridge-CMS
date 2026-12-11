@@ -69,6 +69,8 @@ function cms_birth_chart_submitted(array $m,array $method): array {
     if($db->inTransaction()) throw new LogicException('Natal calculation inside page read transaction.');
     $rights=cms_birth_chart_rights($db,$module);
     $mode=$_POST['natal_mode']??null;
+    $extended=$mode==='extended';
+    if($extended) $mode='ai';
     $current=static fn(): bool=>cms_interactive_placement_current($db,$module,'figure',$p);
     $personalMode=in_array($mode,['use','store','remember'],true);
     if(!is_string($mode)||($personalMode&&(!$m['private']||$rights['actor']===null||$rights['owner']))||!sps_same_origin()||!cms_form_csrf_valid($module.'/'.$p['id'].'/'.$p['revision'],$_POST['csrf']??null)||
@@ -108,14 +110,17 @@ function cms_birth_chart_submitted(array $m,array $method): array {
         }
         if($mode==='chart') return $m;
         $m['reading']=$method['reading']($m['figure']);
+        $m['sections']=$method['sections']($m['reading']);
         if($mode==='ai') {
             $guard=static function()use($stillAllowed): void {
                 if(!$stillAllowed('ai')) throw new DomainException('Grant changed.');
             };
             $stamp=cms_ai_permission_stamp($module,$method['ai_task']);
-            $raw=cms_ai_model($module,$method['ai_task'],$method['messages']($m['reading'],cms_locale()),$stamp,$guard);
+            $messages=$extended?cms_reading_report_messages($m['sections'],cms_locale()):$method['messages']($m['reading'],cms_locale());
+            $raw=$method['send']($messages,$stamp,$guard);
             $guard();
-            $m['explanation']=sps_ai_result_text(sps_ai_result_object($raw,['explanation'])['explanation'],3600,false);
+            if($extended) $m['report']=cms_reading_report_result($raw,$m['sections']);
+            else $m['explanation']=sps_ai_result_text(sps_ai_result_object($raw,['explanation'])['explanation'],3600,false);
         }
     } catch(InvalidArgumentException $e) {
         $m['error']=$m['figure']===null?'form_invalid':'block_unavailable';
@@ -123,7 +128,7 @@ function cms_birth_chart_submitted(array $m,array $method): array {
         $m['error']='block_unavailable';
     }
     if($m['reading']!==null&&!$stillAllowed('rules')) {
-        $m['figure']=$m['reading']=$m['explanation']=null;$m['error']='request_rejected';
+        $m['figure']=$m['reading']=$m['explanation']=$m['sections']=$m['report']=null;$m['error']='request_rejected';
     }
     return $m;
 }

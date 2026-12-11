@@ -1,6 +1,8 @@
 """Install a single astrology method on the base theme and exercise its public chart and protected rules."""
 import argparse
 import hashlib
+import json
+from astrology_report_provider import report_provider, ENABLE_TASK, DISABLE_AI
 import http.cookiejar
 import os
 from pathlib import Path
@@ -68,7 +70,9 @@ with tempfile.TemporaryDirectory(prefix='cms-horary-standalone-') as name:
                    cwd=work, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     client = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(
         context=ssl.create_default_context(cafile=str(work / 'server.crt'))), urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
-    with serve(php, work, site, env, origin):
+    def revoke_ai():
+        subprocess.run([php, '-r', DISABLE_AI], cwd=site, env=env, check=True)
+    with report_provider(env, revoke_ai) as requests, serve(php, work, site, env, origin):
         url = origin + '/question'
         form = client.open(url).read().decode()
         def field(name, html):
@@ -116,7 +120,11 @@ with tempfile.TemporaryDirectory(prefix='cms-horary-standalone-') as name:
         if method == 'horary':
             values.update(horary_topic='partnership', horary_days='1')
         values['csrf'] = field('csrf', chart_form(client.open(url).read().decode()))
-        assert marker not in post(url, values)
+        denied = post(url, values)
+        assert marker not in denied and 'data-reading-handbook' not in denied
+        values.update({prefix+'_mode': 'extended', 'csrf': field('csrf', chart_form(client.open(url).read().decode()))})
+        assert 'data-reading-report' not in post(url, values) and not requests
+        values[prefix+'_mode'] = 'rules'
         login = client.open(origin+'/vid/').read().decode()
         post(origin+'/account.php', dict(act='login', login='owner', password=password, csrf=field('csrf', login)))
         owner_form = chart_form(client.open(url).read().decode())
@@ -125,6 +133,39 @@ with tempfile.TemporaryDirectory(prefix='cms-horary-standalone-') as name:
         result = post(url, values)
         assert marker in result and '<svg' in result, f'Missing {method} chart or local interpretation'
         if method=='jyotish': assert 'data-jyotish-sarva-reading' in result
-        assert 'value="ai"' not in owner_form
+        expected = {
+            'horary': ['house-lord', 'horary-contact'], 'natal': ['elements-modes', 'house-groups'],
+            'prashna': ['house-lord', 'lunar-divisions'],
+            'jyotish': ['house-lord', 'birth-dasha', 'positional-strength', 'raw-sarva']
+        }[method]
+        assert 'data-reading-handbook' in result and all('SkyBridge 1 · '+key in result for key in expected)
+        assert 'value="ai"' not in owner_form and 'value="extended"' not in owner_form
+        subprocess.run([php, '-r', ENABLE_TASK], cwd=site, env=env, check=True)
+        guest = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(
+            context=ssl.create_default_context(cafile=str(work / 'server.crt'))), urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+        guest_form = chart_form(guest.open(url).read().decode())
+        assert 'value="extended"' not in guest_form
+        forged = dict(values, csrf=field('csrf', guest_form))
+        forged[prefix+'_mode'] = 'extended'
+        guest_reply = guest.open(urllib.request.Request(url, data=urllib.parse.urlencode(forged).encode(), headers={'Origin': origin})).read().decode()
+        assert 'data-reading-report' not in guest_reply and 'data-reading-handbook' not in guest_reply and not requests
+        def request_mode(mode):
+            form = chart_form(client.open(url).read().decode())
+            assert 'value="extended"' in form
+            values.update({prefix+'_mode': mode, 'csrf': field('csrf', form)})
+            return post(url, values)
+        assert 'Fixture compact reading.' in request_mode('ai')
+        report = request_mode('extended')
+        assert 'data-reading-report' in report and 'Fixture synthesis.' in report and 'Fixture limits.' in report
+        assert [s['reference']['id'] for s in requests[-1]['sections']] == expected
+        assert all('Test reading '+key in report for key in expected)
+        assert list(sorted(expected, key=lambda key: report.index('Test reading '+key))) == expected
+        packet = json.dumps(requests[-1])
+        assert all(key not in packet for key in ('birth_date','latitude','longitude','email','actor_id','2000-01-01','51.4779'))
+        invalid = request_mode('extended')
+        assert 'data-reading-report' not in invalid and 'data-reading-handbook' in invalid and len(requests)==3
+        revoked = request_mode('extended')
+        assert 'Fixture synthesis.' not in revoked and 'data-reading-report' not in revoked and len(requests)==4
+        assert 'value="extended"' not in chart_form(client.open(url).read().decode())
     assert before == core_files(site), 'Installing or using the method changed system files'
-    print(method.upper() + '_STANDALONE=PASS base-minimal, one method, unchanged core, guest chart, owner rules')
+    print(method.upper() + '_STANDALONE=PASS base-minimal, one method, unchanged core, guest chart, owner rules, handbook, compact and extended AI')

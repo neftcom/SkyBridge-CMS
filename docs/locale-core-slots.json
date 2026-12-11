@@ -1971,7 +1971,11 @@
     "visualizer_wheel_layer_signs",
     "visualizer_wheel_layer_houses",
     "visualizer_wheel_layer_axes",
-    "visualizer_wheel_layer_aspects"
+    "visualizer_wheel_layer_aspects",
+    "reading_handbook",
+    "reading_extended",
+    "reading_synthesis",
+    "reading_limits"
   ],
   "aliases": {
     "content_files": "files",
