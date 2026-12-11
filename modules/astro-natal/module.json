@@ -1,7 +1,7 @@
 {
   "id": "astro-natal",
   "api": 1,
-  "version": "0.1.0-dev.7",
+  "version": "0.1.0-dev.8",
   "schema_version": 1,
   "storage": "sql",
   "requires": [],
@@ -73,7 +73,8 @@
     "templates/base-minimal/modules/astro-natal/figure.php",
     "templates/base-minimal/modules/astro-natal/history.php",
     "templates/base-minimal/modules/astro-natal/matrix.php",
-    "templates/base-minimal/modules/astro-natal/house-groups.php"
+    "templates/base-minimal/modules/astro-natal/house-groups.php",
+    "templates/base-minimal/modules/astro-natal/comparison.php"
   ],
   "capabilities": {
     "presentation": {

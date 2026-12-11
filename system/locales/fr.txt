@@ -1974,3 +1974,5 @@ Références du calcul
 Interprétation détaillée par IA
 Liens entre les indicateurs
 Limites de cette interprétation
+Comparer les indicateurs d’interprétation
+Valeurs modifiées

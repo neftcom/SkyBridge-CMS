@@ -47,7 +47,8 @@ function cms_birth_chart_workspace(array $block,object $page,array $method): arr
                 if($m['tab']==='analysis'&&isset($_GET['natal_other'])) {
                     $other=cms_birth_chart_saved($db,$module,$actor,$_GET['natal_other']);
                     if(!$other||$_GET['natal_other']===$m['reference']) {$m['error']='request_rejected';return $m;}
-                    $m['comparison']=['utc'=>$other['figure']['utc'],'rows'=>$method['changes']($saved['figure'],$other['figure'])];
+                    $m['comparison']=['id'=>$_GET['natal_other'],'utc'=>$other['figure']['utc'],'inputs'=>$other['inputs'],
+                        'rows'=>$method['changes']($saved['figure'],$other['figure'])];
                 }
             }
         }
@@ -70,12 +71,22 @@ function cms_birth_chart_submitted(array $m,array $method): array {
     $rights=cms_birth_chart_rights($db,$module);
     $mode=$_POST['natal_mode']??null;
     $extended=$mode==='extended';
+    $compare=$mode==='compare';
     if($extended) $mode='ai';
+    if($compare) $mode='rules';
+    $savedForm=array_key_exists('natal_saved',$_POST);
     $current=static fn(): bool=>cms_interactive_placement_current($db,$module,'figure',$p);
     $personalMode=in_array($mode,['use','store','remember'],true);
     if(!is_string($mode)||($personalMode&&(!$m['private']||$rights['actor']===null||$rights['owner']))||!sps_same_origin()||!cms_form_csrf_valid($module.'/'.$p['id'].'/'.$p['revision'],$_POST['csrf']??null)||
         !$current()||!cms_birth_chart_allowed($rights,$personalMode?'chart':$mode)||($mode==='ai'&&!$m['ai'])) {
         $m['error']='request_rejected';return $m;
+    }
+    if($savedForm||$compare||$m['reference']!==null) {
+        if(!$savedForm||!$m['private']||$rights['actor']===null||$rights['owner']||!in_array($mode,['rules','ai'],true)||
+            !is_string($m['reference'])||$_POST['natal_saved']!==$m['reference']||
+            ($compare&&(!isset($m['comparison']['id'])||($_POST['natal_other']??null)!==$m['comparison']['id']))) {
+            $m['error']='request_rejected';return $m;
+        }
     }
     $stillAllowed=static function(string $mode)use($db,$current,$rights,$module): bool {
         $now=cms_birth_chart_rights($db,$module);
@@ -85,7 +96,7 @@ function cms_birth_chart_submitted(array $m,array $method): array {
         if($mode==='use') {
             $m['inputs']=cms_birth_chart_mine($db,$module,$rights['actor'])['inputs'];$m['tab']='chart';return $m;
         }
-        $m['inputs']=cms_birth_chart_fields($_POST);
+        if(!$savedForm) $m['inputs']=cms_birth_chart_fields($_POST);
         if($mode==='store') {
             $revision=filter_var($_POST['birth_revision']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
             if($revision===false) throw new InvalidArgumentException('Invalid revision.');
@@ -98,9 +109,15 @@ function cms_birth_chart_submitted(array $m,array $method): array {
             return $m;
         }
         if(!cms_interactive_placement_rate($module.'-chart',$rights)) {$m['error']='block_limit';return $m;}
-        $in=$m['inputs'];
-        $m['figure']=$method['chart'](['local_time'=>$in['birth_date'].'T'.$in['birth_time'],'zone'=>$in['zone'],
-            'offset'=>$in['offset'],'latitude'=>$in['latitude'],'longitude'=>$in['longitude']]);
+        if($savedForm) {
+            $saved=cms_birth_chart_saved($db,$module,$rights['actor'],$m['reference']);
+            if(!$saved) {$m['error']='request_rejected';$m['figure']=$m['comparison']=null;return $m;}
+            $m['figure']=$saved['figure'];
+        } else {
+            $in=$m['inputs'];
+            $m['figure']=$method['chart'](['local_time'=>$in['birth_date'].'T'.$in['birth_time'],'zone'=>$in['zone'],
+                'offset'=>$in['offset'],'latitude'=>$in['latitude'],'longitude'=>$in['longitude']]);
+        }
         if($mode==='remember') {
             cms_transaction($db,static function(PDO $db)use($m,$rights,$stillAllowed,$module): void {
                 if(!$stillAllowed('chart')) throw new DomainException('Grant changed.');
@@ -111,6 +128,12 @@ function cms_birth_chart_submitted(array $m,array $method): array {
         if($mode==='chart') return $m;
         $m['reading']=$method['reading']($m['figure']);
         $m['sections']=$method['sections']($m['reading']);
+        if($compare) {
+            $other=cms_birth_chart_saved($db,$module,$rights['actor'],$m['comparison']['id']);
+            if(!$other) throw new DomainException('Comparison unavailable.');
+            $otherSections=$method['sections']($method['reading']($other['figure']));
+            $m['comparison']['guides']=cms_birth_chart_compare_sections($m['sections'],$otherSections);
+        }
         if($mode==='ai') {
             $guard=static function()use($stillAllowed): void {
                 if(!$stillAllowed('ai')) throw new DomainException('Grant changed.');
@@ -128,7 +151,20 @@ function cms_birth_chart_submitted(array $m,array $method): array {
         $m['error']='block_unavailable';
     }
     if($m['reading']!==null&&!$stillAllowed('rules')) {
-        $m['figure']=$m['reading']=$m['explanation']=$m['sections']=$m['report']=null;$m['error']='request_rejected';
+        $m['figure']=$m['reading']=$m['explanation']=$m['sections']=$m['report']=$m['comparison']=null;$m['error']='request_rejected';
     }
     return $m;
+}
+
+function cms_birth_chart_compare_sections(array $first,array $other): array {
+    $next=[];
+    foreach($other as $section) $next[$section['reference']['id']]=$section['facts'];
+    $rows=[];
+    foreach($first as $section) {
+        $entry=$section['reference'];
+        $after=$next[$entry['id']]??throw new LogicException('Missing comparison section.');
+        $rows[]=['id'=>$entry['id'],'title'=>$entry['title'],'before'=>$section['facts'],'after'=>$after,
+            'changed'=>$section['facts']!==$after];
+    }
+    return $rows;
 }

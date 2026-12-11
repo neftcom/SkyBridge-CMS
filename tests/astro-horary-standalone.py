@@ -167,5 +167,8 @@ with tempfile.TemporaryDirectory(prefix='cms-horary-standalone-') as name:
         revoked = request_mode('extended')
         assert 'Fixture synthesis.' not in revoked and 'data-reading-report' not in revoked and len(requests)==4
         assert 'value="extended"' not in chart_form(client.open(url).read().decode())
+        if method in ('natal','jyotish'):
+            from astrology_saved_readings import check_saved_readings
+            check_saved_readings(php, site, work, env, origin, module, requests)
     assert before == core_files(site), 'Installing or using the method changed system files'
     print(method.upper() + '_STANDALONE=PASS base-minimal, one method, unchanged core, guest chart, owner rules, handbook, compact and extended AI')

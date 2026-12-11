@@ -53,8 +53,11 @@ function cms_birth_chart_remember(PDO $db,string $module,int $actor,array $input
 }
 function cms_birth_chart_saved(PDO $db,string $module,int $actor,$id): ?array {
     if(!is_string($id)||!preg_match('/^[0-9a-f]{32}$/D',$id)) return null;
-    $raw=cms_query($db,'SELECT snapshot_json FROM '.cms_module_prefix($module).'history WHERE account_id=? AND id=?',[$actor,$id])->fetchColumn();
-    return is_string($raw)?json_decode($raw,true,48,JSON_THROW_ON_ERROR):null;
+    $row=cms_query($db,'SELECT digest,snapshot_json FROM '.cms_module_prefix($module).'history WHERE account_id=? AND id=?',[$actor,$id])->fetch();
+    if(!$row||!hash_equals($row['digest'],hash('sha256',$row['snapshot_json']))) return null;
+    try {$snapshot=json_decode($row['snapshot_json'],true,48,JSON_THROW_ON_ERROR);}
+    catch(JsonException $e) {return null;}
+    return ($snapshot['format']??null)===1&&is_array($snapshot['inputs']??null)&&is_array($snapshot['figure']??null)?$snapshot:null;
 }
 function cms_birth_chart_history(PDO $db,string $module,int $actor,int $page): array {
     return cms_query_page($db,'SELECT count(*) FROM '.cms_module_prefix($module).'history WHERE account_id=?',

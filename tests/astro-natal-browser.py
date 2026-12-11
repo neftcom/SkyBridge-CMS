@@ -208,6 +208,24 @@ def check(chromium, origin, site, php, env, prashna=False):
         assert not bob.locator('[data-jyotish-map], [data-saved-chart]').count()
         assert 'Private Jyotish fixture' not in bob.content()
         print('JYOTISH_ACCOUNT=PASS personal birthday, opt-in save, divisional selection on recall and account isolation')
+    assert alice.locator('[data-saved-reading]').count() == 0
+    grant_reading = """define('DR',getcwd()); require DR.'/system/install-site.php';
+        $db=cms_db();cms_transaction($db,static function(PDO $db) {
+            $id=cms_query($db,'SELECT id FROM core_accounts WHERE login=?',['alice'])->fetchColumn();
+            cms_query($db,'INSERT INTO core_account_individual(account_id) VALUES(?)',[$id]);
+            foreach(['chart','interpret'] as $g)
+                cms_query($db,'INSERT INTO core_account_individual_permissions(account_id,permission) VALUES(?,?)',[$id,'module.astro-natal.'.$g]);
+        });"""
+    subprocess.run([php,'-r',grant_reading],cwd=site,env=env,check=True)
+    alice.reload()
+    alice.locator('[data-saved-reading] button[value=compare]').click()
+    expect(alice.locator('[data-comparison-guides] details')).to_have_count(2)
+    assert alice.locator('[data-comparison-guides] time').count()==4
+    switch(alice,'history')
+    alice.locator(f'[data-saved-chart="{first}"]').click()
+    alice.locator('[data-saved-reading] button[value=rules]').click()
+    expect(alice.locator('[data-reading-handbook] details')).to_have_count(2)
+    print('NATAL_PRIVATE_READING_BROWSER=PASS account history and comparison')
     for page in (alice, bob, guest):
         page.context.close()
     print('NATAL_ACCOUNT=PASS guest wheel/matrix, one module tab, two accounts, private inputs, deduplicated history and ten-body comparison', flush=True)

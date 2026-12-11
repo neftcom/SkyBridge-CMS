@@ -1999,5 +1999,7 @@
   "reading_handbook": 1973,
   "reading_extended": 1974,
   "reading_synthesis": 1975,
-  "reading_limits": 1976
+  "reading_limits": 1976,
+  "reading_compare": 1977,
+  "reading_values_changed": 1978
 }

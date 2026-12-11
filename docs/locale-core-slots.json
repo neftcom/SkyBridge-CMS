@@ -1975,7 +1975,9 @@
     "reading_handbook",
     "reading_extended",
     "reading_synthesis",
-    "reading_limits"
+    "reading_limits",
+    "reading_compare",
+    "reading_values_changed"
   ],
   "aliases": {
     "content_files": "files",

@@ -1974,3 +1974,5 @@ Handbuch zur Berechnung
 Ausführliche KI-Deutung
 Zusammenhang der Indikatoren
 Grenzen dieser Deutung
+Deutungsmerkmale vergleichen
+Werte geändert

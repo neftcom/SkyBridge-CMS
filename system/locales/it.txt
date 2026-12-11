@@ -1974,3 +1974,5 @@ Guida al calcolo
 Interpretazione estesa con IA
 Relazioni fra gli indicatori
 Limiti di questa interpretazione
+Confronta gli indicatori interpretativi
+Valori cambiati
