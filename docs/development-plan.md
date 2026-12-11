@@ -114,8 +114,10 @@ Implementation sequence:
 5. Demonstrate reuse by an independent test consumer with Veda disabled:
    compose Earth/observer, astronomy and optional astrological layers
    in one scene; also exercise a neutral non-astronomical spatial model.
-   Each real method-specific workflow belongs in its own optional module
-   when justified, rather than a single oversized thematic application.
+   Each astrology type has one independently installable module covering its
+   specific calculations, evaluation, rule-based interpretation and optional
+   AI interpretation. Domain operations shared by two or more modules belong
+   to the owning thematic block. See the [method ownership and migration plan](veda/astrology.md).
 6. Qualify exact package composition, missing/disabled vendor and block
    behavior, version compatibility, six-language localization, CSP and
    Trusted Types, data rights, source receipts, time/selection consistency,

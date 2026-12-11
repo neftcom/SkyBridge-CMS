@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "6e97099da2e01d4d73baa0be56a959cbd3d8cc48",
+  "base_code_commit": "72a8d90eef9e9cc9ec65f61bf9d507e47519c1f2",
   "local_candidate": "Opening sky, in-place observer positioning and shared thematic scene adapters, build 20261211001. Schema 70.",
-  "inventory_sha256": "2e80ce197f46b40bab34a6cd85ce643e47aaba61dbbf26ebba6f82e3c3a9b9bd",
+  "inventory_sha256": "daca0670240f05609c14a0fcb3a5ad8f4fe80538857a7044973400b94ccd3ca3",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -268,8 +268,8 @@
     },
     {
       "path": "docs/development-plan.md",
-      "bytes": 24191,
-      "git_blob_sha1": "122c11750eab8a572e015846bbe255bd19d1c37c"
+      "bytes": 24376,
+      "git_blob_sha1": "e9a133298ceede9b17c1d44cbbc6e543cd91f852"
     },
     {
       "path": "docs/en/README.md",
@@ -773,8 +773,8 @@
     },
     {
       "path": "docs/veda/astrology.md",
-      "bytes": 2561,
-      "git_blob_sha1": "90937dac16b272404c7315f34d5437c91f0792be"
+      "bytes": 10200,
+      "git_blob_sha1": "1903e4a7b62dbca7b6ab44c33753cac36d4d4d3b"
     },
     {
       "path": "docs/veda/data/README.md",
