@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "79c42ff2dba101a68954f01a21f3b93cd82039d3",
-  "local_candidate": "Build 044: Jyotish Ashtakavarga chart, planet worksheet and evidence-based reading",
-  "inventory_sha256": "00f2a8a8c232e2fc067ecd6ea755bcaad9a3e39e6b7310fbadc467cbf2c7903d",
+  "base_code_commit": "1f993fb3c447d556ffbbc32b4aeccc369f168ef5",
+  "local_candidate": "Qualification of build 044: document full module audit and register all six localized chart labels",
+  "inventory_sha256": "5882cfcb9cde9c2bb772f6c26e0ea567e5564021bc20bd00294994bf86f9b5c2",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -413,8 +413,8 @@
     },
     {
       "path": "docs/locale-module-slots.json",
-      "bytes": 70696,
-      "git_blob_sha1": "a04146567d400c3ca4efe0377980a0cf9055001d"
+      "bytes": 70819,
+      "git_blob_sha1": "e79fbb03ba4c9c07ab43c3131596ecd5e7c97425"
     },
     {
       "path": "docs/mobile-api.md",
@@ -833,8 +833,8 @@
     },
     {
       "path": "docs/veda/development-roadmap.md",
-      "bytes": 33279,
-      "git_blob_sha1": "7dfe03624cfdb7fb049e8feb301a538117c5cb06"
+      "bytes": 35947,
+      "git_blob_sha1": "4a8eea8f6cb963ff334bd854487d2e1ba4bf17cc"
     },
     {
       "path": "docs/veda/interpretation-implementation.md",

@@ -2820,7 +2820,13 @@
       "permission.chart",
       "permission.interpret",
       "permission.explain",
-      "boundary"
+      "boundary",
+      "sarva_title",
+      "sarva_scale",
+      "sarva_table",
+      "sarva_total",
+      "sarva_high",
+      "sarva_low"
     ],
     "shared": {
       "tab_chart": -1931,
