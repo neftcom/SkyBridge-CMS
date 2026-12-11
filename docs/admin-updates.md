@@ -1321,3 +1321,33 @@ recipient's private staging path. Verify refusal of modified reviewed
 receipts, migration inputs, artifact digests, changed commits, duplicate
 offers, and catalogue rollback. Neither the builder nor the signer
 replaces a native qualification report.
+
+### Protocol 2 — protected publication proposal
+
+The offline publication reviewer verifies the actual signed catalogue using
+the release key committed at the explicit main base, independently of
+the signing tool. It verifies the previous catalogue, requires a newer
+generation and retains every previously signed offer. Every artifact
+commit must be an ancestor of the base and the exact archive blob must
+remain present at its canonical path. Re-run the recipient's staging
+checks for every offer. Do not select trust or artifact paths from
+unverified input.
+
+Require explicit operator-reviewed catalogue and development gate receipt
+digests, an exact source commit, the successful browser gate log/report
+and matching build. Compare the entire code inventory of the qualified
+source with the publication base (only downloads and release inventory may
+differ). The development gate does not include every external production
+test and does not establish that each component has been qualified in its
+deployment; the operator still needs independent release and native
+component/host evidence. A failed gate, missing browser run, changed
+source or mismatched digest refuses even the publication proposal.
+
+prepare-package-publication.py creates a proposed child commit using a
+private Git index. Its only differences are package-catalog.json, its
+signature and the exact release inventory. All legacy channel, public key,
+previous archive and code bytes remain unchanged. The command returns a
+proposal SHA and review receipt, never advances main or changes the live
+checkout/index, signs a package, pushes or activates a service. Review
+and explicitly approve the actual proposal before any ref update. Tests
+use an isolated repository, synthetic gate evidence and disposable keys.
