@@ -533,5 +533,16 @@ Supply one line on stdin from the credential source. Preview builds the prospect
 transaction, returns its fingerprints and rolls back. Review the saved output before preparing
 the database. Prepare commits the schema, grants and baseline receipts together after checking
 the reviewed result. Verify opens a separate read-only runtime connection. The operation records
-zero executed updates. Website initialization, the first account, persisted component settings
-and request-time PostgreSQL connections are subsequent stages.
+zero executed updates. After preparing the schema, use the same target and receipt with the site configuration command.
+
+```sh
+php system/cli/init-site.php --postgresql-site target.json preview.json site.json <setup-passwords
+```
+
+The site file contains `title`, `email`, `origin` (HTTPS) and an optional `language`. The two
+lines on stdin contain the restricted database runtime password and the new website owner's
+password, in that order. Run from a fresh distribution. The command checks the physical schema
+and module receipts before creating the owner, applying the core settings and activating the selected
+components. All changes share a single transaction. Repeating setup preserves the original
+credentials and configuration. The returned summary contains the theme, origin, language and
+component IDs. Web request-time PostgreSQL connections and page initialization are separate stages.

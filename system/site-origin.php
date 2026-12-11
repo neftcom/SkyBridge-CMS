@@ -52,8 +52,8 @@ function sps_setup_key_hash(): string {
     $hash=sps_installer_file()['token_sha256']??null;
     return is_string($hash)&&preg_match('/^[a-f0-9]{64}$/D',$hash)?$hash:'';
 }
-function sps_site_origin_configured(?string $site=null): string {
-    $stored=sps_site_profile_record($site)['origin'];
+function sps_site_origin_configured(?string $site=null,?PDO $db=null): string {
+    $stored=sps_site_profile_record($site,$db)['origin'];
     $configured=(string)getenv('SPS_SITE_URL');
     if ($stored===''&&$configured==='') {
         $origin=sps_installer_file($site)['origin']??'';

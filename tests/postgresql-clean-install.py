@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import secrets
+import shutil
 import socket
 import subprocess
 import tempfile
@@ -17,6 +18,9 @@ ADMIN, OWNER, RUNTIME = 'qa_admin', 'site_owner', 'site_runtime'
 def run(php, bindir, work):
     env = {k: v for k, v in os.environ.items() if not k.startswith('PG')}
     pg_env = {k: v for k, v in env.items() if k != 'LD_LIBRARY_PATH'}
+    distribution = work / 'site'
+    shutil.copytree(ROOT, distribution, ignore=shutil.ignore_patterns('.git', '.github', 'downloads', 'tests', 'docs'))
+    entry = distribution / 'system/cli/init-site.php'
     passwords = {role: secrets.token_hex(24) for role in (ADMIN, OWNER, RUNTIME)}
 
     def command(args, *, environ=pg_env, stdin=None, check=True):
@@ -33,7 +37,7 @@ def run(php, bindir, work):
 
     def install(mode, target, receipt=None, *, succeeds=True):
         role = RUNTIME if mode == 'verify' else OWNER
-        args = [php, ROOT / 'system/cli/init-site.php', '--postgresql-schema', mode, target]
+        args = [php, entry, '--postgresql-schema', mode, target]
         if receipt is not None:
             args.append(receipt)
         result = command(args, environ=env, stdin=passwords[role] + '\n', check=False)
@@ -130,6 +134,60 @@ def run(php, bindir, work):
             assert sql('SELECT count(*) FROM cms_site.core_database_updates', dbname) == '0'
             install('prepare', target, receipt, succeeds=False)
             assert install('verify', target, receipt) == preview
+            site_target = work / (dbname + '.json')
+            settings = work / 'site-settings.json'
+            email = 'owner@example.test'
+            origin = 'https://example.test'
+            settings.write_text(json.dumps(dict(title='Test & site', email=email.upper(), origin=origin, language='en')))
+            site_password = secrets.token_hex(18)
+            def configure(password=site_password, *, success=True, proof=receipt):
+                result = command([php, entry, '--postgresql-site', site_target, proof, settings], environ=env,
+                                 stdin=passwords[RUNTIME] + '\n' + password + '\n', check=False)
+                if site_password in result.stdout + result.stderr or passwords[RUNTIME] in result.stdout + result.stderr:
+                    raise RuntimeError('Site setup disclosed a credential')
+                if success:
+                    if result.returncode:
+                        raise RuntimeError(f'Site configuration failed: {result.stderr.strip()}')
+                    return json.loads(result.stdout)
+                if not result.returncode or result.stdout:
+                    raise RuntimeError('Invalid site configuration accepted')
+
+            configure('short', success=False)
+            legacy_file = distribution / 'data/config/module-state.dat'
+            legacy_file.write_text('{}')
+            try:
+                configure(success=False)
+            finally:
+                legacy_file.unlink()
+            assert sql('SELECT count(*) FROM cms_site.core_accounts', dbname) == '0'
+            assert sql('SELECT count(*) FROM cms_site.core_records', dbname) == '0'
+
+            result = configure()
+            template_id = choice.get('theme', 'base-minimal')
+            assert result['theme'] == template_id and result['schema'] == 70
+            assert result['origin'] == origin and result['language'] == 'en'
+            assert sql('SELECT a.email FROM cms_site.core_site_owner o JOIN cms_site.core_accounts a ON a.id=o.account_id', dbname) == email
+            def record(key):
+                return json.loads(sql(f"SELECT payload FROM cms_site.core_records WHERE space='core' AND record_key='{key}'", dbname))
+            config = record('config.dat')
+            assert config['template'] == template_id and config['header'] == 'Test &amp; site'
+            assert len(config['salt']) == len(config['ticketSalt']) == 64 and config['salt'] != config['ticketSalt']
+            assert 'adminPassword' not in config and 'adminEmail' not in config and 'adminRecoveryHash' not in config
+            stored = sql("SELECT password_hash FROM cms_site.core_accounts WHERE login='owner' AND email_checked=1", dbname)
+            command([php, '-r', """[$p,$h]=json_decode(stream_get_contents(STDIN),true);
+                exit(str_starts_with($h,'sps-v2:') && password_verify(hash('sha256',$p),substr($h,7)) ? 0 : 1);"""],
+                    environ=env, stdin=json.dumps([site_password, stored]))
+            assert record('languages.json') == {'default': 'en', 'digest': 'en'}
+            profile = record('site-profile.json')
+            assert profile['origin'] == origin and profile['core_blocks'] == result['blocks']
+            enabled = sorted(k for k,v in record('module-state.dat').items() if v)
+            assert enabled == sorted(result['active_modules'])
+            configure(secrets.token_hex(24), success=False)
+            assert config == record('config.dat') and sql('SELECT count(*) FROM cms_site.core_accounts', dbname) == '1'
+            assert sql("SELECT password_hash FROM cms_site.core_accounts WHERE login='owner'", dbname) == stored
+            assert install('verify', target, receipt) == preview
+            assert not list((distribution / 'data').rglob('*.sqlite3*'))
+            print(f'{dbname} owner=1 theme={template_id} active_modules={len(enabled)} retry=protected PASS', flush=True)
             print(f"{dbname} schema=70 tables={tables} modules={modules} update_history=0 PASS", flush=True)
     finally:
         if (work / 'data/postmaster.pid').exists():

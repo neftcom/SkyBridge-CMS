@@ -2,10 +2,10 @@
 require_once __DIR__.'/storage/paths.php';
 // Installation profile governs content defaults and compatibility, not the
 // visual theme. An explicitly marked neutral site never imports company seeds.
-function sps_site_profile_record(?string $site=null): array {
+function sps_site_profile_record(?string $site=null,?PDO $db=null): array {
     $site ??= defined('DR')?DR:dirname(__DIR__);
     $path=sps_data_path('config/site-profile.json',$site);
-    $marker=sps_storage_json_read($path);
+    $marker=sps_storage_json_read($path,[],$db);
     if (($marker['schema'] ?? null)!=='cms.site-profile' || ($marker['version'] ?? null)!==1
         || ($marker['profile'] ?? null)!=='generic')
         throw new RuntimeException('Неизвестный профиль установки.');

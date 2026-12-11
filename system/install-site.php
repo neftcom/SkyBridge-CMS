@@ -151,7 +151,7 @@ function sps_install_components_inside(PDO $db,array $plan,string $origin): void
     require_once __DIR__.'/classes/Module.dat';
     // Store site selection and activation in the same DB transaction as
     // ownership and pages. No write to the deployment catalogue.
-    $profile=sps_site_profile_record();$profile['origin']=$origin;
+    $profile=sps_site_profile_record(null,$db);$profile['origin']=$origin;
     $profile['core_blocks']=$plan['selection']['blocks'];
     $address=cms_store_address(sps_data_path('config/site-profile.json'));
     cms_store_write_inside($db,$address,json_encode($profile,JSON_THROW_ON_ERROR));
@@ -166,14 +166,36 @@ function sps_install_components_inside(PDO $db,array $plan,string $origin): void
     cms_component_settings_install_inside($db,$plan['setup'],$plan['packages']);
 }
 
-function sps_install_site(string $site,string $title,string $email,string $origin,string $password,?array $sections=null,?array $choice=null): void {
-    $choice??=['mode'=>'manual'];
-    $plan=sps_install_choice($choice);$setup=$plan['setup'];
-    if ($site!==(defined('DR')?DR:dirname(__DIR__))||realpath($site)!==$site) throw new InvalidArgumentException('Invalid site root.');
+function sps_install_language_inside(PDO $db,string $language): void {
+    $address=cms_store_address(sps_data_path('config/languages.json'));
+    cms_store_write_inside($db,$address,json_encode(['default'=>$language,'digest'=>$language],JSON_THROW_ON_ERROR));
+}
+function sps_install_identity(string $title,string $email,string $origin): array {
     $title=trim($title);$email=cms_account_email(trim($email));
     if ($title===''||!preg_match('//u',$title)||preg_match('/[\x00-\x1f\x7f]/',$title)) throw new InvalidArgumentException('Invalid site name.');
     $origin=sps_site_primary_choice('',sps_site_origin_from_server([],$origin));
     if (!str_starts_with(strtolower($origin),'https://')) throw new InvalidArgumentException('HTTPS required.');
+    return [$title,$email,$origin];
+}
+function sps_install_owner_inside(PDO $db,string $title,string $email,string $password,string $theme): array {
+    if (cms_owner_row($db)!==null||(int)$db->query('SELECT count(*) FROM core_accounts')->fetchColumn()!==0)
+        throw new DomainException('Site already contains accounts.');
+    $config=cms_site_config($db);
+    cms_owner_create_inside($db,$email,$password);
+    $owner=cms_owner_row($db);
+    $config['header']=htmlspecialchars($title,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+    $config['template']=$theme;
+    $config['adminEmail']=$owner['email'];$config['adminPassword']=$owner['password_hash'];
+    $config['adminRecoveryHash']='';$config['salt']=bin2hex(random_bytes(32));
+    $config['ticketSalt']=bin2hex(random_bytes(32));$config['protocol']='https';$config['httpsRule']=1;
+    return $config;
+}
+
+function sps_install_site(string $site,string $title,string $email,string $origin,string $password,?array $sections=null,?array $choice=null): void {
+    $choice??=['mode'=>'manual'];
+    $plan=sps_install_choice($choice);$setup=$plan['setup'];
+    if ($site!==(defined('DR')?DR:dirname(__DIR__))||realpath($site)!==$site) throw new InvalidArgumentException('Invalid site root.');
+    [$title,$email,$origin]=sps_install_identity($title,$email,$origin);
     if (!sps_site_is_generic($site)) throw new DomainException('Clean installation required.');
     $configured=sps_site_origin_configured($site);
     if ($configured!==''&&$configured!==$origin) throw new DomainException('Installation primary origin does not match deployment.');
@@ -197,20 +219,11 @@ function sps_install_site(string $site,string $title,string $email,string $origi
         cms_core_distribution_block_preflight($checked['packages']);
         $db=cms_db();
         cms_transaction($db,static function(PDO $db) use($title,$email,$origin,$password,$sections,$modulePages,$plan,$setup) {
-            if (cms_owner_row($db)!==null||(int)$db->query('SELECT count(*) FROM core_accounts')->fetchColumn()!==0)
-                throw new DomainException('Site already contains accounts.');
-            $config=cms_site_config($db);
-            cms_owner_create_inside($db,$email,$password);
-            $owner=cms_owner_row($db);
-            $config['header']=htmlspecialchars($title,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
-            $config['template']=$plan['theme'];
-            $config['adminEmail']=$owner['email'];$config['adminPassword']=$owner['password_hash'];
-            $config['adminRecoveryHash']='';$config['salt']=bin2hex(random_bytes(32));
-            $config['ticketSalt']=bin2hex(random_bytes(32));$config['protocol']='https';$config['httpsRule']=1;
+            $config=sps_install_owner_inside($db,$title,$email,$password,$plan['theme']);
             $language=cms_ui_language($sections['site_language']??$setup['default_locale']);
             sps_install_home_language($db,$language,$setup);
             if (array_key_exists('site_language',$sections??[])) {
-                sps_storage_json_write(sps_data_path('config/languages.json'),['default'=>$language,'digest'=>$language]);
+                sps_install_language_inside($db,$language);
             }
             sps_install_components_inside($db,$plan,$origin);
             cms_site_config_write_inside($db,$config);

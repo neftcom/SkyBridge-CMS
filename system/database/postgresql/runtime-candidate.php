@@ -1,7 +1,6 @@
 <?php
 // SPDX-License-Identifier: MIT
-// Scoped native application admission. This is intentionally still local
-// fixture qualification, not site bootstrap, installation or activation.
+// Scoped native application admission for qualified fixtures and fresh CLI setup.
 require_once __DIR__.'/receipt.php';
 require_once __DIR__.'/runtime-migration.php';
 require_once dirname(__DIR__).'/baseline-receipts.php';
@@ -40,20 +39,40 @@ final class CmsPostgresqlRuntimeCandidate {
             $want=CmsDatabaseBaselineReceipts::derive($db,$plan,'postgresql',$snapshot);
             if($migration!==null) $migration->bindInside($db,$plan,$receipt,$roles,$context);
             $state=CmsDatabaseBaselineReceipts::verifyRows($db,'postgresql',$want,null,$migration);
-            $objects=[];
-            foreach($state['objects'] as $name=>$o) $objects[$name]=['type'=>$o['object_type'],'sha256'=>$o['sha256']];
-            $nonce=bin2hex(random_bytes(24));
-            cms_query($db,"SELECT pg_catalog.set_config('skybridge.runtime_admission',?,true)",[$nonce])->closeCursor();
-            self::$active??=new WeakMap();
-            self::$active[$db]=['nonce'=>$nonce,'role'=>$roles->runtime,'schema'=>$plan->version,'state'=>$state,
-                'objects'=>$objects,'path'=>$db->query("SHOW search_path")->fetchColumn(),
-                'readonly'=>$db->query("SHOW transaction_read_only")->fetchColumn()];
-            try {
-                $result=$operation($db);
-                self::current($db);
-                return $result;
-            } finally {unset(self::$active[$db]);}
+            return self::withStateInside($db,$plan,$roles,$state,$operation);
         });
+    }
+    public static function configureFreshInside(PDO $db,CmsPostgresqlSchemaPlan $plan,CmsPostgresqlRoles $roles,
+        array $reference,array $composition,array $site,string $password): array {
+        cms_pg_schema_transaction($db);
+        if(PHP_SAPI!=='cli'||isset(self::$active[$db])||$plan->version!==CMS_DB_SCHEMA)
+            throw new DomainException('Fresh PostgreSQL configuration requires a dedicated CLI transaction.');
+        $db->exec('SET LOCAL search_path TO pg_catalog,cms_site,pg_temp');
+        $roles->verifyInside($db);
+        $snapshot=$plan->verifyInside($db,$reference);
+        $state=CmsDatabaseBaselineReceipts::verifyRows($db,'postgresql',CmsDatabaseBaselineReceipts::derive($db,$plan,'postgresql',$snapshot));
+        cms_database_reserve_writer($db);
+        if($db->query('SELECT 1 FROM core_database_updates UNION ALL SELECT 1 FROM core_accounts
+            UNION ALL SELECT 1 FROM core_records LIMIT 1')->fetchColumn()!==false)
+            throw new DomainException('Fresh unconfigured PostgreSQL site required.');
+        return self::withStateInside($db,$plan,$roles,$state,static fn(PDO $db)=>
+            sps_install_pg_configure_inside($db,$composition,$site,$password));
+    }
+    private static function withStateInside(PDO $db,CmsPostgresqlSchemaPlan $plan,CmsPostgresqlRoles $roles,
+        array $state,callable $operation): mixed {
+        $objects=[];
+        foreach($state['objects'] as $name=>$o) $objects[$name]=['type'=>$o['object_type'],'sha256'=>$o['sha256']];
+        $nonce=bin2hex(random_bytes(24));
+        cms_query($db,"SELECT pg_catalog.set_config('skybridge.runtime_admission',?,true)",[$nonce])->closeCursor();
+        self::$active??=new WeakMap();
+        self::$active[$db]=['nonce'=>$nonce,'role'=>$roles->runtime,'schema'=>$plan->version,'state'=>$state,
+            'objects'=>$objects,'path'=>$db->query("SHOW search_path")->fetchColumn(),
+            'readonly'=>$db->query("SHOW transaction_read_only")->fetchColumn()];
+        try {
+            $result=$operation($db);
+            self::current($db);
+            return $result;
+        } finally {unset(self::$active[$db]);}
     }
     // The local nonce resets when the owning transaction ends. It is not a
     // credential and does not replace the independently signed receipt/role

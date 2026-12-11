@@ -2,10 +2,10 @@
 if (PHP_SAPI!=='cli') {http_response_code(404);exit;}
 define('DR',dirname(__DIR__,2));
 require DR.'/system/install-site.php';
-if(($argv[1]??null)==='--postgresql-schema') {
+if(in_array($argv[1]??null,['--postgresql-schema','--postgresql-site'],true)) {
     try {
         require dirname(__DIR__).'/database/postgresql/install-cli.php';
-        $receipt=sps_install_pg_schema(array_slice($argv,2));
+        $receipt=sps_install_pg_schema(array_slice($argv,2),$argv[1]==='--postgresql-site');
         echo json_encode($receipt,JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR).PHP_EOL;
     } catch(Throwable $e) {
         fwrite(STDERR,$e instanceof PDOException?'PostgreSQL installation query failed.'.PHP_EOL:$e->getMessage().PHP_EOL);
