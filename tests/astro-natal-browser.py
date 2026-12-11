@@ -4,6 +4,34 @@ import subprocess
 from playwright.sync_api import expect
 
 
+def check_house_selection(page, owner=False):
+    root = page.locator('[data-astro-wheel]')
+    rows = root.locator('[data-wheel-group]')
+    counts = [int(value) for value in rows.locator('td:first-of-type').all_text_contents()]
+    assert len(counts) == 3 and sum(counts) == 10
+    if owner:
+        buttons = root.locator('[data-natal-house-rule] button')
+        assert buttons.count() == counts.count(max(counts))
+        button = buttons.first
+    else:
+        assert not root.locator('[data-natal-house-rule]').count()
+        button = rows.locator('button').first
+    key = button.get_attribute('data-wheel-group-link')
+    row = root.locator(f'[data-wheel-group="{key}"]')
+    button.click()
+    assert root.locator('[data-wheel-select]').input_value() == key
+    assert row.locator('[data-wheel-group-bodies]').inner_text() in root.locator('[data-wheel-reading]').inner_text()
+    bodies = row.get_attribute('data-wheel-members').split()
+    if owner:
+        assert len(bodies) == max(counts)
+    marks = root.locator('[data-layer-id="wheel-bodies"] circle.wheel-picked')
+    assert set(marks.evaluate_all("els=>els.map(e=>e.dataset.objectId)")) == {f'body-{n}-marker' for n in bodies}
+    houses = row.get_attribute('data-wheel-houses').split()
+    lines = root.locator('[data-layer-id="wheel-houses"] line.wheel-picked')
+    assert set(lines.evaluate_all("els=>els.map(e=>e.dataset.objectId)")) == {f'house-{n}-edge' for n in houses}
+    root.locator('[data-wheel-select]').select_option('')
+    assert not root.locator('.wheel-picked').count()
+
 def check(chromium, origin, site, php, env, prashna=False):
     password = secrets.token_urlsafe(27)
     # Use the runtime connection and ordinary verified account creation for both storage engines.
@@ -63,6 +91,7 @@ def check(chromium, origin, site, php, env, prashna=False):
     fields(guest, **sample)
     submit(guest, 'chart')
     chart(guest)
+    check_house_selection(guest)
     assert '280.3689209233' in guest.locator('main').inner_text()
     assert guest.locator('[data-natal-matrix] button').count() == guest.locator('[data-wheel-key]').count()
     guest.locator('[data-natal-matrix] button').first.click()
@@ -134,6 +163,7 @@ def check(chromium, origin, site, php, env, prashna=False):
     first = entries.filter(has_text='2000-01-01T12:00:00Z').get_attribute('data-saved-chart')
     entries.filter(has_text='2000-01-01T12:00:00Z').click()
     chart(alice)
+    check_house_selection(alice)
     switch(alice, 'analysis')
     alice.locator(f'[data-saved-chart="{first}"]').click()
     alice.locator(f'[data-saved-chart]:not([data-saved-chart="{first}"])').click()

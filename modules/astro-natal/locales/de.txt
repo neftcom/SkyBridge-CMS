@@ -42,3 +42,13 @@ Großes Kreuz (90° · 180°)
 Mystisches Rechteck (60° · 120° · 180°)
 Drachen (60° · 120° · 180°)
 Großes Sextil (60° · 120° · 180°)
+Planeten nach Häusertyp
+Häusergruppe
+Anzahl der Planeten
+Eckhäuser
+Nachfolgende Häuser
+Fallende Häuser
+Im Horoskoprad hervorheben
+Die Eckhäuser gehören zu den am stärksten besetzten Häusern. Die westliche Tradition verbindet sie mit unmittelbarem Ausdruck und Initiative.
+Die nachfolgenden Häuser gehören zu den am stärksten besetzten Häusern. Sie werden mit Beständigkeit und der Bewahrung von Ressourcen verbunden.
+Die fallenden Häuser gehören zu den am stärksten besetzten Häusern. Sie werden mit Lernen, Austausch und Anpassung an Veränderungen verbunden.

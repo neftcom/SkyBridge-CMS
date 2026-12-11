@@ -1,7 +1,7 @@
 {
   "id": "astro-natal",
   "api": 1,
-  "version": "0.1.0-dev.3",
+  "version": "0.1.0-dev.4",
   "schema_version": 1,
   "storage": "sql",
   "requires": [],
@@ -70,7 +70,8 @@
     "templates/base-minimal/modules/astro-natal/block.php",
     "templates/base-minimal/modules/astro-natal/figure.php",
     "templates/base-minimal/modules/astro-natal/history.php",
-    "templates/base-minimal/modules/astro-natal/matrix.php"
+    "templates/base-minimal/modules/astro-natal/matrix.php",
+    "templates/base-minimal/modules/astro-natal/house-groups.php"
   ],
   "capabilities": {
     "presentation": {
@@ -97,7 +98,7 @@
       "tasks": {
         "explain-natal": {
           "data": "private-own",
-          "description": "Explain natal element and modality balance and supplied aspect patterns."
+          "description": "Explain natal element, modality and house distribution and supplied aspect patterns."
         }
       }
     }

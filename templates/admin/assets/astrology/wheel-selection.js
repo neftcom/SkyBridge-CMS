@@ -46,7 +46,29 @@ function bindWheel(root) {
         aspects.set(key, {line, row, members, marks, values});
         if (row.hasAttribute('data-preferred')) select.value = key;
     }
-    if (!aspects.size) return;
+    const groups = new Map();
+    for (const row of root.querySelectorAll('[data-wheel-group]')) {
+        if (!row.dataset.wheelMembers) continue;
+        const bodies = row.dataset.wheelMembers.split(' ').flatMap(number =>
+            ['marker', 'label', 'leader', 'tick'].map(part => objects.get('body-' + number + '-' + part)));
+        const houses = row.dataset.wheelHouses.split(' ').flatMap(number =>
+            ['label', 'edge'].map(part => objects.get('house-' + number + '-' + part)));
+        const label = row.querySelector('[data-wheel-group-title]').textContent.trim();
+        select.add(new Option(label, row.dataset.wheelGroup));
+        groups.set(row.dataset.wheelGroup, {row, marks: [...bodies, ...houses], label});
+    }
+    if (!aspects.size && !groups.size) return;
+    const groupLinks = root.querySelectorAll('[data-wheel-group-link]');
+    for (const link of groupLinks) {
+        if (!groups.has(link.dataset.wheelGroupLink)) continue;
+        link.hidden = false;
+        link.addEventListener('click', () => {
+            select.value = link.dataset.wheelGroupLink;
+            update();
+            select.focus({preventScroll:true});
+            svg.scrollIntoView({block:'center'});
+        });
+    }
     const configs = new Map();
     for (const item of root.querySelectorAll('[data-wheel-config]')) {
         const edges = item.dataset.wheelEdges.split(' ').map(key => aspects.get(key));
@@ -67,8 +89,15 @@ function bindWheel(root) {
         for (const el of root.querySelectorAll('.wheel-picked')) el.classList.remove('wheel-picked');
         const aspect = aspects.get(select.value);
         const config = configs.get(select.value);
+        const group = groups.get(select.value);
         const selected = aspect ? [aspect] : (config?.edges ?? []);
-        root.classList.toggle('wheel-has-selection', selected.length > 0);
+        root.classList.toggle('wheel-has-selection', selected.length > 0 || Boolean(group));
+        root.classList.toggle('wheel-house-selection', Boolean(group));
+        for (const link of groupLinks) link.setAttribute('aria-pressed', String(link.dataset.wheelGroupLink === select.value));
+        if (group) {
+            group.row.classList.add('wheel-picked');
+            for (const mark of group.marks) mark?.classList.add('wheel-picked');
+        }
         for (const edge of selected) {
             for (const el of [edge.line, edge.row, ...edge.members]) el?.classList.add('wheel-picked');
         }
@@ -87,6 +116,9 @@ function bindWheel(root) {
         } else if (config) {
             config.item.classList.add('wheel-picked');
             reading.textContent = config.item.textContent.trim();
+        } else if (group) {
+            reading.textContent = group.label + ' · ' + group.row.cells[1].textContent.trim() + ' · ' +
+                group.row.querySelector('[data-wheel-group-bodies]').textContent.trim();
         } else {
             reading.textContent = '';
         }

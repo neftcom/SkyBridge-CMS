@@ -10,11 +10,11 @@ $wheelText=static fn(string $id): string=>cms_h(cms_t('visualizer_wheel_'.$id));
 <label><input type="checkbox" checked data-wheel-layer="<?=$layer?>"> <?=$layer==='bodies'?cms_h(cms_t('visualizer_sky_bodies')):$wheelText('layer_'.$layer)?></label>
 <?php endforeach; ?>
 </details>
-<?php if($wheelPairs): ?>
 <div class="astro-wheel-picker" data-wheel-picker>
 <label hidden data-wheel-control><?=$wheelText('select')?>
 <select data-wheel-select><option value=""><?=$wheelText('all')?></option></select></label>
 <output data-wheel-reading aria-live="polite"></output>
+<?php if($wheelPairs): ?>
 <div data-wheel-orb-guide hidden>
 <p><?=$wheelText('arc_legend')?></p>
 <label><?=$wheelText('orb_scale')?> <meter data-wheel-meter min="0"></meter> <span data-wheel-limit></span></label>
@@ -32,7 +32,7 @@ $wheelText=static fn(string $id): string=>cms_h(cms_t('visualizer_wheel_'.$id));
     data-orb="<?=cms_h($pair['orb'])?>" data-limit="<?=cms_h($pair['limit'])?>" <?=$preferred?'data-preferred':''?>>
 <th scope="row"><?=$wheelBody($a)?> · <?=$wheelBody($b)?></th>
 <td><?=cms_h($pair['aspect'])?>°</td><td><?=cms_h($pair['separation'])?>°</td><td><?=cms_h($pair['orb'])?>°</td></tr>
-<?php endforeach; ?></tbody></table></details></div>
-<?php endif; ?>
-<link rel="stylesheet" href="/templates/admin/assets/astrology/wheel-selection.css?v=4">
-<script type="module" src="/templates/admin/assets/astrology/wheel-selection.js?v=4"></script>
+<?php endforeach; ?></tbody></table></details>
+<?php endif; ?></div>
+<link rel="stylesheet" href="/templates/admin/assets/astrology/wheel-selection.css?v=5">
+<script type="module" src="/templates/admin/assets/astrology/wheel-selection.js?v=5"></script>

@@ -1897,7 +1897,7 @@ Anfrage unterbrochen; sie wird nicht automatisch wiederholt.
 Das Ergebnis der Anfrage konnte nicht bestätigt werden. Aktualisieren Sie den Status vor einer weiteren Aktion.
 Passwort des Datenbankeigentümers für die PostgreSQL-Installation
 Prüfen Sie das Passwort des Datenbankeigentümers und die Module im geprüften PostgreSQL-Plan.
-Aspekt im Rad auswählen
+Auswahl im Horoskoprad
 Gesamtes Rad
 Aspekttabelle der Karte
 Beteiligte Himmelskörper

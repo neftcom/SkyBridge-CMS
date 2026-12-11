@@ -36,6 +36,9 @@ def check(page, *, has_preferred=False):
         return layers.locator(f'[data-wheel-layer="{layer}"]')
     def item(name):
         return root.locator(f'[data-object-id="{name}"]')
+    def shown(name):
+        # A horizontal SVG line can have a zero-height bounding rect while painted.
+        return item(name).evaluate("e => getComputedStyle(e.closest('g[data-layer-id]')).display !== 'none'")
     for layer, hidden, visible in [
         ('signs', ['band-1', 'sign-1-label'], ['house-1-label', 'asc-label']),
         ('houses', ['house-1-label', 'house-1-edge'], ['sign-1-label', 'asc-label']),
@@ -43,10 +46,10 @@ def check(page, *, has_preferred=False):
         ('bodies', ['body-1-marker', 'body-1-tick'], ['mc-axis', 'sign-1-label']),
     ]:
         toggle(layer).uncheck()
-        assert all(not item(name).is_visible() for name in hidden)
-        assert all(item(name).is_visible() for name in visible)
+        assert all(not shown(name) for name in hidden), (layer, hidden)
+        assert all(shown(name) for name in visible), (layer, visible)
         toggle(layer).check()
-        assert all(item(name).is_visible() for name in hidden)
+        assert all(shown(name) for name in hidden), (layer, hidden)
     toggle('aspects').uncheck()
     assert not orb.is_visible() and not meter.is_visible() and not item(key).is_visible()
     assert select.input_value()==key and names in root.locator('[data-wheel-reading]').inner_text()

@@ -63,5 +63,15 @@
   "choose_first": -1946,
   "choose_second": -1947,
   "change": -1948,
-  "chart_access": -1949
+  "chart_access": -1949,
+  "house_distribution": 45,
+  "house_type": 46,
+  "count": 47,
+  "type_angular": 48,
+  "type_succedent": 49,
+  "type_cadent": 50,
+  "show_group": 51,
+  "rule_angular": 52,
+  "rule_succedent": 53,
+  "rule_cadent": 54
 }

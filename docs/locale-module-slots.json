@@ -2699,7 +2699,17 @@
       "pattern_grand-cross",
       "pattern_mystic-rectangle",
       "pattern_kite",
-      "pattern_grand-sextile"
+      "pattern_grand-sextile",
+      "house_distribution",
+      "house_type",
+      "count",
+      "type_angular",
+      "type_succedent",
+      "type_cadent",
+      "show_group",
+      "rule_angular",
+      "rule_succedent",
+      "rule_cadent"
     ],
     "shared": {
       "latitude": -1614,

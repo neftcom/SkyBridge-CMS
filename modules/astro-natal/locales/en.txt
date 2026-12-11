@@ -42,3 +42,13 @@ Grand cross (90° · 180°)
 Mystic rectangle (60° · 120° · 180°)
 Kite (60° · 120° · 180°)
 Grand sextile (60° · 120° · 180°)
+Planets by house type
+House group
+Planet count
+Angular houses
+Succedent houses
+Cadent houses
+Highlight on wheel
+Angular houses are among the most occupied. Western tradition associates them with direct expression and initiative.
+Succedent houses are among the most occupied. They are associated with sustaining an effort and conserving resources.
+Cadent houses are among the most occupied. They are associated with learning, exchange and adjustment to change.

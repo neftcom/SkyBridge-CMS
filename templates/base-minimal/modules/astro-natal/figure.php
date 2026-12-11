@@ -18,10 +18,15 @@ $scene=cms_visualizer_astro_wheel_scene($f['chart'],$wheelPairs,cms_mt('astro-na
 <?php $wheelBody=$planet;$wheelRulers=null;$wheelHasSeparateTable=false;
 $component='components/astrology-aspect-picker.php';
 require (isset($block['theme_root'])?cms_theme_file($block['theme_root'],$component):null)??dirname(__DIR__,4).'/templates/base-minimal/'.$component;
-require __DIR__.'/matrix.php'; ?></div>
+require __DIR__.'/matrix.php';
+require __DIR__.'/house-groups.php'; ?>
 <ol><?php foreach($wheelPositions as $p): ?><li><?=$planet($p['body'])?> · <?=cms_h(cms_visualizer_astro_sign_glyph($p['sign']))?> · <?=cms_h($p['longitude'])?>° · <?=$t('house')?> <?=cms_h($p['house'])?></li><?php endforeach; ?></ol>
 <?php if($r=$m['reading']): ?><section data-natal-rules><h3><?=$t('rules')?></h3>
 <?php foreach(['elements'=>'element_count','modalities'=>'modality_count'] as $group=>$count): foreach($r[$group] as $key): ?>
 <p><?=$t('rule_'.$key)?> (<?=cms_h($r[$count].'/'.$r['body_count'])?>)</p>
-<?php endforeach; endforeach; ?></section><?php endif; ?>
+<?php endforeach; endforeach; ?>
+<?php foreach($r['house_types'] as $kind): ?><p data-natal-house-rule="<?=$kind?>">
+<?=$t('rule_'.$kind)?> (<?=cms_h($r['house_counts'][$kind].'/'.$r['body_count'])?>)
+<button type="button" hidden aria-label="<?=$t('show_group')?> · <?=$t('type_'.$kind)?>" data-wheel-group-link="house-<?=$kind?>"><?=$t('show_group')?></button></p>
+<?php endforeach; ?></section><?php endif; ?></div>
 <?php if($m['explanation']!==null): ?><p class="cms-preserve" data-natal-ai><?=cms_h($m['explanation'])?></p><?php endif; ?>

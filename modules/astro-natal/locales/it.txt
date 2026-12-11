@@ -42,3 +42,13 @@ Grande croce (90° · 180°)
 Rettangolo mistico (60° · 120° · 180°)
 Aquilone (60° · 120° · 180°)
 Grande sestile (60° · 120° · 180°)
+Pianeti per tipo di casa
+Gruppo di case
+Numero di pianeti
+Case angolari
+Case succedenti
+Case cadenti
+Evidenzia sulla ruota
+Le case angolari sono tra le più occupate. La tradizione occidentale le associa all’espressione diretta e all’iniziativa.
+Le case succedenti sono tra le più occupate. Sono associate al consolidamento di quanto avviato e alla conservazione delle risorse.
+Le case cadenti sono tra le più occupate. Sono associate all’apprendimento, allo scambio e all’adattamento ai cambiamenti.

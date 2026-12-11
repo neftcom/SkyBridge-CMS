@@ -8,7 +8,7 @@
 | `astro-horary` | `0.1.0-dev.9` | `none` | 1 | `services` | Horoskop für den Fragezeitpunkt mit Hausherrschern und ihren Aspekten. |
 | `astro-interpretation` | `0.1.0-dev.8` | `sql` | 1 | `ai` | Versionierte traditionelle Regeln, geprüfte Auswertung und KI-Erklärung. |
 | `astro-jyotish` | `0.1.0-dev.1` | `sql` | 1 | `services` | Geburtsteilungskarten, Dasha-Perioden und Planetenstärken. |
-| `astro-natal` | `0.1.0-dev.3` | `sql` | 1 | `services` | Geburtshoroskop, Aspektmatrix und persönliche Berechnungen. |
+| `astro-natal` | `0.1.0-dev.4` | `sql` | 1 | `services` | Geburtshoroskop, Aspektmatrix und persönliche Berechnungen. |
 | `astro-prashna` | `0.1.0-dev.3` | `none` | 1 | `services` | Indisches Fragenhoroskop, Navamsa und lunare Panchanga-Elemente. |
 | `avatars` | `0.1.0-dev.6` | `records` | 1 | `community` | Optionale graue Avatare, eigener Upload hat Vorrang, neutraler Ersatz. |
 | `contact-inbox` | `0.1.0-dev.7` | `records` | 1 | `services` | Formularanfragen und Zustellbelege; unklare Zustellung manuell klären. |

@@ -42,3 +42,13 @@ Grand carré (90° · 180°)
 Rectangle mystique (60° · 120° · 180°)
 Cerf-volant (60° · 120° · 180°)
 Grand sextile (60° · 120° · 180°)
+Planètes par type de maison
+Groupe de maisons
+Nombre de planètes
+Maisons angulaires
+Maisons succédentes
+Maisons cadentes
+Mettre en évidence sur la roue
+Les maisons angulaires figurent parmi les plus occupées. La tradition occidentale les associe à l’expression directe et à l’initiative.
+Les maisons succédentes figurent parmi les plus occupées. On les associe à la consolidation des acquis et à la préservation des ressources.
+Les maisons cadentes figurent parmi les plus occupées. On les associe à l’apprentissage, aux échanges et à l’adaptation au changement.

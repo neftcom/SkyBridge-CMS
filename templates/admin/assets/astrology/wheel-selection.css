@@ -28,3 +28,8 @@
 .astro-wheel-layers{width:fit-content;max-width:100%;margin-block:.5rem}
 .astro-wheel-layers summary{cursor:pointer}
 .astro-wheel-layers label{display:inline-flex;align-items:center;gap:.35rem;min-height:2.75rem;margin-inline-end:.85rem}
+
+.wheel-house-selection [data-layer-id="wheel-bodies"]>:not(.wheel-picked){opacity:.28}
+.wheel-house-selection [data-layer-id="wheel-houses"] line.wheel-picked{stroke-width:2.4}
+.wheel-house-selection [data-layer-id="wheel-houses"] text.wheel-picked{font-weight:bold}
+[data-natal-house-groups] tr.wheel-picked>th{border-inline-start:3px solid currentColor}

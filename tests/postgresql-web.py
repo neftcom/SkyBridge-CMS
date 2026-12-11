@@ -160,6 +160,15 @@ def verify(php, work, site, env, receipt, password, login_password, origin, brow
                         assert form.locator('[name=horary_days]').input_value() == '30'
                         assert form.locator('button[value=ai]').count() == 0
                         print('HORARY_WEB=PASS observer transfer, guest chart, denied guest rules, owner local reading, six-lane lunar timeline at 360px', flush=True)
+                        page.goto(origin + '/natal')
+                        form = page.locator('[data-natal-form]')
+                        for name, value in {'birth_date':'2000-01-01','birth_time':'12:00','zone':'UTC',
+                                            'latitude':'51.4779','longitude':'0'}.items():
+                            form.locator(f'[name="{name}"]').fill(value)
+                        form.locator('button[value=rules]').click()
+                        page.locator('[data-natal-rules]').wait_for()
+                        runpy.run_path(str(source / 'tests/astro-natal-browser.py'))['check_house_selection'](page, owner=True)
+                        print('NATAL_HOUSE_READING=PASS rules link to occupied houses and member planets', flush=True)
                         page.goto(origin + '/vid/')
                         page.locator('.dash-grid').wait_for()
                     finally:
