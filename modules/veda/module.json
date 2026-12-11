@@ -1,7 +1,7 @@
 {
   "id": "veda",
   "api": 1,
-  "version": "0.1.0-dev.51",
+  "version": "0.1.0-dev.52",
   "schema_version": 1,
   "storage": "none",
   "requires": [],
@@ -97,6 +97,7 @@
     "templates/admin/modules/veda/earth-basemap.js",
     "templates/admin/modules/veda/scene-controls.php",
     "templates/admin/modules/veda/scene-controls.js",
+    "templates/admin/modules/veda/orbit-sphere.js",
     "templates/admin/modules/veda/owner.js",
     "templates/admin/modules/veda/vendor-i18n/echarts-de.js",
     "templates/admin/modules/veda/vendor-i18n/echarts-fr.js",

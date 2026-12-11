@@ -64,6 +64,7 @@ try:
                      'templates/admin/assets/position/terrain-plan.js',
                      'templates/admin/assets/position/terrain-contours.js',
                      'templates/admin/assets/spatial/renderer-cesium.js',
+                     'templates/admin/assets/spatial/cesium-widget.js',
                      'templates/admin/assets/spatial/renderer-three.js',
                      'templates/admin/assets/spatial/renderer-strokes.js',
                      'templates/admin/assets/spatial/renderer-echarts.js',
@@ -109,7 +110,7 @@ try:
                              'templates/admin/modules/veda/earth-info.php', 'templates/admin/modules/veda/earth-basemap.js',
                              'templates/admin/modules/veda/scene-controls.php', 'templates/admin/modules/veda/scene-controls.js',
                              'templates/admin/assets/position/earth-land.svg',
-                             'templates/admin/modules/veda/observer-location.js', 'templates/admin/modules/veda/observation-page.js', 'templates/admin/modules/veda/result-tabs.js', 'templates/admin/modules/veda/analysis-views.js', 'templates/admin/modules/veda/section-overlay.js',
+                             'templates/admin/modules/veda/orbit-sphere.js', 'templates/admin/modules/veda/observer-location.js', 'templates/admin/modules/veda/observation-page.js', 'templates/admin/modules/veda/result-tabs.js', 'templates/admin/modules/veda/analysis-views.js', 'templates/admin/modules/veda/section-overlay.js',
                              'templates/admin/modules/veda/earth-places.js', 'templates/admin/assets/position/earth-places.json',
                              'templates/admin/modules/veda/place-search.js', 'templates/admin/modules/veda/place-search.php',
                              'templates/admin/modules/veda/workspace.css')

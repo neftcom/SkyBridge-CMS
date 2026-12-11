@@ -51,7 +51,7 @@ export function mountOrbitSphere(root,host,model,label){
     const globe=node('circle',{fill:'#719eb4',stroke:'#466e81','stroke-width':0.8},svg);
     const lines=gridPath('#547888',0.45),land=gridPath('#e4e6bc',0.95);
     node('title',{},land).textContent='Natural Earth · 1:110m';
-    const dots=node('g',{},svg),here=node('circle',{r:3.3,fill:'#c2410c',stroke:'#fff','stroke-width':1},svg);
+    const dots=node('g',{},svg),here=node('circle',{'data-orbit-observer':'',r:3.3,fill:'#c2410c',stroke:'#fff','stroke-width':1},svg);
     const controls=root.querySelector('.veda-camera-overlay'),slider=controls.querySelector('[data-earth-zoom]');
     const initial=model.observation?.observer;
     let observer=initial?{latitude:Number(initial.latitude),longitude:Number(initial.longitude)}:null;

@@ -275,7 +275,7 @@ def browser_check(origin, model):
             check_cities(page,view)
             print('VEDA_OBSERVER_REAL_BROWSER=PASS: exactly one observer presentation, local map and plain attribution')
             # A separate page deliberately refuses the native runtime. The
-            # original geographic fallback and marker must then remain visible.
+            # interactive globe must retain the entered geographic marker.
             failed=browser.new_page(viewport={'width': 1000, 'height': 850})
             def refuse_runtime(r):
                 if r.request.url.endswith('/Cesium.csp.js'):r.abort()
@@ -284,9 +284,11 @@ def browser_check(origin, model):
             failed.route('**/*',refuse_runtime)
             failed.goto(origin+'/preview',wait_until='load')
             failed.locator('[data-observer-globe-status]').wait_for(state='visible',timeout=30000)
-            assert failed.locator('[data-observer-coordinate-grid]').is_visible()
-            assert failed.locator('[data-observer-coordinate-marker]').is_visible()
-            assert not failed.locator('[data-observer-location-globe]').is_visible()
+            failed.locator('[data-orbit-sphere]').wait_for(state='visible')
+            assert failed.locator('[data-observer-coordinate-grid]').is_hidden()
+            assert failed.locator('[data-observer-location-globe]').is_visible()
+            failed.locator('[data-earth-view="local"]').click()
+            failed.locator('[data-orbit-observer][visibility="visible"]').wait_for(state='visible')
             failed.close()
             print('VEDA_OBSERVER_FALLBACK_BROWSER=PASS')
         finally:
