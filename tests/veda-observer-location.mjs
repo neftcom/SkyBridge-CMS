@@ -201,3 +201,82 @@ try{
     prepared(winter,'utc','UTC');assert.equal(constructions,2);
 }finally{Intl.DateTimeFormat=originalDateTimeFormat;}
 console.log('VEDA_CLOCK_FORMAT_REUSE=PASS comparisons='+clockChecks+' frames=512 formatters=1');
+
+
+// Independent pre-optimization reference for exact label placement.
+// Optional timing report: node tests/veda-observer-location.mjs --benchmark-labels
+function referenceLayout(items,width,height,avoidOverlap=false){
+    const used=[],out=new Map(),pad=3;
+    if(!Array.isArray(items)||!(width>0&&height>0))return out;
+    for(const p of items){
+        if(![p.x,p.y,p.width,p.height].every(Number.isFinite)||p.width<=0||p.height<=0||
+            p.x<0||p.x>width||p.y<0||p.y>height)continue;
+        const w=Math.min(p.width,width-2*pad),h=Math.min(p.height,height-2*pad);
+        if(w<=0||h<=0)continue;
+        const gap=p.id==='observer'?36:14;
+        if(p.id==='observer')used.push([p.x-14,p.y-34,p.x+14,p.y+2]);
+        let best=null,score=Infinity;
+        for(const [dx,dy] of [[0,-gap],[0,h+14],[-w/2-12,0],[w/2+12,0],
+            [0,-h-18],[0,2*h+18],[-w/2-16,-h-14],[w/2+16,-h-14],
+            [-w/2-16,2*h+14],[w/2+16,2*h+14],[0,-2*h-24],[0,3*h+24]]){
+            const x=Math.max(pad+w/2,Math.min(width-pad-w/2,p.x+dx));
+            const y=Math.max(pad+h,Math.min(height-pad,p.y+dy));
+            const box=[x-w/2,y-h,x+w/2,y];
+            let overlap=0;
+            for(const q of used)overlap+=Math.max(0,Math.min(box[2]+pad,q[2])-Math.max(box[0]-pad,q[0]))*
+                Math.max(0,Math.min(box[3]+pad,q[3])-Math.max(box[1]-pad,q[1]));
+            const cost=overlap*10000+(x-p.x)**2+(y-p.y+gap)**2;
+            if(cost<score){score=cost;best={box,overlap,offset:[x-p.x,y-p.y]};}
+        }
+        if(best&&(!avoidOverlap||p.id==='observer'||p.important===true||best.overlap===0)){used.push(best.box);out.set(p.id,best.offset);}
+    }
+    return out;
+}
+{
+    const {earthLabelLayout:optimized}=await import('../templates/admin/modules/veda/renderer-location.js');
+    let seed=6217;
+    const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+    function fixture(n,w,h,dense=false){
+        return Array.from({length:n},(_,i)=>({id:i===0?'observer':'point-'+i,
+            x:dense?w*(.35+.3*random()):w*random(),y:dense?h*(.35+.3*random()):h*random(),
+            width:18+130*random(),height:12+20*random(),important:i%11===0}));
+    }
+    let comparisons=0,labels=0;
+    for(let i=0;i<1000;i++){
+        const w=i%31===0?5:60+2000*random(),h=i%29===0?5:60+1200*random();
+        const items=fixture(i%127,w,h,i%2===0);
+        if(items.length>6){
+            items[1].x=-1;items[2].width=0;items[3].x=w;items[3].y=h;
+            items[4].y=NaN;items[5].width=w*2;items[6].id=items[0].id;
+        }
+        for(const avoid of [false,true]){
+            assert.deepEqual([...optimized(items,w,h,avoid)],[...referenceLayout(items,w,h,avoid)]);
+            comparisons++;labels+=items.length;
+        }
+    }
+    console.log('VEDA_LABEL_LAYOUT_PARITY=PASS comparisons='+comparisons+' labels='+labels);
+    if(process.argv.includes('--benchmark-labels')){
+        const median=a=>[...a].sort((a,b)=>a-b)[Math.floor(a.length/2)];
+        for(const [n,dense,avoid,rounds] of [[20,false,true,1000],[128,false,true,100],[128,true,true,100],[512,false,true,25],[512,true,false,10]]){
+            const cases=Array.from({length:10},()=>fixture(n,1280,800,dense));
+            for(const items of cases)
+                assert.deepEqual([...optimized(items,1280,800,avoid)],[...referenceLayout(items,1280,800,avoid)]);
+            const run=(fn,count)=>{
+                let visible=0;const start=performance.now();
+                for(let i=0;i<count;i++)visible+=fn(cases[i%cases.length],1280,800,avoid).size;
+                return {ms:performance.now()-start,visible};
+            };
+            run(referenceLayout,Math.min(rounds,25));run(optimized,Math.min(rounds,25));
+            const before=[],after=[];
+            for(let i=0;i<5;i++){
+                const first=run(i%2?optimized:referenceLayout,rounds),second=run(i%2?referenceLayout:optimized,rounds);
+                assert.equal(first.visible,second.visible);
+                before.push((i%2?second:first).ms);after.push((i%2?first:second).ms);
+            }
+            const x=median(before),y=median(after);
+            console.log('VEDA_LABEL_LAYOUT_BENCHMARK='+JSON.stringify({labels:n,dense,avoid_overlap:avoid,rounds,
+                repetitions:5,viewport:[1280,800],node:process.version,before_ms:x,after_ms:y,
+                speedup:x/y,reduction_percent:(1-y/x)*100}));
+        }
+    }
+}

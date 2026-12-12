@@ -151,14 +151,17 @@ def check(page, url):
 
     # The caller continues with the successful positioned scene. Failure
     # injection must not leave its routes, UTC cursor or observer changed.
-    fallback_page = page.context.new_page()
+    # browser.new_page() owns its implicit context and forbids a second page.
+    # A separate explicit guest context also isolates cookies and routes.
+    fallback_context = page.context.browser.new_context(ignore_https_errors=True)
     try:
+        fallback_page = fallback_context.new_page()
         fallback_page.add_init_script("""Object.defineProperty(navigator,'geolocation',{value:{
             getCurrentPosition(success, failure){window.positionFix=success;window.positionFailure=failure;}
         }});""")
         check_native_fallback(fallback_page, url)
     finally:
-        fallback_page.close()
+        fallback_context.close()
 
 
 def check_native_fallback(page, url):

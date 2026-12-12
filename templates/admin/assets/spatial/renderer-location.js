@@ -102,12 +102,20 @@ export function earthLabelLayout(items,width,height,avoidOverlap=false){
             [-w/2-16,2*h+14],[w/2+16,2*h+14],[0,-2*h-24],[0,3*h+24]]){
             const x=Math.max(pad+w/2,Math.min(width-pad-w/2,p.x+dx));
             const y=Math.max(pad+h,Math.min(height-pad,p.y+dy));
+            const dx2=(x-p.x)**2,dy2=(y-p.y+gap)**2;
+            // Every overlap contribution is nonnegative. Preserve the
+            // original summation and strict tie order for viable candidates.
+            if(dx2+dy2>=score)continue;
             const box=[x-w/2,y-h,x+w/2,y];
             let overlap=0;
-            for(const q of used)overlap+=Math.max(0,Math.min(box[2]+pad,q[2])-Math.max(box[0]-pad,q[0]))*
-                Math.max(0,Math.min(box[3]+pad,q[3])-Math.max(box[1]-pad,q[1]));
-            const cost=overlap*10000+(x-p.x)**2+(y-p.y+gap)**2;
+            for(const q of used){
+                overlap+=Math.max(0,Math.min(box[2]+pad,q[2])-Math.max(box[0]-pad,q[0]))*
+                    Math.max(0,Math.min(box[3]+pad,q[3])-Math.max(box[1]-pad,q[1]));
+                if(overlap*10000+dx2+dy2>=score)break;
+            }
+            const cost=overlap*10000+dx2+dy2;
             if(cost<score){score=cost;best={box,overlap,offset:[x-p.x,y-p.y]};}
+            if(score===0)break;
         }
         if(best&&(!avoidOverlap||p.id==='observer'||p.important===true||best.overlap===0)){used.push(best.box);out.set(p.id,best.offset);}
     }
