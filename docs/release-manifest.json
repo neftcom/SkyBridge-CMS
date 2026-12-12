@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "bf7c7ba483d7c8cfa919a029667c115b55e44a84",
-  "local_candidate": "Unpublished core updater optimization checkpoint; durable switch synchronization, disposable rehearsal copies, exact unchanged SQLite comparison and targeted recovery tests; full server qualification pending.",
-  "inventory_sha256": "2b8fe9b813d555505eeffbbada778c9dfd8ca19de88abd7d7369dbfaf3a90076",
+  "base_code_commit": "f0c4af6f0751b6b53f3649958f2a20423c04328a",
+  "local_candidate": "Unpublished core updater optimization checkpoint; exact interrupted stage reuse, signed dispatch selection and independent native verification; full server qualification pending.",
+  "inventory_sha256": "09e9f9d8c0d27317313e8ec671bfbb3d051dee68533b47e3afdf7c1087b46227",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -3268,8 +3268,8 @@
     },
     {
       "path": "system/cli/update-agent-package-core.py",
-      "bytes": 20632,
-      "git_blob_sha1": "30eb69bfdb9d7983d5626ddaa16e523e0e41a1c1"
+      "bytes": 21139,
+      "git_blob_sha1": "ba675607540a7eeace8a65ff4e9fec220791d719"
     },
     {
       "path": "system/cli/update-agent-package-daemon.py",
@@ -3288,8 +3288,8 @@
     },
     {
       "path": "system/cli/update-agent-package-dispatch.py",
-      "bytes": 5828,
-      "git_blob_sha1": "c8da7cb5fd5c020c27b0ae40b46a813d3315686e"
+      "bytes": 5792,
+      "git_blob_sha1": "b8048d84aa1509d23650828ed5bfe133baae9fbf"
     },
     {
       "path": "system/cli/update-agent-package-handoff.py",
@@ -3333,8 +3333,8 @@
     },
     {
       "path": "system/cli/update-agent-package-operation.py",
-      "bytes": 10631,
-      "git_blob_sha1": "07add55392654ec1a02d02bd36b66fddb503ef9f"
+      "bytes": 12785,
+      "git_blob_sha1": "b8dd6a7feeb67f83de3452d5731662168035ea41"
     },
     {
       "path": "system/cli/update-agent-package-pg-gate.py",
@@ -12703,13 +12703,13 @@
     },
     {
       "path": "tests/update-agent-package-native.py",
-      "bytes": 8881,
-      "git_blob_sha1": "2a2f5569879f1ff50099dadbf4f146de5e7fa9ee"
+      "bytes": 9450,
+      "git_blob_sha1": "ad538d4646d7eda7d55034c382c33c5268078198"
     },
     {
       "path": "tests/update-agent-package-operation.py",
-      "bytes": 6898,
-      "git_blob_sha1": "16a85225c73eee9f80a75a5e40c4acc699b685c4"
+      "bytes": 8077,
+      "git_blob_sha1": "cf1618f9a347a5901794f9eb856e6fb36e0dde5f"
     },
     {
       "path": "tests/update-agent-package-rehearsal-native.py",
