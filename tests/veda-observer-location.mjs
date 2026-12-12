@@ -154,7 +154,7 @@ for(const [w,h,dpr] of [[3000,2400,3],[5000,1000,4],[720,900,3]]){
 }
 assert.ok(referenceSphereLines([0,0,0],1,144).every(line=>line.length===145));
 const timeSource=readFileSync(new URL('../templates/admin/modules/veda/time-display.js',import.meta.url),'utf8');
-const {observationTimeText,observationInitialFrame,observationDayFields}=await import('data:text/javascript;base64,'+Buffer.from(timeSource).toString('base64'));
+const {observationTimeText,createObservationTimeFormatter,observationInitialFrame,observationDayFields}=await import('data:text/javascript;base64,'+Buffer.from(timeSource).toString('base64'));
 const winter=Date.parse('2026-01-15T12:00:00Z')/1000,summer=Date.parse('2026-07-15T12:00:00Z')/1000;
 assert.equal(observationTimeText(winter,'utc','Europe/Berlin'),'2026-01-15T12:00:00.000Z');
 assert.match(observationTimeText(winter,'observer','Europe/Berlin','en-GB'),/13:00:00.*GMT\+1.*Europe\/Berlin/);
@@ -168,3 +168,36 @@ assert.deepEqual(observationDayFields('2026-12-10','10',10),{start:'2026-12-10T0
 assert.deepEqual(observationDayFields('2024-02-29','10',1),{start:'2024-02-29T00:00',hours:'24',minutes:'10'});
 assert.equal(observationDayFields('2026-02-30','30',10),null);
 console.log('VEDA_CAMERA_CLOCK_CONTROLS=PASS');
+// Compare the prepared clock to the former scalar formatting contract,
+// including UTC, invalid zones and offset changes at DST boundaries.
+const oldClock=(epoch,mode,zone,locale,deviceZone)=>{
+    const instant=new Date(epoch*1000);
+    if(!Number.isFinite(instant.getTime()))return '';
+    if(mode!=='observer'&&mode!=='device')return instant.toISOString();
+    try{
+        const timeZone=mode==='observer'?zone:deviceZone??Intl.DateTimeFormat().resolvedOptions().timeZone;
+        if(typeof timeZone!=='string'||!timeZone)return instant.toISOString();
+        return new Intl.DateTimeFormat(locale,{timeZone,year:'numeric',month:'2-digit',day:'2-digit',
+            hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'}).format(instant)+' · '+timeZone;
+    }catch{return instant.toISOString();}
+};
+let clockChecks=0;
+for(const locale of ['en-GB','ru','de','fr','it','be','sa']){
+    const prepared=createObservationTimeFormatter(locale);
+    for(const mode of ['utc','observer','device'])for(const zone of ['Europe/Berlin','Asia/Kathmandu','America/New_York','not/a/zone','']){
+        for(const epoch of [winter,summer,Date.parse('2026-03-29T00:59:59Z')/1000,Date.parse('2026-03-29T01:00:00Z')/1000,NaN]){
+            assert.equal(prepared(epoch,mode,zone,zone),oldClock(epoch,mode,zone,locale,zone));
+            clockChecks++;
+        }
+    }
+}
+const originalDateTimeFormat=Intl.DateTimeFormat;let constructions=0;
+try{
+    Intl.DateTimeFormat=function(...args){constructions++;return new originalDateTimeFormat(...args);};
+    const prepared=createObservationTimeFormatter('en-GB');
+    for(let i=0;i<512;i++)prepared(winter+i*60,'observer','Europe/Berlin');
+    assert.equal(constructions,1);
+    prepared(summer,'observer','Asia/Kathmandu');assert.equal(constructions,2);
+    prepared(winter,'utc','UTC');assert.equal(constructions,2);
+}finally{Intl.DateTimeFormat=originalDateTimeFormat;}
+console.log('VEDA_CLOCK_FORMAT_REUSE=PASS comparisons='+clockChecks+' frames=512 formatters=1');

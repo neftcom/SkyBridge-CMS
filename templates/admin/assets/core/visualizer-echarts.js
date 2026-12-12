@@ -19,14 +19,19 @@ export function visualizerECharts(E,host,model,onSelect=()=>{},locale='EN',numbe
     chart.setOption({animation:false,title:{text:model.title},tooltip:{show:false},xAxis:{...axis(model.x_bounds),name:model.x_label},yAxis:axis(model.y_bounds),
         dataZoom:[{type:'inside',xAxisIndex:0}],series});
     chart.on('click',e=>{const id=e.data?.id,where=known.get(id);if(where&&where[0]===e.seriesIndex&&where[1]===e.dataIndex)onSelect({scene_sha256:model.scene_sha256,object_id:id});});
+    // Time marks depend only on their exact ordered x coordinates. Selection
+    // remains independent, including different objects at the same epoch.
+    let marked=null;
     const selection=selectionState(model.scene_sha256,new Set(known.keys()),(old,next)=>{
         for(const [id,type] of [[old,'downplay'],[next,'highlight']]){
             const where=known.get(id);if(where)chart.dispatchAction({type,seriesIndex:where[0],dataIndex:where[1]},{silent:true});
         }
     },(old,next)=>{
-        const values=new Set([...next].map(id=>{const [i,j]=known.get(id);return series[i].data[j].value[0];}));
+        const values=[...new Set([...next].map(id=>{const [i,j]=known.get(id);return series[i].data[j].value[0];}))];
+        if(marked&&marked.length===values.length&&values.every((v,i)=>Object.is(v,marked[i])))return;
         chart.setOption({series:[{markLine:{silent:true,animation:false,symbol:'none',label:{show:false},
-            lineStyle:{color:'#64748b',width:2},data:[...values].map(xAxis=>({xAxis}))}}]});
+            lineStyle:{color:'#64748b',width:2},data:values.map(xAxis=>({xAxis}))}}]});
+        marked=values;
     });
     return {...selection,project(id){const where=known.get(id);if(!where)return null;return chart.convertToPixel({seriesIndex:where[0]},series[where[0]].data[where[1]].value);},
         resize(){chart.resize();},dispose(){selection.endSelection();chart.dispose();}};

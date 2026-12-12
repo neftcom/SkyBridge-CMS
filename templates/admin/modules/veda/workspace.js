@@ -6,7 +6,7 @@ import {mountAstrologyLayer} from './astrology-layer.js';
 import {localAnalysisAdapter,visualizerVendorController,visualizerVendorTimeline} from './renderer-shared.js';
 import {attachResultTabs} from './result-tabs.js';
 import {attachDiagramControls} from './diagram-controls.js';
-import {attachLayerChoices} from './analysis-presentation.js';
+import {attachLayerChoices,createSkySampleTable} from './analysis-presentation.js';
 import {attachAnalysisViews} from './analysis-views.js';
 import {attachSectionOverlay} from './section-overlay.js';
 import {attachTerrainPlan} from './terrain-plan.js';
@@ -51,7 +51,6 @@ function attachTimeline(root,models,panels,select,signal){
         play=root.querySelector('[data-sky-play]');
     if(!slider||!clock||!legend||!tbody||!previous||!next||!play)throw new Error('Observation controls unavailable');
     const o=models.observation,locale=vedaLocale(root.lang||document.documentElement.lang||'en');
-    const decimal=new Intl.NumberFormat(locale,{minimumFractionDigits:3,maximumFractionDigits:3,useGrouping:false});
     const coordinate=new Intl.NumberFormat(locale,{maximumFractionDigits:8,useGrouping:false});
     root.querySelector('[data-sky-source]').textContent=o.engine.provider+' '+o.engine.version+
         ' · WGS84 '+coordinate.format(Number(o.observer.latitude))+'°, '+coordinate.format(Number(o.observer.longitude))+'° · '+(o.mode==='topocentric-geometric'?root.dataset.modeTopocentric:root.dataset.modeGeocentric);
@@ -91,7 +90,8 @@ function attachTimeline(root,models,panels,select,signal){
             gridChanged=true;sectionTime.value='';if(stale)stale.hidden=false;if(viewStale)viewStale.hidden=false;
         },{signal});
     }
-    const count=models.timeline.frames.length,format=new Intl.NumberFormat(locale,{maximumFractionDigits:0});
+    const count=models.timeline.frames.length;
+    let renderSamples=createSkySampleTable(tbody,names,locale);
     slider.max=String(count-1);let timer=null,closed=false;
     function stop(){
         if(timer!==null){clearInterval(timer);timer=null;}
@@ -122,20 +122,10 @@ function attachTimeline(root,models,panels,select,signal){
         if(viewStale)viewStale.hidden=!gridChanged&&section?.dataset.sectionEpoch===String(v.epoch);
         previous.disabled=v.index===0;next.disabled=v.index===count-1;
         if(v.index===count-1)stop();
-        tbody.replaceChildren();
         const samples=byEpoch.get(v.epoch)??[];
         currentSun=samples.find(s=>s.body==='sun')??null;syncSolar();
         astrology(v.index);
-        for(const s of samples){
-            const tr=document.createElement('tr'),cell=document.createElement('td'),button=document.createElement('button');
-            button.type='button';button.textContent=names.get(s.body)??s.body;button.dataset.skyObject=s.object_id;
-            cell.append(button);tr.append(cell);
-            for(const value of [decimal.format(Number(s.altitude_degrees)),
-                s.azimuth_degrees===null?'—':decimal.format(Number(s.azimuth_degrees)),
-                s.distance_km===null?'—':format.format(Number(s.distance_km))]){
-                const td=document.createElement('td');td.textContent=value;tr.append(td);
-            }tbody.append(tr);
-        }
+        renderSamples(samples);
         root.dispatchEvent(new Event('veda:timeline'));
     });
     slider.addEventListener('input',()=>{stop();timeline.setFrame(Number(slider.value));},{signal});
@@ -155,7 +145,7 @@ function attachTimeline(root,models,panels,select,signal){
     const selected=section?.dataset.sectionEpoch;
     const initial=selected?models.timeline.frames.findIndex(f=>String(f.epoch)===selected):-1;
     if(!timeline.setFrame(initial>=0?initial:timeDisplay.initial()))throw new Error('Initial observation frame rejected');
-    return {...timeline,stop,dispose(){closed=true;stop();timeline.dispose();}};
+    return {...timeline,stop,dispose(){closed=true;stop();timeline.dispose();renderSamples=null;}};
 }
 
 // Only the owner site form exposes the reviewed face-to-lattice mapping.

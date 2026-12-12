@@ -1,16 +1,27 @@
 // SPDX-License-Identifier: MIT
 // Clock display never modifies the admitted UTC timeline or section epoch.
+// Reuse the formatter for the current locale and exact time zone. The
+// active device zone is still resolved on each device-clock request.
+export function createObservationTimeFormatter(locale='en'){
+    let lastZone=null,formatter=null;
+    return (epoch,mode,zone,deviceZone=undefined)=>{
+        const instant=new Date(epoch*1000);
+        if(!Number.isFinite(instant.getTime()))return '';
+        if(mode!=='observer'&&mode!=='device')return instant.toISOString();
+        try{
+            const timeZone=mode==='observer'?zone:deviceZone??Intl.DateTimeFormat().resolvedOptions().timeZone;
+            if(typeof timeZone!=='string'||!timeZone)return instant.toISOString();
+            if(lastZone!==timeZone){
+                lastZone=timeZone;formatter=null;
+                formatter=new Intl.DateTimeFormat(locale,{timeZone,year:'numeric',month:'2-digit',day:'2-digit',
+                    hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
+            }
+            return formatter?formatter.format(instant)+' · '+timeZone:instant.toISOString();
+        }catch{return instant.toISOString();}
+    };
+}
 export function observationTimeText(epoch,mode,zone,locale='en',deviceZone=undefined){
-    const instant=new Date(epoch*1000);
-    if(!Number.isFinite(instant.getTime()))return '';
-    if(mode!=='observer'&&mode!=='device')return instant.toISOString();
-    try{
-        const timeZone=mode==='observer'?zone:deviceZone??Intl.DateTimeFormat().resolvedOptions().timeZone;
-        if(typeof timeZone!=='string'||!timeZone)return instant.toISOString();
-        const text=new Intl.DateTimeFormat(locale,{timeZone,year:'numeric',month:'2-digit',day:'2-digit',
-            hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'}).format(instant);
-        return text+' · '+timeZone;
-    }catch{return instant.toISOString();}
+    return createObservationTimeFormatter(locale)(epoch,mode,zone,deviceZone);
 }
 export function observationInitialFrame(frames,now=Math.floor(Date.now()/1000)){
     if(!Array.isArray(frames)||!frames.length||!Number.isFinite(now)||
@@ -34,9 +45,12 @@ export function attachObservationTime(root,models,clock,locale,signal,stop){
         mode=form?.querySelector('[data-veda-clock-mode]'),zone=form?.querySelector('[data-veda-clock-zone]'),
         date=root.querySelector('[data-sky-date]'),today=root.querySelector('[data-sky-today]');
     let epoch=null,submitting=false;
+    const formatTime=createObservationTimeFormatter(locale);
     const update=value=>{
-        epoch=value;clock.textContent=observationTimeText(epoch,mode?.value,zone?.value,locale);
-        clock.title=new Date(epoch*1000).toISOString();
+        epoch=value;
+        const text=formatTime(epoch,mode?.value,zone?.value),title=new Date(epoch*1000).toISOString();
+        if(clock.textContent!==text)clock.textContent=text;
+        if(clock.title!==title)clock.title=title;
     };
     for(const field of [mode,zone])field?.addEventListener('change',()=>{if(epoch!==null)update(epoch);},{signal});
     if(date&&today&&form){

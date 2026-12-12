@@ -197,6 +197,34 @@ assert.deepEqual(ticks.map(t=>t.epoch),[100,200,300]);tc.dispose();assert.equal(
 assert.throws(()=>visualizerVendorTimeline({...timeline,frames:[...timeline.frames,{epoch:400,objects:[{panel:0,object_id:'a'}]}]},panels));
 console.log('VISUALIZER_VENDOR_TIMELINE=PASS');
 
+// Chart cursor updates are independent from point selection and series
+// order; equal x marks require no ECharts setOption call.
+{
+    const {visualizerECharts}=await import(new URL('renderer-echarts.js',base));
+    const options=[],actions=[];let disposed=false;
+    const engine={version:'6.1.0',init:()=>({setOption:v=>options.push(v),on(){},
+        dispatchAction:v=>actions.push(v),dispose(){disposed=true;}})};
+    const digest='a'.repeat(64),model={format:1,kind:'line',scene_sha256:digest,dataset_sha256:'b'.repeat(64),
+        title:'Fixture',x_label:'UTC',x_bounds:{min:'0',max:'20'},y_bounds:{min:'0',max:'20'},
+        series:[{label:'Sun',color:'#abcdef',points:[{object_id:'a',x:'10',y:'1'},{object_id:'b',x:'20',y:'2'}]},
+            {label:'Moon',color:'#123456',points:[{object_id:'c',x:'10',y:'3'}]}]};
+    const chart=visualizerECharts(engine,{},model),set=objects=>chart.setTimeObjects({scene_sha256:digest,objects});
+    assert(set(['a','c']));assert.equal(options.length,2);
+    for(let i=0;i<200;i++)assert(set(i%2?['a']:['c']));
+    assert.equal(options.length,2);
+    assert.deepEqual(options.at(-1).series[0].markLine.data,[{xAxis:10}]);
+    assert(chart.setSelection({scene_sha256:digest,selected:'a'}));
+    assert(chart.setSelection({scene_sha256:digest,selected:'c'}));
+    assert.equal(actions.length,3);assert.equal(options.length,2);
+    assert(set(['b','a']));assert.deepEqual(options.at(-1).series[0].markLine.data,[{xAxis:20},{xAxis:10}]);
+    assert(set(['a','b']));assert.equal(options.length,4);
+    assert(!set(['foreign']));assert.equal(options.length,4);
+    assert(set([]));assert.deepEqual(options.at(-1).series[0].markLine.data,[]);
+    assert(set([]));assert.equal(options.length,5);
+    chart.dispose();assert(disposed);assert(!set(['a']));
+}
+console.log('CORE_CHART_TIME_MARK_REUSE=PASS idle_updates=200 idle_setOption=0');
+
 // Fit the whole sphere only for the explicit overview/reset and keep
 // native pixel resolution within the shared GPU drawing-buffer budget.
 const fit=earthOverviewFitDistance({fovy:.6,aspectRatio:1},shells.zodiac);

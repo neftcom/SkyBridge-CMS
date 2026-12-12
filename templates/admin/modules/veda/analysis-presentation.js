@@ -125,3 +125,42 @@ export function keyedObjectChildren(container,focusAttribute){
         }
     };
 }
+
+// Retain one row per body/occurrence in the currently admitted timeline.
+// The button always names the exact sample of the active epoch, not the
+// body's sample from an earlier frame. Repeated visits reuse formatted
+// values; weak keys bind them to this observation's source sample objects.
+export function createSkySampleTable(tbody,names,locale){
+    const renderRows=keyedObjectChildren(tbody,'data-sky-object'),doc=tbody.ownerDocument;
+    const decimal=new Intl.NumberFormat(locale,{minimumFractionDigits:3,maximumFractionDigits:3,useGrouping:false});
+    const integer=new Intl.NumberFormat(locale,{maximumFractionDigits:0});
+    const formatted=new WeakMap(),parts=new WeakMap();
+    const text=(node,value)=>{const s=String(value);if(node.textContent!==s)node.textContent=s;};
+    return samples=>{
+        const occurrences=new Map();
+        renderRows(samples.map(sample=>{
+            const n=occurrences.get(sample.body)??0;
+            occurrences.set(sample.body,n+1);
+            return [JSON.stringify([sample.body,n]),[],()=>{
+                const tr=doc.createElement('tr'),cell=doc.createElement('td'),button=doc.createElement('button');
+                button.type='button';cell.append(button);tr.append(cell);
+                const values=Array.from({length:3},()=>doc.createElement('td'));
+                tr.append(...values);parts.set(tr,{button,values});return tr;
+            }];
+        }));
+        for(const [i,sample] of samples.entries()){
+            const {button,values}=parts.get(tbody.children[i]);
+            const raw=[sample.altitude_degrees,sample.azimuth_degrees,sample.distance_km];
+            let cached=formatted.get(sample);
+            if(!cached||raw.some((v,j)=>!Object.is(v,cached.raw[j]))){
+                cached={raw,values:[decimal.format(Number(raw[0])),
+                    raw[1]===null?'—':decimal.format(Number(raw[1])),
+                    raw[2]===null?'—':integer.format(Number(raw[2]))]};
+                formatted.set(sample,cached);
+            }
+            if(button.dataset.skyObject!==sample.object_id)button.dataset.skyObject=sample.object_id;
+            text(button,names.get(sample.body)??sample.body);
+            values.forEach((cell,j)=>text(cell,cached.values[j]));
+        }
+    };
+}

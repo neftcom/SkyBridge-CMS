@@ -72,3 +72,31 @@ def check_plane_retained(page, before):
     }""")
     page.evaluate('(index)=>fixture.timeline.setFrame(index)',before)
     print('VEDA_PLANE_DOM_REUSE=PASS')
+
+
+def check_sky_sample_table(page):
+    # The fixture has the same two bodies at every epoch, with distinct
+    # sample identities. A time change must retain rows, not their old IDs.
+    assert page.evaluate("""() => {
+        const tbody=document.querySelector('[data-sky-samples]'),saved=fixture.timeline.index();
+        const sampleAt=i=>fixture.models.samples.filter(s=>s.epoch===fixture.models.timeline.frames[i].epoch);
+        const first=sampleAt(saved),rows=[...tbody.children],buttons=rows.map(r=>r.querySelector('button'));
+        if(first.length!==rows.length||!rows.length)return false;
+        const byBody=new Map(first.map((s,i)=>[s.body,rows[i]]));
+        const obs=new MutationObserver(()=>{});
+        obs.observe(tbody,{subtree:true,childList:true,characterData:true,attributes:true});
+        for(let i=0;i<20;i++)if(!fixture.timeline.setFrame(saved)){obs.disconnect();return false;}
+        const idle=obs.takeRecords().length===0;
+        obs.disconnect();
+        const target=(saved+1)%fixture.models.timeline.frames.length;
+        buttons[0].focus();
+        if(!fixture.timeline.setFrame(target))return false;
+        const second=sampleAt(target),changed=[...tbody.children];
+        const exact=second.length===changed.length&&second.every((s,i)=>
+            changed[i]===byBody.get(s.body)&&changed[i].querySelector('button').dataset.skyObject===s.object_id);
+        const focused=document.activeElement===buttons[0];
+        const restored=fixture.timeline.setFrame(saved)&&first.every((s,i)=>
+            tbody.children[i]===rows[i]&&buttons[i].dataset.skyObject===s.object_id);
+        return idle&&exact&&focused&&restored;
+    }""")
+    print('VEDA_SKY_TABLE_REUSE=PASS')

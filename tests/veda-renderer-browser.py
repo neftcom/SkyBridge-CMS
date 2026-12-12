@@ -16,7 +16,7 @@ from urllib.request import urlopen
 
 from playwright.sync_api import sync_playwright
 from browser_runtime import executable
-from veda_viewport_browser import canvas_fits,check_cities
+from veda_viewport_browser import canvas_fits,check_cities,check_sky_sample_table
 from visualizer_camera_browser import check_independent_cameras, relief_files
 from veda_places_browser import city_markup, check_display, check_spatial_panel_controls, check_unified_scene, fixture_markup, LABELS
 from veda_solar_surface_browser import SOLAR_LABELS, add_solar_fixture, check_solar_surface
@@ -114,7 +114,7 @@ def browser_check(origin, model):
             assert model['observation']['terrain_surface']['faces'] == 8
             def frame(index):
                 assert page.evaluate('() => fixture.timeline.index()') == index
-                assert page.evaluate('() => Object.values(fixture.adapters).map(a=>a.timeObjects().length)') == [2,2,2]
+                assert page.evaluate('() => fixture.panels.map(a=>a.timeObjects().length)') == [2,2,2]
             frame(1)
             assert page.locator('[data-spatial-controls]').is_visible()
             assert page.locator('[data-spatial-panel="earth"]').is_visible()
@@ -201,13 +201,14 @@ def browser_check(origin, model):
             assert page.evaluate('() => [fixture.adapters.cesium.zodiacSectorCount(),fixture.adapters.three.zodiacSectorCount()]') == [12,12]
             assert page.evaluate('() => [fixture.adapters.cesium.aspectLinkCount(),fixture.adapters.three.aspectLinkCount()]') == [1,1]
             page.locator('[data-result-tab="samples"]').click()
+            check_sky_sample_table(page)
             page.locator('[data-sky-samples] button').first.click()
             assert page.evaluate('() => fixture.selection.key') == 'sky-point-0-0'
             assert page.evaluate('() => [fixture.adapters.cesium.selected(),fixture.adapters.three.selected()]') == ['sky-point-0-0'] * 2
             assert page.evaluate('''() => fixture.controller.select(0,{
                 observation_sha256:fixture.models.binding.observation_sha256,
                 scene_sha256:fixture.adapters.cesium.scene_sha256,selected:'face-0'})''')
-            assert page.evaluate('() => Object.values(fixture.adapters).map(a=>a.selected())') == ['face-0','face-0',None]
+            assert page.evaluate("() => ['cesium','three','chart'].map(k=>fixture.adapters[k].selected())") == ['face-0','face-0',None]
             frame(0)
             # Real renderer frustum -> native lattice -> one guarded form submission.
             assert len(page.evaluate('() => fixture.adapters.three.visibleSurfaceFaces()')) == 8
