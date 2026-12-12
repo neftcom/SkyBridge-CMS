@@ -39,8 +39,7 @@ return [
         if(count($in['longitudes'])>128) throw new InvalidArgumentException('varga_budget');
         $ids=cms_astrology_varga_ids();$rows=[];
         foreach($in['longitudes'] as $longitude) {
-            $signs=[];foreach($ids as $n) $signs[]=['division'=>$n,'sign'=>cms_astrology_varga_sign($longitude,$n)];
-            $rows[]=['longitude'=>$longitude,'signs'=>$signs];
+            $rows[]=['longitude'=>$longitude,'signs'=>cms_astrology_varga_map($longitude)];
         }
         return ['divisions'=>$ids,'rows'=>$rows];
     },
