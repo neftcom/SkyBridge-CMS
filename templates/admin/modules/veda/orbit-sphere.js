@@ -61,7 +61,7 @@ export function mountOrbitSphere(root,host,model,label){
         yaw=Number(root.dataset.orbitYaw);pitch=Number(root.dataset.orbitPitch);
     }
     const input=root.querySelector('[data-time-index]'),clock=root.querySelector('[data-time-label]');
-    let coast=[],frameId=0;
+    let coast=[],frameId=0,previousView=null,previousCoast=null,previousIndex=null;
     function draw(){
         frameId=0;
         const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
@@ -82,19 +82,34 @@ export function mountOrbitSphere(root,host,model,label){
             }
             return path;
         }
-        ring.setAttribute('r',scale*shell);globe.setAttribute('r',scale);
-        sky.setAttribute('d',paths(skyGrid,()=>true));
-        lines.setAttribute('d',paths(earthGrid,(_x,_y,z)=>z>=0));
-        land.setAttribute('d',paths(coast,(_x,_y,z)=>z>=0));
-        dots.replaceChildren();
-        const bodies=frames[Number(input?.value??0)]??[];
-        for(const body of bodies){
-            const [x,y,z]=project(body.position);
-            if(z<0&&Math.hypot(x,y)<scale)continue;
-            const dot=node('circle',{cx:x,cy:y,r:3,fill:body.color||'#97712b',stroke:'#fff','stroke-width':0.7},dots);
-            node('title',{},dot).textContent=body.label;
-            node('text',{x:x+4,y:y-3,'font-size':7,fill:'currentColor'},dots).textContent=body.label;
+        // A time-only update moves celestial bodies, not Earth-fixed
+        // reference geometry. Keep exact camera values (no rounding), and
+        // invalidate the coastline independently when its verified data arrives.
+        const viewChanged=!previousView||!Object.is(yaw,previousView[0])||
+            !Object.is(pitch,previousView[1])||!Object.is(zoom,previousView[2]);
+        if(viewChanged){
+            ring.setAttribute('r',scale*shell);globe.setAttribute('r',scale);
+            sky.setAttribute('d',paths(skyGrid,()=>true));
+            lines.setAttribute('d',paths(earthGrid,(_x,_y,z)=>z>=0));
         }
+        if(viewChanged||coast!==previousCoast){
+            land.setAttribute('d',paths(coast,(_x,_y,z)=>z>=0));
+            previousCoast=coast;
+        }
+        const index=Number(input?.value??0);
+        if(viewChanged||!Object.is(index,previousIndex)){
+            dots.replaceChildren();
+            const bodies=frames[index]??[];
+            for(const body of bodies){
+                const [x,y,z]=project(body.position);
+                if(z<0&&Math.hypot(x,y)<scale)continue;
+                const dot=node('circle',{cx:x,cy:y,r:3,fill:body.color||'#97712b',stroke:'#fff','stroke-width':0.7},dots);
+                node('title',{},dot).textContent=body.label;
+                node('text',{x:x+4,y:y-3,'font-size':7,fill:'currentColor'},dots).textContent=body.label;
+            }
+            previousIndex=index;
+        }
+        if(viewChanged)previousView=[yaw,pitch,zoom];
         const p=observer?project(unit(observer.longitude*rad,observer.latitude*rad)):null;
         here.setAttribute('visibility',p&&p[2]>=0?'visible':'hidden');
         if(p){here.setAttribute('cx',p[0]);here.setAttribute('cy',p[1]);}
