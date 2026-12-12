@@ -153,6 +153,67 @@ for(const [w,h,dpr] of [[3000,2400,3],[5000,1000,4],[720,900,3]]){
     assert.ok(ratio<=3&&Math.max(w,h)*ratio<=4096+1e-8&&w*h*ratio*ratio<=8*1024*1024+1e-6);
 }
 assert.ok(referenceSphereLines([0,0,0],1,144).every(line=>line.length===145));
+
+{
+    // Independent original scalar grid implementation, preserving operation
+    // order, signed zero, repeated endpoints and output ownership.
+    function scalarGrid(center,radius,segments=72){
+        if(!Array.isArray(center)||center.length!==3||!center.every(Number.isFinite)||!Number.isFinite(radius)||radius<=0)return [];
+        const point=(a,b)=>[center[0]+radius*Math.cos(b)*Math.cos(a),
+            center[1]+radius*Math.cos(b)*Math.sin(a),center[2]+radius*Math.sin(b)];
+        if(!Number.isInteger(segments)||segments<72||segments>144)return [];
+        const circle=fn=>Array.from({length:segments+1},(_,i)=>fn(i*2*Math.PI/segments));
+        const lines=[-60,-30,0,30,60].map(lat=>circle(a=>point(a,lat*Math.PI/180)));
+        for(let lon=0;lon<180;lon+=30){
+            const a=lon*Math.PI/180;
+            lines.push(circle(b=>point(a,b)));
+        }
+        return lines;
+    }
+    let seed=6217,comparisons=0,vertices=0;
+    const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+    for(let n=72;n<=144;n++)for(const [center,radius] of [
+        [[0,0,0],1],[[6378137,0,0],6378137*1.65],[[1e12,-1e12,0],1e-8],
+        [[-0,0,-0],Number.MIN_VALUE],[[0,0,0],Number.MAX_VALUE],
+        ...Array.from({length:9},()=>[Array.from({length:3},()=>(random()-.5)*1e9),10**(random()*18-9)])
+    ]){
+        const expected=scalarGrid(center,radius,n),actual=referenceSphereLines(center,radius,n);
+        assert.deepEqual(actual,expected);comparisons++;vertices+=actual.length*(n+1);
+    }
+    for(const args of [[null,1,72],[[0,0,0],0,72],[[0,0,Infinity],1,72],
+        [[0,0,0],1,71],[[0,0,0],1,145],[[0,0,0],1,72.5],[[0,0,0],NaN,72]])
+        assert.deepEqual(referenceSphereLines(...args),scalarGrid(...args));
+    const a=referenceSphereLines([0,0,0],1),b=referenceSphereLines([0,0,0],1);
+    a[0][0][0]=42;assert.deepEqual(b,scalarGrid([0,0,0],1));
+    assert.notEqual(a[0][1][0],42);
+    console.log('VEDA_REFERENCE_GRID_PARITY=PASS comparisons='+comparisons+' vertices='+vertices);
+    if(process.argv.includes('--benchmark-grid')){
+        const median=values=>[...values].sort((a,b)=>a-b)[Math.floor(values.length/2)];
+        for(const n of [72,108,144]){
+            let sink=0;
+            const run=(fn,rounds)=>{
+                const start=performance.now();
+                for(let i=0;i<rounds;i++){
+                    const lines=fn([6378137,i%31,0],1e7,n);
+                    sink+=lines[0][i%(n+1)][0];
+                }
+                return performance.now()-start;
+            };
+            run(scalarGrid,400);run(referenceSphereLines,400);
+            const before=[],after=[];
+            for(let i=0;i<7;i++){
+                if(i%2){after.push(run(referenceSphereLines,2000));before.push(run(scalarGrid,2000));}
+                else{before.push(run(scalarGrid,2000));after.push(run(referenceSphereLines,2000));}
+            }
+            assert.ok(Number.isFinite(sink));
+            const x=median(before),y=median(after);
+            console.log('VEDA_REFERENCE_GRID_BENCHMARK='+JSON.stringify({segments:n,rounds:2000,repetitions:7,
+                node:process.version,before_ms:x,after_ms:y,reduction_percent:100*(1-y/x),
+                scalar_trig_calls:55*(n+1),optimized_trig_calls:2*(n+1)+22}));
+        }
+    }
+}
+
 const timeSource=readFileSync(new URL('../templates/admin/modules/veda/time-display.js',import.meta.url),'utf8');
 const {observationTimeText,createObservationTimeFormatter,observationInitialFrame,observationDayFields}=await import('data:text/javascript;base64,'+Buffer.from(timeSource).toString('base64'));
 const winter=Date.parse('2026-01-15T12:00:00Z')/1000,summer=Date.parse('2026-07-15T12:00:00Z')/1000;
