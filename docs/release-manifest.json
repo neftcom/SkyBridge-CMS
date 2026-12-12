@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "e01a86cac68c8d722d1d30204f61551fe80832ce",
-  "local_candidate": "Unpublished core updater optimization checkpoint; batched PHP syntax checks, stage timing, and reduced duplicate core hashing; full server qualification pending.",
-  "inventory_sha256": "1b1c6aa70f918b29d71e4ae4ae965cfc976368b1816ecc6fad89972844f29a8b",
+  "base_code_commit": "bf7c7ba483d7c8cfa919a029667c115b55e44a84",
+  "local_candidate": "Unpublished core updater optimization checkpoint; durable switch synchronization, disposable rehearsal copies, exact unchanged SQLite comparison and targeted recovery tests; full server qualification pending.",
+  "inventory_sha256": "2b8fe9b813d555505eeffbbada778c9dfd8ca19de88abd7d7369dbfaf3a90076",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -3268,8 +3268,8 @@
     },
     {
       "path": "system/cli/update-agent-package-core.py",
-      "bytes": 20234,
-      "git_blob_sha1": "a560cd7ec110cf0064ad47e46db9810ebf8e39df"
+      "bytes": 20632,
+      "git_blob_sha1": "30eb69bfdb9d7983d5626ddaa16e523e0e41a1c1"
     },
     {
       "path": "system/cli/update-agent-package-daemon.py",
@@ -3278,8 +3278,8 @@
     },
     {
       "path": "system/cli/update-agent-package-data.py",
-      "bytes": 28991,
-      "git_blob_sha1": "aa7eee234fc4c2ca0f9bee78703c6cd250ccff59"
+      "bytes": 31555,
+      "git_blob_sha1": "1bfb047ed95da381582e9de93ddd5fded4a1146d"
     },
     {
       "path": "system/cli/update-agent-package-deployment.py",
@@ -3313,8 +3313,8 @@
     },
     {
       "path": "system/cli/update-agent-package-module-rehearsal.py",
-      "bytes": 21130,
-      "git_blob_sha1": "644aee1b0ce642dced66be4ab6d213a0d1fabc59"
+      "bytes": 21163,
+      "git_blob_sha1": "50c51aba1c918aabdd2e17078258e382ed94e6e8"
     },
     {
       "path": "system/cli/update-agent-package-module-switch.py",
@@ -3363,8 +3363,8 @@
     },
     {
       "path": "system/cli/update-agent-package-rehearsal.py",
-      "bytes": 10957,
-      "git_blob_sha1": "49851ee0438f3c3f0d83c628ebf5171dae28ec2e"
+      "bytes": 10979,
+      "git_blob_sha1": "23ec0fa4333a6d61e23f4072fd560de314e43e35"
     },
     {
       "path": "system/cli/update-agent-package-service.py",
@@ -3378,8 +3378,8 @@
     },
     {
       "path": "system/cli/update-agent-package-switch.py",
-      "bytes": 6972,
-      "git_blob_sha1": "8056de14f8d54dec3b7e2124eef2c92440368a8d"
+      "bytes": 7132,
+      "git_blob_sha1": "093c3f653dec7af6f3821e72aff7edc95aad10d7"
     },
     {
       "path": "system/cli/update-agent-package-transaction.py",
@@ -3388,8 +3388,8 @@
     },
     {
       "path": "system/cli/update-agent-package-vendor-rehearsal.py",
-      "bytes": 21858,
-      "git_blob_sha1": "21c7ed26d2abddce693e4af53cf773e1ec9b1658"
+      "bytes": 21891,
+      "git_blob_sha1": "74f77a1dc51b772a9ebc520b7a7e18a2b536b424"
     },
     {
       "path": "system/cli/update-agent-package-vendor.py",
@@ -12643,8 +12643,8 @@
     },
     {
       "path": "tests/update-agent-package-core.py",
-      "bytes": 9430,
-      "git_blob_sha1": "a26eb15eb7d7cc2a24642bdcad6e2dbbdfff2b02"
+      "bytes": 10449,
+      "git_blob_sha1": "60b86b9d218b561ac9efd8e694c98bc2a8b58ee4"
     },
     {
       "path": "tests/update-agent-package-daemon.py",
@@ -12718,8 +12718,8 @@
     },
     {
       "path": "tests/update-agent-package-rehearsal.py",
-      "bytes": 10153,
-      "git_blob_sha1": "21dd3260c03184d3af42a810626efb027767c9ed"
+      "bytes": 12106,
+      "git_blob_sha1": "044ce8622dd7494068c0ce44d17e4d6741cab7fa"
     },
     {
       "path": "tests/update-agent-package-runtime-fixture.py",
