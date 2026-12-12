@@ -21,7 +21,12 @@ function cms_astrology_longitude_units(string $angle): int {
 function cms_astrology_varga_sign(string $longitude,int $division): int {
     if (!in_array($division,cms_astrology_varga_ids(),true)) throw new InvalidArgumentException('invalid_division');
     $u=cms_astrology_longitude_units($longitude);$width=300000000000;
-    $sign=intdiv($u,$width);$within=$u%$width;$odd=$sign%2===0;
+    return cms_astrology_varga_sign_prepared(intdiv($u,$width),$u%$width,$division);
+}
+// Internal kernel: callers validate the snapshot and division before entry.
+// A complete D1-D60 map reuses the same exact integer longitude components.
+function cms_astrology_varga_sign_prepared(int $sign,int $within,int $division): int {
+    $width=300000000000;$odd=$sign%2===0;
     $part=intdiv($within*$division,$width);
     if ($division===30) {
         $bounds=$odd?[5,10,18,25,30]:[5,12,20,25,30];
@@ -46,6 +51,13 @@ function cms_astrology_varga_sign(string $longitude,int $division): int {
     };
     return $offset%12+1;
 }
+function cms_astrology_varga_map(string $longitude): array {
+    $u=cms_astrology_longitude_units($longitude);$width=300000000000;
+    $sign=intdiv($u,$width);$within=$u%$width;$rows=[];
+    foreach(cms_astrology_varga_ids() as $n)
+        $rows[]=['division'=>$n,'sign'=>cms_astrology_varga_sign_prepared($sign,$within,$n)];
+    return $rows;
+}
 
 // Only a canonical epoch and lunar longitude enter the traditional period
 // kernel. The supported birth interval matches the existing chart contract;
@@ -57,7 +69,8 @@ function cms_astrology_dasha_birth(int $epoch): float {
 }
 function cms_astrology_dasha_stamp(float $seconds): string {
     if (!is_finite($seconds)) throw new InvalidArgumentException('invalid_snapshot');
-    return (new DateTimeImmutable('@'.(int)round($seconds)))->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
+    // UTC formatting of the same rounded epoch, without per-endpoint objects.
+    return gmdate('Y-m-d\TH:i:s\Z',(int)round($seconds));
 }
 // Shared proportional period kernel for both nakshatra systems.
 // Existing Vimshottari date arithmetic is retained; no second scheduler.
