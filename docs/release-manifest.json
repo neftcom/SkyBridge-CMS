@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "18fcdfbbe04d14d5bb7c8a7d5b01257f351230ed",
-  "local_candidate": "Unpublished schema-70 optimization checkpoint; exact label-placement lower-bound pruning, reproducible parity and benchmark, isolated fallback browser context; full qualification pending.",
-  "inventory_sha256": "aaa446c78d791cea8acdfe726ae1f7f87d7c783cb09f732b5bad9fe369811c5d",
+  "base_code_commit": "e01a86cac68c8d722d1d30204f61551fe80832ce",
+  "local_candidate": "Unpublished core updater optimization checkpoint; batched PHP syntax checks, stage timing, and reduced duplicate core hashing; full server qualification pending.",
+  "inventory_sha256": "1b1c6aa70f918b29d71e4ae4ae965cfc976368b1816ecc6fad89972844f29a8b",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -23,8 +23,8 @@
     },
     {
       "path": ".github/workflows/update-centre-contracts.yml",
-      "bytes": 6669,
-      "git_blob_sha1": "64086d146f631fbf6ef9ee3e8686d6cbb3c24c95"
+      "bytes": 6735,
+      "git_blob_sha1": "d881286ef1ceedd710c21b4d5b39516444921efc"
     },
     {
       "path": ".gitignore",
@@ -708,8 +708,8 @@
     },
     {
       "path": "docs/tools/server-qualification.sh",
-      "bytes": 6537,
-      "git_blob_sha1": "38d9b78068809b9d61029db5b299093ea9978570"
+      "bytes": 6719,
+      "git_blob_sha1": "d7837b5bf5a3a7de511292edacdd6779770fd22b"
     },
     {
       "path": "docs/tools/sign-agent-control.py",
@@ -3243,8 +3243,8 @@
     },
     {
       "path": "system/cli/update-agent-executor.py",
-      "bytes": 29622,
-      "git_blob_sha1": "b0737191c6366cdb6d1dcaf205f7111c9fce0ee9"
+      "bytes": 29693,
+      "git_blob_sha1": "ba6a0ea965dbd3fc044f712182d94144bf1ebc6f"
     },
     {
       "path": "system/cli/update-agent-package-application.py",
@@ -3268,8 +3268,8 @@
     },
     {
       "path": "system/cli/update-agent-package-core.py",
-      "bytes": 19106,
-      "git_blob_sha1": "de302bab9ba5cf1ea3fe1c3ee42aaf346731297e"
+      "bytes": 20234,
+      "git_blob_sha1": "a560cd7ec110cf0064ad47e46db9810ebf8e39df"
     },
     {
       "path": "system/cli/update-agent-package-daemon.py",
@@ -7258,8 +7258,8 @@
     },
     {
       "path": "templates/admin/assets/spatial/renderer-location.js",
-      "bytes": 20391,
-      "git_blob_sha1": "a2b92ace00910bcf2037fc019e5fb2c1a0f6d126"
+      "bytes": 20709,
+      "git_blob_sha1": "c01e37e70281727767aef9d4d8f6b3e4b488553e"
     },
     {
       "path": "templates/admin/assets/spatial/renderer-shared.js",
@@ -9593,8 +9593,8 @@
     },
     {
       "path": "tests/acceptance-generic.py",
-      "bytes": 29542,
-      "git_blob_sha1": "645bc1fc4a5120c5d10f9801bfe3bc409f7e678b"
+      "bytes": 29402,
+      "git_blob_sha1": "61e36fd14ffec246c52661b8c664feffb76e4af7"
     },
     {
       "path": "tests/acceptance-runtime-tool.py",
@@ -11383,13 +11383,13 @@
     },
     {
       "path": "tests/gate-runner-test.py",
-      "bytes": 4349,
-      "git_blob_sha1": "182fdad706960b4a7138a006fb74c9d619e75d2d"
+      "bytes": 5696,
+      "git_blob_sha1": "37e4cc9148cd098ef7a73dcfb061657a69e9e8a9"
     },
     {
       "path": "tests/gate_runner.py",
-      "bytes": 4721,
-      "git_blob_sha1": "0c50596de05faf92c536ae17a80dbce02d32bf59"
+      "bytes": 6694,
+      "git_blob_sha1": "33d7df90a64f11512a4547f0727eaac8c5b66bda"
     },
     {
       "path": "tests/generic-install-access.php",
@@ -12643,8 +12643,8 @@
     },
     {
       "path": "tests/update-agent-package-core.py",
-      "bytes": 8201,
-      "git_blob_sha1": "1cc748b4378758055d57bbc2bee1e50f4da6535a"
+      "bytes": 9430,
+      "git_blob_sha1": "a26eb15eb7d7cc2a24642bdcad6e2dbbdfff2b02"
     },
     {
       "path": "tests/update-agent-package-daemon.py",
@@ -12878,8 +12878,8 @@
     },
     {
       "path": "tests/veda-observer-location.mjs",
-      "bytes": 19394,
-      "git_blob_sha1": "ef6267be38b123c774c05123e36ea5e39da59f85"
+      "bytes": 22683,
+      "git_blob_sha1": "bc15f5b943e4704a0c037d8f3370017bf33ae93e"
     },
     {
       "path": "tests/veda-observer-stage.php",
