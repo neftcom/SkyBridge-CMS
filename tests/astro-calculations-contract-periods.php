@@ -63,4 +63,53 @@ astro_contract_check(mod_astro_calculations__vimshottari(['profile'=>['id'=>'wes
 $rows=astro_contract_batch($vop,[$in,array_replace($in,['moon_longitude'=>'120.0000000000'])]);
 astro_contract_check(count($rows)===2&&$rows[0]===astro_contract_traditional($vop,$in,null,1),'Typed period batch');
 echo "ASTRO_DASHA_PARITY=PASS cases=$cases\n";
+
+
+// Reference digest from the scalar pre-optimization implementation. Check
+// every representable neighbour of every division boundary, unequal D30
+// boundaries, and a deterministic sample of interior angles.
+{
+    $units=[];$width=300000000000;
+    for($sign=0;$sign<12;++$sign) {
+        foreach([1,2,3,4,7,9,10,12,16,20,24,27,30,40,45,60] as $division)
+            for($i=0;$i<=$division;++$i) {
+                $edge=$sign*$width+intdiv($i*$width,$division);
+                foreach([-1,0,1] as $delta) if($edge+$delta>=0&&$edge+$delta<12*$width) $units[$edge+$delta]=true;
+            }
+        foreach([5,10,12,18,20,25] as $d) foreach([-1,0,1] as $delta) $units[$sign*$width+$d*10000000000+$delta]=true;
+    }
+    for($i=0;$i<2048;++$i) $units[($i*137507764051)%($width*12)]=true;
+    ksort($units,SORT_NUMERIC);
+    $longitudes=array_map(static fn(int $u):string=>sprintf('%d.%010d',intdiv($u,10000000000),$u%10000000000),array_keys($units));
+    $hash=hash_init('sha256');$count=0;
+    foreach(array_chunk($longitudes,128) as $chunk) {
+        $table=astro_contract_traditional('varga_table',['longitudes'=>$chunk],null,1);
+        astro_contract_check($table['divisions']===[1,2,3,4,7,9,10,12,16,20,24,27,30,40,45,60]&&
+            array_column($table['rows'],'longitude')===$chunk,'Prepared varga table order and division contract');
+        foreach($table['rows'] as $row) {
+            foreach($row['signs'] as $r) astro_contract_check($r['sign']===cms_astrology_varga_sign($row['longitude'],$r['division']),'Prepared and scalar varga parity');
+            hash_update($hash,json_encode($row,JSON_THROW_ON_ERROR)."\n");++$count;
+        }
+    }
+    astro_contract_check($count===7447&&hash_final($hash)==='2320f2d2d9a5d9fc2d98b34c1a73f8e63cb17dec1646717e80372b69f1c96229','Pre-optimization varga digest');
+    foreach(['360.0000000000','NaN','0','-0.0000000001','00.0000000000','0.00000000000','1e-10',' 0.0000000000'] as $lon)
+        $reject(fn()=>astro_contract_traditional('varga_table',['longitudes'=>['0.0000000000',$lon]],null,1));
+    echo 'ASTRO_VARGA_PREPARED=PASS longitudes='.$count.' divisions='.($count*16)."\n";
+    // Compare the UTC formatter directly to the former object-based path,
+    // including negative epochs, half-second ties and a non-UTC default zone.
+    $zone=date_default_timezone_get();$stamps=0;
+    try {
+        foreach(['UTC','Asia/Kathmandu','America/New_York'] as $z) {
+            date_default_timezone_set($z);
+            foreach([-11676096000,-2208988800,-86400,-1,0,1,946728000,1709251200,13601087999,18000000000] as $epoch)
+                foreach([-0.51,-0.5,-0.49,0.0,0.49,0.5,0.51] as $delta) {
+                    $seconds=$epoch+$delta;
+                    $old=(new DateTimeImmutable('@'.(int)round($seconds)))->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
+                    astro_contract_check(cms_astrology_dasha_stamp($seconds)===$old,'Exact UTC period stamp');++$stamps;
+                }
+        }
+    } finally {date_default_timezone_set($zone);}
+    echo 'ASTRO_DASHA_UTC_FORMAT=PASS stamps='.$stamps."\n";
+}
+
 echo "ASTRO_MODULE_CONTRACT=PASS\n";
