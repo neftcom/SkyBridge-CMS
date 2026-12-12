@@ -160,7 +160,9 @@ export function attachVisualizerTimeline(wrapper) {
             e.setAttribute('data-time-active','true');active.push(e);
         }
         index=next;input.value=String(index);
-        output.textContent=new Date(frame.epoch*1000).toISOString().replace('T',' ').replace('.000Z',' UTC');
+        const utc=new Date(frame.epoch*1000).toISOString();
+        output.title=utc;
+        output.textContent=utc.replace('T',' ').replace('.000Z',' UTC');
         for(const button of wrapper.querySelectorAll('[data-time-step]'))
             button.disabled=index+Number(button.dataset.timeStep)<0||index+Number(button.dataset.timeStep)>=model.frames.length;
     }

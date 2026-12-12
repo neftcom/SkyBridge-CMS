@@ -88,13 +88,32 @@ const change=(key,value)=>{const c=get(key);Object.assign(c,value);c.dispatchEve
 const root={querySelector:()=>({querySelector:get})};
 const prevDocument=globalThis.document;globalThis.document={createElement:()=>({textContent:''})};
 const controller=new AbortController();
-const display=()=>({links:[],ring:null,house:null,setAspectLinks(v){this.links=v;return true;},
-    setZodiacRing(v){this.ring=v;return true;},setHouseRing(v){this.house=v;return true;}});
+const display=()=>({links:[],ring:null,house:null,ringCalls:0,houseCalls:0,failHouse:false,setAspectLinks(v){this.links=v;return true;},
+    setZodiacRing(v){this.ringCalls++;this.ring=v;return true;},setHouseRing(v){this.houseCalls++;
+        if(v!==null&&this.failHouse)return false;this.house=v;return true;}});
 const panels=[display(),display()];
 try {
     get('[data-astrology-zodiac]').value='tropical';get('[data-house-system]').value='equal';
     const update=mountAstrologyLayer(root,model,panels,new Map(),'en',controller.signal);
     update(0);assert(panels.every(p=>p.links.length===1&&p.ring&&p.house));
+    assert(panels.every(p=>p.ringCalls===1&&p.houseCalls===1));
+    for(let i=0;i<200;i++)update(0);
+    assert(panels.every(p=>p.ringCalls===1&&p.houseCalls===1));
+    change('[data-aspect-toggle]',{checked:false});
+    change('[data-aspect-toggle]',{checked:true});
+    assert(panels.every(p=>p.ringCalls===1&&p.houseCalls===1));
+    change('[data-astrology-zodiac]',{value:'lahiri'});
+    assert(panels.every(p=>p.ringCalls===2&&p.houseCalls===2));
+    change('[data-astrology-zodiac]',{value:'tropical'});
+    assert(panels.every(p=>p.ringCalls===3&&p.houseCalls===3));
+    panels[1].failHouse=true;
+    change('[data-house-system]',{value:'whole-sign'});
+    assert(panels.every(p=>p.house===null));
+    assert.equal(get('[data-house-status]').hidden,false);
+    panels[1].failHouse=false;update(0);
+    assert(panels.every(p=>p.house&&p.ringCalls===3));
+    change('[data-house-system]',{value:'equal'});
+    console.log('VEDA_RING_PRESENTATION_REUSE=PASS unchanged_frames=200 independent_controls_and_retry');
     change('[data-zodiac-toggle]',{checked:false});assert(panels.every(p=>p.ring===null&&p.house));
     change('[data-aspect-toggle]',{checked:false});assert(panels.every(p=>p.links.length===0&&p.house));
     assert.equal(get('[data-astrology-aspects]').children.length,1);

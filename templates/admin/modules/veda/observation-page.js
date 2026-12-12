@@ -18,7 +18,12 @@ export function attachObservationPage(doc){
         if(!event.target.matches('form[data-astro-method]'))return;
         const observer=doc.querySelector('form[data-veda-location]');
         if(!observer)return;
-        const utc=doc.querySelector('[data-sky-clock]')?.title;
+        // A failed WebGL startup can leave an inactive native clock in the
+        // markup. Transfer the time from the actual displayed timeline.
+        const workspace=doc.querySelector('[data-visualizer-workspace]');
+        const clock=workspace?.dataset.rendererState==='ready'?workspace.querySelector('[data-sky-clock]'):
+            doc.querySelector('[data-visualizer-fallback] [data-time-label]');
+        const utc=clock?.title;
         event.formData.set('local_time',utc?utc.slice(0,19):observer.elements.sky_start.value);
         for(const key of ['latitude','longitude'])event.formData.set(key,observer.elements['sky_'+key].value);
     },true);

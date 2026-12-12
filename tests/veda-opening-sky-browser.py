@@ -149,7 +149,16 @@ def check(page, url):
     print('OBSERVATION_LAYER_CHOICES=PASS preview cities and relief, globe dependencies, tracks and projected body rays after recalculation')
     print('OPENING_SKY_POSITION=PASS initial celestial bodies, denied GPS, retry, manual update, same guest document and stage')
 
-    check_native_fallback(page, url)
+    # The caller continues with the successful positioned scene. Failure
+    # injection must not leave its routes, UTC cursor or observer changed.
+    fallback_page = page.context.new_page()
+    try:
+        fallback_page.add_init_script("""Object.defineProperty(navigator,'geolocation',{value:{
+            getCurrentPosition(success, failure){window.positionFix=success;window.positionFailure=failure;}
+        }});""")
+        check_native_fallback(fallback_page, url)
+    finally:
+        fallback_page.close()
 
 
 def check_native_fallback(page, url):
@@ -217,6 +226,22 @@ def check_native_fallback(page, url):
     assert int(fallback.locator('[data-time-index]').input_value())==1
     page.wait_for_function("s=>document.querySelector('[data-site-sky] [data-orbit-sphere] g').innerHTML!==s",arg=previous)
     assert sky.is_visible()
+    # Read the expected epoch from the admitted server model, independently
+    # of the clock's formatted display. The actual formdata event must
+    # transfer that frame rather than the beginning of the observation.
+    assert page.evaluate("""() => {
+        const timeline=document.querySelector('[data-visualizer-fallback] [data-visualizer-timeline]');
+        const index=Number(timeline.querySelector('[data-time-index]').value);
+        const epoch=JSON.parse(timeline.dataset.timeline).frames[index].epoch;
+        const expected=new Date(epoch*1000).toISOString();
+        const clock=timeline.querySelector('[data-time-label]');
+        const form=document.querySelector('form[data-astro-method][action*="/prashna"]');
+        if(!form||clock.title!==expected)return false;
+        const values=new FormData(form);
+        return values.get('local_time')===expected.slice(0,19) &&
+            Number(values.get('latitude'))===51.48 && Number(values.get('longitude'))===0;
+    }""")
+    print('SKY_FALLBACK_UTC_TRANSFER=PASS exact active epoch and observer')
     print('SKY_DURING_STARTUP_AND_WEBGL_FAILURE=PASS interactive orbit, zoom and linked calculated UTC frames')
 
 
