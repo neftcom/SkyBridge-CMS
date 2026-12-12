@@ -63,27 +63,38 @@ void main(){
     gl_FragColor=vec4(strokeColor,alpha);
     #include <colorspace_fragment>
 }`;
-const corners=[0,-1,0,1,1,-1,1,-1,0,1,1,1];
+// Both triangles share two vertices. The index order expands to exactly
+// the previous six shader inputs, with the same winding and interpolation.
+const corners=[0,-1,0,1,1,-1,1,1];
+const verticesPerSegment=4;
 // Keep exact-sized GPU buffers while the non-degenerate segment count is
 // unchanged. Picking still uses the original (double precision) endpoints.
 function strokeGeometry(T,segments,previous=null){
     let count=0;
     for(const [a,b] of segments)if(!a.equals(b))++count;
-    const reuse=previous?.getAttribute('position').count===count*6;
+    const reuse=previous?.getAttribute('position').count===count*verticesPerSegment;
     const g=reuse?previous:new T.BufferGeometry();
     if(!reuse){
-        g.setAttribute('position',new T.BufferAttribute(new Float32Array(count*18),3).setUsage(T.DynamicDrawUsage));
-        g.setAttribute('strokeEnd',new T.BufferAttribute(new Float32Array(count*18),3).setUsage(T.DynamicDrawUsage));
-        const sides=new Float32Array(count*12);
-        for(let i=0;i<count;i++)sides.set(corners,i*12);
+        g.setAttribute('position',new T.BufferAttribute(new Float32Array(count*12),3).setUsage(T.DynamicDrawUsage));
+        g.setAttribute('strokeEnd',new T.BufferAttribute(new Float32Array(count*12),3).setUsage(T.DynamicDrawUsage));
+        const sides=new Float32Array(count*8);
+        // 0xffff is the reserved WebGL2 restart index, not a vertex.
+        const indices=count<16384?new Uint16Array(count*6):new Uint32Array(count*6);
+        for(let i=0;i<count;i++){
+            sides.set(corners,i*8);
+            const v=i*verticesPerSegment,k=i*6;
+            indices[k]=v;indices[k+1]=v+1;indices[k+2]=v+2;
+            indices[k+3]=v+2;indices[k+4]=v+1;indices[k+5]=v+3;
+        }
         g.setAttribute('strokeCorner',new T.BufferAttribute(sides,2));
+        g.setIndex(new T.BufferAttribute(indices,1));
     }
     const start=g.getAttribute('position'),end=g.getAttribute('strokeEnd');
     let offset=0,startChanged=false,endChanged=false;
     for(const [a,b] of segments){
         if(a.equals(b))continue;
         const ax=Math.fround(a.x),ay=Math.fround(a.y),az=Math.fround(a.z),bx=Math.fround(b.x),by=Math.fround(b.y),bz=Math.fround(b.z);
-        for(let i=0;i<6;i++,offset+=3){
+        for(let i=0;i<verticesPerSegment;i++,offset+=3){
             if(!Object.is(start.array[offset],ax)||!Object.is(start.array[offset+1],ay)||!Object.is(start.array[offset+2],az)){
                 start.setXYZ(offset/3,ax,ay,az);startChanged=true;
             }
