@@ -88,14 +88,16 @@ function cms_astrology_classical_positions(array $positions,bool $complete): arr
 }
 // General sign-level classification; the consuming method sets its scores.
 function cms_astrology_varga_dignities(string $body,array $signs,array $natal): array {
-    cms_astrology_classical_body($body);$positions=cms_astrology_classical_positions($natal,true);
+    $def=cms_astrology_classical_body($body);$positions=cms_astrology_classical_positions($natal,true);
     if(!array_is_list($signs)||!$signs||count($signs)>16) throw new InvalidArgumentException('invalid_snapshot');
-    $rows=[];
+    $rows=[];$relations=[];
     foreach($signs as $sign) {
-        $ruler=cms_astrology_classical_ruler($sign);$conditions=cms_astrology_classical_conditions($body,$sign);
-        if($conditions['moolatrikona']) $condition='moolatrikona';
-        elseif($conditions['domicile']) $condition='own';
-        else $condition=cms_astrology_compound_relation($body,$ruler,$positions[$body],$positions[$ruler])['condition'];
+        $ruler=cms_astrology_classical_ruler($sign);
+        // This convention uses only moolatrikona and domicile, not the
+        // unused exaltation, fall and detriment fields of the full table.
+        if($def['moola']===(int)$sign) $condition='moolatrikona';
+        elseif($body===$ruler) $condition='own';
+        else $condition=$relations[$ruler]??=cms_astrology_compound_relation($body,$ruler,$positions[$body],$positions[$ruler])['condition'];
         $rows[]=['sign'=>$sign,'ruler'=>$ruler,'condition'=>$condition];
     }
     return ['rows'=>$rows];
