@@ -74,5 +74,39 @@ if(($argv[1]??'')==='provider') {
     $timeline=cms_visualizer_sky_timeline($r,null,$options,
         ['altitude_title'=>'Altitude (degrees)','elapsed_seconds'=>'Elapsed seconds','description'=>'Verified provider']);
     track_check(count($timeline['timeline']['frames'])===3&&$timeline['engine']===$r['engine'],'Verified provider shared time cursor');
+    // Shared exact geocentric samples across verified provider instances.
+    // The local observer and the requested body order never become cache keys.
+    $cache=new ReflectionProperty(CmsAstronomyCandidate::class,'equatorialCache');
+    $cache->setValue(null,[]);
+    $p=new CmsAstronomyCandidate();$q=new CmsAstronomyCandidate();$epoch=$in['start_utc'];
+    $sun=$p->equatorialSample($epoch,['sun']);
+    $mixed=$q->equatorialSample($epoch,['moon','sun','mars']);
+    $stored=$cache->getValue();
+    track_check(count($stored)===1&&array_keys($stored[$epoch]['positions'])===['sun','moon','mars'],
+        'One exact epoch retains only the union of requested bodies');
+    track_check($mixed['positions'][1]===$sun['positions'][0]&&
+        array_column($mixed['positions'],'body')===['moon','sun','mars'],'Retain exact results and requested order');
+    foreach($mixed['positions'] as $row) {
+        $raw=\Astronomy\Horizon::equatorialOf(\Astronomy\Body::from($row['body']),(float)$mixed['jd_tt']);
+        track_check($row['right_ascension_degrees']===cms_astronomy_decimal($raw->rightAscension)&&
+            $row['declination_degrees']===cms_astronomy_decimal($raw->declination)&&
+            $row['distance_km']===($raw->distanceKm===null?null:cms_astronomy_decimal($raw->distanceKm)),
+            'Exact independent pinned provider body result');
+    }
+    $copy=$mixed;$copy['positions'][1]['right_ascension_degrees']='corrupt';
+    track_check($p->equatorialSample($epoch,['moon','sun','mars'])===$mixed&&$cache->getValue()===$stored,
+        'Returned arrays cannot modify cached positions');
+    track_reject(fn()=>$q->equatorialSample($epoch,['sun','sun']));
+    track_reject(fn()=>$q->equatorialSample($epoch,['earth']));
+    track_reject(fn()=>$q->equatorialSample(PHP_INT_MAX,['sun']));
+    // Unique timestamps exercise the actual FIFO, not a synthetic cache state.
+    for($i=1;$i<=512;++$i) {
+        $p->equatorialSample($epoch+$i,['sun']);
+        track_check(count($cache->getValue())<=512,'Equatorial cache bounded');
+    }
+    track_check(!isset($cache->getValue()[$epoch])&&count($cache->getValue())===512,
+        'Oldest epoch evicted without renumbering timestamps');
+    track_check($q->equatorialSample($epoch,['sun'])===$sun,'Exact recomputation after eviction');
+    echo "ASTRO_EQUATORIAL_CACHE=PASS epochs=512\n";
     echo "ASTRO_OBSERVER_TRACK_PROVIDER=PASS\n";
 }

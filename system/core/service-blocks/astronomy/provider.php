@@ -5,6 +5,8 @@
 final class CmsAstronomyCandidate {
     private static ?string $loadedRoot=null;
     private static ?array $verified=null;
+    private const EQUATORIAL_CACHE_EPOCHS=512;
+    private static array $equatorialCache=[];
     private array $pin;
     private string $digest;
     public function __construct(?string $root=null) {
@@ -111,20 +113,34 @@ final class CmsAstronomyCandidate {
 
     public function equatorialSample(int $utc,array $bodies): array {
         cms_astronomy_targets($bodies);
-        [$tt,$ut]=$this->timeAndAyanamsa($utc,'none');
-        $gast=\Astronomy\Time::apparentSiderealTime($ut);
+        // One verified provider per PHP request/process. Only exact UTC and
+        // geocentric body positions are retained, never observer or ACL data.
+        $entry=self::$equatorialCache[$utc]??null;
+        if($entry===null) {
+            [$tt,$ut]=$this->timeAndAyanamsa($utc,'none');
+            $gast=\Astronomy\Time::apparentSiderealTime($ut);
+            $entry=['tt'=>$tt,'time'=>['jd_tt'=>cms_astronomy_decimal($tt),
+                'jd_ut1'=>cms_astronomy_decimal($ut),'gast_degrees'=>cms_astronomy_decimal($gast)],'positions'=>[]];
+        }
         $positions=[];
         foreach($bodies as $body) {
-            $p=\Astronomy\Horizon::equatorialOf(\Astronomy\Body::from($body),$tt);
-            $positions[]=['body'=>$body,'right_ascension_degrees'=>cms_astronomy_decimal($p->rightAscension),
-                'declination_degrees'=>cms_astronomy_decimal($p->declination),
-                'distance_km'=>$p->distanceKm===null?null:cms_astronomy_decimal($p->distanceKm)];
+            if(!isset($entry['positions'][$body])) {
+                $p=\Astronomy\Horizon::equatorialOf(\Astronomy\Body::from($body),$entry['tt']);
+                $entry['positions'][$body]=['body'=>$body,'right_ascension_degrees'=>cms_astronomy_decimal($p->rightAscension),
+                    'declination_degrees'=>cms_astronomy_decimal($p->declination),
+                    'distance_km'=>$p->distanceKm===null?null:cms_astronomy_decimal($p->distanceKm)];
+            }
+            $positions[]=$entry['positions'][$body];
         }
+        // Publish only a completed sample, with a bounded FIFO of exact
+        // epochs. Unset preserves integer timestamp keys, unlike array_shift.
+        if(!isset(self::$equatorialCache[$utc])&&count(self::$equatorialCache)>=self::EQUATORIAL_CACHE_EPOCHS)
+            unset(self::$equatorialCache[array_key_first(self::$equatorialCache)]);
+        self::$equatorialCache[$utc]=$entry;
         // Keep the older identity contract: its frame identifies the
         // ephemeris source; this result explicitly identifies its own axes.
         return ['engine'=>$this->angularIdentity(),'equatorial_frame'=>'apparent-geocentric-true-equator-of-date',
-            'utc'=>$utc,'jd_tt'=>cms_astronomy_decimal($tt),'jd_ut1'=>cms_astronomy_decimal($ut),
-            'gast_degrees'=>cms_astronomy_decimal($gast),'positions'=>$positions];
+            'utc'=>$utc]+$entry['time']+['positions'=>$positions];
     }
     public function angularSample(int $utc,string $ayanamsa,array $bodies): array {
         cms_astronomy_targets($bodies);

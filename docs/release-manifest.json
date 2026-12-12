@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "bb5d32800a8925b3356a7b7a2730592b3319070b",
-  "local_candidate": "Unpublished work-branch visualizer audit checkpoint; reuse prepared geodesic coefficients in horizon sampling without unused arrival-azimuth normalization; full qualification pending.",
-  "inventory_sha256": "76efa52479e0a00a0b4e1d7b78d42fdb15e338f38300a6776dc7a2d0a025fe3f",
+  "base_code_commit": "f6a8211c7d59cfbfc88320f72113130de88ff164",
+  "local_candidate": "Unpublished work-branch optimization checkpoint; bounded exact per-epoch equatorial provider reuse; full native qualification pending.",
+  "inventory_sha256": "6eda07fd4e177d079a805113594e88200412aca2d87e5aedc808aef30a952666",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -938,8 +938,8 @@
     },
     {
       "path": "docs/visualizer.md",
-      "bytes": 47808,
-      "git_blob_sha1": "5b610ae31f7061a1cc2e524715f8a26a18fa2f35"
+      "bytes": 48292,
+      "git_blob_sha1": "ca94b85d77be81b33fd0d1d55dc275468a8aaf58"
     },
     {
       "path": "downloads/README.md",
@@ -5293,8 +5293,8 @@
     },
     {
       "path": "system/core/service-blocks/astronomy/provider.php",
-      "bytes": 11592,
-      "git_blob_sha1": "9efb7fd37bab9f1a9da7aa52c5ff6d509d65d6c6"
+      "bytes": 12568,
+      "git_blob_sha1": "cbd1e7a084a1fbfbb2f828063deba44593ab66e3"
     },
     {
       "path": "system/core/service-blocks/astronomy/sampled-extrema.php",
@@ -10068,8 +10068,8 @@
     },
     {
       "path": "tests/astro-observer-track.php",
-      "bytes": 6293,
-      "git_blob_sha1": "cfaab4c04acae76af2ca297ac64efaccd739ae1f"
+      "bytes": 8646,
+      "git_blob_sha1": "21cb2474fb6ee1977a6eb0a455f35d852d939fc1"
     },
     {
       "path": "tests/astro-panchang.php",
