@@ -150,7 +150,7 @@ def run(php, bindir, work, browser=False, sqlite_php=None, archive=None, sha256=
             modules = sql('SELECT count(*) FROM cms_site.core_module_schema', dbname)
             assert int(modules) == len(preview['context']['modules'])
             assert (int(modules) > 0) == (dbname != 'clean_basic')
-            assert sql('SELECT version FROM cms_site.core_schema_migrations WHERE checkpoint_id IS NULL ORDER BY version', dbname) == '70'
+            assert sql('SELECT count(*) FROM cms_site.core_schema_migrations', dbname) == '0'
             assert sql('SELECT count(*) FROM cms_site.core_database_updates', dbname) == '0'
             install('prepare', target, receipt, succeeds=False)
             assert install('verify', target, receipt) == preview
@@ -281,6 +281,8 @@ def run(php, bindir, work, browser=False, sqlite_php=None, archive=None, sha256=
                 configure(success=False)
                 print('clean_pending existing owner and settings preserved; pages initialized once PASS', flush=True)
             print(f'{dbname} owner=1 theme={template_id} active_modules={len(enabled)} retry=protected PASS', flush=True)
+            assert sql('SELECT count(*) FROM cms_site.core_schema_migrations', dbname) == '0'
+            assert sql('SELECT count(*) FROM cms_site.core_database_updates', dbname) == '0'
             print(f"{dbname} schema=70 tables={tables} modules={modules} update_history=0 PASS", flush=True)
         # The web wizard starts at an empty database. A reviewed preview rolls back all DDL.
         from install_database_web import exercise_installer
@@ -296,6 +298,7 @@ def run(php, bindir, work, browser=False, sqlite_php=None, archive=None, sha256=
         exercise_installer(php, work, fixture_root, env, approved, passwords, OWNER, RUNTIME, browser)
         assert sql('SELECT count(*) FROM cms_site.core_site_owner', 'clean_wizard') == '1'
         assert int(sql('SELECT count(*) FROM cms_site.core_pages', 'clean_wizard')) == veda_page_count
+        assert sql('SELECT count(*) FROM cms_site.core_schema_migrations', 'clean_wizard') == '0'
         assert sql('SELECT count(*) FROM cms_site.core_database_updates', 'clean_wizard') == '0'
         if sqlite_php is not None or command([php,'-r',"echo (int)in_array('sqlite',PDO::getAvailableDrivers());"],environ=env).stdout=='1':
             exercise_installer(sqlite_php or php, work, fixture_root, env, None, passwords, OWNER, RUNTIME, browser)

@@ -86,4 +86,6 @@ def exercise_installer(php, work, root, env, receipt, passwords, owner, runtime,
             with sqlite3.connect(database) as db:
                 assert db.execute('PRAGMA user_version').fetchone() == (70,)
                 assert db.execute('SELECT count(*) FROM core_site_owner').fetchone() == (1,)
+                assert db.execute('SELECT count(*) FROM core_schema_migrations').fetchone() == (0,)
+                assert db.execute('SELECT count(*) FROM core_database_updates').fetchone() == (0,)
     print(f'WEB_INSTALLER=PASS engine={engine} template=veda schema=70 chromium={browser}', flush=True)

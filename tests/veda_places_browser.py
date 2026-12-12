@@ -143,7 +143,8 @@ def check_spatial_panel_controls(page):
 def check_analysis_views(page):
     # All top views share the same exact model and renderer objects. The
     # lower row remembers its choice independently for each representation.
-    page.evaluate("() => {window.beforeView=[fixture.adapters.cesium,fixture.adapters.three,fixture.adapters.chart]}")
+    # Independent asynchronous renderer loading does not prescribe insertion order.
+    page.evaluate("() => {window.beforeView={cesium:fixture.adapters.cesium,three:fixture.adapters.three,chart:fixture.adapters.chart}}")
     before=page.evaluate('() => fixture.timeline.index()')
     tabs=lambda:page.locator('[data-result-tab]:visible').evaluate_all('(rows)=>rows.map(t=>t.dataset.resultTab)')
     view=lambda key:page.locator('[data-view-tab="'+key+'"]').click()
@@ -255,7 +256,7 @@ def check_analysis_views(page):
     assert page.locator('[data-result-panel="samples"]').is_visible()
     view('sphere')
     assert page.locator('[data-result-panel="positions"]').is_visible()
-    assert page.evaluate('() => Object.values(fixture.adapters).every((a,i)=>a===window.beforeView[i])')
+    assert page.evaluate('() => Object.keys(fixture.adapters).length===3 && Object.entries(window.beforeView).every(([name,a])=>a && fixture.adapters[name]===a)')
     assert page.evaluate('() => fixture.timeline.index()')==before
     lower('layers')
     print('VEDA_ANALYSIS_CONTEXT_BROWSER=PASS')

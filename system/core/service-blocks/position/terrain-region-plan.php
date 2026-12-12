@@ -28,17 +28,27 @@ function cms_position_terrain_region_clip(array $rects,int $x,int $y,int $nx,int
 // Count the union of closed integer node rectangles, without allocating
 // one element per node or double counting overlapping source footprints.
 function cms_position_terrain_region_coverage(array $rects,int $rows): int {
+    if($rows<=0||!$rects) return 0;
+    $edges=[0=>true,$rows=>true];$intervals=[];
+    foreach($rects as $r) {
+        $lo=max(0,$r['y0']);$hi=min($rows,$r['y1']+1);
+        if($lo>=$hi) continue;
+        $edges[$lo]=true;$edges[$hi]=true;
+        $intervals[]=[$r['x0'],$r['x1'],$lo,$hi];
+    }
+    if(!$intervals) return 0;
+    // Membership is constant between successive vertical boundaries.
+    // Sort horizontal intervals once and count their union per slab.
+    $cuts=array_keys($edges);sort($cuts,SORT_NUMERIC);
+    sort($intervals,SORT_REGULAR);
     $total=0;
-    for($y=0;$y<$rows;++$y) {
-        $intervals=[];
-        foreach($rects as $r) if($r['y0']<=$y&&$r['y1']>=$y)
-            $intervals[]=[$r['x0'],$r['x1']];
-        sort($intervals,SORT_REGULAR);
-        $end=-1;
-        foreach($intervals as [$a,$b]) {
-            if($b<=$end) continue;
-            $total+=$b-max($a,$end+1)+1;$end=$b;
+    for($i=1,$n=count($cuts);$i<$n;++$i) {
+        $y=$cuts[$i-1];$end=-1;$width=0;
+        foreach($intervals as [$a,$b,$lo,$hi]) {
+            if($y<$lo||$y>=$hi||$b<=$end) continue;
+            $width+=$b-max($a,$end+1)+1;$end=$b;
         }
+        $total+=$width*($cuts[$i]-$y);
     }
     return $total;
 }

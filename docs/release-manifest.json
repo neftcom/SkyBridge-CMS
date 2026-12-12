@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "1824e3cbe4c9bf8880bed487b3a76891589bdfcd",
-  "local_candidate": "Unpublished schema-70 clean baseline; reject obsolete folder sources, keep generic migration fixtures and strict browser/provider checks; full qualification pending.",
-  "inventory_sha256": "22713c03a98bc30f2ab5400dc48a2d4bad7c5cc205bb7c7492792719cf4a5c2b",
+  "base_code_commit": "c927ba8ef1afe051187c512970d71a6c716e859c",
+  "local_candidate": "Unpublished schema-70 clean baseline; exact terrain coverage sweep, empty installation histories and order-independent renderer identity qualification; full qualification pending.",
+  "inventory_sha256": "c7dcacf5ac2a9c512eaa48b0674fea24c05f703e6d01ddabfdf19f82fe2ec1ad",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -938,8 +938,8 @@
     },
     {
       "path": "docs/visualizer.md",
-      "bytes": 48292,
-      "git_blob_sha1": "ca94b85d77be81b33fd0d1d55dc275468a8aaf58"
+      "bytes": 48666,
+      "git_blob_sha1": "83e1fb109f3914b82c044422a8c07f23e9dafa4f"
     },
     {
       "path": "downloads/README.md",
@@ -5488,8 +5488,8 @@
     },
     {
       "path": "system/core/service-blocks/position/terrain-region-plan.php",
-      "bytes": 5262,
-      "git_blob_sha1": "c6765ee4c45852c59e56610818e7c798cbce1dc0"
+      "bytes": 5751,
+      "git_blob_sha1": "d621cbb4239aee88dfa7b5ec2083de3b5d713dbe"
     },
     {
       "path": "system/core/service-blocks/position/terrain-region-rays.php",
@@ -11508,8 +11508,8 @@
     },
     {
       "path": "tests/install_database_web.py",
-      "bytes": 4843,
-      "git_blob_sha1": "555e17418381f312d13252640531da86d88e24d7"
+      "bytes": 5042,
+      "git_blob_sha1": "b4e08dab670fb607b1d0dc5fc22f9bda4047f1b1"
     },
     {
       "path": "tests/installation_https.py",
@@ -12023,8 +12023,8 @@
     },
     {
       "path": "tests/position-terrain-region-mesh.php",
-      "bytes": 6154,
-      "git_blob_sha1": "a166e0a741e7ea3d91de95077600d15be707aae8"
+      "bytes": 7457,
+      "git_blob_sha1": "9742f243e1753ef0857c31031dbe9716590aa204"
     },
     {
       "path": "tests/position-terrain-region-metrics.php",
@@ -12083,8 +12083,8 @@
     },
     {
       "path": "tests/postgresql-clean-install.py",
-      "bytes": 22237,
-      "git_blob_sha1": "ff30484619d6d5b14c4bfe0e254630b0435b0c28"
+      "bytes": 22477,
+      "git_blob_sha1": "6f82638617f54f54b87c7f30600429ea927715cf"
     },
     {
       "path": "tests/postgresql-ddl-source.py",
@@ -13018,8 +13018,8 @@
     },
     {
       "path": "tests/veda_places_browser.py",
-      "bytes": 29208,
-      "git_blob_sha1": "0f404118cf9090ab79b15ff86358bd60204d2235"
+      "bytes": 29369,
+      "git_blob_sha1": "dc38f8f44d36317dc851efb6f318b3d9333d2ba5"
     },
     {
       "path": "tests/veda_solar_surface_browser.py",

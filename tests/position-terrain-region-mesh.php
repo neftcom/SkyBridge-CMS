@@ -84,4 +84,28 @@ foreach($single['source_indices'] as $i=>$local) {
     $d=array_map(static fn($v,$w)=>abs((float)$v-(float)$w),$single['vertices'][$i],$m['vertices'][$j]);
     region_mesh_check(max($d)<1e-7&&$single['values'][$i]===$m['values'][$j],'Single and regional mesh use the same physical projection');
 }
+// Compare the boundary sweep to independent point-by-point union counts.
+// Include clipped rectangles, gaps, intersections and source reordering.
+mt_srand(6217);$coverageCases=0;
+for($case=0;$case<1200;$case++) {
+    $rows=mt_rand(1,32);$cols=mt_rand(1,32);$rects=[];
+    $count=mt_rand(0,32);
+    for($i=0;$i<$count;++$i) {
+        $x0=mt_rand(0,$cols-1);$y0=mt_rand(-8,$rows+7);
+        $rects[]=['x0'=>$x0,'x1'=>mt_rand($x0,$cols-1),'y0'=>$y0,'y1'=>mt_rand($y0,$rows+8)];
+    }
+    $expected=0;
+    for($y=0;$y<$rows;++$y)for($x=0;$x<$cols;++$x)foreach($rects as $r) {
+        if($r['x0']<=$x&&$r['x1']>=$x&&$r['y0']<=$y&&$r['y1']>=$y) {++$expected;break;}
+    }
+    region_mesh_check(cms_position_terrain_region_coverage($rects,$rows)===$expected&&
+        cms_position_terrain_region_coverage(array_reverse($rects),$rows)===$expected,
+        'Exact coverage sweep with clipped and intersecting footprints');
+    ++$coverageCases;
+}
+region_mesh_check(cms_position_terrain_region_coverage([],1024)===0,'Empty region footprint');
+region_mesh_check(cms_position_terrain_region_coverage([['x0'=>0,'x1'=>255,'y0'=>0,'y1'=>1023]],1024)===262144,
+    'Inclusive full-height footprint at the regional node budget');
+$coverageCases+=2;
+echo "POSITION_TERRAIN_REGION_COVERAGE=PASS cases=$coverageCases\n";
 echo "POSITION_TERRAIN_REGION_MESH=PASS checks=$n\n";
