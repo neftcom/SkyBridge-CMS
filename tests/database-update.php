@@ -7,17 +7,10 @@ require dirname(__DIR__).'/system/content-backup.php';
 $n=0;function ck($ok): void {global $n;if (!$ok) throw new LogicException('Database update scenario '.($n+1));++$n;}
 function reject(callable $fn): void {try {$fn();}catch(RuntimeException|LogicException $e){ck(true);return;}throw new LogicException('Invalid update accepted.');}
 try {
-    ck(CMS_DB_BASE===69&&CMS_DB_SCHEMA===70);
+    ck(CMS_DB_BASE===70&&CMS_DB_SCHEMA===70);
     ck(cms_core_migration_steps(CMS_DB_BASE,CMS_DB_BASE)===[]);
-    foreach([0,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,CMS_DB_SCHEMA+1] as $v) reject(fn()=>cms_core_migration_steps($v));
-    $legacy=cms_database_adapter('sqlite')->reference();
-    foreach(cms_core_base_sql() as $sql) $legacy->exec($sql===cms_core_read_sql('paid-entitlements.sql')?
-        file_get_contents(dirname(__DIR__).'/docs/experiments/access-services-03/tests/schema69-fixture.sql'):$sql);
-    $legacy->exec('PRAGMA user_version=69');cms_core_verify_schema($legacy,69);
-    cms_transaction($legacy,static fn(PDO $db)=>cms_core_migrate_inside($db,69,null));
-    cms_core_verify_schema($legacy,70);cms_db_integrity($legacy,true);
-    ck(cms_sqlite_schema_version($legacy)===70);
-    $legacy=null;
+    foreach([0,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,69,CMS_DB_SCHEMA+1] as $v) reject(fn()=>cms_core_migration_steps($v));
+    reject(fn()=>cms_core_migration_steps(CMS_DB_BASE-1));
     sps_private_area('core');$db=cms_db_connect(cms_db_path());chmod(cms_db_path(),0600);cms_db_require_version($db);
     cms_transaction($db,static function(PDO $db) {
         cms_core_install_inside($db);
@@ -33,7 +26,7 @@ try {
     ck(!glob(sps_private_area('db-updates').'/*/checkpoint.json'));
     $guard=sps_storage_lock(sps_private_area('core').'/schema.lock',true);
     try {reject(fn()=>cms_db_apply_update($db,$plan['id']));} finally {fclose($guard);}
-    foreach([38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,CMS_DB_SCHEMA+1] as $v) {
+    foreach([38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,69,CMS_DB_SCHEMA+1] as $v) {
         $db->exec('PRAGMA user_version='.$v);
         reject(fn()=>cms_db_update_plan($db));
     }

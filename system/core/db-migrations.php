@@ -1,9 +1,9 @@
 <?php
 // SPDX-License-Identifier: MIT
 // One deployed forward migration chain. No archive or HTTP input supplies SQL.
-// Keep the admitted schema 69 as the migration base. Clean installations use
-// the current DDL; verified temporary packages supply the forward steps.
-const CMS_DB_BASE=69;
+// Schema 70 is the initial released baseline. Clean installations use the
+// complete DDL; future reviewed packages may supply forward steps.
+const CMS_DB_BASE=70;
 require_once dirname(__DIR__).'/database/sqlite.php';
 require_once __DIR__.'/schema-locale.php';
 require_once __DIR__.'/schema-update-source.php';
@@ -68,7 +68,7 @@ function cms_core_check_receipts(PDO $db,int $version): void {
     // Do not open an incompatible experimental baseline as if it were current.
     try {$db->query('SELECT chat_group_id,chat_private FROM core_group_records LIMIT 0');$db->query('SELECT role,visible_after,read_through FROM core_group_memberships LIMIT 0');$db->query('SELECT translation_page_uid FROM core_history_snapshots LIMIT 0');$db->query('SELECT device_hash FROM core_native_device_requests LIMIT 0');$db->query('SELECT refresh_hash FROM core_native_grants LIMIT 0');$db->query('SELECT token_hash FROM core_native_refresh_spent LIMIT 0');$db->query('SELECT result_sha256,checkpoint_sha256,steps,payload_bytes FROM core_calculation_items LIMIT 0');$db->query('SELECT entitlement_id,units_left,revoked_at FROM core_paid_entitlements LIMIT 0');$db->query('SELECT request_key,entitlement_id,used_at FROM core_paid_uses LIMIT 0');$db->query('SELECT entry_id,mark,gram_count FROM core_title_index_state LIMIT 0');$db->query('SELECT gram,entry_id FROM core_title_index_postings LIMIT 0');}
     catch(PDOException $e) {throw new RuntimeException('Incompatible schema; restore or migrate using a reviewed package.',0,$e);}
-    if($version>=70)try {$db->query('SELECT grant_id,terms_sha256 FROM core_service_trials LIMIT 0');$db->query('SELECT grant_source,trial_grant_id,trial_subject_id FROM core_paid_entitlements LIMIT 0');$db->query('SELECT service_id,resource_kind,resource_id FROM core_paid_uses LIMIT 0');}
+    try {$db->query('SELECT grant_id,terms_sha256 FROM core_service_trials LIMIT 0');$db->query('SELECT grant_source,trial_grant_id,trial_subject_id FROM core_paid_entitlements LIMIT 0');$db->query('SELECT service_id,resource_kind,resource_id FROM core_paid_uses LIMIT 0');}
     catch(PDOException $e){throw new RuntimeException('Missing schema 70 service entitlement storage.',0,$e);}
 }
 function cms_core_objects(PDO $db): array {
@@ -114,7 +114,7 @@ function cms_db_integrity(PDO $db,bool $full=false): void {
     if (in_array(false,cms_db_checks($db,$full),true)) throw new RuntimeException('SQLite integrity or foreign key check failed.');
 }
 // Fresh databases start at the current DDL. Only forward receipts from the
-// 0.2a baseline are valid; no historical schema conversion is supported.
+// declared baseline are valid; no historical schema conversion is supported.
 function cms_core_install_inside(PDO $db): void {
     if(CmsDatabaseConnections::adapter($db) instanceof CmsPostgresqlAdapter)
         throw new DomainException('PostgreSQL core lifecycle is not qualified.');

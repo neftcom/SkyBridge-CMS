@@ -21,9 +21,9 @@ cms_db_integrity($db,true);
 foreach(['core_database_updates','core_service_trials','core_paid_entitlements','core_paid_uses'] as $table)
     if((int)$db->query('SELECT count(*) FROM '.$table)->fetchColumn()!==0)
         throw new LogicException('Unexpected old database content: '.$table);
-// The DDL is complete on the first open. Its integrity receipt has no update checkpoint.
+// Initial schema is complete on the first open; no invented update history.
 $receipt=$db->query('SELECT version,sha256,checkpoint_id FROM core_schema_migrations ORDER BY version')->fetchAll(PDO::FETCH_ASSOC);
-$expected=[['version'=>70,'sha256'=>cms_core_schema_contract()['steps'][70],'checkpoint_id'=>null]];
+$expected=[];
 if($receipt!==$expected)
     throw new LogicException('Fresh schema 70 baseline receipt differs.');
 cms_db_initialize($db);

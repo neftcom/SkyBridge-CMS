@@ -216,25 +216,25 @@ def signed_forward_contract():
                 'core_database_updates':row(0,'5')}
         before={'tables':tables,'sequences':{'account_seq':{'last_value':3,'is_called':True}}}
         after=deepcopy(before)
-        after['tables'].update(core_paid_entitlements=row(2,'6'),core_paid_uses=row(1,'7'),
-                               core_schema_migrations=row(1,'8'),core_database_updates=row(1,'9'),
-                               core_service_trials=row(0,'a'))
+        after['tables'].update(core_schema_migrations=row(1,'8'),core_database_updates=row(1,'9'),
+                               core_fixture_future=row(0,'a'))
         state={'backend':'postgresql','database':D['PG_ACTIVE'],'operation_id':OP,'offer_sha256':PIN,
-               'logical_schema':69,'site_id':'a'*32,'roles':{'owner':D['PG_OWNER'],'runtime':'cms_fixture_runtime'},
+               'logical_schema':70,'site_id':'a'*32,'roles':{'owner':D['PG_OWNER'],'runtime':'cms_fixture_runtime'},
                'plan_sha256':'1'*64,'schema_sha256':'2'*64,'state':before}
         source=seal(state,D['PG_STATE_DOMAIN'])
-        candidate=dict(state,database=D['PG_CANDIDATE'],logical_schema=70,plan_sha256='3'*64,
+        candidate=dict(state,database=D['PG_CANDIDATE'],logical_schema=71,plan_sha256='3'*64,
                        schema_sha256='4'*64,state=after)
         put(job,'before.json',source)
         archive=put(job,'before.zip',b'contract archive only')
-        cp=D['checkpoint_record'](job,'postgresql',OP,PIN,69,2**20,OPEN)
-        contract={'logical_sha256':'5'*64,'physical_sha256':'6'*64}
+        cp=D['checkpoint_record'](job,'postgresql',OP,PIN,70,2**20,OPEN)
+        pins={'logical_sha256':'5'*64,'physical_sha256':'6'*64}
+        contract={'source_schema':70,'target_schema':71,**pins}
         checkpoint='20261210-000000-'+'b'*16
-        plan_id=D['native_json_digest']({'format':1,'source_schema':69,'target_schema':70,
+        plan_id=D['native_json_digest']({'format':1,'source_schema':70,'target_schema':71,
             'operation_id':OP,'offer_sha256':PIN,'checkpoint_id':checkpoint,
             'source_plan_sha256':state['plan_sha256'],'target_plan_sha256':candidate['plan_sha256'],
-            'before_state_sha256':cp['members'][0]['sha256'],**contract})
-        j={'format':'skybridge.cms.core-transaction/1','source':{'schema':69},'target':{'schema':70},
+            'before_state_sha256':cp['members'][0]['sha256'],**pins})
+        j={'format':'skybridge.cms.core-transaction/1','source':{'schema':70},'target':{'schema':71},
            'id':OP,'offer_sha256':PIN,'database_backend':'postgresql','database_checkpoint':cp,
            'backup_sha':D['checkpoint_pin'](cp),'plan_id':plan_id,'mutating':True,'phase':'switching'}
         def write_target(value):
@@ -246,7 +246,7 @@ def signed_forward_contract():
                 'cluster_id':'100','archive_sha256':cp['members'][1]['sha256'],
                 'archive_bytes':cp['members'][1]['bytes'],'migration':{
                     'status':'MIGRATED_FIXTURE_NOT_ADMITTED','checkpoint_id':checkpoint,
-                    'plan_id':plan_id,**contract,'state_sha256':D['native_json_digest'](value['state'])}}
+                    'plan_id':plan_id,**pins,'state_sha256':D['native_json_digest'](value['state'])}}
             put(job,'generation.json',seal(binding,D['PG_FORWARD_DOMAIN']))
         write_target(candidate)
         def plan(record=j,**kw):
@@ -254,9 +254,10 @@ def signed_forward_contract():
         options={'verify_native':verify,'migration_contract':contract}
         reject(lambda:plan())
         reject(lambda:plan(verify_native=lambda *args:False,migration_contract=contract))
+        reject(lambda:plan(verify_native=verify,migration_contract=dict(contract,target_schema=72)))
         j['database_generation']=plan(**options)
-        ck(j['database_generation']['target_schema']==70)
-        for table in ('core_accounts','core_paid_uses','core_service_trials','core_schema_migrations'):
+        ck(j['database_generation']['target_schema']==71)
+        for table in ('core_accounts','core_paid_uses','core_fixture_future','core_schema_migrations'):
             bad=deepcopy(candidate);bad['state']['tables'][table]['rows']+=1
             write_target(bad)
             reject(lambda:plan(**options))
@@ -271,7 +272,7 @@ def signed_forward_contract():
         ck(len(calls)==1)
         raw=archive.read_bytes()
         archive.write_bytes(raw+b'tamper')
-        other=D['checkpoint_record'](job,'postgresql',OP,PIN,69,2**20,OPEN)
+        other=D['checkpoint_record'](job,'postgresql',OP,PIN,70,2**20,OPEN)
         reject(lambda:plan(dict(j,database_checkpoint=other,backup_sha=D['checkpoint_pin'](other)),**options))
         archive.write_bytes(raw)
         j['phase']='reverting';put(root,'package-pending.json',encode(j))

@@ -119,63 +119,6 @@ final class CmsPostgresqlSchemaPlan {
             'sources'=>$sources,'modules'=>$modules,'tables'=>$tables,'parts'=>$parts]);
         return new self($version,$modules,$ddl,$tables,$sources,$sha);
     }
-    // Historical read/recovery plan for the offline 69 -> 70 fixture only.
-    // The ordinary create() entry still refuses historical schemas.
-    public static function historical69Fixture(array $ids): self {
-        if(PHP_SAPI!=='cli'||CMS_DB_BASE!==69||CMS_DB_SCHEMA!==70)
-            throw new DomainException('Historical PostgreSQL fixture is unavailable.');
-        require_once __DIR__.'/history69.php';
-        $target=self::create($ids);$root=dirname(__DIR__,3);$dir=__DIR__.'/history/69/';
-        $catalogueRaw=self::read($dir.'catalogue.json');
-        if(self::blob($catalogueRaw)!=='14d84e12d68329174c04ce643573a9d31c044a59')
-            throw new DomainException('Historical catalogue pin differs.');
-        $catalogue=json_decode($catalogueRaw,true,32,JSON_THROW_ON_ERROR);
-        $pins=cms_pg_history69_pins();
-        $logicalPath='system/core/paid-entitlements.sql';
-        $paidPath='system/database/postgresql/paid-entitlements.sql';
-        $logical=self::read($dir.'logical-paid-entitlements.sql');
-        $paid=self::read($dir.'paid-entitlements.sql');
-        $sources=$target->sources;$sources[$logicalPath]=hash('sha256',$logical);
-        $expected=$catalogue['logical_sources'];ksort($expected,SORT_STRING);
-        if(array_keys($expected)!==array_keys($sources))
-            throw new DomainException('Historical logical source inventory differs.');
-        foreach($expected as $path=>$pin) {
-            $raw=$path===$logicalPath?$logical:self::read($root.'/'.$path);
-            if(self::blob($raw)!==$pin||hash('sha256',$raw)!==$sources[$path])
-                throw new DomainException('Historical logical source differs.');
-        }
-        $ddl=$target->ddl;$ddl[$paidPath]=$paid;
-        $core=array_column($catalogue['core'],'path');
-        if(array_slice(array_keys($ddl),0,count($core))!==$core)
-            throw new DomainException('Historical physical core ordering differs.');
-        foreach($core as $path)
-            if(self::blob($ddl[$path])!==($pins[$path]??null))
-                throw new DomainException('Historical physical core source differs.');
-        foreach($target->modules as $id=>$scope) {
-            $prefix='modules/'.$id.'/';
-            $manifest=$prefix.'module.json';
-            if(!cms_pg_history69_manifest_compatible($manifest,self::blob(self::read($root.'/'.$manifest))))
-                throw new DomainException('Changed historical module manifest not admitted.');
-            if($scope['storage']==='sql') {
-                $path=$prefix.'schema-postgresql.sql';$sql=$prefix.'schema.sql';
-                if(self::blob($ddl[$path])!==($pins[$path]??null)||
-                    self::blob(self::read($root.'/'.$sql))!==($pins[$sql]??null)||
-                    $scope['logical_sha256']!==hash('sha256',self::read($root.'/'.$sql)))
-                    throw new DomainException('Historical module SQL differs.');
-            }
-        }
-        // Record modules use the already-pinned core logical/physical
-        // templates and the unchanged or explicitly reviewed module manifest.
-        $tables=$target->tables;unset($tables['core_service_trials']);
-        $coreTables=array_keys(array_filter($tables,static fn(string $id)=>$id==='@core'));
-        $declared=array_merge(...array_column($catalogue['core'],'tables'));sort($declared,SORT_STRING);
-        if($coreTables!==$declared) throw new DomainException('Historical table ownership differs.');
-        $parts=[];foreach($ddl as $path=>$sql) $parts[]=[$path,hash('sha256',$sql)];
-        $sha=cms_pg_schema_digest(['format'=>1,'backend'=>'postgresql','version'=>69,
-            'catalogue_sha256'=>hash('sha256',$catalogueRaw),'sources'=>$sources,
-            'modules'=>$target->modules,'tables'=>$tables,'parts'=>$parts]);
-        return new self(69,$target->modules,$ddl,$tables,$sources,$sha);
-    }
     private function ownerForName(string $name): string {
         if(str_starts_with($name,'core_')) return '@core';
         foreach($this->modules as $id=>$p) if(str_starts_with($name,$p['prefix'])) return $id;

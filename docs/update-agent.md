@@ -108,7 +108,7 @@ separate live acceptance.
 
 ## Explicit package transition modes
 
-The existing signed channel can carry an optional signed `transition` object. For a database update the exact fields are `{"kind":"database-update","base_schema":69,"schema":70}`; the lower bound is the verified archive migration base. For a files-only patch the exact fields are `{"kind":"file-patch","schema":69,"base_build":20261209023,"base_sha256":"<64 lowercase hex characters>"}`. The latter digest is the trusted installed baseline's **outer folder archive** SHA-256, not the current database digest or an editable web value. An old offer with no transition declaration retains the existing general update path and must not be presented as a verified file patch.
+The existing signed channel can carry an optional signed `transition` object. For a database update the exact fields are `{"kind":"database-update","base_schema":70,"schema":71}` (prospective example only); the lower bound is the verified archive migration base. For a files-only patch the exact fields are `{"kind":"file-patch","schema":70,"base_build":20261209023,"base_sha256":"<64 lowercase hex characters>"}`. The latter digest is the trusted installed baseline's **outer folder archive** SHA-256, not the current database digest or an editable web value. An old offer with no transition declaration retains the existing general update path and must not be presented as a verified file patch.
 
 The agent checks the signed type, target schema and (for a file patch) exact baseline build and bundle digest, requires an unchanged data/migration/SQL inventory, and compares module and thematic block storage contracts. It rehearses target code against a coherent copy of the actual installed database, requiring a read-only plan with no pending changes. A file patch does not stage migration sources or invoke a migration command on the live site. The initial SQLite backup is a safety checkpoint, not a change to the live database. While writers remain fenced, it compares a second read-only backup against that checkpoint before committing the file exchange. A normal rollback switches code back without restoring the database; an unexpected database change before commit requires checkpoint recovery. A files-only patch that fails these checks is rejected, never silently reclassified as a database update. Current implementation is the protected SQLite executor; PostgreSQL requires independent backend qualification. The archive remains the existing complete verified folder format (not yet a delta transport). Local legacy update paths cannot apply typed offers. The enrolled agent and its separate privileged signing/upgrade contract remain mandatory. Older verifier/supervisor versions must be upgraded through the previously supported signed transition before publishing typed offers.
 
@@ -698,22 +698,23 @@ published folder candidates from main are preserved. The complete update
 centre, AI/document/diagnostics and PostgreSQL qualification work from
 work-cms-update-center-20261209 is merged with both commit histories.
 
-The historical source of the real native 69-to-70 update fixture is the
-fixed schema-69 parent c1a52d8269eb3610d7c46dbdebdc81767b442faa.
-The exact reviewed SQL in install/update/core/000070.sql and its pinned
-current core contract supply the forward migration. No synthetic index
-migration masquerades as the production schema 70. The component service
-tests and native module/editor rehearsals instead use the current schema
-70 source. Migration tests retain a prior payment, consumed allowance
-and usage receipt; the service trial migration must not issue a trial
-or rewrite the old terms. The two sets of PostgreSQL recovery evidence
-are generated from the current reviewed physical schema plan. Forward
-PostgreSQL migration from 69 is still a qualification gate, not a
-production admission.
+Schema 70 is the initial core baseline for both database engines. No earlier
+schema, historical migration SQL or fabricated migration receipt is required
+by clean installation. The generic signed SQLite forward-update mechanism
+is exercised against the current source with an isolated prospective target:
+the fixture adds an index and increments its private schema number to 71.
+This is never a shipped migration or a production schema. Negative tests
+retain the real signature, inventory, rehearsal, data-preservation and rollback
+gates. Existing accounts, payments, usage records and component composition
+must remain unchanged. PostgreSQL retains the independently signed backup,
+generation exchange, connection gate and rollback qualification; prospective
+additive forward evidence is checked without granting a live database-changing
+PostgreSQL update. A general native PostgreSQL migration executor remains a
+separate qualification requirement.
 
 Core locale slots already present in main retain their IDs; branch-only
 new keys are appended in their existing relative order, and all six
 dictionaries are reconstructed by symbolic key. Shared module references
-to the common earlier slots are preserved. Keep the existing published
-schema-69 candidate discovery and signed channel unchanged until the
-merged schema-70 source and complete deployment lifecycle qualify.
+to the common earlier slots are preserved. The initial schema-70 source and complete deployment lifecycle must qualify
+before a new candidate or signed channel is published. Historical development
+packages are not migration sources for this baseline.

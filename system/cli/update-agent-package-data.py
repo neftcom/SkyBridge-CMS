@@ -340,24 +340,28 @@ def native_json_digest(value):
 
 
 def forward_binding(j,source,candidate,prior,target,observation,contract):
-    """The reviewed native 69 -> 70 transition only; no generic DDL claim.
+    """Version-independent binding for a reviewed additive fixture migration.
 
-    The native signature attests the exact typed copy and receipt checks.
-    Independently bind those checks to the logical and physical migration
-    pins and the source/target states in the common transaction.
+    A real site needs a separately qualified native PostgreSQL executor.
+    This checks independently supplied pins and signed evidence; it does not
+    execute SQL or authorize a package to select its own migration policy.
     """
     need(j.get('format')=='skybridge.cms.core-transaction/1' and 'core' not in j and
-         j['source']['schema']==69 and j['target']['schema']==70 and
-         type(contract) is dict and set(contract)=={'logical_sha256','physical_sha256'} and
-         all(digest(x) for x in contract.values()),'Reviewed native forward contract required')
+         type(contract) is dict and set(contract)=={'source_schema','target_schema','logical_sha256','physical_sha256'} and
+         all(type(contract[k]) is int and 0<contract[k]<2**31 for k in ('source_schema','target_schema')) and
+         contract['source_schema']<contract['target_schema'] and
+         (j['source']['schema'],j['target']['schema'])==(contract['source_schema'],contract['target_schema']) and
+         all(digest(contract[k]) for k in ('logical_sha256','physical_sha256')),
+         'Reviewed native forward contract required')
+    source_schema,target_schema=contract['source_schema'],contract['target_schema']
     migration=observation.get('migration')
     need(type(migration) is dict and set(migration)=={'status','checkpoint_id','plan_id','logical_sha256',
          'physical_sha256','state_sha256'} and migration['status']=='MIGRATED_FIXTURE_NOT_ADMITTED' and
          type(migration['checkpoint_id']) is str and CHECKPOINT.fullmatch(migration['checkpoint_id']) and
-         all(migration[k]==v for k,v in contract.items()) and
+         all(migration[k]==contract[k] for k in ('logical_sha256','physical_sha256')) and
          migration['state_sha256']==native_json_digest(candidate['state']),
          'Native migration receipt differs')
-    expected=native_json_digest({'format':1,'source_schema':69,'target_schema':70,
+    expected=native_json_digest({'format':1,'source_schema':source_schema,'target_schema':target_schema,
         'operation_id':j['id'],'offer_sha256':j['offer_sha256'],'checkpoint_id':migration['checkpoint_id'],
         'source_plan_sha256':source['plan_sha256'],'target_plan_sha256':candidate['plan_sha256'],
         'before_state_sha256':prior['sha256'],'logical_sha256':contract['logical_sha256'],
@@ -367,14 +371,17 @@ def forward_binding(j,source,candidate,prior,target,observation,contract):
          'Native forward plan identity differs')
     before,after=source['state'],candidate['state']
     old,new=before['tables'],after['tables']
-    changed={'core_paid_entitlements','core_paid_uses','core_schema_migrations','core_database_updates'}
-    need(set(new)==set(old)|{'core_service_trials'} and changed<=set(old) and
+    receipts={'core_schema_migrations','core_database_updates'}
+    # The generic additive fixture permits new empty tables and changes to
+    # migration receipts only. Business-data transformations need a distinct
+    # reviewed native plan and must not silently pass this conservative check.
+    need(set(old)<=set(new) and receipts<=set(old) and
          before['sequences']==after['sequences'] and
-         all(new[name]==row for name,row in old.items() if name not in changed) and
-         all(new[name]['rows']==old[name]['rows'] for name in ('core_paid_entitlements','core_paid_uses')) and
-         old['core_schema_migrations']['rows']==0 and new['core_schema_migrations']['rows']==1 and
-         new['core_database_updates']['rows']==old['core_database_updates']['rows']+1 and
-         new['core_service_trials']['rows']==0,'Native forward state preservation differs')
+         all(new[name]==row for name,row in old.items() if name not in receipts) and
+         all(new[name]['rows']==0 for name in set(new)-set(old)) and
+         new['core_schema_migrations']['rows']==old['core_schema_migrations']['rows']+target_schema-source_schema and
+         new['core_database_updates']['rows']==old['core_database_updates']['rows']+1,
+         'Native forward state preservation differs')
     return migration
 
 
@@ -394,8 +401,8 @@ def generation_plan(job,j,cluster,source_oid,candidate_oid,opened,*,verify_nativ
     target_schema=j.get('target',{}).get('schema',schema) if 'core' not in j else schema
     need(type(schema) is int and type(target_schema) is int,'Invalid generation schema pair')
     forward=target_schema!=schema
-    need(not forward or (schema,target_schema)==(69,70) and callable(verify_native),
-         'Native forward signatures and reviewed schema pair required')
+    need(not forward or (not scoped and schema<target_schema and callable(verify_native)),
+         'Native forward site updates require a qualified executor; fixture signatures required')
     need(forward or migration_contract is None,'Unexpected files-only migration contract')
     prior,source=native_state(job,'before.json',opened,verify=verify_native)
     target,candidate=native_state(job,'candidate.json',opened,verify=verify_native)

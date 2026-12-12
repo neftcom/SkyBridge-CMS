@@ -98,9 +98,10 @@ with tempfile.TemporaryDirectory(prefix='cms-native-rehearsal-',dir='/run' if SA
     source_role={'uid':ROOT.stat().st_uid,'gid':ROOT.stat().st_gid}
     role={'uid':os.geteuid(),'gid':site.stat().st_gid}
     current={p:(ROOT/p).read_bytes() for p in K['core_paths'](ROOT,source_role)}
-    source,components=F['historical_schema69'](top/'schema69-source',K,R)
-    source['VERSION']=b'0.2a.3-dev\n20261209023\n'
-    sql70,contract70=F['actual_70_migration'](current)
+    source=dict(current,VERSION=b'0.2a.3-dev\n20261209023\n')
+    components={p:(ROOT/p).read_bytes() for p in R['independent_paths'](ROOT,source_role)}
+    schema=F['schema_of'](source)
+    ddl=F['PROSPECTIVE_DDL']
     for path,raw in {**source,**components}.items(): put(site,path,raw)
     put(site,'data/layout.json',b'{"schema":"sps.storage","version":2}\n')
     if SANDBOX:
@@ -121,24 +122,22 @@ $id=(int)$db->lastInsertId();
 cms_query($db,'INSERT INTO core_user_sessions VALUES(?,?,?,?)',[str_repeat('a',64),$id,'https://fixture.example.test',2000000000]);
 cms_query($db,'INSERT INTO mod_payments__services(service_id,origin,revision,title,currency,amount_minor,access_mode,duration_seconds,units,state,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
           [str_repeat('b',32),'https://fixture.example.test',1,'Fixture service','EUR',100,'once',0,1,'draft',1]);
-// Paid entitlement and prior use from schema 69 must survive the real
-// service-trial migration without minting another payment or allowance.
+// Preserve current payment and usage rows during an unrelated future update.
 cms_query($db,'INSERT INTO core_paid_entitlements(entitlement_id,receipt_sha256,account_id,origin,service_id,tariff_revision,quote_sha256,resource_kind,resource_id,access_mode,starts_at,issued_at,units_total,units_left) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
           [str_repeat('c',32),str_repeat('d',64),$id,'https://fixture.example.test',str_repeat('b',32),1,str_repeat('e',64),'calculation','fixture','metered',1,1,3,3]);
 cms_query($db,'INSERT INTO core_paid_uses(request_key,entitlement_id,used_at) VALUES(?,?,?)',[str_repeat('f',32),str_repeat('c',32),2]);
 echo json_encode(cms_core_objects($db),JSON_THROW_ON_ERROR);
 """
     objects=json.loads(php(['-r',seed,str(site)],site))
-    ck(objects==contract70['objects']['69'])
+    ck(schema==70 and 'core_fixture_future' not in objects)
     # Snapshot exact bytes after the fixture's only writer has exited.
     R['D']['no_sidecars'](site/DB)
     snapshot=root/('snapshot-'+'2'*32+'.sqlite3')
     shutil.copyfile(site/DB,snapshot);snapshot.chmod(0o600)
     snapshot_row=F['rows']({snapshot.name:snapshot.read_bytes()})[0]
     source_db=(site/DB).read_bytes()
-    # Test the historical 69 source against the exact reviewed schema-70
-    # migration and current target code. Never alter the shipped schema.
-    old=F['receipt']('0.2a.3-dev',20261209023,source,69)
+    # Exercise the actual current source and a disposable prospective target.
+    old=F['receipt']('0.2a.3-dev',20261209023,source,schema)
     target=dict(source,VERSION=b'0.2a.3-dev\n20261210001\n')
     key=top/'release.key';pub=top/'release.pub'
     subprocess.run([openssl,'genpkey','-algorithm','ED25519','-out',str(key)],check=True)
@@ -169,24 +168,19 @@ echo json_encode(cms_core_objects($db),JSON_THROW_ON_ERROR);
         finally:
             ck(not list(handoff.iterdir()))
             ck(I['verify_runtime'](runtime,runtime_rows,limits)==runtime)
-    patch=stage(F['pack']('core-cumulative','core',target,[(old,source)],'0.2a.3-dev',20261210001,69))
+    patch=stage(F['pack']('core-cumulative','core',target,[(old,source)],'0.2a.3-dev',20261210001,schema))
     work,receipt=rehearse(patch)
     ck(receipt['checks']['existing_data_preserved'] and not receipt['native_checkpoint_verified'])
     ck((site/DB).read_bytes()==source_db and snapshot.read_bytes()==source_db)
     def prospective(sql):
-        digest=M['sha'](sql)
-        t=dict(current,VERSION=b'0.2a.3-dev\n20261210001\n')
-        # Core-only update retains the enrolled schema-69 component releases.
-        # Pin their original catalogue in the signed fixture, alongside the current core code.
-        t['system/core/service-blocks.json']=source['system/core/service-blocks.json']
-        # Only the negative fixture re-pins intentionally damaged SQL.
-        t['system/core/schema-contract.json']=M['canonical'](dict(contract70,steps={'70':digest}))
-        return F['pack']('core-full','core',t,[(old,source)],'0.2a.3-dev',20261210001,70,
-                         'migration','sqlite',native_plan={'format':N['FORMAT'],'steps':{'70':digest}},
-                         migrations={'database/migrations/000070.sql':sql})
-    ddl=sql70
+        t,steps=F['prospective_core'](source,objects,sql)
+        t['VERSION']=b'0.2a.3-dev\n20261210001\n'
+        version=schema+1
+        return F['pack']('core-full','core',t,[(old,source)],'0.2a.3-dev',20261210001,version,
+                         'migration','sqlite',native_plan={'format':N['FORMAT'],'steps':steps},
+                         migrations={f'database/migrations/{version:06d}.sql':sql})
     work,receipt=rehearse(stage(prospective(ddl)))
-    ck(receipt['native_checkpoint_verified'] and receipt['target']['schema']==70)
+    ck(receipt['native_checkpoint_verified'] and receipt['target']['schema']==schema+1)
     ck(receipt['checks']['existing_tables']>10 and receipt['checks']['existing_rows']>=3)
     ck(not receipt['apply_authorized'] and not (work/'trial-site').exists())
     ck((site/DB).read_bytes()==source_db and snapshot.read_bytes()==source_db)

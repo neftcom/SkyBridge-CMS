@@ -17,6 +17,6 @@ $reject=static function(callable $change)use($db):void {
     cms_core_verify_schema($db,CMS_DB_SCHEMA);
 };
 $reject(static fn(PDO $db)=>$db->exec('CREATE TABLE core_unexpected(id INTEGER)'));
-$reject(static fn(PDO $db)=>$db->exec('DELETE FROM core_schema_migrations'));
+$reject(static fn(PDO $db)=>cms_query($db,'INSERT INTO core_schema_migrations(version,sha256,applied_at,checkpoint_id) VALUES(?,?,?,NULL)',[CMS_DB_SCHEMA,str_repeat('a',64),1]));
 if(cms_core_objects($db)!==$want)throw new LogicException('Live baseline changed');
 echo "CORE_REFERENCE_CACHE=PASS\n";

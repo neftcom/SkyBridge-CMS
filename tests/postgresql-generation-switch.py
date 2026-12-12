@@ -48,7 +48,8 @@ def exercise(job,execute,query,connection_probe,schema,*,verify_native=None,migr
        'mutating':True,'phase':'switching'}
     if forward:
         _,binding=D['native_state'](job,'generation.json',OPEN,verify=verify_native,domain=D['PG_FORWARD_DOMAIN'])
-        j.update(format='skybridge.cms.core-transaction/1',source={'schema':69},target={'schema':70},
+        j.update(format='skybridge.cms.core-transaction/1',source={'schema':migration_contract['source_schema']},
+                 target={'schema':migration_contract['target_schema']},
                  plan_id=binding['migration']['plan_id'])
     else:
         j['core']={'schema':schema}
@@ -125,7 +126,7 @@ def exercise(job,execute,query,connection_probe,schema,*,verify_native=None,migr
         bad=json.loads(wire);bad['signature']='0'*128
         path.write_text(json.dumps(bad,separators=(',',':')))
         reject(switch);path.write_bytes(wire)
-        bad=deepcopy(j);bad['target']['schema']=69;reject(lambda:switch(record=bad))
+        bad=deepcopy(j);bad['target']['schema']=migration_contract['source_schema'];reject(lambda:switch(record=bad))
         bad=deepcopy(j);bad['plan_id']='0'*64;reject(lambda:switch(record=bad))
         archive=job/'before.zip';original=archive.read_bytes()
         try:

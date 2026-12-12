@@ -45,13 +45,13 @@ def main():
         db.executescript((CORE/name).read_text())
     target = int(re.search(r'const CMS_DB_SCHEMA=(\d+);',(CORE/'db.php').read_text())[1])
     baseline = int(re.search(r'const CMS_DB_BASE=(\d+);',source)[1])
-    assert (baseline,target)==(69,70)
+    assert (baseline,target)==(70,70)
     db.execute(f'PRAGMA user_version={target}')
     before = objects(db)
     assert 'core_project_groups' in before
     contract=json.loads((CORE/'schema-contract.json').read_text())
     assert (contract['base'],contract['target'])==(baseline,target)
-    assert json.loads((ROOT/'install/update/manifest.json').read_text()) == {'format':1,'files':{'core/000070.sql':contract['steps']['70']}}
+    assert json.loads((ROOT/'install/update/manifest.json').read_text()) == {'format':1,'files':{}}
     for v,sha in contract['steps'].items():
         db.execute('INSERT INTO core_schema_migrations VALUES(?,?,1,NULL)',(int(v),sha))
     assert db.execute('SELECT count(*) FROM core_schema_migrations').fetchone() == (target-baseline,)

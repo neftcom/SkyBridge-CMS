@@ -23,7 +23,7 @@ The authoritative application identity is [VERSION](../VERSION).
 | Runtime contract | Value |
 |---|---|
 | Core schema | **70** |
-| Core migration base | **69** |
+| Core migration base | **70** |
 | New installation schema | **70** |
 | AI Chat schema | **6** |
 | Universal Library schema | **6** |

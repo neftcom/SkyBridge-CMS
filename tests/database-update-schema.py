@@ -26,29 +26,13 @@ def base_db(db):
         db.execute('INSERT INTO core_schema_migrations VALUES(?,?,1,NULL)', (int(v),sha))
     db.execute(f"PRAGMA user_version={target}")
     db.commit()
-check((baseline,target)==(69,70))
+check((baseline,target)==(70,70))
 contract=json.loads((root/'schema-contract.json').read_text())
-check((contract['format'],contract['base'],contract['target'])==(1,69,70))
-check(set(contract['steps'])=={'70'} and set(contract['objects'])=={'69'})
+check(contract=={'format':1,'base':70,'target':70,'steps':{},'objects':{}})
 updates=root.parent.parent/'install/update'
-migration=updates/'core/000070.sql'
-check(hashlib.sha256(migration.read_bytes()).hexdigest()==contract['steps']['70'])
-check(json.loads((updates/'manifest.json').read_text())=={'format':1,'files':{'core/000070.sql':contract['steps']['70']}})
+check(json.loads((updates/'manifest.json').read_text())=={'format':1,'files':{}})
 check(not (root/'content-schema-40.sql').exists())
-check(list(updates.rglob('*.sql'))==[migration])
-legacy=sqlite3.connect(':memory:')
-legacy.execute('PRAGMA foreign_keys=ON')
-fixture=root.parent.parent/'docs/experiments/access-services-03/tests/schema69-fixture.sql'
-for name in base:
-    legacy.executescript((fixture if name=='paid-entitlements.sql' else root/name).read_text())
-check({name:[kind,hashlib.sha256(sql.encode()).hexdigest()] for name,kind,sql in objects(legacy)}==contract['objects']['69'])
-legacy.execute('PRAGMA user_version=69')
-legacy.executescript('BEGIN IMMEDIATE;\n'+migration.read_text()+'\nCOMMIT;')
-expected70=sqlite3.connect(':memory:')
-base_db(expected70)
-check(objects(legacy)==objects(expected70))
-check(legacy.execute('PRAGMA foreign_key_check').fetchall()==[])
-legacy.close();expected70.close()
+check(not list(updates.rglob('*.sql')))
 with tempfile.TemporaryDirectory() as temp:
     path = Path(temp)/"site.sqlite3"
     db = sqlite3.connect(path)

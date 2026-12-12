@@ -159,11 +159,8 @@ def main(prefix,prepared,*,transactions=False):
         ck(actual==b'8.4.28 3.54.1','Unexpected host PHP/SQLite version')
         source_role={'uid':ROOT.stat().st_uid,'gid':ROOT.stat().st_gid}
         current={p:(ROOT/p).read_bytes() for p in K['core_paths'](ROOT,source_role)}
-        if transactions:
-            core=dict(current)
-            components={p:(ROOT/p).read_bytes() for p in R['independent_paths'](ROOT,source_role)}
-        else:
-            core,components=F['historical_schema69'](top/'schema69-source',K,R)
+        core=dict(current)
+        components={p:(ROOT/p).read_bytes() for p in R['independent_paths'](ROOT,source_role)}
         schema=F['schema_of'](core)
         core['VERSION']=b'0.2a.3-dev\n20261209023\n'
         # Direct FPM transport probe is synthetic and only exists in this
@@ -203,8 +200,7 @@ cms_query($db,'INSERT INTO core_user_sessions VALUES(?,?,?,?)',
           [str_repeat('a',64),$id,'https://fixture.example.test',2000000000]);
 cms_query($db,'INSERT INTO mod_payments__services(service_id,origin,revision,title,currency,amount_minor,access_mode,duration_seconds,units,state,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
           [str_repeat('b',32),'https://fixture.example.test',1,'Fixture service','EUR',100,'once',0,1,'draft',1]);
-// Paid entitlement and prior use from schema 69 must survive the real
-// service-trial migration without minting another payment or allowance.
+// Preserve current payment and usage rows during an unrelated future update.
 cms_query($db,'INSERT INTO core_paid_entitlements(entitlement_id,receipt_sha256,account_id,origin,service_id,tariff_revision,quote_sha256,resource_kind,resource_id,access_mode,starts_at,issued_at,units_total,units_left) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
           [str_repeat('c',32),str_repeat('d',64),$id,'https://fixture.example.test',str_repeat('b',32),1,str_repeat('e',64),'calculation','fixture','metered',1,1,3,3]);
 cms_query($db,'INSERT INTO core_paid_uses(request_key,entitlement_id,used_at) VALUES(?,?,?)',[str_repeat('f',32),str_repeat('c',32),2]);
@@ -281,11 +277,10 @@ echo json_encode(cms_core_objects($db),JSON_THROW_ON_ERROR);
             after_patch=F['receipt']('0.2a.3-dev',20261210001,patch,schema)
             bad=dict(patch,VERSION=b'0.2a.3-dev\n20261210002\n',
                      **{'system/update-agent-probe.php':b'<?php http_response_code(503);echo "{\\"ready\\":false}";'})
-            sql,contract=F['actual_70_migration'](current)
-            ck(schema==69 and objects==contract['objects']['69'],'Historical core schema contract differs')
-            migration=dict(current,VERSION=b'0.2a.3-dev\n20261210003\n')
-            migration[endpoint]=core[endpoint]
-            steps=contract['steps']
+            sql=F['PROSPECTIVE_DDL']
+            ck(schema==70 and 'core_fixture_future' not in objects,'Current baseline differs')
+            migration,steps=F['prospective_core'](core,objects,sql)
+            migration['VERSION']=b'0.2a.3-dev\n20261210003\n'
         def release(name,generation,raw,archive):
             folder=releases/name;folder.mkdir(mode=0o700)
             put(folder,'offer.json',raw,0o600);put(folder,'package.zip',archive,0o600)
@@ -298,8 +293,8 @@ echo json_encode(cms_core_objects($db),JSON_THROW_ON_ERROR);
             pins['patch']=release('patch',1,*F['pack']('core-cumulative','core',patch,[(old,core)],'0.2a.3-dev',20261210001,schema))
             pins['rejected']=release('rejected',2,*F['pack']('core-cumulative','core',bad,[(after_patch,patch)],'0.2a.3-dev',20261210002,schema))
             pins['migration']=release('migration',3,*F['pack']('core-full','core',migration,[(after_patch,patch)],
-                '0.2a.3-dev',20261210003,70,'migration','sqlite',
-                native_plan={'format':N['FORMAT'],'steps':steps},migrations={'database/migrations/000070.sql':sql}))
+                '0.2a.3-dev',20261210003,schema+1,'migration','sqlite',
+                native_plan={'format':N['FORMAT'],'steps':steps},migrations={f'database/migrations/{schema+1:06d}.sql':sql}))
         def select(name):
             path=releases/'selected';tmp=releases/'next'
             put(releases,tmp.name,name.encode(),0o600);os.replace(tmp,path);E['fsync_dir'](releases)
@@ -386,15 +381,19 @@ echo json_encode(cms_core_objects($db),JSON_THROW_ON_ERROR);
             print('NATIVE_SYSTEMD_FPM_ROLLBACK=PASS',flush=True)
             operation('migration','core-full','core','5','accepted')
             with closing(sqlite3.connect(initial_db.as_uri()+'?mode=ro',uri=True)) as db:
-                ck(db.execute('PRAGMA user_version').fetchone()==(70,),'Real migration schema differs')
+                ck(db.execute('PRAGMA user_version').fetchone()==(schema+1,),'Prospective migration schema differs')
+                ck(db.execute("SELECT 1 FROM sqlite_schema WHERE name='core_fixture_future' AND type='index'").fetchone()==(1,),
+                   'Prospective index missing')
+                ck(db.execute('SELECT version FROM core_schema_migrations').fetchall()==[(schema+1,)],
+                   'Unexpected migration history')
                 ck(db.execute("SELECT title FROM mod_payments__services").fetchone()==('Fixture service',) and
                    db.execute("SELECT count(*) FROM core_user_sessions").fetchone()==(1,),'Migration changed existing business data')
                 ck(db.execute("SELECT grant_source,units_total,units_left,trial_grant_id FROM core_paid_entitlements").fetchall()==
                    [('payment',3,2,None)] and db.execute("SELECT used_at,service_id,resource_kind,resource_id FROM core_paid_uses").fetchall()==
                    [(2,None,None,None)] and db.execute("SELECT count(*) FROM core_service_trials").fetchone()==(0,),
-                   'Schema 70 altered an existing payment, usage receipt or created a trial')
+                   'Prospective update altered an existing payment, usage receipt or created a trial')
             store=D['Installation'](profile,limits)
-            final=store.load();ck(final['core']['schema']==70 and final['core']['build']==20261210003 and
+            final=store.load();ck(final['core']['schema']==schema+1 and final['core']['build']==20261210003 and
                                   final['component_rows']==initial['component_rows'],'Published independent receipt differs')
             store.verify(final)
             ck(store.read('baseline.json')==prior,'Legacy baseline was implicitly replaced')

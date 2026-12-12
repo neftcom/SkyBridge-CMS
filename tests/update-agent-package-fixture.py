@@ -7,8 +7,6 @@ import os
 import re
 from pathlib import Path
 import runpy
-import subprocess
-import tarfile
 import warnings
 import zipfile
 
@@ -25,38 +23,30 @@ def schema_of(core):
     return int(versions[0])
 
 
-# Last complete schema-69 update-centre tree. Keep the actual source bytes
-# for migration qualification; do not make current schema-70 code pretend
-# to be schema 69 or fabricate a new production migration in a fixture.
-HISTORICAL_69='c1a52d8269eb3610d7c46dbdebdc81767b442faa'
+# A prospective index exercises the real signed migration mechanism without
+# shipping any schema-71 release or rebuilding historical site code.
+PROSPECTIVE_DDL=b'CREATE INDEX core_fixture_future ON core_accounts(created_at);\n'
 
 
-def historical_schema69(dest,K,R):
-    dest=Path(dest);dest.mkdir(mode=0o755)
-    git=['git','-c','safe.directory='+str(ROOT),'-C',str(ROOT)]
-    names=subprocess.check_output([*git,'ls-tree','--name-only',HISTORICAL_69],text=True,timeout=30).splitlines()
-    wanted=sorted(set(names)&(set(K['ROOT_FILES'])|{'system','vid','templates','modules','vendor'}))
-    with subprocess.Popen([*git,'archive','--format=tar',HISTORICAL_69,*wanted],stdout=subprocess.PIPE) as proc:
-        try:
-            with tarfile.open(fileobj=proc.stdout,mode='r|') as archive:
-                archive.extractall(dest,filter='data')
-        finally: proc.stdout.close()
-        if proc.wait(timeout=60)!=0: raise RuntimeError('Historical native fixture extraction failed')
-    role={'uid':dest.stat().st_uid,'gid':dest.stat().st_gid}
-    core={p:(dest/p).read_bytes() for p in K['core_paths'](dest,role)}
-    independent={p:(dest/p).read_bytes() for p in R['independent_paths'](dest,role)}
-    if schema_of(core)!=69: raise ValueError('Historical source schema differs')
-    return core,independent
-
-
-def actual_70_migration(core):
-    if schema_of(core)!=70: raise ValueError('Current native migration fixture requires schema 70')
-    sql=(ROOT/'install/update/core/000070.sql').read_bytes()
+def prospective_core(core,objects,sql=PROSPECTIVE_DDL):
+    source=schema_of(core)
     contract=C['decode'](core['system/core/schema-contract.json'])
-    if contract['base']!=69 or contract['target']!=70 or contract['steps']!={'70':sha(sql)}:
-        raise ValueError('Current reviewed migration digest differs')
-    return sql,contract
-
+    if source!=70 or contract!={'format':1,'base':source,'target':source,'steps':{},'objects':{}}:
+        raise ValueError('Prospective migration requires the clean schema-70 baseline')
+    if not isinstance(objects,dict) or not objects or 'core_fixture_future' in objects:
+        raise ValueError('Expected independently observed source schema')
+    target=source+1
+    files=dict(core)
+    path='system/core/db.php'
+    old=f'const CMS_DB_SCHEMA={source};'.encode()
+    if files[path].count(old)!=1:
+        raise ValueError('Fixture target schema declaration differs')
+    files[path]=files[path].replace(old,f'const CMS_DB_SCHEMA={target};'.encode())
+    files['system/core/schema.sql']+=b'\n'+PROSPECTIVE_DDL
+    steps={str(target):sha(sql)}
+    files['system/core/schema-contract.json']=M['canonical']({
+        'format':1,'base':source,'target':target,'steps':steps,'objects':{str(source):objects}})
+    return files,steps
 
 
 def rows(files):
