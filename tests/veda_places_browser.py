@@ -1,5 +1,5 @@
 """Real browser assertions for the reviewed offline city overlay and analytical views."""
-from veda_viewport_browser import check_diagram_scales
+from veda_viewport_browser import check_diagram_scales, check_plane_retained
 
 LABELS = ('title notice earth sky play pause sample body azimuth distance '
           'reference_equator reference_ecliptic reference_longitude surface surface_unavailable '
@@ -170,6 +170,7 @@ def check_analysis_views(page):
             return axes.every((k,i)=>Math.abs(source[k]/radius-actual[i])<0.000002);
         }""")
         if key=='horizontal':
+            check_plane_retained(page,before)
             bodies=page.locator('[data-spatial-layer="bodies"]')
             bodies.uncheck()
             assert page.locator('[data-plane-object]').count()==0

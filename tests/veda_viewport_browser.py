@@ -47,3 +47,28 @@ def check_diagram_scales(page):
         else:
             assert page.locator('[data-view-panel="'+view+'"] [data-diagram-level="1"] svg').first.evaluate(
                 "el=>getComputedStyle(el).transform!=='none'")
+
+
+def check_plane_retained(page, before):
+    # Identical redraws perform no child, text or attribute mutations.
+    assert page.evaluate("""() => {
+        const svg=document.querySelector('[data-plane-svg]'),table=document.querySelector('[data-plane-data]');
+        const grid=svg.querySelector('circle'),paths=[...svg.querySelectorAll('polyline')],rows=[...table.children];
+        if(!grid||!paths.length||rows.length!==2)return false;
+        const observer=new MutationObserver(()=>{});
+        for(const node of [svg,table])observer.observe(node,{childList:true,subtree:true,attributes:true,characterData:true});
+        for(let i=0;i<20;i++)fixture.analysisViews.update();
+        const unchanged=observer.takeRecords().length===0&&rows.every((r,i)=>table.children[i]===r);
+        observer.disconnect();
+        window.planeRetained={grid,paths};
+        return unchanged;
+    }""")
+    # Moving time updates active objects without rebuilding the fixed grid.
+    page.evaluate('(index)=>fixture.timeline.setFrame(index===0?1:0)',before)
+    assert page.evaluate("""() => {
+        const svg=document.querySelector('[data-plane-svg]'),saved=window.planeRetained;
+        delete window.planeRetained;
+        return svg.querySelector('circle')===saved.grid && saved.paths.every(p=>p.parentNode===svg);
+    }""")
+    page.evaluate('(index)=>fixture.timeline.setFrame(index)',before)
+    print('VEDA_PLANE_DOM_REUSE=PASS')

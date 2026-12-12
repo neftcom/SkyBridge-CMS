@@ -88,3 +88,40 @@ export function replaceObjectChildren(container,nodes,attribute){
         if(node.getAttribute(attribute)===id){node.focus({preventScroll:true});break;}
     }
 }
+
+// Reconcile the direct children of an owned presentation container. A key
+// identifies one logical object; a shallow revision describes its exact
+// rendered content. Only a changed revision constructs a replacement node.
+export function keyedObjectChildren(container,focusAttribute){
+    let previous=null;
+    return specs=>{
+        const next=new Map(),nodes=[];
+        const same=(a,b)=>a.length===b.length&&a.every((v,i)=>Object.is(v,b[i]));
+        for(const [key,revision,create] of specs){
+            if(next.has(key)||!Array.isArray(revision))throw Error('Invalid presentation child identity');
+            const old=previous?.get(key);
+            const entry=old&&same(old.revision,revision)?old:{revision:[...revision],node:create()};
+            next.set(key,entry);nodes.push(entry.node);
+        }
+        const doc=container.ownerDocument,active=doc.activeElement;
+        const focused=active&&container.contains(active)?active.closest?.('['+focusAttribute+']'):null;
+        const id=focused?.getAttribute(focusAttribute);
+        if(previous===null)container.replaceChildren(...nodes);
+        else{
+            const keep=new Set(nodes);
+            for(const child of [...container.childNodes])if(!keep.has(child))child.remove();
+            let cursor=container.firstChild;
+            for(const node of nodes){
+                if(node===cursor)cursor=cursor.nextSibling;
+                else container.insertBefore(node,cursor);
+            }
+        }
+        previous=next;
+        // Do not move focus when it survived the update, was outside this
+        // container, or its logical object is no longer present.
+        if(id==null||doc.activeElement===active)return;
+        for(const node of container.querySelectorAll('['+focusAttribute+']')){
+            if(node.getAttribute(focusAttribute)===id){node.focus({preventScroll:true});break;}
+        }
+    };
+}

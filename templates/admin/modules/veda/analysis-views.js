@@ -4,7 +4,7 @@
 // coordinate engine, a physical distance or an intersection with terrain.
 import {spatial,spatialObjectVisible} from './renderer-shared.js';
 import {earthLabelLayout,spatialLabelInk} from './renderer-location.js';
-import {syncAnalysisLayerToolbar,replaceObjectChildren} from './analysis-presentation.js';
+import {syncAnalysisLayerToolbar,keyedObjectChildren} from './analysis-presentation.js';
 
 import {analysisAxes,validPlaneAzimuth,prepareAnalysisProjection} from '../../assets/geometry/projections.js';
 export {analysisAxes,validPlaneAzimuth,projectAnalysisVector} from '../../assets/geometry/projections.js';
@@ -16,27 +16,27 @@ function svgNode(doc,tag,attributes={},text=null){
     if(text!==null)node.textContent=text;
     return node;
 }
-function drawPlane(svg,view,rows,paths,selected,observerLabel,{rays=false,aspects=[]}={}){
+function drawPlane(svg,render,view,rows,paths,selected,observerLabel,{rays=false,aspects=[]}={}){
     const doc=svg.ownerDocument,axes=analysisAxes[view],nodes=[];
-    const add=(tag,attrs,text)=>nodes.push(svgNode(doc,tag,attrs,text));
-    add('circle',{cx:center,cy:center,r:scale,fill:'none',stroke:'#9baab7','stroke-width':1});
-    for(const r of [.25,.5,.75])add('circle',{cx:center,cy:center,r:scale*r,fill:'none',stroke:'#9baab7','stroke-opacity':.3});
+    const add=(key,tag,attrs,text=null)=>nodes.push([key,[tag,text,...Object.entries(attrs).flat()],()=>svgNode(doc,tag,attrs,text)]);
+    add('grid:outer','circle',{cx:center,cy:center,r:scale,fill:'none',stroke:'#9baab7','stroke-width':1});
+    for(const r of [.25,.5,.75])add('grid:ring:'+r,'circle',{cx:center,cy:center,r:scale*r,fill:'none',stroke:'#9baab7','stroke-opacity':.3});
     for(const i of [0,1]){
         const a=i===0?[center-scale,center,center+scale,center]:[center,center-scale,center,center+scale];
-        add('line',{x1:a[0],y1:a[1],x2:a[2],y2:a[3],stroke:'#8294a0','stroke-width':1});
+        add('grid:axis:'+i,'line',{x1:a[0],y1:a[1],x2:a[2],y2:a[3],stroke:'#8294a0','stroke-width':1});
     }
     for(const [x,y,t] of [[center+scale+7,center+4,'+'+axes.labels[0]],[center-scale-7,center+4,'−'+axes.labels[0]],
         [center,center-scale-12,'+'+axes.labels[1]],[center,center+scale+20,'−'+axes.labels[1]]])
-        add('text',{x,y,'text-anchor':x>center?'start':x<center?'end':'middle'},t);
+        add('grid:label:'+x+':'+y,'text',{x,y,'text-anchor':x>center?'start':x<center?'end':'middle'},t);
     for(const path of paths){
-        add('polyline',{points:path.polyline,
-            fill:'none',stroke:path.color,'stroke-width':Math.max(1,path.width*.65),'stroke-opacity':.8});
+        nodes.push(['path:'+path.id,[path],()=>svgNode(doc,'polyline',{points:path.polyline,
+            fill:'none',stroke:path.color,'stroke-width':Math.max(1,path.width*.65),'stroke-opacity':.8})]);
     }
     const visible=rows.filter(r=>r.visible);
     const visibleById=new Map(visible.map(r=>[r.id,r]));
     if(rays)for(const r of visible){
         const [x,y]=xy(r.vector);
-        add('line',{'data-plane-ray':r.id,x1:center,y1:center,x2:x,y2:y,stroke:r.color,'stroke-opacity':.6,'stroke-width':1.25});
+        add('ray:'+r.id,'line',{'data-plane-ray':r.id,x1:center,y1:center,x2:x,y2:y,stroke:r.color,'stroke-opacity':.6,'stroke-width':1.25});
     }
     // Aspect links connect only the accepted, currently displayed samples;
     // their projected angle is not a new measurement of an aspect.
@@ -44,28 +44,32 @@ function drawPlane(svg,view,rows,paths,selected,observerLabel,{rays=false,aspect
         const first=visibleById.get(a.a),second=visibleById.get(a.b);
         if(!first||!second)continue;
         const [x1,y1]=xy(first.vector),[x2,y2]=xy(second.vector);
-        add('line',{'data-plane-aspect':a.a+':'+a.b,x1,y1,x2,y2,stroke:'#a855f7','stroke-opacity':.8,'stroke-width':1.8,'stroke-dasharray':'5 3'});
+        add('aspect:'+a.a+':'+a.b,'line',{'data-plane-aspect':a.a+':'+a.b,x1,y1,x2,y2,stroke:'#a855f7','stroke-opacity':.8,'stroke-width':1.8,'stroke-dasharray':'5 3'});
     }
     // Same visual anchor as the 3D views, at the exact projected origin.
-    const person=svgNode(doc,'g',{transform:'translate(260 260)','aria-label':observerLabel});
-    for(const [stroke,width] of [['#fff',6],['#c2410c',3]])
-        person.append(svgNode(doc,'path',{d:'M0 -16V-8 M-6 -12L0 -16 6 -12 M0 -8L-5 0 M0 -8L5 0',
-            fill:'none',stroke,'stroke-width':width,'stroke-linecap':'round','stroke-linejoin':'round'}));
-    person.append(svgNode(doc,'circle',{cx:0,cy:-21,r:3.5,fill:'#c2410c',stroke:'#fff','stroke-width':1.5}));
-    nodes.push(person);
+    nodes.push(['observer',[observerLabel],()=>{
+        const person=svgNode(doc,'g',{transform:'translate(260 260)','aria-label':observerLabel});
+        for(const [stroke,width] of [['#fff',6],['#c2410c',3]])
+            person.append(svgNode(doc,'path',{d:'M0 -16V-8 M-6 -12L0 -16 6 -12 M0 -8L-5 0 M0 -8L5 0',
+                fill:'none',stroke,'stroke-width':width,'stroke-linecap':'round','stroke-linejoin':'round'}));
+        person.append(svgNode(doc,'circle',{cx:0,cy:-21,r:3.5,fill:'#c2410c',stroke:'#fff','stroke-width':1.5}));
+        return person;
+    }]);
     const labels=visible.map(r=>{const [x,y]=xy(r.vector);return {id:r.id,x,y,width:Math.min(190,r.label.length*7+12),height:18};});
     const offsets=earthLabelLayout([{id:'observer',x:center,y:center,width:Math.min(190,observerLabel.length*7+12),height:18},...labels],520,520);
     for(const r of visible){
         const [x,y]=xy(r.vector),offset=offsets.get(r.id)??[0,-12],active=r.id===selected;
-        const g=svgNode(doc,'g',{'data-plane-object':r.id,role:'button',tabindex:'0','aria-label':r.label,
-            'aria-pressed':String(active)});
-        g.append(svgNode(doc,'circle',{cx:x,cy:y,r:active?7:4,fill:r.color,stroke:active?'#f59e0b':'#fff','stroke-width':active?3:1.5}));
-        if(Math.hypot(...offset)>22)g.append(svgNode(doc,'line',{x1:x,y1:y,x2:x+offset[0],y2:y+offset[1],stroke:r.color,'stroke-width':1}));
-        g.append(svgNode(doc,'text',{x:x+offset[0],y:y+offset[1]-2,'text-anchor':'middle',
-            'paint-order':'stroke',stroke:'#fff','stroke-width':3,fill:spatialLabelInk(r.color)},r.label));
-        nodes.push(g);
+        nodes.push(['body:'+r.id,[r.label,r.color,r.vector,offset[0],offset[1],active],()=>{
+            const g=svgNode(doc,'g',{'data-plane-object':r.id,role:'button',tabindex:'0','aria-label':r.label,
+                'aria-pressed':String(active)});
+            g.append(svgNode(doc,'circle',{cx:x,cy:y,r:active?7:4,fill:r.color,stroke:active?'#f59e0b':'#fff','stroke-width':active?3:1.5}));
+            if(Math.hypot(...offset)>22)g.append(svgNode(doc,'line',{x1:x,y1:y,x2:x+offset[0],y2:y+offset[1],stroke:r.color,'stroke-width':1}));
+            g.append(svgNode(doc,'text',{x:x+offset[0],y:y+offset[1]-2,'text-anchor':'middle',
+                'paint-order':'stroke',stroke:'#fff','stroke-width':3,fill:spatialLabelInk(r.color)},r.label));
+            return g;
+        }]);
     }
-    replaceObjectChildren(svg,nodes,'data-plane-object');
+    render(nodes);
 }
 
 export function attachAnalysisViews(root,models,panels,results,presentation,select,signal){
@@ -110,6 +114,7 @@ export function attachAnalysisViews(root,models,panels,results,presentation,sele
     // The WeakMap lets superseded custom-angle paths disappear with their
     // projection; nothing is shared with another observation workspace.
     let project=null,pathGeometry=new WeakMap();
+    let renderPlane=keyedObjectChildren(svg,'data-plane-object'),renderRows=keyedObjectChildren(data,'data-plane-select');
     const draw=()=>{
         if(!Object.hasOwn(analysisAxes,active)||signal.aborted)return;
         const axes=analysisAxes[active],mask=presentation.snapshot().layers,ids=new Set(panels[1].timeObjects());
@@ -131,7 +136,7 @@ export function attachAnalysisViews(root,models,panels,results,presentation,sele
             if(!geometry.has(path.id)){
                 const points=path.points.map(id=>projected.get(id));
                 geometry.set(path.id,points.some(p=>!p)?null:{
-                    ...local.appearance.path(path.id),
+                    ...local.appearance.path(path.id),id:path.id,
                     polyline:points.map(p=>xy(p).map(v=>v.toFixed(3)).join(',')).join(' ')
                 });
             }
@@ -139,18 +144,17 @@ export function attachAnalysisViews(root,models,panels,results,presentation,sele
             if(shape)paths.push(shape);
         }
         const selected=panels[1].selected();
-        drawPlane(svg,active,rows,paths,selected,root.dataset.observerLabel||'Observer',{
+        drawPlane(svg,renderPlane,active,rows,paths,selected,root.dataset.observerLabel||'Observer',{
             rays:rayToggle.checked,aspects:panels[1].activeAspectLinks?.()??[]});
-        headings.forEach((h,i)=>h.textContent=axes.labels[i]);
-        const doc=data.ownerDocument,trs=[];
-        for(const row of rows){
+        headings.forEach((h,i)=>{if(h.textContent!==axes.labels[i])h.textContent=axes.labels[i];});
+        const doc=data.ownerDocument;
+        renderRows(rows.map(row=>[row.id,[row.vector,row.label,row.id===selected],()=>{
             const tr=doc.createElement('tr'),td=doc.createElement('td'),b=doc.createElement('button');
             b.type='button';b.dataset.planeSelect=row.id;b.textContent=row.label;
             b.setAttribute('aria-pressed',String(row.id===selected));td.append(b);tr.append(td);
             for(const v of row.vector){const cell=doc.createElement('td');cell.textContent=format.format(v);tr.append(cell);}
-            trs.push(tr);
-        }
-        replaceObjectChildren(data,trs,'data-plane-select');
+            return tr;
+        }]));
     };
     const set=key=>{
         const tab=tabs.find(t=>t.dataset.viewTab===key);
@@ -217,6 +221,6 @@ export function attachAnalysisViews(root,models,panels,results,presentation,sele
         if(active==='terrain')results.setContext(active);
     },{signal});
     bar.hidden=false;set(root.dataset.activeView||'sphere')||set('sphere');
-    signal.addEventListener('abort',()=>{bar.hidden=true;project=null;pathGeometry=new WeakMap();},{once:true});
+    signal.addEventListener('abort',()=>{bar.hidden=true;project=null;pathGeometry=new WeakMap();renderPlane=renderRows=null;},{once:true});
     return {set,active:()=>active,azimuth:()=>azimuth,update:draw};
 }

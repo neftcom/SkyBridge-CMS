@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const source=readFileSync(new URL('../templates/admin/modules/veda/analysis-presentation.js',import.meta.url),'utf8');
-const {analysisLayerVisible,syncAnalysisLayerToolbar,sectionDirectionsVisible,replaceObjectChildren}=
+const {analysisLayerVisible,syncAnalysisLayerToolbar,sectionDirectionsVisible,replaceObjectChildren,keyedObjectChildren}=
     await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 const controls=['cities','astrology','bodies','tracks','horizon','equator','ecliptic','terrain','zodiac','aspects','houses','plane-rays','section-rays'];
 const expected=(view,ready,mode)=>controls.filter(k=>analysisLayerVisible(view,k,ready,mode));
@@ -70,3 +70,42 @@ replaceObjectChildren(container,[other],'data-plane-object');assert.equal(doc.ac
 const external=object('two');doc.activeElement=external;
 replaceObjectChildren(container,[object('two')],'data-plane-object');assert.equal(doc.activeElement,external);
 console.log('VEDA_CONTEXTUAL_PRESENTATION=PASS sphere, four planes, section, missing section, masks, focus');
+
+
+// Minimal DOM with browser-like movement and focus semantics. The full
+// Chromium fixture also observes actual mutation records on the live SVG.
+const ownerDocument={activeElement:null};
+const host={ownerDocument,childNodes:[],get firstChild(){return this.childNodes[0]??null;},
+    contains(n){return this.childNodes.includes(n);},
+    insertBefore(n,b){if(n.parentNode)n.remove();const i=b===null?this.childNodes.length:this.childNodes.indexOf(b);
+        assert(i>=0);this.childNodes.splice(i,0,n);n.parentNode=this;},
+    replaceChildren(...nodes){for(const n of [...this.childNodes])n.remove();for(const n of nodes)this.insertBefore(n,null);},
+    querySelectorAll(){return this.childNodes;}};
+let creates=0;
+const node=(id)=>({parentNode:null,get nextSibling(){return this.parentNode?.childNodes[this.parentNode.childNodes.indexOf(this)+1]??null;},
+    getAttribute:()=>id,closest(){return this;},
+    remove(){const p=this.parentNode;if(!p)return;p.childNodes.splice(p.childNodes.indexOf(this),1);this.parentNode=null;
+        if(ownerDocument.activeElement===this)ownerDocument.activeElement=null;},
+    focus(options){assert.deepEqual(options,{preventScroll:true});ownerDocument.activeElement=this;}});
+const spec=(id,rev)=>[id,rev,()=>{creates++;return node(id);}];
+const draw=keyedObjectChildren(host,'data-object'),v=Object.freeze([1,2,3]);
+const frame=selected=>[spec('grid',[1]),spec('path',[v]),spec('a',[v,selected]),spec('b',[2])];
+draw(frame(false));
+const [grid,path,a,b]=host.childNodes;ownerDocument.activeElement=a;
+for(let i=0;i<200;i++)draw(frame(false));
+assert.equal(creates,4);assert.deepEqual(host.childNodes,[grid,path,a,b]);assert.equal(ownerDocument.activeElement,a);
+draw(frame(true));
+const changed=host.childNodes[2];
+assert.equal(creates,5);assert.notEqual(changed,a);assert.equal(ownerDocument.activeElement,changed);
+assert.deepEqual(host.childNodes,[grid,path,changed,b]);
+draw([spec('grid',[1]),spec('path',[v]),spec('b',[2]),spec('a',[v,true])]);
+assert.deepEqual(host.childNodes,[grid,path,b,changed]);assert.equal(creates,5);
+draw([spec('grid',[1]),spec('path',[v]),spec('b',[2])]);
+assert.equal(changed.parentNode,null);assert.notEqual(ownerDocument.activeElement,changed);
+const outside=node('outside');ownerDocument.activeElement=outside;draw(frame(false));
+assert.equal(ownerDocument.activeElement,outside);
+const before=[...host.childNodes];
+assert.throws(()=>draw([spec('dup',[1]),spec('dup',[2])]),/Invalid presentation child identity/);
+assert.deepEqual(host.childNodes,before);
+draw([]);assert.equal(host.childNodes.length,0);
+console.log('VEDA_KEYED_PRESENTATION=PASS idle_updates=200 idle_creations=0 changed_subtrees=1');
