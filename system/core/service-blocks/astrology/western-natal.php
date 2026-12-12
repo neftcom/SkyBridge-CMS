@@ -60,10 +60,18 @@ function cms_astrology_aspect_patterns(array $bodies,array $edges): array {
         if($type!==null) $out[]=['id'=>$type,'bodies'=>$members,'focal'=>$focal,
             'max_orb'=>cms_astrology_decimal6($max),'edges'=>$pairs];
     };
-    $choose=static function(array $members,int $next,int $size)use(&$choose,$ids,$inspect):void {
-        if(count($members)===$size) {$inspect($members);return;}
-        for($i=$next;$i<=count($ids)-($size-count($members));++$i) {
-            $choose([...$members,$ids[$i]],$i+1,$size);
+    // An incomplete prefix can never become a complete aspect figure.
+    // Keep the original sorted traversal and let the existing inspector
+    // classify completed candidates (including their final missing edge).
+    $choose=static function(array $members,int $next,int $size)use(&$choose,$ids,$inspect,$graph):void {
+        $remaining=$size-count($members);
+        if($remaining===0) {$inspect($members);return;}
+        $last=count($ids)-$remaining;
+        for($i=$next;$i<=$last;++$i) {
+            $candidate=$ids[$i];
+            if($remaining>1) foreach($members as $member)
+                if(!isset($graph[$member][$candidate])) continue 2;
+            $choose([...$members,$candidate],$i+1,$size);
         }
     };
     foreach([3,4,6] as $size) $choose([],0,$size);
