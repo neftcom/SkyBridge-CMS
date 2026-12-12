@@ -104,6 +104,8 @@ $expected=array_combine($batchIds,array_map('cms_presentation_provider_ready',$b
 $before=Module::$batchReads;
 ck(cms_presentation_provider_readiness($batchIds)===$expected&&Module::$batchReads===$before+1,'catalog readiness uses one batch and preserves individual results');
 ck(cms_presentation_provider_readiness([])===[]&&Module::$batchReads===$before+1,'empty projection avoids state read');
+$activity=Module::enabledMany($batchIds);$before=Module::$batchReads;
+ck(cms_presentation_provider_readiness($batchIds,$activity)===$expected&&Module::$batchReads===$before,'shared activity snapshot avoids a duplicate batch read');
 require_once DR.'/system/core/structure-functions.php';
 $compose=cms_module_output_key('ai-chat','compose');$history=cms_module_output_key('ai-chat','history');$pagination=cms_module_output_key('ai-chat','pagination');
 $local=[$compose=>'0',$history=>'0'];

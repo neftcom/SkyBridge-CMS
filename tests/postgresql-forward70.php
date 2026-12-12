@@ -22,6 +22,11 @@ $old=CmsPostgresqlSchemaPlan::historical69Fixture($ids);$target=CmsPostgresqlSch
 $n=0;$ck=static function(bool $ok,string $label) use(&$n): void {
     if(!$ok) throw new LogicException($label);++$n;
 };
+foreach(['a551c3fd8e4d4c96b1cd2384b15930bb90b34a4f','ccb50e4a371c17a1d4add246b430e625699bd48a'] as $pin)
+    $ck(cms_pg_history69_manifest_compatible('modules/payments/module.json',$pin),'Reviewed historical Payments manifest');
+$ck(!cms_pg_history69_manifest_compatible('modules/payments/module.json',str_repeat('0',40))&&
+    !cms_pg_history69_manifest_compatible('modules/avatars/module.json','ccb50e4a371c17a1d4add246b430e625699bd48a'),
+    'Unreviewed revision or different owner rejected');
 $sourceRef=$old->reference($source,$roles);$candidateRef=$old->reference($candidate,$roles);
 $targetRef=$target->reference($candidate,$roles);
 $ck($sourceRef===$candidateRef&&$sourceRef!==$targetRef,'independent native references');

@@ -58,10 +58,15 @@ def run(php, bindir, work, browser=False, sqlite_php=None, archive=None, sha256=
     # All listeners, secrets, certificates and database files belong to this temporary cluster.
     root_cert = work / 'ca.crt'
     command(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
-             '-subj', '/CN=Fresh Install Test CA', '-keyout', 'ca.key', '-out', root_cert])
+             '-subj', '/CN=Fresh Install Test CA',
+             '-addext', 'basicConstraints=critical,CA:TRUE,pathlen:0',
+             '-addext', 'keyUsage=critical,keyCertSign,cRLSign',
+             '-keyout', 'ca.key', '-out', root_cert])
     command(['openssl', 'req', '-newkey', 'rsa:2048', '-nodes', '-subj', '/CN=127.0.0.1',
              '-keyout', 'server.key', '-out', 'server.csr'])
-    (work / 'extensions').write_text('subjectAltName=IP:127.0.0.1\nextendedKeyUsage=serverAuth\n')
+    (work / 'extensions').write_text('basicConstraints=critical,CA:FALSE\n'
+        'keyUsage=critical,digitalSignature,keyEncipherment\nsubjectAltName=IP:127.0.0.1\n'
+        'extendedKeyUsage=serverAuth\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid,issuer\n')
     command(['openssl', 'x509', '-req', '-in', 'server.csr', '-CA', root_cert, '-CAkey', 'ca.key',
              '-CAcreateserial', '-days', '1', '-extfile', 'extensions', '-out', 'server.crt'])
     (work / 'server.key').chmod(0o600)

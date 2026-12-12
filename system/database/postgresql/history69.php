@@ -46,3 +46,11 @@ function cms_pg_history69_pins(): array {
         'system/database/title-index-postgresql.sql'=>'5edb4edef8589af500ed61725bd43094553a9b9d',
     ];
 }
+
+// Reviewed successor is limited to the exact Payments manifest whose changes
+// are presentation-only. Historical pins and all physical/logical SQL checks
+// remain intact. No generic version, schema or digest substitution is allowed.
+function cms_pg_history69_manifest_compatible(string $path,string $blob): bool {
+    return $blob===(cms_pg_history69_pins()[$path]??null)||
+        ($path==='modules/payments/module.json'&&$blob==='ccb50e4a371c17a1d4add246b430e625699bd48a');
+}

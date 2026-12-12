@@ -6,7 +6,7 @@ if(!defined('DR')||!is_array($result??null)){http_response_code(404);return;}
 ?>
 <?php if($result['rendererUnavailable']): ?><p role="status"><?=$t('renderer_unavailable')?></p><?php endif; ?>
 <?php if($result['model']!==null):
-require_once DR.'/system/core/visualizer/dataset.php';
+require_once dirname(__DIR__,4).'/system/core/visualizer/dataset.php';
 $workspace=$result['model'];
 $visualizerGroundAvailable=($workspace['observation']['terrain_surface']['faces']??0)>0;
 $visualizerNativeMetricsAvailable=is_array($workspace['native_terrain_metrics']??null);

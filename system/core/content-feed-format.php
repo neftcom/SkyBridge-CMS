@@ -146,17 +146,23 @@ function cms_content_feed_item_attachments(array $r): array {
 // Generate one item at a time; the HTTP controller stages the complete feed
 // on a spill-to-disk stream before sending headers and releasing the snapshot.
 // Resolve the unique deployed provider; never load a caller-selected path.
-function cms_content_feed_providers(array $formats): array {
+function cms_content_feed_provider_catalog(array $formats): array {
     require_once __DIR__.'/module-catalog.php';
     $owners=array_fill_keys($formats,[]);$out=[];
     if (!$owners) return $out;
     foreach(cms_module_discovery()['packages'] as $id=>$package)
         foreach($package['feed_formats']??[] as $format) if (isset($owners[$format])) $owners[$format][]=$id;
     foreach($owners as $format=>$ids) if (count($ids)===1) $out[$format]=$ids[0];
-    if (!$out||!class_exists('Module',false)) return $out;
+    return $out;
+}
+function cms_content_feed_providers(array $formats,?array $activity=null): array {
+    $out=cms_content_feed_provider_catalog($formats);
+    if (!$out||!class_exists('Module',false)&&$activity===null) return $out;
     $ids=array_values(array_unique($out));
-    $enabled=is_callable(['Module','enabledMany'])?Module::enabledMany($ids):array_combine($ids,array_map(static fn($id)=>Module::enabled($id),$ids));
-    return array_filter($out,static fn($id)=>!empty($enabled[$id]));
+    // A caller may share one current-request activity snapshot with another
+    // module catalog. Independent calls retain their fresh validation path.
+    $activity??=is_callable(['Module','enabledMany'])?Module::enabledMany($ids):array_combine($ids,array_map(static fn($id)=>Module::enabled($id),$ids));
+    return array_filter($out,static fn($id)=>!empty($activity[$id]));
 }
 function cms_content_feed_provider(string $format): ?string {return cms_content_feed_providers([$format])[$format]??null;}
 function cms_content_feed_chunks(array $model,string $format): iterable {

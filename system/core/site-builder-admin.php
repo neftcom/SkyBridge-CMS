@@ -51,7 +51,14 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null,$defaults
     $rows=[];$draft=null;$selected=null;
     if ($tab==='@functions') {
         $policy=$model['policy'];
-        $functions=cms_structure_function_catalog();
+        $feedCatalog=cms_content_feed_provider_catalog(['rss','json']);
+        $activity=null;
+        if (class_exists('Module',false)) {
+            $ids=array_values(array_unique([...array_keys(cms_presentation_module_blocks()),...array_values($feedCatalog)]));
+            $activity=is_callable(['Module','enabledMany'])?Module::enabledMany($ids):
+                array_combine($ids,array_map(static fn($id)=>Module::enabled($id),$ids));
+        }
+        $functions=cms_structure_function_catalog($activity);
         $columns=array_filter($model['rows'],static fn($row)=>$row['token']!=='');
         if ($edit!==null) {
             if (!is_string($edit)||!isset($columns[$edit])) throw new DomainException(cms_t('mt_stale'));
@@ -59,7 +66,7 @@ function cms_structure_catalog(PDO $db,string $primary,$tab,$edit=null,$defaults
             $columns=[$edit=>$columns[$edit]];
         }
         if ($defaultsFor!==null&&(!is_string($defaultsFor)||!isset($columns[$defaultsFor]))) throw new DomainException(cms_t('mt_stale'));
-        $feedProviders=cms_content_feed_providers(['rss','json']);
+        $feedProviders=cms_content_feed_providers(['rss','json'],$activity);
         foreach ($columns as $uid=>&$column) {
             $column['matrix']=cms_structure_function_projection($column,$functions,$uid===$defaultsFor,$policy,$feedProviders);
             $column['states']=$column['matrix']['states'];

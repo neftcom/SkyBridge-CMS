@@ -154,7 +154,7 @@ final class CmsPostgresqlSchemaPlan {
         foreach($target->modules as $id=>$scope) {
             $prefix='modules/'.$id.'/';
             $manifest=$prefix.'module.json';
-            if(self::blob(self::read($root.'/'.$manifest))!==($pins[$manifest]??null))
+            if(!cms_pg_history69_manifest_compatible($manifest,self::blob(self::read($root.'/'.$manifest))))
                 throw new DomainException('Changed historical module manifest not admitted.');
             if($scope['storage']==='sql') {
                 $path=$prefix.'schema-postgresql.sql';$sql=$prefix.'schema.sql';
@@ -165,7 +165,7 @@ final class CmsPostgresqlSchemaPlan {
             }
         }
         // Record modules use the already-pinned core logical/physical
-        // templates and the unchanged module manifest.
+        // templates and the unchanged or explicitly reviewed module manifest.
         $tables=$target->tables;unset($tables['core_service_trials']);
         $coreTables=array_keys(array_filter($tables,static fn(string $id)=>$id==='@core'));
         $declared=array_merge(...array_column($catalogue['core'],'tables'));sort($declared,SORT_STRING);

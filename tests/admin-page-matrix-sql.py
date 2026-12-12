@@ -215,12 +215,14 @@ with tempfile.TemporaryDirectory(prefix='cms-admin-read-') as tmp:
         assert 'forum' in new['tabs'] and 'forum-child' not in new['tabs'] and 'custom-unplaced' in new['tabs']
         assert old==new and len(new['columns'])==count,([k for k in old if old[k]!=new.get(k)],len(oq),len(nq))
         assert len(nq)<len(oq),(oq,nq)
-        assert len(nq)<=12, ("matrix provider snapshot must not scale per column",count,len(nq))
+        assert len(nq)==6, ("matrix uses one shared provider/feed activity snapshot",count,len(nq))
+        assert sum(q.strip()=='SELECT * FROM core_module_schema' for q in nq)==1, "duplicate module schema read"
         print(f'{count} structures: {len(oq)} -> {len(nq)} matrix SELECT/PRAGMA reads; {count+2} pages: {1+3*(count+2)} -> 1 SELECT')
         profile(f'{count}:all',op,np,nq)
         old,oq,op=call('matrix-before','0'*31+'1');new,nq,np=call('matrix-after','0'*31+'1')
         assert old==new and len(new['columns'])==1
-        assert len(nq)<=len(oq),(oq,nq)
+        assert len(nq)==6,(oq,nq)
+        assert sum(q.strip()=='SELECT * FROM core_module_schema' for q in nq)==1, "duplicate selected module schema read"
         print(f'{count} structures, selected column: {len(oq)} -> {len(nq)} SELECT/PRAGMA reads')
         profile(f'{count}:selected',op,np,nq)
     print('PASS: identical page lists, typed titles, host addresses, global and selected matrix models at 1/20/100 structures; '+('native PDO' if NATIVE else 'PHP bridge / Python SQLite '+sqlite3.sqlite_version))

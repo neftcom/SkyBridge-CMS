@@ -1011,8 +1011,7 @@ SQL and its logical source from c1a52d8269eb3610d7c46dbdebdc81767b442faa.
 The separate historical fixture factory verifies those original blob
 identities, all unchanged logical sources, physical core parts and selected
 module manifest/SQL pins. The ordinary current-schema factory still rejects
-historical versions. Compositions whose module manifests changed (including
-the two thematic manifests merged into main) require separate review.
+historical versions. Compositions whose module manifests changed require separate review. The exact Payments 0.1.0-dev.2 manifest is admitted for this offline fixture only: the account-tab and package-file additions leave its database schema version, storage, ownership and both SQL files unchanged. The original manifest pin is retained; unknown revisions still fail closed.
 
 Create a signed full-state undo archive of the closed source, restore it
 into the independently verified schema-69 candidate, and verify all native

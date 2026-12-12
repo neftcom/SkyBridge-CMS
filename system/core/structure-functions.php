@@ -2,7 +2,7 @@
 require_once __DIR__.'/page-write.php';
 require_once __DIR__.'/placement-write.php';
 // The matrix uses the same presentation and policy keys as the structure editor.
-function cms_structure_function_catalog(): array {
+function cms_structure_function_catalog(?array $activity=null): array {
     $out=[];
     foreach (cms_presentation_catalog()['fields'] as $name=>[$label,$flag,$default]) {
         if ($name==='fields') $out['show_fields']=['label'=>$label,'kind'=>'attributes'];
@@ -20,7 +20,7 @@ function cms_structure_function_catalog(): array {
     $out['search_index']=['label'=>'search','kind'=>'discovery','default'=>true];
     $out['sitemap']=['label'=>'public_addresses','kind'=>'page'];
     $modules=cms_presentation_module_blocks();
-    $readiness=cms_presentation_provider_readiness(array_keys($modules));
+    $readiness=cms_presentation_provider_readiness(array_keys($modules),$activity);
     foreach ($modules as $id=>[$view,,$slots]) {
         $ready=$readiness[$id];
         $out['provider:'.$id]=['kind'=>'provider','owner'=>$id,'name'=>is_callable(['Module','registry'])?(Module::registry()[$id]['title']??$id):$id,'ready'=>$ready];
