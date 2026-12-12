@@ -59,4 +59,33 @@ foreach([$view(-1,2,0,2),$view(1,1,0,2),$view(0,9,0,2),$view(0,2,2,1)] as $v)
 $normal=cms_core_api_call('block.position.terrain_region_mesh',$base,null,1);
 foreach(['stride','faces','vertices','node_indices','face_windows','represented_cells'] as $k)
     region_lod_check($normal[$k]===$full[$k],'Overview equals ordinary mesh: '.$k);
+// Whole known windows can skip redundant fine-node availability scans.
+// A single missing interior node still removes its complete coarse patch;
+// an entirely missing window never contributes geometry or coverage.
+$wide=$base;$wide['region']=['latitude_south'=>'0','longitude_west'=>'0','latitude_step'=>'0.0001',
+    'longitude_step'=>'0.0001','rows'=>129,'columns'=>127];
+$wide['anchor_longitude']='0';$wide['window_rows']=129;$wide['window_columns']=127;
+$wide['origin']=['latitude'=>'0','longitude'=>'0','height_m'=>'0'];$wide['face_limit']=1000;
+$tile=region_lod_tile(0,'0');$tile['grid']=['latitude_south'=>'0','longitude_west'=>'0','latitude_step'=>'0.0001',
+    'longitude_step'=>'0.0001','periodic_longitude'=>false,'values_m'=>array_fill(0,129,array_fill(0,127,'50'))];
+$wide['tiles']=[['index'=>0,'terrain'=>$tile]];
+foreach([16,32,64,128] as $stride) {
+    foreach([$view(0,126,0,128),$view(1,63,2,127),$view(119,126,117,128)] as $v) {
+        $fixture=array_replace($wide,['stride'=>$stride]);
+        $complete=$run($fixture+['viewport'=>$v]);
+        $expected=($v['column_end']-$v['column_start'])*($v['row_end']-$v['row_start']);
+        region_lod_check($complete['viewport_state']==='complete'&&$complete['represented_viewport_cells']===$expected&&
+            $complete['windows'][0]['available_nodes']===16383&&count($complete['faces'])>0,'Known large window, clipped or full patch');
+        $fixture['tiles'][0]['terrain']['grid']['values_m'][7][7]=null;
+        $partial=$run($fixture+['viewport'=>$v]);
+        $lost=max(0,min($stride,$v['column_end'])-$v['column_start'])*max(0,min($stride,$v['row_end'])-$v['row_start']);
+        region_lod_check($partial['represented_viewport_cells']===$expected-$lost&&$partial['windows'][0]['available_nodes']===16382&&
+            $partial['viewport_state']===($lost===0?'complete':($lost===$expected?'unavailable':'partial')),'Interior no-data retains conservative coarse-patch coverage');
+        $fixture['tiles'][0]['terrain']['grid']['values_m']=array_fill(0,129,array_fill(0,127,null));
+        $empty=$run($fixture+['viewport'=>$v]);
+        region_lod_check($empty['visible_windows']===1&&$empty['viewport_state']==='unavailable'&&
+            $empty['windows'][0]['available_nodes']===0&&$empty['omitted_viewport_cells']===$expected&&
+            !$empty['vertices']&&!$empty['faces'],'Empty window retains visibility metadata but no geometry');
+    }
+}
 echo "POSITION_TERRAIN_REGION_VIEWPORT=PASS checks=$n\n";

@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "a05ff2249f2df8e50e024dc038ef6400e60bb003",
-  "local_candidate": "Unpublished work-branch visualizer audit checkpoint; prepared regional face bounds and exact viewport reuse; full qualification pending.",
-  "inventory_sha256": "179cdcb4e49715582a53730c4490b08cac44f978c855de6287e769a89f5b424e",
+  "base_code_commit": "85d8743e16df873ef785e421d93bdefbbba2b509",
+  "local_candidate": "Unpublished work-branch visualizer audit checkpoint; reuse validated native window coverage during LOD mesh construction; full qualification pending.",
+  "inventory_sha256": "cdcff1f6da0295aa4c930c056bf17505259ca27b27dfb4ddc9c5a0c08811799b",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -938,8 +938,8 @@
     },
     {
       "path": "docs/visualizer.md",
-      "bytes": 47007,
-      "git_blob_sha1": "a11427c86bdfcf1ec463c78377fe796ecc52c4f5"
+      "bytes": 47393,
+      "git_blob_sha1": "606d703b3e1ed63ae3ae2c44860a4a0d183da9e6"
     },
     {
       "path": "downloads/README.md",
@@ -5483,8 +5483,8 @@
     },
     {
       "path": "system/core/service-blocks/position/terrain-region-mesh.php",
-      "bytes": 8233,
-      "git_blob_sha1": "e446d3bfd6ecfa8822429246ac0446ba9a6fb395"
+      "bytes": 8436,
+      "git_blob_sha1": "eff659687ab8de094585bb46bf1ee9cd592a9463"
     },
     {
       "path": "system/core/service-blocks/position/terrain-region-metrics.php",
@@ -12078,8 +12078,8 @@
     },
     {
       "path": "tests/position-terrain-region-viewport.php",
-      "bytes": 4512,
-      "git_blob_sha1": "aa03e30cf0a4e378e4dbe8658fd0e866e7041225"
+      "bytes": 6943,
+      "git_blob_sha1": "82af1a2eed2d802a23988e107630dbca4e0d3462"
     },
     {
       "path": "tests/position-terrain-region.php",

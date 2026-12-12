@@ -71,14 +71,17 @@ function cms_position_terrain_region_mesh_window(array &$mesh,array $region,arra
     $w=$entry['window'];$r=$entry['reference'];$g=$entry['grid'];
     $nx=$g['nx'];$ny=$g['ny'];$available=$entry['available_nodes'];
     $total=($nx-1)*($ny-1);$represented=0;$before=count($mesh['faces']);
+    // Preparation has already validated and counted every fine node.
+    // Only partially populated windows need a per-patch no-data scan.
+    $complete=$available===$nx*$ny;
     // Windows share their entire edge intervals, therefore the same
     // stride and endpoint rule cannot create a T junction along an edge.
     $range=cms_position_terrain_region_patch_range($w,$stride,$view);
-    if($range!==null) {
+    if($range!==null&&$available>0) {
         [$left,$right,$bottom,$top]=$range;
         for($y=$bottom;$y<$top;$y+=$stride) for($x=$left;$x<$right;$x+=$stride) {
         $x1=min($nx-1,$x+$stride);$y1=min($ny-1,$y+$stride);
-        if(!cms_position_terrain_region_patch_available($g,$x,$y,$x1,$y1)) continue;
+        if(!$complete&&!cms_position_terrain_region_patch_available($g,$x,$y,$x1,$y1)) continue;
         $a=cms_position_terrain_region_mesh_node($mesh,$region,$w,$g,$x,$y);
         $b=cms_position_terrain_region_mesh_node($mesh,$region,$w,$g,$x1,$y);
         $c=cms_position_terrain_region_mesh_node($mesh,$region,$w,$g,$x,$y1);
