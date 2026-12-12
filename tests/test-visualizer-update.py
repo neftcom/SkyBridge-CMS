@@ -67,12 +67,29 @@ def alter(entries,*,payload=False,prior=False,launcher=False):
 
 with tempfile.TemporaryDirectory(prefix='cms-published-folder-test-') as name:
     work=Path(name).resolve()
-    old,previous_folder=candidate_fixture(ROOT,work)
     current=builder['pkg']['IDENTITY']['release_identity']((ROOT/'VERSION').read_bytes())
     key=builder['pkg']['IDENTITY']['build_key']
     pinned=work/'verified.zip'
     contract=json.loads((ROOT/'system/core/schema-contract.json').read_text())
-    if contract['base']<contract['target']:
+    # A retired development folder below the first supported baseline must
+    # not be downloaded or admitted merely to exercise current source review.
+    retired=json.loads((ROOT/'docs/retired-folder-baseline.json').read_bytes())
+    obsolete=not (ROOT/'downloads/candidate.json').is_file() and not (
+        contract['base']<=retired['target']<=contract['target'])
+    if obsolete:
+        old=retired['offer']
+        original=work/'candidate.zip'
+        builder['build'](original)
+        identity=current
+        reject(lambda:builder['build'](work/'obsolete.zip',include_candidate_baseline=True))
+        ck(not (work/'obsolete.zip').exists())
+        reject(lambda:gate['review'](original,digest(original),old['sha256'],pinned))
+        ck(not pinned.exists())
+    else:
+        old,previous_folder=candidate_fixture(ROOT,work)
+    if obsolete:
+        pass  # Compare current clean folder below; no historical upgrade.
+    elif contract['base']<contract['target']:
         migration=work/'migration.zip'
         builder['build'](migration,include_candidate_baseline=True)
         reject(lambda:gate['review'](migration,digest(migration),old['sha256'],work/'wrong-type.zip'))

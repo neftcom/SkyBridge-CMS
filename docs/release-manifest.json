@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "ba175dc6a5cb00270a8978f51e6bc9fe98347f49",
-  "local_candidate": "Unpublished clean schema-70 baseline; historical concrete migration retired, prospective signed migration fixtures only; full qualification pending.",
-  "inventory_sha256": "e2c40b6fd3b263dc0103481f39e881a99ef573e954346302c42dcbb5ba0c17a2",
+  "base_code_commit": "1824e3cbe4c9bf8880bed487b3a76891589bdfcd",
+  "local_candidate": "Unpublished schema-70 clean baseline; reject obsolete folder sources, keep generic migration fixtures and strict browser/provider checks; full qualification pending.",
+  "inventory_sha256": "22713c03a98bc30f2ab5400dc48a2d4bad7c5cc205bb7c7492792719cf4a5c2b",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -18,8 +18,8 @@
     },
     {
       "path": ".github/workflows/standalone-qualification.yml",
-      "bytes": 14879,
-      "git_blob_sha1": "4cf66a58b10be906045fe28a430ab6e38c628404"
+      "bytes": 14962,
+      "git_blob_sha1": "2b29d84ca26e789e2a7c6a493a0e6cf7993b15f0"
     },
     {
       "path": ".github/workflows/update-centre-contracts.yml",
@@ -12443,8 +12443,8 @@
     },
     {
       "path": "tests/test-visualizer-update.py",
-      "bytes": 6145,
-      "git_blob_sha1": "0deac3ffff4686ffe8206f581ec261b2c69ae2c1"
+      "bytes": 7024,
+      "git_blob_sha1": "d26c22ce868afaaa8ced21fbfb91598b2088aadb"
     },
     {
       "path": "tests/text-library-ai-evidence.php",
@@ -13018,8 +13018,8 @@
     },
     {
       "path": "tests/veda_places_browser.py",
-      "bytes": 29198,
-      "git_blob_sha1": "8ab3bc790ebbb07687eee92889e06343885b480d"
+      "bytes": 29208,
+      "git_blob_sha1": "0f404118cf9090ab79b15ff86358bd60204d2235"
     },
     {
       "path": "tests/veda_solar_surface_browser.py",
@@ -13028,8 +13028,8 @@
     },
     {
       "path": "tests/veda_viewport_browser.py",
-      "bytes": 2370,
-      "git_blob_sha1": "13d5dcaaf080cff1be88c452f1636ea8a29a86d0"
+      "bytes": 2375,
+      "git_blob_sha1": "a90eb2e71144af354f6446169b0c3f3f6b397c14"
     },
     {
       "path": "tests/vendor-catalog-intake.php",

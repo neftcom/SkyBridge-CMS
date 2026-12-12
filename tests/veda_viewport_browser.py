@@ -25,7 +25,7 @@ def check_cities(page,view):
     assert not view.locator('[data-observer-coordinate-marker]').is_visible()
     view.locator('[data-display-menu] > summary').click()
     check_preview_relief(view)
-    toggle=view.locator('[data-earth-places]')
+    toggle=view.locator('input[data-earth-places]')
     assert toggle.is_checked() and toggle.is_enabled()
     toggle.uncheck()
     toggle.check()

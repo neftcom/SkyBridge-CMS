@@ -26,7 +26,7 @@ def check_display(page):
     assert page.locator('[data-layer-toolbar] input[data-spatial-layer="bodies"]').count()==1
     assert page.locator('[data-veda-result-tabs] input[type="checkbox"]').count()==0
     assert page.locator('[data-layer-toolbar]').is_visible()
-    cities=page.locator('[data-earth-places]')
+    cities=page.locator('input[data-earth-places]')
     page.wait_for_function('() => fixture.adapters.cesium.earthPlacesReady',timeout=30000)
     assert cities.is_enabled() and cities.is_checked()
     assert page.evaluate('() => fixture.adapters.cesium.earthPlaceVisibleCount()>0')
@@ -234,7 +234,7 @@ def check_analysis_views(page):
     assert page.locator('[data-layer-toolbar] [data-spatial-layer="bodies"]').is_visible()
     assert page.locator('[data-layer-toolbar] [data-section-ray-toggle]').is_visible()
     assert not page.locator('[data-plane-rays]').is_visible()
-    assert not page.locator('[data-earth-places]').is_visible()
+    assert not page.locator('input[data-earth-places]').is_visible()
     assert page.locator('[data-fixture-section]').is_visible()
     assert page.locator('[data-fixture-terrain]').is_visible()
     check_section_overlay(page)
