@@ -59,9 +59,10 @@ elif command -v chromium-browser >/dev/null; then
 fi
 SUMMARY="$WORK/summary.txt"
 PASSED=0 FAILED=0
+QUALIFICATION_START=$SECONDS
 { echo "SOURCE_SHA=$SHA"; cat VERSION; echo "REPORT_DIR=$WORK"; id; command -v php; php -v | head -n 1; node -v || true; echo "BROWSER_CACHE=${PLAYWRIGHT_BROWSERS_PATH:-default}"; } | tee "$SUMMARY"
 run_case() {
-    local name=$1 rc=0; shift
+    local name=$1 rc=0 started=$SECONDS; shift
     echo "RUN: $name"
     if [[ $name == full-gate ]]; then
         # Keep the complete log while displaying actual gate progress, including
@@ -82,6 +83,7 @@ run_case() {
     fi
     if [[ $rc == 0 ]]; then PASSED=$((PASSED+1)); echo "PASS: $name" | tee -a "$SUMMARY";
     else FAILED=$((FAILED+1)); echo "FAIL: $name RC=$rc" | tee -a "$SUMMARY"; tail -n 20 "$WORK/logs/$name.log"; fi
+    echo "TIMING: $name SECONDS=$((SECONDS-started)) RC=$rc" | tee -a "$SUMMARY"
     return "$rc"
 }
 run_case package python3 -B system/cli/package-site.py . --tree --check-install || exit 1
@@ -103,5 +105,5 @@ BROWSER_OK=0; run_case browser-runtime python3 -B tests/browser_runtime.py && BR
 if [[ $ENV_OK == 1 && $BROWSER_OK == 1 ]]; then
     run_case full-gate python3 -B docs/tools/run-native-gate.py --sha "$SHA" --output "$WORK/full" || true
 else echo 'FULL_GATE=BLOCKED' | tee -a "$SUMMARY"; fi
-{ echo "PASSED=$PASSED"; echo "FAILED=$FAILED"; echo "REPORT_DIR=$WORK"; [[ $FAILED == 0 ]] && echo SERVER_TESTS=PASS || echo SERVER_TESTS=FAIL; } | tee -a "$SUMMARY"
+{ echo "TOTAL_SECONDS=$((SECONDS-QUALIFICATION_START))"; echo "PASSED=$PASSED"; echo "FAILED=$FAILED"; echo "REPORT_DIR=$WORK"; [[ $FAILED == 0 ]] && echo SERVER_TESTS=PASS || echo SERVER_TESTS=FAIL; } | tee -a "$SUMMARY"
 test "$FAILED" -eq 0

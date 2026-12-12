@@ -325,8 +325,10 @@ def prepare_code(site, stage, old, target, payload, role):
         for name,h in after.items():
             path=stage/name
             if path.exists():
-                need(path.is_file() and digest(path) in (before.get(name),h),'Local code conflict: '+name)
-                if digest(path)==h: continue
+                need(path.is_file(),'Local code conflict: '+name)
+                actual=digest(path)
+                need(actual in (before.get(name),h),'Local code conflict: '+name)
+                if actual==h: continue
             missing=[];parent=path.parent
             while not parent.exists(): missing.append(parent);parent=parent.parent
             for parent in reversed(missing): parent.mkdir();parent.chmod(0o755)

@@ -170,42 +170,66 @@ def core_paths(root,role):
     return files
 
 
+CORE_IDENTITY_LIMITS={'VERSION':256,'system/core/db.php':1048576}
+
+
+def verify_core_identity(identity,receipt):
+    need(set(identity)==set(CORE_IDENTITY_LIMITS),'Missing core identity files')
+    need(C['release_identity'](identity['VERSION'])==(receipt['version'],receipt['build']),
+         'Installed core VERSION differs')
+    schemas=re.findall(rb'const CMS_DB_SCHEMA=(\d+);',identity['system/core/db.php'])
+    need(len(schemas)==1 and int(schemas[0])==receipt['schema'],'Core schema declaration differs')
+
+
 def verify_core(root,role,offer,expected,receipt):
     actual=core_paths(root,role)
     need(actual==set(expected),'Installed core inventory differs from signed source')
     M['collision_check'](actual)
     for path in actual: M['owned'](offer,path)
+    identity={}
     for path,row in expected.items():
-        transfer(root,path,role,row)
-    version=transfer(root,'VERSION',role,expected['VERSION'],limit=256)
-    need(C['release_identity'](version)==(receipt['version'],receipt['build']),
-         'Installed core VERSION differs')
-    db=transfer(root,'system/core/db.php',role,expected['system/core/db.php'],limit=1048576)
-    schemas=re.findall(rb'const CMS_DB_SCHEMA=(\d+);',db)
-    need(len(schemas)==1 and int(schemas[0])==receipt['schema'],'Core schema declaration differs')
+        raw=transfer(root,path,role,row,limit=CORE_IDENTITY_LIMITS.get(path))
+        if path in CORE_IDENTITY_LIMITS: identity[path]=raw
+    verify_core_identity(identity,receipt)
 
 
 def verify_enrolled_core(site,role,receipt,limits):
-    """Verify exact core bytes against an independently enrolled receipt."""
+    """Hash every protected file once per check; revalidate the same tree."""
     P['receipt']('core-full',receipt)
     site=protected_site(site,role)
-    rows={};total=0
+    rows={};stamps={};identity={};total=0
     paths=sorted(core_paths(site,role))
     need(len(paths)<=limits['members'],'Core inventory budget exceeded')
+    M['collision_check'](paths)
     for name in paths:
         M['owned']({'family':'core-full','id':'core'},name)
         with opened(site,name,role) as (f,st):
             total+=st.st_size
             need(total<=limits['expanded_bytes'],'Core inventory byte budget exceeded')
             h=hashlib.sha256();count=0
-            while True:
-                block=f.read(S['CHUNK'])
-                if not block: break
-                count+=len(block);need(count<=st.st_size,'Core source grew');h.update(block)
+            if name in CORE_IDENTITY_LIMITS:
+                limit=CORE_IDENTITY_LIMITS[name]
+                need(st.st_size<=limit,'Package metadata budget exceeded')
+                raw=f.read(limit+1);count=len(raw);h.update(raw)
+                identity[name]=raw
+            else:
+                while True:
+                    block=f.read(S['CHUNK'])
+                    if not block: break
+                    count+=len(block);need(count<=st.st_size,'Core source grew');h.update(block)
             need(count==st.st_size,'Core source size changed')
             rows[name]={'path':name,'bytes':count,'sha256':h.hexdigest()}
+            stamps[name]=stamp(st)
     need(M['inventory_digest'](rows)==receipt['inventory_sha256'],'Enrolled core inventory differs')
-    verify_core(site,role,{'family':'core-full','id':'core'},rows,receipt)
+    verify_core_identity(identity,receipt)
+    # The first pass has already checked every byte against the enrolled
+    # digest. Do not reread it: independently enumerate and check the same
+    # protected inode, ownership, size, mtime and ctime for every member.
+    # This is scoped to this call only; no persistent hash/stamp cache.
+    need(core_paths(site,role)==set(paths),'Core inventory changed during verification')
+    for name in paths:
+        with opened(site,name,role) as (_,st):
+            need(stamp(st)==stamps[name],'Core member changed during verification')
     return rows
 
 

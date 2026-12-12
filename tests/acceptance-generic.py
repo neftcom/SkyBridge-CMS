@@ -69,8 +69,7 @@ php_files = [root / "install/index.php", root / "index.php", root / "account.php
 for folder in ("system", "modules", "templates", "vid", "tests"):
     php_files.extend(p for p in (root / folder).rglob("*") if p.is_file()
                      and (p.suffix == ".php" or (folder == "system" and p.suffix == ".dat")))
-for path in php_files:
-    gate.run("syntax", str(path.relative_to(root)), [php, "-d", "error_reporting=-1", "-d", "display_errors=stderr", "-l", str(path)], quiet=True)
+gate.lint_php(php, php_files)
 js_files = [p for folder in ("modules", "templates", "vid")
             for p in (root / folder).rglob("*.js")]
 for path in js_files:

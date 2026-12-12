@@ -64,6 +64,43 @@ class Gate:
         detail = (f"exit={r.returncode}\n" if status != "PASS" else "") + r.stdout + r.stderr
         return self.record(group, name, status, detail, quiet=quiet)
 
+    def lint_php(self, php, paths, *, batch_size=32):
+        """Use PHP 8.3+ multi-file lint; keep one strict result per file."""
+        if not 1 <= batch_size <= 64:
+            raise ValueError("Invalid PHP lint batch size")
+        paths = list(paths)
+        command = [php, "-d", "error_reporting=-1", "-d", "display_errors=stderr", "-l"]
+        def single(path):
+            return self.run("syntax", str(path.relative_to(self.root)), command + [str(path)], quiet=True)
+        if self.fail_fast or batch_size == 1:
+            for path in paths:
+                single(path)
+            return
+        env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+        for start in range(0, len(paths), batch_size):
+            batch = paths[start:start+batch_size]
+            if len(batch) == 1:
+                single(batch[0])
+                continue
+            expected = [f"No syntax errors detected in {path}" for path in batch]
+            try:
+                r = subprocess.run(command + [str(path) for path in batch], cwd=self.root, env=env,
+                                   text=True, errors="replace", capture_output=True)
+            except OSError:
+                for path in batch:
+                    single(path)
+                continue
+            if r.returncode == 0 and not r.stderr.strip() and r.stdout.splitlines() == expected:
+                for path in batch:
+                    self.record("syntax", str(path.relative_to(self.root)), "PASS", quiet=True)
+                continue
+            # A failed batch is never a PASS. Diagnose every file separately;
+            # if no individual result explains it, preserve the batch failure.
+            statuses = [single(path) for path in batch]
+            if all(status == "PASS" for status in statuses):
+                self.record("syntax", "PHP lint batch: " + str(batch[0].relative_to(self.root)),
+                            "FAIL", f"exit={r.returncode}\n" + r.stdout + r.stderr)
+
     def summary(self):
         print("\n--- Acceptance summary ---")
         groups = defaultdict(Counter)

@@ -3,6 +3,7 @@
 import contextlib
 import io
 import json
+import shutil
 from pathlib import Path
 import sys
 import tempfile
@@ -64,4 +65,30 @@ with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringI
     assert run("blocked", "BLOCKED: fixture\n", stdout="", rc=1) == "BLOCKED"
     assert run("blocked with warning", "BLOCKED: fixture\n"+first+"\n", stdout="", rc=1) == "FAIL"
     assert "EXPECTED DIAGNOSTICS (stderr):" in log.getvalue() and second in log.getvalue()
-print("PASS: independent subprocess failure, warnings, skipped requirements, missing tools, stdin, summaries, development status, optional fail-fast and exact diagnostic transcripts.")
+# Real PHP syntax batches must have identical per-file outcomes and retain
+# failures, including a bad file in the middle of an otherwise valid batch.
+php = shutil.which("php")
+if php:
+    with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+        root = Path(tmp)
+        paths = [root / name for name in ("one.php", "two.php", "three.php", "four.php")]
+        for path in paths:
+            path.write_text("<?php echo 1;\n")
+        serial, batched = Gate(root), Gate(root)
+        serial.lint_php(php, paths, batch_size=1)
+        batched.lint_php(php, paths, batch_size=3)
+        assert serial.results == batched.results and not batched.failed
+        paths[1].write_text("<?php broken syntax;\n")
+        serial, batched = Gate(root), Gate(root)
+        serial.lint_php(php, paths, batch_size=1)
+        batched.lint_php(php, paths, batch_size=3)
+        assert serial.results == batched.results and batched.failed
+        assert [row[2] for row in batched.results] == ["PASS", "FAIL", "PASS", "PASS"]
+        fast = Gate(root, fail_fast=True)
+        try:
+            fast.lint_php(php, paths)
+        except SystemExit as exc:
+            assert exc.code == 1 and len(fast.results) == 2
+        else:
+            raise AssertionError("PHP lint fail-fast did not stop")
+print("PASS: independent subprocess failure, warnings, skipped requirements, missing tools, stdin, summaries, development status, optional fail-fast, PHP lint batching and exact diagnostic transcripts.")

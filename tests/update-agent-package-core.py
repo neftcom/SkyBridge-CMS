@@ -58,6 +58,30 @@ with tempfile.TemporaryDirectory(prefix='cms-core-review-') as name:
               'data/media/photo.jpg':b'user bytes','README.md':b'unmanaged documentation'}
     for path,raw in excluded.items(): put(site,path,raw)
     original=files(site)
+    enrolled=K['verify_enrolled_core']
+    ck(enrolled(site,role,OLD,S['DEFAULT_BUDGET'])=={r['path']:r for r in F['rows'](OLD_FILES)})
+    reject(lambda:enrolled(site,role,dict(OLD,schema=70),S['DEFAULT_BUDGET']))
+    reject(lambda:enrolled(site,role,dict(OLD,inventory_sha256='0'*64),S['DEFAULT_BUDGET']))
+    # Mutate after the byte pass and restore mtime. The independent metadata
+    # pass must still reject the changed ctime/inode or new tree member.
+    scope=enrolled.__globals__;original_paths=scope['core_paths']
+    def late_change(mutate):
+        calls=0
+        def changed(*args):
+            nonlocal calls
+            calls+=1
+            if calls==2: mutate()
+            return original_paths(*args)
+        scope['core_paths']=changed
+        try: reject(lambda:enrolled(site,role,OLD,S['DEFAULT_BUDGET']))
+        finally: scope['core_paths']=original_paths
+    watched=site/'index.php';st=watched.stat()
+    def modify():
+        watched.write_bytes(b'x'*st.st_size)
+        os.utime(watched,ns=(st.st_atime_ns,st.st_mtime_ns))
+    late_change(modify);watched.write_bytes(OLD_FILES['index.php'])
+    extra=site/'system/core/unexpected.php'
+    late_change(lambda:extra.write_bytes(b'late'));extra.unlink()
     key=top/'release.key';pub=top/'release.pub'
     subprocess.run([openssl,'genpkey','-algorithm','ED25519','-out',str(key)],check=True)
     key.chmod(0o600)
