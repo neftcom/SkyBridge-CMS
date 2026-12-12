@@ -28,12 +28,21 @@ function cms_astrology_decimal6(float $v): string {
     return number_format($v===0.0?0.0:$v,6,'.','');
 }
 function cms_astrology_geometry(array $values): array {
-    $in=[];foreach($values as $v) $in[]=['degrees'=>cms_astrology_exact($v)];
-    $rows=cms_core_api_read_many('block.geometry.normalize_exact',$in);
-    $out=[];$i=0;
+    // Identical binary64 transports share one geometry read, not one
+    // approximate/rounded angle. Keep every caller key and its order.
+    $in=[];$indices=[];$seen=[];
     foreach($values as $key=>$v) {
-        $r=$rows[$i++];$out[$key]=['unsigned'=>(float)$r['unsigned'],'signed'=>(float)$r['signed']];
+        $degrees=cms_astrology_exact($v);
+        if(!isset($seen[$degrees])) {
+            $seen[$degrees]=count($in);$in[]=['degrees'=>$degrees];
+        }
+        $indices[$key]=$seen[$degrees];
     }
+    $rows=cms_core_api_read_many('block.geometry.normalize_exact',$in);
+    $normalized=[];
+    foreach($rows as $r) $normalized[]=['unsigned'=>(float)$r['unsigned'],'signed'=>(float)$r['signed']];
+    $out=[];
+    foreach($indices as $key=>$i) $out[$key]=$normalized[$i];
     return $out;
 }
 function cms_astrology_bala_uchcha_delta(string $body,float $longitude): float {
