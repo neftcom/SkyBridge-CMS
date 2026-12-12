@@ -87,10 +87,49 @@ export function attachSectionSolarTimeline(root,models,section,bearing,timeline,
     const fmt=new Intl.NumberFormat(root.lang||doc.documentElement.lang||'en',{maximumFractionDigits:4,useGrouping:false});
     const number=v=>v===null?'—':fmt.format(Number(v));
     const packet=sectionSolarPacket(models,section,bearing);
-    let stale=false,last=null;
+    // These are view-owned nodes; a new observation receives a new attachment.
+    // Keep coordinate cells and the table structure stable across UTC frames.
+    const fields=['solar_altitude_degrees','solar_azimuth_degrees','maximum_sampled_altitude_degrees',
+        'sampled_clearance_degrees','peak_distance_m','available_samples','solar_state'];
+    const setText=(node,value)=>{const text=String(value);if(node.textContent!==text)node.textContent=text;};
+    let stale=false,last=null,rowCells=[],boundaryNodes=[],distances=[];
+    const buildRows=()=>{
+        distances=packet.points.map(p=>number(p.distance_m));
+        const rows=packet.points.map((p,i)=>{
+            const tr=doc.createElement('tr'),cells=Array.from({length:9},()=>doc.createElement('td'));
+            cells[0].textContent=distances[i];cells[1].textContent=number(p.height_m);
+            tr.append(...cells);rowCells.push(cells);return tr;
+        });
+        tbody.replaceChildren(...rows);
+    };
+    const updateRows=frame=>{
+        if(!rowCells.length)buildRows();
+        for(const [i,r] of frame.rows.entries()){
+            const previous=last?.rows[i],cells=rowCells[i];
+            for(const [j,key] of fields.entries()){
+                if(previous&&previous[key]===r[key])continue;
+                const value=key==='solar_state'?labels[r[key]]:key==='available_samples'?
+                    r[key]+' / '+packet.distances_m.length:number(r[key]);
+                // The original DOM setter renders null as empty text.
+                setText(cells[j+2],value??'');
+            }
+        }
+        if(boundaryNodes.length!==frame.boundaries.length){
+            boundaryNodes=frame.boundaries.map((_,i)=>boundaryNodes[i]??doc.createElement('li'));
+            list.replaceChildren(...boundaryNodes);
+        }
+        for(const [i,[a,b]] of frame.boundaries.entries()){
+            const old=last?.boundaries[i];
+            if(old?.[0]===a&&old?.[1]===b&&last.rows[a].solar_state===frame.rows[a].solar_state&&
+                last.rows[b].solar_state===frame.rows[b].solar_state)continue;
+            setText(boundaryNodes[i],distances[a]+' – '+distances[b]+' m · '+
+                labels[frame.rows[a].solar_state]+' → '+labels[frame.rows[b].solar_state]);
+        }
+    };
     const clear=message=>{
         status.textContent=message;tbody.replaceChildren();list.replaceChildren();source.textContent='';
         table.hidden=true;boundary.hidden=true;legend.hidden=true;time.textContent='';last=null;
+        rowCells=[];boundaryNodes=[];distances=[];
     };
     toggle.disabled=packet?.state!=='ready';
     toggle.checked=!toggle.disabled&&root.dataset.sectionShadowVisible!=='off';
@@ -100,26 +139,12 @@ export function attachSectionSolarTimeline(root,models,section,bearing,timeline,
         if(stale){clear(host.dataset.stale);return null;}
         const epoch=models.timeline.frames[timeline.index()]?.epoch,frame=sectionSolarAt(packet,epoch);
         if(!frame){clear(packet?.state==='budget'?host.dataset.limit:host.dataset.unavailable);return null;}
-        if(last!==epoch){
+        if(last?.epoch!==epoch){
             const date=new Date(epoch*1000).toISOString();
             status.textContent=date;time.textContent=date;
             source.textContent='SHA-256 · '+frame.result_sha256+' · DEM '+packet.dataset_sha256+solarCacheText(packet.cache,host.dataset);
-            const rows=frame.rows.map((r,i)=>{
-                const p=packet.points[i],tr=doc.createElement('tr');
-                for(const value of [number(p.distance_m),number(p.height_m),number(r.solar_altitude_degrees),
-                    number(r.solar_azimuth_degrees),number(r.maximum_sampled_altitude_degrees),number(r.sampled_clearance_degrees),
-                    number(r.peak_distance_m),r.available_samples+' / '+packet.distances_m.length,labels[r.solar_state]]){
-                    const td=doc.createElement('td');td.textContent=value;tr.append(td);
-                }
-                return tr;
-            });
-            tbody.replaceChildren(...rows);
-            list.replaceChildren(...frame.boundaries.map(([a,b])=>{
-                const li=doc.createElement('li');
-                li.textContent=number(packet.points[a].distance_m)+' – '+number(packet.points[b].distance_m)+' m · '+
-                    labels[frame.rows[a].solar_state]+' → '+labels[frame.rows[b].solar_state];return li;
-            }));
-            table.hidden=false;boundary.hidden=!frame.boundaries.length;last=epoch;
+            updateRows(frame);
+            table.hidden=false;boundary.hidden=!frame.boundaries.length;last=frame;
         }
         legend.hidden=!toggle.checked;
         return toggle.checked?sectionSolarPlot(packet,frame):null;
