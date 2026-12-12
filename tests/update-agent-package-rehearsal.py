@@ -91,6 +91,38 @@ with tempfile.TemporaryDirectory(prefix='cms-rehearsal-contract-') as name:
     snapshot=root/('snapshot-'+'1'*32+'.sqlite3');make_database(snapshot)
     snapshot_row=F['rows']({snapshot.name:snapshot.read_bytes()})[0]
     before=files(site);snap_bytes=snapshot.read_bytes()
+    # Identical private images must retain exact counts and never enter the
+    # typed ORDER BY loop. Physically different images must use that loop.
+    fast=root/'same.sqlite3';shutil.copyfile(snapshot,fast);fast.chmod(0o600)
+    comparison=D['compare_data'];scope=comparison.__globals__;original_rows=scope['rows']
+    scans=[]
+    def counted_rows(*args,**kwargs):
+        scans.append(args[1]);return original_rows(*args,**kwargs)
+    scope['rows']=counted_rows
+    try:
+        equal=comparison(snapshot,fast,69,69,{},None,'e'*64,30)
+        ck(equal['existing_data_preserved'] and equal['existing_rows']==11 and not scans)
+        # Replacing a previously measured snapshot, even with the same
+        # bytes, cannot authorize the fast path against a different inode.
+        original_tables=scope['tables']
+        def replace_measured(db):
+            if not (root/'replaced.sqlite3').exists():
+                replacement=root/'replacement.sqlite3';shutil.copyfile(fast,replacement);replacement.chmod(0o600)
+                fast.rename(root/'replaced.sqlite3');replacement.rename(fast)
+            return original_tables(db)
+        scope['tables']=replace_measured
+        try: reject(lambda:comparison(snapshot,fast,69,69,{},None,'e'*64,30))
+        finally:
+            scope['tables']=original_tables;(root/'replaced.sqlite3').unlink()
+        # Changing a nonsemantic header field changes the SHA-256 without
+        # changing the schema or logical rows; compare them normally.
+        with sqlite3.connect(fast) as db: db.execute('PRAGMA application_id=123')
+        ck(fast.read_bytes()!=snap_bytes)
+        ck(comparison(snapshot,fast,69,69,{},None,'e'*64,30)==equal and bool(scans))
+        with sqlite3.connect(fast) as db: db.execute("UPDATE mod_fixture__data SET v=1 WHERE typeof(v)='real'")
+        reject(lambda:comparison(snapshot,fast,69,69,{},None,'e'*64,30))
+    finally:
+        scope['rows']=original_rows;fast.unlink()
     key=top/'release.key';pub=top/'release.pub'
     subprocess.run([openssl,'genpkey','-algorithm','ED25519','-out',str(key)],check=True)
     key.chmod(0o600)

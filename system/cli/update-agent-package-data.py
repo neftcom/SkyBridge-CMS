@@ -100,6 +100,31 @@ def independent_objects(db):
                       "ORDER BY type,name").fetchall()
 
 
+def image_stamp(st):
+    return (st.st_dev,st.st_ino,st.st_mode,st.st_uid,st.st_gid,st.st_nlink,
+            st.st_size,st.st_mtime_ns,st.st_ctime_ns)
+
+
+def image_digest(path,deadline):
+    """Measure sealed, private snapshots; do not cache between comparisons."""
+    path=Path(path)
+    need(path.is_absolute() and path.resolve(strict=True)==path,'Canonical comparison snapshot required')
+    no_sidecars(path)
+    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+    with os.fdopen(fd,'rb') as f:
+        start=os.fstat(f.fileno());stamp=image_stamp(start)
+        need(stat.S_ISREG(start.st_mode) and start.st_nlink==1 and not start.st_mode&0o077,
+             'Invalid comparison snapshot')
+        digest=hashlib.sha256();count=0
+        while block:=f.read(1024*1024):
+            count+=len(block);digest.update(block)
+            need(count<=start.st_size and time.monotonic()<deadline,'Database image comparison exceeded bounds')
+        need(count==start.st_size and image_stamp(os.fstat(f.fileno()))==stamp and
+             image_stamp(path.lstat())==stamp,'Database image changed during comparison')
+    no_sidecars(path)
+    return (digest.hexdigest(),stamp)
+
+
 def compare_data(before,after,source,target,steps,checkpoint,plan_id,seconds):
     """Compare every existing ordinary table/column and exact new receipts.
 
@@ -108,6 +133,13 @@ def compare_data(before,after,source,target,steps,checkpoint,plan_id,seconds):
     """
     need(type(seconds) is int and seconds>0,'Invalid comparison deadline')
     deadline=time.monotonic()+seconds
+    exact=None
+    if not steps:
+        need(source==target and checkpoint is None,'Files-only rehearsal has migration effects')
+        # Bind byte equality before either SQL connection is opened. The
+        # private snapshot identities must remain stable through the checks.
+        left=image_digest(before,deadline);right=image_digest(after,deadline)
+        if left[0]==right[0]: exact=(left,right)
     with readonly(before,deadline) as a,readonly(after,deadline) as b:
         for db,version in ((a,source),(b,target)):
             need(db.execute('PRAGMA user_version').fetchone()==(version,) and
@@ -131,8 +163,22 @@ def compare_data(before,after,source,target,steps,checkpoint,plan_id,seconds):
             need(receipt==[(plan_id,source,target)] and
                  a.execute('SELECT 1 FROM core_database_updates WHERE checkpoint_id=?',(checkpoint,)).fetchone() is None,
                  'Native database update receipt differs')
-        else:
-            need(source==target and checkpoint is None,'Files-only rehearsal has migration effects')
+        if exact is not None:
+            # Exact equality of independently measured sealed database
+            # bytes proves equality of all typed rows, duplicates, sequences
+            # and objects. Keep the two native integrity/FK/schema checks
+            # above and the same exact row-count evidence; avoid sorting all
+            # columns twice on every files-only core update. Different bytes
+            # retain the full logical comparison (including type tags).
+            count=sum(a.execute('SELECT COUNT(*) FROM '+quoted(name)).fetchone()[0]
+                      for name in old)
+            for path,measured in zip((before,after),exact):
+                no_sidecars(path)
+                need(image_stamp(Path(path).lstat())==measured[1],
+                     'Database image changed during row counting')
+            need(time.monotonic()<deadline,'Database comparison deadline exceeded')
+            return {'existing_tables':len(old),'existing_rows':count,'added_tables':0,
+                    'existing_data_preserved':True,'integrity':True,'foreign_keys':True}
         count=0
         for name,cols in old.items():
             where,args='',()

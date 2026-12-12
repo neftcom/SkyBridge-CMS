@@ -85,7 +85,7 @@ def materialize(site,stage,role,work,target_rows,roots,before,after,independent,
     for name,row in after.items():
         target=name in target_rows
         K['transfer'](work/'target' if target else site,name,private if target else role,row,
-                      private=target,dest=stage/name,dest_root=stage)
+                      private=target,dest=stage/name,dest_root=stage,sync=False)
     # The stage root itself remains private to the transaction owner.
     # Every exchange root receives the installed code role; never make
     # either live data or the isolated native runner own installed code.
@@ -98,6 +98,8 @@ def materialize(site,stage,role,work,target_rows,roots,before,after,independent,
             if preserve_retained_modes and name in initial and (path.is_dir() or name not in target_rows):
                 mode=stat.S_IMODE(initial[name][2])
             path.chmod(mode)
+        # Final durability barrier after ownership and mode changes. The
+        # transaction cannot publish this switch until materialize returns.
         E['secure_tree'](root,role);E['sync_tree'](root)
     for name,row in after.items():
         path=stage/name

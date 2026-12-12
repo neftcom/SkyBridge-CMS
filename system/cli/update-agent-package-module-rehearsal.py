@@ -77,7 +77,7 @@ def replace_trial_module(trial,work,private,e,after):
         if name.startswith('templates/') and not list(path.parent.iterdir()):
             path.parent.rmdir()
     for name,row in after.items():
-        K['transfer'](work/'target',name,private,row,private=True,dest=trial/name,dest_root=trial)
+        K['transfer'](work/'target',name,private,row,private=True,dest=trial/name,dest_root=trial,sync=False)
 
 
 def rehearsal(root,stage_id,site,role,core,backend,components,component_rows,
@@ -139,14 +139,14 @@ def rehearsal(root,stage_id,site,role,core,backend,components,component_rows,
              shutil.disk_usage(work).free>=total+limits['reserve_bytes'],'Module rehearsal budget exceeded')
         trial=work/'module-trial';trial.mkdir(mode=0o700)
         for name,row in baseline.items():
-            K['transfer'](site,name,role,row,dest=trial/name,dest_root=trial)
+            K['transfer'](site,name,role,row,dest=trial/name,dest_root=trial,sync=False)
         for name in ('modules','templates'): (trial/name).mkdir(mode=0o700,exist_ok=True)
         S['private_parents'](trial,(trial/DB).parent)
         S['write_private'](trial/'data/layout.json',b'{"schema":"sps.storage","version":2}\n')
         # Native attach requires the canonical module-state lock parent.
         # Create it empty; never copy live config, credentials or lock files.
         (trial/'data/config').mkdir(mode=0o700)
-        K['transfer'](root,snapshot['path'],owner,snapshot,private=True,dest=trial/DB,dest_root=trial)
+        K['transfer'](root,snapshot['path'],owner,snapshot,private=True,dest=trial/DB,dest_root=trial,sync=False)
         def run(action):
             K['transfer'](work,archive['path'],private,archive,private=True)
             result=runner(trial,action,work/archive['path'],archive['sha256'])

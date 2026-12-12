@@ -58,6 +58,24 @@ with tempfile.TemporaryDirectory(prefix='cms-core-review-') as name:
               'data/media/photo.jpg':b'user bytes','README.md':b'unmanaged documentation'}
     for path,raw in excluded.items(): put(site,path,raw)
     original=files(site)
+    # The transient optimization must never skip the digest or silently
+    # change the durability of an ordinary copy. Count real fsync calls.
+    transfer=K['transfer'];sync_calls=[];real_sync=os.fsync
+    def counted_sync(fd):
+        sync_calls.append(fd);real_sync(fd)
+    copies=root/'copy-test';copies.mkdir(mode=0o700)
+    row=F['rows']({'index.php':OLD_FILES['index.php']})[0]
+    try:
+        os.fsync=counted_sync
+        transfer(site,'index.php',role,row,dest=copies/'durable',dest_root=copies)
+        ck(len(sync_calls)==1)
+        transfer(site,'index.php',role,row,dest=copies/'trial',dest_root=copies,sync=False)
+        ck(len(sync_calls)==1 and (copies/'trial').read_bytes()==(copies/'durable').read_bytes())
+        reject(lambda:transfer(site,'index.php',role,dict(row,sha256='0'*64),
+                               dest=copies/'bad',dest_root=copies,sync=False))
+        reject(lambda:transfer(site,'index.php',role,row,sync=False))
+    finally:
+        os.fsync=real_sync;shutil.rmtree(copies)
     enrolled=K['verify_enrolled_core']
     ck(enrolled(site,role,OLD,S['DEFAULT_BUDGET'])=={r['path']:r for r in F['rows'](OLD_FILES)})
     reject(lambda:enrolled(site,role,dict(OLD,schema=70),S['DEFAULT_BUDGET']))

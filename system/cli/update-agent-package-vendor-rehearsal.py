@@ -99,7 +99,7 @@ def rehearsal(root,stage_id,site,role,core,backend,components,component_rows,
             for name,row in inventory.items():
                 target=dest==second and name in new
                 K['transfer'](work/'target' if target else site,name,private if target else role,row,
-                              private=target,dest=dest/name,dest_root=dest)
+                              private=target,dest=dest/name,dest_root=dest,sync=False)
             K['verify_tree'](dest,private,inventory,True)
         K['transfer'](work,archive['path'],private,archive,private=True)
         report=runner(first,second,work/archive['path'],ident)
@@ -223,11 +223,11 @@ def rehearse_editor(work,e,site,role,core_rows,independent,old,new,baseline,cand
          'Editor rehearsal storage budget exceeded')
     trial=work/'baseline-site';trial.mkdir(mode=0o700)
     for name,row in baseline.items():
-        K['transfer'](site,name,role,row,dest=trial/name,dest_root=trial)
+        K['transfer'](site,name,role,row,dest=trial/name,dest_root=trial,sync=False)
     K['verify_tree'](trial,private,baseline,True)
     S['private_parents'](trial,(trial/DB).parent)
     S['write_private'](trial/'data/layout.json',b'{"schema":"sps.storage","version":2}\n')
-    K['transfer'](root,snapshot['path'],private,snapshot,private=True,dest=trial/DB,dest_root=trial)
+    K['transfer'](root,snapshot['path'],private,snapshot,private=True,dest=trial/DB,dest_root=trial,sync=False)
     report=runner.editor(trial,work)
     P['shape'](report,('review','configuration'),'Invalid native editor report')
     expected={'id':ident,'handler':'revoke-approval',

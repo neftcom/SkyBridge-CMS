@@ -127,11 +127,11 @@ def rehearsal(root,stage_id,site,role,installed,backend,der,openssl,
             for path,row in inventory.items():
                 from_target=dest==trial and path in core
                 K['transfer'](work/'target' if from_target else site,path,private if from_target else role,row,
-                              private=from_target,dest=dest/path,dest_root=dest)
+                              private=from_target,dest=dest/path,dest_root=dest,sync=False)
             K['verify_tree'](dest,private,inventory,True)
             S['private_parents'](dest,(dest/DB).parent)
             S['write_private'](dest/'data/layout.json',b'{"schema":"sps.storage","version":2}\n')
-            K['transfer'](root,snapshot['path'],private_root,snapshot,private=True,dest=dest/DB,dest_root=dest)
+            K['transfer'](root,snapshot['path'],private_root,snapshot,private=True,dest=dest/DB,dest_root=dest,sync=False)
         K['verify_core'](site,role,offer,before,installed)
         verify_components(site,role,independent)
         def run(dest,*args,update=None):

@@ -66,8 +66,15 @@ def opened(root,relative,role,private=False):
                  'Package file replaced while reading')
 
 
-def transfer(root,relative,role,expected,*,private=False,dest=None,dest_root=None,limit=None):
-    """Read or copy a single protected, exact receipt. Never follow links."""
+def transfer(root,relative,role,expected,*,private=False,dest=None,dest_root=None,limit=None,sync=True):
+    """Read or copy a single protected, exact receipt. Never follow links.
+
+    Durable copies are the default. Only disposable rehearsal copies and
+    an unpublished switch tree with its own final sync barrier may defer
+    the per-file fsync. No receipt, rollback input or published file may
+    rely on an unsynchronized copy.
+    """
+    need(type(sync) is bool and (sync or dest is not None),'Invalid copy durability')
     with opened(root,relative,role,private) as (f,start):
         need(start.st_size==expected['bytes'],'Package file size differs')
         if limit is not None:
@@ -88,7 +95,9 @@ def transfer(root,relative,role,expected,*,private=False,dest=None,dest_root=Non
                 if out is not None: out.write(b)
             need(count==expected['bytes'] and h.hexdigest()==expected['sha256'],
                  'Package file digest differs')
-            if out is not None: out.flush();os.fsync(out.fileno())
+            if out is not None:
+                out.flush()
+                if sync: os.fsync(out.fileno())
         finally:
             if out is not None: out.close()
         return b''.join(parts) if parts is not None else None
