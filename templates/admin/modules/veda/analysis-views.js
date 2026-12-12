@@ -6,7 +6,7 @@ import {spatial,spatialObjectVisible} from './renderer-shared.js';
 import {earthLabelLayout,spatialLabelInk} from './renderer-location.js';
 import {syncAnalysisLayerToolbar,replaceObjectChildren} from './analysis-presentation.js';
 
-import {analysisAxes,validPlaneAzimuth,projectAnalysisVector} from '../../assets/geometry/projections.js';
+import {analysisAxes,validPlaneAzimuth,prepareAnalysisProjection} from '../../assets/geometry/projections.js';
 export {analysisAxes,validPlaneAzimuth,projectAnalysisVector} from '../../assets/geometry/projections.js';
 const NS='http://www.w3.org/2000/svg',center=260,scale=210;
 const xy=p=>[center+scale*p[0],center-scale*p[1]];
@@ -29,8 +29,7 @@ function drawPlane(svg,view,rows,paths,selected,observerLabel,{rays=false,aspect
         [center,center-scale-12,'+'+axes.labels[1]],[center,center+scale+20,'−'+axes.labels[1]]])
         add('text',{x,y,'text-anchor':x>center?'start':x<center?'end':'middle'},t);
     for(const path of paths){
-        if(path.points.length<2)continue;
-        add('polyline',{points:path.points.map(p=>xy(p).map(v=>v.toFixed(3)).join(',')).join(' '),
+        add('polyline',{points:path.polyline,
             fill:'none',stroke:path.color,'stroke-width':Math.max(1,path.width*.65),'stroke-opacity':.8});
     }
     const visible=rows.filter(r=>r.visible);
@@ -106,15 +105,18 @@ export function attachAnalysisViews(root,models,panels,results,presentation,sele
         const section=root.querySelector('[data-section-overlay]');
         syncAnalysisLayerToolbar(toolbar,active,!!section&&!section.hidden,presentation.snapshot().mode);
     };
+    // Prepare geometry only when a plane is opened. Reuse its exact
+    // coordinates and path strings across time, selection and layer events.
+    // The WeakMap lets superseded custom-angle paths disappear with their
+    // projection; nothing is shared with another observation workspace.
+    let project=null,pathGeometry=new WeakMap();
     const draw=()=>{
         if(!Object.hasOwn(analysisAxes,active)||signal.aborted)return;
         const axes=analysisAxes[active],mask=presentation.snapshot().layers,ids=new Set(panels[1].timeObjects());
-        const projected=new Map();
-        for(const [id,p] of local.points){
-            if(local.layerOf(id)==='terrain')continue;
-            const v=projectAnalysisVector(p,origin,radius,active,azimuth);
-            if(v)projected.set(id,v);
-        }
+        project??=prepareAnalysisProjection([...local.points].filter(([id])=>local.layerOf(id)!=='terrain'),origin,radius);
+        const projected=project(active,azimuth);
+        let geometry=pathGeometry.get(projected);
+        if(!geometry){geometry=new Map();pathGeometry.set(projected,geometry);}
         const rows=[];
         for(const id of ids){
             const sample=samples.get(id),vector=projected.get(id);
@@ -126,9 +128,15 @@ export function attachAnalysisViews(root,models,panels,results,presentation,sele
         for(const path of models.local.paths){
             const layer=local.layerOf(path.id);
             if(!layer||layer==='terrain'||!spatialObjectVisible(path.id,mask,ids,local.layerOf))continue;
-            const points=path.points.map(id=>projected.get(id));
-            if(points.some(p=>!p))continue;
-            paths.push({...local.appearance.path(path.id),points});
+            if(!geometry.has(path.id)){
+                const points=path.points.map(id=>projected.get(id));
+                geometry.set(path.id,points.some(p=>!p)?null:{
+                    ...local.appearance.path(path.id),
+                    polyline:points.map(p=>xy(p).map(v=>v.toFixed(3)).join(',')).join(' ')
+                });
+            }
+            const shape=geometry.get(path.id);
+            if(shape)paths.push(shape);
         }
         const selected=panels[1].selected();
         drawPlane(svg,active,rows,paths,selected,root.dataset.observerLabel||'Observer',{
@@ -209,6 +217,6 @@ export function attachAnalysisViews(root,models,panels,results,presentation,sele
         if(active==='terrain')results.setContext(active);
     },{signal});
     bar.hidden=false;set(root.dataset.activeView||'sphere')||set('sphere');
-    signal.addEventListener('abort',()=>{bar.hidden=true;},{once:true});
+    signal.addEventListener('abort',()=>{bar.hidden=true;project=null;pathGeometry=new WeakMap();},{once:true});
     return {set,active:()=>active,azimuth:()=>azimuth,update:draw};
 }

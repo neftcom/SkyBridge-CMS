@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "c927ba8ef1afe051187c512970d71a6c716e859c",
-  "local_candidate": "Unpublished schema-70 clean baseline; exact terrain coverage sweep, empty installation histories and order-independent renderer identity qualification; full qualification pending.",
-  "inventory_sha256": "c7dcacf5ac2a9c512eaa48b0674fea24c05f703e6d01ddabfdf19f82fe2ec1ad",
+  "base_code_commit": "6f849a310e6793871053d37b3ff785b4621cbd0e",
+  "local_candidate": "Unpublished schema-70 optimization checkpoint; scene-local exact 2D projections and bounded trajectory geometry reuse; full native qualification pending.",
+  "inventory_sha256": "ec042383994d8c467d9d1e67edcfb0f4ecad85dff8abab015671baf0bed871a1",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -938,8 +938,8 @@
     },
     {
       "path": "docs/visualizer.md",
-      "bytes": 48666,
-      "git_blob_sha1": "83e1fb109f3914b82c044422a8c07f23e9dafa4f"
+      "bytes": 49197,
+      "git_blob_sha1": "b7f3c7325be9702ff5e8813e8de1c232075e513a"
     },
     {
       "path": "downloads/README.md",
@@ -7098,8 +7098,8 @@
     },
     {
       "path": "templates/admin/assets/geometry/projections.js",
-      "bytes": 1498,
-      "git_blob_sha1": "3f171fb0b789d134969cdbe6b4e3bd97812ca68f"
+      "bytes": 3177,
+      "git_blob_sha1": "379beb826a3feea62fce2dcd3cbe45758245593a"
     },
     {
       "path": "templates/admin/assets/img.svg",
@@ -7738,8 +7738,8 @@
     },
     {
       "path": "templates/admin/modules/veda/analysis-views.js",
-      "bytes": 13972,
-      "git_blob_sha1": "94bb0070e0b341d8010829df393c20da0e5b200e"
+      "bytes": 14573,
+      "git_blob_sha1": "e47a83312b19e6996b9b724cfe7b080078e40223"
     },
     {
       "path": "templates/admin/modules/veda/astrology-layer.js",
@@ -12788,8 +12788,8 @@
     },
     {
       "path": "tests/veda-analysis-views.mjs",
-      "bytes": 2146,
-      "git_blob_sha1": "e99d2c914fc57bba65ea59fd2dfee5dbbda274fc"
+      "bytes": 5315,
+      "git_blob_sha1": "1ecff624de04241b0bb21cfe22f4af85259ca869"
     },
     {
       "path": "tests/veda-astrology-layer.mjs",
