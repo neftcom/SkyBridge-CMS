@@ -22,6 +22,51 @@ function cms_astronomy_sampled_horizon(array $profile,?string $azimuth,float $ma
     }
     return null;
 }
+// Prepare a request-local horizon lookup for repeated UTC samples. The
+// Position block supplies ascending rays. Keep the scalar path for unusual
+// profiles (including adjacent rays within the original equality tolerance).
+function cms_astronomy_sampled_horizon_prepare(array $profile,float $maxGap): Closure {
+    if($profile['observer_surface_state']!=='ok'||$profile['state']==='observer-below-sampled-surface'||count($profile['rays'])<2)
+        return static fn(?string $azimuth):?float=>null;
+    $angles=[];$heights=[];$previous=null;
+    foreach($profile['rays'] as $ray) {
+        $x=(float)$ray['azimuth_degrees'];
+        if(!is_finite($x)||$x<0.0||$x>=360.0||($previous!==null&&$x-$previous<=2e-10))
+            return static fn(?string $azimuth):?float=>cms_astronomy_sampled_horizon($profile,$azimuth,$maxGap);
+        $angles[]=$previous=$x;
+        $heights[]=$ray['state']==='sampled-complete'?(float)$ray['maximum_sampled_altitude_degrees']:null;
+    }
+    $n=count($angles);$last=$n-1;
+    return static function(?string $azimuth)use($profile,$maxGap,$angles,$heights,$last):?float {
+        if($azimuth===null) return null;
+        $az=(float)$azimuth;
+        if(!is_finite($az)||$az<0.0||$az>=360.0)
+            return cms_astronomy_sampled_horizon($profile,$azimuth,$maxGap);
+        // The scalar traversal visits the first ray before the wraparound
+        // interval. Preserve its equality test, even just below that ray.
+        if(abs($az-$angles[0])<=1e-10) return $heights[0];
+        if($az<$angles[0]) $i=$last;
+        else {
+            // Locate the greatest sampled azimuth <= the query. A query
+            // just below the next ray remains in the previous interval,
+            // exactly as in the original ordered traversal.
+            $lo=0;$hi=$last;
+            while($lo<$hi) {
+                $mid=$lo+intdiv($hi-$lo+1,2);
+                if($angles[$mid]<=$az) $lo=$mid;else $hi=$mid-1;
+            }
+            $i=$lo;
+        }
+        $x=$angles[$i];
+        if(abs($az-$x)<=1e-10) return $heights[$i];
+        $j=$i===$last?0:$i+1;$y=$angles[$j];
+        if($i===$last) $y+=360.0;
+        $q=$az;if($q<$x&&$i===$last) $q+=360.0;
+        if($q<=$x||$q>=$y||$y-$x>$maxGap||$heights[$i]===null||$heights[$j]===null) return null;
+        $v=$heights[$i];
+        return $v+($heights[$j]-$v)*($q-$x)/($y-$x);
+    };
+}
 function cms_astronomy_terrain_visibility_sample(array $in): array {
     if($in['mode']!=='topocentric-geometric') throw new CmsAstronomyInput('terrain_visibility_mode');
     $gap=cms_astronomy_window_angle($in['maximum_azimuth_gap_degrees']);
@@ -108,13 +153,14 @@ function cms_astronomy_terrain_solar_window(array $in): array {
     $request=['bodies'=>['sun'],'observer'=>$observer,'mode'=>'topocentric-geometric'];
     $prepared=cms_astronomy_observer_request($request);
     $provider=new CmsAstronomyCandidate();
+    $horizon=cms_astronomy_sampled_horizon_prepare($profile,$gap);
     $scan=cms_astronomy_terrain_solar_scan($start,$end,$step,
-        static function(int $time)use($provider,$request,$prepared,$profile,$gap):?bool {
+        static function(int $time)use($provider,$request,$prepared,$profile,$horizon):?bool {
             if($profile['observer_surface_state']!=='ok'||$profile['state']==='observer-below-sampled-surface')
                 return null;
             $sample=cms_astronomy_observer_sample($provider,$request+['utc'=>$time],$prepared);
             $sun=$sample['local']['directions'][0];
-            $h=cms_astronomy_sampled_horizon($profile,$sun['azimuth_degrees'],$gap);
+            $h=$horizon($sun['azimuth_degrees']);
             return $h===null?null:(float)$sun['altitude_degrees']>$h;
         });
     return ['engine'=>$provider->angularIdentity(),'observer'=>$observer,
