@@ -143,6 +143,76 @@ $r=$terrainScan(static fn(int $t):?bool=>null);
 ac_check($r['state']==='unavailable'&&$r['initial_above']===null,'No available horizon');
 echo "ASTRO_TERRAIN_SOLAR_SCAN=PASS\n";
 
+// Compare the prepared lookup with the original ordered scalar traversal.
+// Include wraparound, near-ray tolerance, partial and missing DEM samples.
+{
+    $makeProfile=static function(int $n,float $offset,bool $partial):array {
+        $rays=[];
+        for($i=0;$i<$n;++$i) $rays[]=['azimuth_degrees'=>sprintf('%.17H',$offset+$i*360.0/$n),
+            'state'=>$partial&&$i%7===3?'sampled-partial':'sampled-complete',
+            'maximum_sampled_altitude_degrees'=>sprintf('%.17H',sin($i*0.7)*25.0)];
+        return ['observer_surface_state'=>'ok','state'=>$partial?'sampled-partial':'sampled-complete','rays'=>$rays];
+    };
+    $profiles=[];
+    foreach([2,36,90,180] as $n) foreach([0.0,0.5] as $offset) foreach([false,true] as $partial)
+        $profiles[]=$makeProfile($n,$offset,$partial);
+    $close=$makeProfile(36,0.5,false);$close['rays'][2]['azimuth_degrees']='10.50000000005';$profiles[]=$close;
+    $unordered=$makeProfile(36,0.5,false);[$unordered['rays'][1],$unordered['rays'][2]]=[$unordered['rays'][2],$unordered['rays'][1]];$profiles[]=$unordered;
+    $missing=$makeProfile(36,0.5,true);$missing['observer_surface_state']='nodata';$profiles[]=$missing;
+    $below=$makeProfile(36,0.5,false);$below['state']='observer-below-sampled-surface';$profiles[]=$below;
+    $empty=$makeProfile(36,0.0,false);$empty['rays']=[];$profiles[]=$empty;
+    $one=$makeProfile(36,0.0,false);$one['rays']=array_slice($one['rays'],0,1);$profiles[]=$one;
+    $checks=0;
+    foreach($profiles as $profile) foreach([0.5,2.0,4.0,10.0,360.0] as $gap) {
+        $read=cms_astronomy_sampled_horizon_prepare($profile,$gap);
+        $queries=[null,'-1','0','0.00000000001','359.99999999999','360','361'];
+        foreach($profile['rays'] as $ray) foreach([-2e-10,-5e-11,0.0,5e-11,2e-10] as $delta)
+            $queries[]=sprintf('%.17H',(float)$ray['azimuth_degrees']+$delta);
+        for($i=0;$i<1440;++$i) $queries[]=sprintf('%.17H',fmod($i*137.507764,360.0));
+        foreach($queries as $q) {
+            $a=cms_astronomy_sampled_horizon($profile,$q,$gap);$b=$read($q);
+            ac_check($a===null?$b===null:($b!==null&&pack('d',$a)===pack('d',$b)),
+                'Prepared horizon exact parity '.$q.' gap='.$gap);
+            ++$checks;
+        }
+    }
+    $profile=$makeProfile(180,0.5,true);$read=cms_astronomy_sampled_horizon_prepare($profile,3.0);
+    $scalarScan=$terrainScan(static function(int $t)use($profile):?bool {
+        $h=cms_astronomy_sampled_horizon($profile,sprintf('%.17H',$t*1.49),3.0);
+        return $h===null?null:0.0>$h;
+    });
+    $preparedScan=$terrainScan(static function(int $t)use($read):?bool {
+        $h=$read(sprintf('%.17H',$t*1.49));return $h===null?null:0.0>$h;
+    });
+    ac_check($scalarScan===$preparedScan,'Prepared horizon preserves transition brackets and unknown gaps');
+    echo 'ASTRO_TERRAIN_HORIZON_LOOKUP=PASS checks='.$checks.' profiles='.count($profiles)."\n";
+    if(in_array('--benchmark-horizon',$_SERVER['argv']??[],true)) {
+        $queries=[];for($i=0;$i<1440;++$i)$queries[]=sprintf('%.17H',fmod($i*137.507764,360.0));
+        foreach([36,90,180] as $n) {
+            $profile=$makeProfile($n,0.5,true);$gap=10.0;
+            $run=static function(bool $prepared,int $rounds)use($profile,$gap,$queries):array {
+                $start=hrtime(true);$sum=0.0;$known=0;
+                for($i=0;$i<$rounds;++$i) {
+                    $read=$prepared?cms_astronomy_sampled_horizon_prepare($profile,$gap):
+                        static fn(?string $az):?float=>cms_astronomy_sampled_horizon($profile,$az,$gap);
+                    foreach($queries as $q) { $v=$read($q);if($v!==null){$sum+=$v;++$known;} }
+                }
+                return [(hrtime(true)-$start)/1e6,$sum,$known];
+            };
+            $run(false,2);$run(true,2);$before=[];$after=[];
+            for($i=0;$i<7;++$i) {
+                if($i%2){$b=$run(true,20);$a=$run(false,20);}else{$a=$run(false,20);$b=$run(true,20);}
+                ac_check($a[1]===$b[1]&&$a[2]===$b[2],'Horizon benchmark parity');
+                $before[]=$a[0];$after[]=$b[0];
+            }
+            sort($before);sort($after);$a=$before[3];$b=$after[3];
+            echo 'ASTRO_TERRAIN_HORIZON_BENCHMARK='.json_encode(['rays'=>$n,'queries'=>count($queries),'rounds'=>20,
+                'repetitions'=>7,'php'=>PHP_VERSION,'before_ms'=>$a,'after_ms'=>$b,'reduction_percent'=>100*(1-$b/$a)])."\n";
+        }
+    }
+}
+
+
 // Analytical incidence independent of a provider: horizontal ground,
 // slope facing the light and back-facing slope. The normal is unexaggerated.
 $local=['altitude_degrees'=>'30','azimuth_degrees'=>'90','enu_unit'=>[cms_astronomy_decimal(sqrt(3)/2),'0','0.5']];
