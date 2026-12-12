@@ -64,14 +64,22 @@ export function earthResolutionScale(width,height,ratio=1,supersample=1){
 export const sphereGridStyle=Object.freeze({color:'#bdcfdc',width:1});
 export function referenceSphereLines(center,radius,segments=72){
     if(!Array.isArray(center)||center.length!==3||!center.every(Number.isFinite)||!Number.isFinite(radius)||radius<=0)return [];
-    const point=(a,b)=>[center[0]+radius*Math.cos(b)*Math.cos(a),
-        center[1]+radius*Math.cos(b)*Math.sin(a),center[2]+radius*Math.sin(b)];
     if(!Number.isInteger(segments)||segments<72||segments>144)return [];
-    const circle=fn=>Array.from({length:segments+1},(_,i)=>fn(i*2*Math.PI/segments));
-    const lines=[-60,-30,0,30,60].map(lat=>circle(a=>point(a,lat*Math.PI/180)));
+    // Reuse the exact sampled angle pairs for every circle. Keep the
+    // original multiplication order and independent mutable vertices.
+    const angles=Array.from({length:segments+1},(_,i)=>{
+        const angle=i*2*Math.PI/segments;
+        return [Math.cos(angle),Math.sin(angle)];
+    });
+    const point=(ca,sa,cb,sb)=>[center[0]+radius*cb*ca,
+        center[1]+radius*cb*sa,center[2]+radius*sb];
+    const lines=[-60,-30,0,30,60].map(lat=>{
+        const b=lat*Math.PI/180,cb=Math.cos(b),sb=Math.sin(b);
+        return angles.map(([ca,sa])=>point(ca,sa,cb,sb));
+    });
     for(let lon=0;lon<180;lon+=30){
-        const a=lon*Math.PI/180;
-        lines.push(circle(b=>point(a,b)));
+        const a=lon*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a);
+        lines.push(angles.map(([cb,sb])=>point(ca,sa,cb,sb)));
     }
     return lines;
 }
