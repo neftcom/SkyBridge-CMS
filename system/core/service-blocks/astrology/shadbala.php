@@ -10,11 +10,11 @@ function cms_astrology_shadbala_partial(array $in): array {
     $geographic=cms_astrology_geographic_longitude($in['geographic_longitude']);
     $bodies=array_keys(cms_astrology_classical_definitions()['planets']);$allowed=[...$bodies,'north-node','south-node'];
     if(count($in['positions'])!==9) throw new InvalidArgumentException('invalid_snapshot');
-    $p=[];$natal=[];
+    $p=[];$natal=[];$longitudeUnits=[];
     foreach($in['positions'] as $r) {
         $body=$r['body'];
         if(!in_array($body,$allowed,true)||isset($p[$body])) throw new InvalidArgumentException('invalid_snapshot');
-        cms_astrology_longitude_units($r['longitude']);cms_astrology_classical_sign($r['sign']);
+        $longitudeUnits[$body]=cms_astrology_longitude_units($r['longitude']);cms_astrology_classical_sign($r['sign']);
         if(in_array($body,$bodies,true)) {
             if(count($r['vargas'])!==7||$r['vargas'][0]!==$r['sign']) throw new InvalidArgumentException('invalid_snapshot');
             foreach($r['vargas'] as $s) cms_astrology_classical_sign($s);
@@ -42,7 +42,7 @@ function cms_astrology_shadbala_partial(array $in): array {
         $oja=($r['sign']%2===$parity?15:0)+($r['vargas'][4]%2===$parity?15:0);
         $house=cms_astrology_classical_distance($ascSign,$r['sign']);
         $kendra=match(($house-1)%3){0=>60,1=>30,2=>15};
-        $third=intdiv(cms_astrology_longitude_units($r['longitude'])%300000000000,100000000000);
+        $third=intdiv($longitudeUnits[$body]%300000000000,100000000000);
         $preferred=match($body){'sun','mars','jupiter'=>0,'moon','venus'=>1,default=>2};
         $drekkana=$third===$preferred?15:0;$paksha=cms_astrology_bala_paksha_value($signedPhase,$body,$negative);
         $rows[]=['body'=>$body,'uchcha'=>cms_astrology_decimal6($uchcha),'saptavargaja'=>$sapta,
