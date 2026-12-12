@@ -4,6 +4,8 @@
 // Brihat Jataka IX.1-7, N. Chidambaram Aiyar translation.
 // Inclusive sign distances; arithmetic points, no prediction or reduction.
 function cms_astrology_ashtakavarga_rules(): array {
+    static $out=null;
+    if($out!==null) return $out;
     $contributors=[...array_keys(cms_astrology_classical_definitions()['planets']),'ascendant'];
     $table=[
         'sun'=>[[1,2,4,7,8,9,10,11],[3,6,10,11],[1,2,4,7,8,9,10,11],[3,5,6,9,10,11,12],[5,6,9,11],[6,7,12],[1,2,4,7,8,9,10,11],[3,4,6,10,11,12]],
@@ -30,7 +32,7 @@ function cms_astrology_ashtakavarga_raw(array $positions,int $ascSign): array {
             if(!is_int($sign)||$sign<1||$sign>12) throw new InvalidArgumentException('invalid_snapshot');
             $marked=array_fill(0,12,0);
             foreach($places as $distance) {
-                $idx=cms_astrology_classical_sign_at_distance($sign,$distance)-1;
+                $idx=($sign+$distance-2)%12;
                 if($marked[$idx]!==0) throw new LogicException('Duplicate ashtakavarga rule');
                 $marked[$idx]=1;++$points[$idx];++$sarva[$idx];
             }
@@ -70,9 +72,14 @@ function cms_astrology_ashtakavarga_pair(int $a,int $b,bool $occupiedA,bool $occ
 }
 function cms_astrology_ashtakavarga_ekadhipatya(array $points,array $signs): array {
     cms_astrology_ashtakavarga_validate_row($points);
-    $occupied=array_fill_keys(array_values($signs),true);$byLord=[];
+    $occupied=array_fill_keys(array_values($signs),true);
+    static $byLord=null;
     // Derive pairs from the authoritative classical ruler table.
-    foreach(range(1,12) as $s) $byLord[cms_astrology_classical_ruler($s)][]=$s;
+    if($byLord===null) {
+        $pairs=[];
+        foreach(range(1,12) as $s) $pairs[cms_astrology_classical_ruler($s)][]=$s;
+        $byLord=$pairs;
+    }
     foreach($byLord as $pair) if(count($pair)===2) {
         [$a,$b]=$pair;
         [$points[$a-1],$points[$b-1]]=cms_astrology_ashtakavarga_pair(
