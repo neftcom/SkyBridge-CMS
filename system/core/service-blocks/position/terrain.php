@@ -87,10 +87,13 @@ function cms_position_terrain_horizon_kernel(array $in,callable $sample,array $p
     foreach($azimuths as $i=>$azimuth) {
         $rays[$i]=['azimuth_degrees'=>cms_position_geodesy_text($azimuth),'state'=>'unavailable',
             'available_samples'=>0,'maximum_sampled_altitude_degrees'=>null,'peak_index'=>null,'samples'=>[]];
+        // The validated binary64 origin and azimuth were previously round-
+        // tripped through canonical decimal strings for every distance.
+        // Preserve canonical zero, prepare one ray, and project just the
+        // destination. The unused arrival azimuth cannot affect DEM samples.
+        $ray=cms_position_geodesy_geodesic_prepare($m,$lat==0.0?0.0:$lat,$azimuth==0.0?0.0:$azimuth);
         foreach($distances as $j=>$distance) {
-            $point=cms_position_geodesy_geodesic_direct(['ellipsoid'=>'WGS84',
-                'latitude'=>cms_position_geodesy_text($lat),'longitude'=>cms_position_geodesy_text($lon),
-                'azimuth'=>cms_position_geodesy_text($azimuth),'distance_m'=>cms_position_geodesy_text($distance)]);
+            $point=cms_position_geodesy_geodesic_destination(cms_position_geodesy_geodesic_trace_at($ray,$distance),$lon);
             $read=$sample($point,$distance);$state=$read['state'];
             $height=$read['height_m']===null?null:(float)$read['height_m'];
             $rays[$i]['samples'][$j]=['distance_m'=>cms_position_geodesy_text($distance),'latitude'=>$point['latitude'],

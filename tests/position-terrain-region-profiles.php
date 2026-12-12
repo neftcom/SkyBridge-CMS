@@ -189,4 +189,24 @@ regional_profile_check($rayRun(array_replace($radialInput,['queries'=>[]]))['req
 regional_profile_reject(fn()=>$rayRun(array_replace($radialInput,['queries'=>[$q,$q]])),'Duplicate directional id');
 regional_profile_reject(fn()=>$rayRun(array_replace($radialInput,['distances_m'=>['100','99']])),'Unordered distances');
 regional_profile_reject(fn()=>$rayRun(array_replace($radialInput,['queries'=>[],'distances_m'=>[]])),'Empty batch still validates distances');
-echo "POSITION_TERRAIN_REGION_PROFILES=PASS checks=$n\n";
+// The prepared horizon ray must use the exact same destinations as the
+// independent scalar geodesic API, including unavailable DEM stations.
+$coordinateChecks=0;
+foreach([['0','179.98'],['-0','180'],['51.4779','-0.123'],
+    ['-51.4779','179.99999'],['89.9999','-179.99999'],['-89.9999','179.99999']] as [$lat,$lon]) {
+    $fixture=array_replace($horizon,['observer'=>['latitude'=>$lat,'longitude'=>$lon,'height_m'=>'30'],
+        'azimuths_degrees'=>['-0','45','90','135','180','225','270','359.9999'],
+        'distances_m'=>['1','1234.5','20000','500000']]);
+    $result=$hRun($fixture);
+    regional_profile_check($result['requested_samples']===32&&count($result['rays'])===8,'Prepared ray retains the logical sample budget');
+    foreach($result['rays'] as $ray)foreach($ray['samples'] as $sample){
+        $expected=cms_core_api_call('block.position.geodesic_direct',[
+            'ellipsoid'=>'WGS84','latitude'=>$lat==='-0'?'0':$lat,'longitude'=>$lon,
+            'azimuth'=>$ray['azimuth_degrees'],'distance_m'=>$sample['distance_m']],null,1);
+        regional_profile_check($sample['latitude']===$expected['latitude']&&$sample['longitude']===$expected['longitude'],
+            'Prepared radial point equals scalar WGS84 geodesic destination');
+        ++$coordinateChecks;
+    }
+}
+regional_profile_check($coordinateChecks===192,'All radial point cases exercised');
+echo "POSITION_TERRAIN_REGION_PROFILES=PASS checks=$n radial_points=$coordinateChecks\n";

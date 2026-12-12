@@ -123,26 +123,42 @@ function cms_position_geodesy_geodesic_inverse(array $in): array {
     return cms_position_geodesy_geodesic_result('ok',$distance,$pair);
 }
 function cms_position_geodesy_geodesic_direct(array $in): array {
-    $m=cms_position_geodesy_ellipsoid($in['ellipsoid']);$f=$m['f'];
+    $m=cms_position_geodesy_ellipsoid($in['ellipsoid']);
     [$lat,$lon]=cms_position_geodesy_latlon($in);
     $az=cms_position_geodesy_number($in['azimuth'],360.0);
     $dist=cms_position_geodesy_number($in['distance_m'],4e7);
     if($az<0||$az>=360||$dist<0) throw new InvalidArgumentException('position_geodesic_range');
     if($dist==0.0) return ['latitude'=>cms_position_geodesy_text($lat),'longitude'=>cms_position_geodesy_text($lon),'azimuth_b'=>cms_position_geodesy_text($az)];
-    [$p,$L,$arrival]=cms_position_geodesy_geodesic_trace($m,$lat,$az,$dist);
-    return ['latitude'=>cms_position_geodesy_text(rad2deg($p)),
-        'longitude'=>cms_position_geodesy_text(cms_position_geodesy_angle($lon+rad2deg($L))),
-        'azimuth_b'=>cms_position_geodesy_text(cms_position_geodesy_angle(rad2deg($arrival),false))];
+    $trace=cms_position_geodesy_geodesic_trace($m,$lat,$az,$dist);
+    return cms_position_geodesy_geodesic_destination($trace,$lon)+[
+        'azimuth_b'=>cms_position_geodesy_text(cms_position_geodesy_angle(rad2deg($trace[2]),false))];
+}
+// Latitude and longitude use exactly the same decimal transport for direct
+// geodesics and sampled rays; only direct callers need the arrival azimuth.
+function cms_position_geodesy_geodesic_destination(array $trace,float $lon): array {
+    return ['latitude'=>cms_position_geodesy_text(rad2deg($trace[0])),
+        'longitude'=>cms_position_geodesy_text(cms_position_geodesy_angle($lon+rad2deg($trace[1])))];
 }
 function cms_position_geodesy_geodesic_trace(array $m,float $lat,float $az,float $dist): array {
     if($dist==0.0) return [deg2rad($lat),0.0,deg2rad($az)];
+    return cms_position_geodesy_geodesic_trace_at(cms_position_geodesy_geodesic_prepare($m,$lat,$az),$dist);
+}
+// The auxiliary sphere and coefficients are independent of distance.
+// A prepared ray belongs only to its fixed origin, ellipsoid and azimuth.
+function cms_position_geodesy_geodesic_prepare(array $m,float $lat,float $az): array {
     $f=$m['f'];
     $alpha=deg2rad($az);$U=cms_position_geodesy_reduced_latitude($lat,$f);
     $su=sin($U);$cu=cos($U);$sa=sin($alpha);$ca=cos($alpha);
     $sigma1=atan2($su,$cu*$ca);$sinAlpha=$cu*$sa;
     $cos2=max(0.0,1-$sinAlpha*$sinAlpha);
     [$A,$B]=cms_position_geodesy_geodesic_coefficients($m,$cos2);
-    $base=$dist/($m['b']*$A);$sigma=$base;$ok=false;
+    $C=cms_position_geodesy_geodesic_c($f,$cos2);
+    return [$lat,$az,$f,$su,$cu,$sa,$ca,$sigma1,$sinAlpha,$m['b']*$A,$B,$C];
+}
+function cms_position_geodesy_geodesic_trace_at(array $ray,float $dist): array {
+    [$lat,$az,$f,$su,$cu,$sa,$ca,$sigma1,$sinAlpha,$denominator,$B,$C]=$ray;
+    if($dist==0.0) return [deg2rad($lat),0.0,deg2rad($az)];
+    $base=$dist/$denominator;$sigma=$base;$ok=false;
     for($i=0;$i<200;++$i) {
         $next=$base+cms_position_geodesy_geodesic_delta($B,$sigma,cos(2*$sigma1+$sigma));
         if(abs($next-$sigma)<=1e-13) {$sigma=$next;$ok=true;break;}
@@ -153,7 +169,6 @@ function cms_position_geodesy_geodesic_trace(array $m,float $lat,float $az,float
     $tmp=$su*$ss-$cu*$cs*$ca;
     $p=atan2($su*$cs+$cu*$ss*$ca,(1-$f)*hypot($sinAlpha,$tmp));
     $lambda=atan2($ss*$sa,$cu*$cs-$su*$ss*$ca);
-    $C=cms_position_geodesy_geodesic_c($f,$cos2);
     $L=$lambda-(1-$C)*$f*$sinAlpha*($sigma+$C*$ss*($cm+$C*$cs*(-1+2*$cm*$cm)));
     return [$p,$L,atan2($sinAlpha,-$tmp)];
 }

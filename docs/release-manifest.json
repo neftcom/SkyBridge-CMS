@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "85d8743e16df873ef785e421d93bdefbbba2b509",
-  "local_candidate": "Unpublished work-branch visualizer audit checkpoint; reuse validated native window coverage during LOD mesh construction; full qualification pending.",
-  "inventory_sha256": "cdcff1f6da0295aa4c930c056bf17505259ca27b27dfb4ddc9c5a0c08811799b",
+  "base_code_commit": "bb5d32800a8925b3356a7b7a2730592b3319070b",
+  "local_candidate": "Unpublished work-branch visualizer audit checkpoint; reuse prepared geodesic coefficients in horizon sampling without unused arrival-azimuth normalization; full qualification pending.",
+  "inventory_sha256": "76efa52479e0a00a0b4e1d7b78d42fdb15e338f38300a6776dc7a2d0a025fe3f",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -938,8 +938,8 @@
     },
     {
       "path": "docs/visualizer.md",
-      "bytes": 47393,
-      "git_blob_sha1": "606d703b3e1ed63ae3ae2c44860a4a0d183da9e6"
+      "bytes": 47808,
+      "git_blob_sha1": "5b610ae31f7061a1cc2e524715f8a26a18fa2f35"
     },
     {
       "path": "downloads/README.md",
@@ -5408,8 +5408,8 @@
     },
     {
       "path": "system/core/service-blocks/position/geodesics.php",
-      "bytes": 8614,
-      "git_blob_sha1": "2698ba469caa47d01885f73bad6b8b1909858569"
+      "bytes": 9557,
+      "git_blob_sha1": "d8bd38863bdf8edc29f761a8bbfe09c2fc213c57"
     },
     {
       "path": "system/core/service-blocks/position/geoid-grid.php",
@@ -5518,8 +5518,8 @@
     },
     {
       "path": "system/core/service-blocks/position/terrain.php",
-      "bytes": 9954,
-      "git_blob_sha1": "c922c3f9b8000fa0975a3ddbc25188c69f228522"
+      "bytes": 10178,
+      "git_blob_sha1": "d9b6c9e41cc7508f5888af2e6b88a2fc695ae4b2"
     },
     {
       "path": "system/core/service-blocks/position/time-scales.php",
@@ -12068,8 +12068,8 @@
     },
     {
       "path": "tests/position-terrain-region-profiles.php",
-      "bytes": 14806,
-      "git_blob_sha1": "084ba2535e32efcd49325e602ad10c279276d0ea"
+      "bytes": 16217,
+      "git_blob_sha1": "3d549c6af4ccf5173d87a44325af5329ffdda6e7"
     },
     {
       "path": "tests/position-terrain-region-view.php",
