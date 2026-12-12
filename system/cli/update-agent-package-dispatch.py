@@ -27,10 +27,10 @@ def prepare(root,stage_id,site,role,core,backend,components,component_rows,
             der,openssl,*,expected_offer_sha256,limits=None):
     """Dispatch one exact catalogue-selected offer to existing native preparation.
 
-    Reopen the private stage, including its signature, archive, receipt and
-    extracted bytes. Bind dispatch to the digest from the verified catalogue;
-    never select a handler from a request family or from stage.json alone.
-    The handler independently revalidates the stage and installed source.
+    Select using the protected signed offer and the verified catalogue digest;
+    never select a handler from a request family or stage.json alone. Only
+    the selected handler performs the full archive, receipt, extracted-tree
+    and installed-source validation, before it prepares any payload.
     The common envelope is descriptive only; retain native receipts intact.
     """
     need(P['digest'](expected_offer_sha256),'Missing selected catalogue offer digest')
@@ -38,12 +38,12 @@ def prepare(root,stage_id,site,role,core,backend,components,component_rows,
     P['receipt']('core-full',core)
     limits=S['budget'](S['DEFAULT_BUDGET'] if limits is None else limits)
     site=K['protected_site'](site,role);root=S['private_root'](root,site)
-    _,_,offer,_,staged,signed=K['reopen_stage'](
-        root,stage_id,site,der,openssl,limits,families=tuple(HANDLERS))
+    _,_,offer,raw,sig=K['read_stage_offer'](
+        root,stage_id,site,der,openssl,families=tuple(HANDLERS))
     family,ident=offer['family'],offer['id']
-    need(staged['offer_sha256']==expected_offer_sha256,'Stage differs from selected catalogue offer')
+    need(M['sha'](raw)==expected_offer_sha256,'Stage differs from selected catalogue offer')
     installed=core if P['logical_family'](family)=='core' else components.get((family,ident))
-    need(P['select_offer']([(offer,signed[0],signed[1])],family,ident,installed,
+    need(P['select_offer']([(offer,raw,sig)],family,ident,installed,
                            core,backend,components) is not None,'No exact compatible selected transition')
     # The common contract covers both backends. Native core and module
     # paths are SQLite-only until independently qualified on PostgreSQL.

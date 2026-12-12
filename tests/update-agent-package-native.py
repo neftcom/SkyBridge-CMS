@@ -113,6 +113,15 @@ with tempfile.TemporaryDirectory(prefix='cms-native-input-') as name:
     ck(N['compare_native_plans'](empty,cli_plan(69,69,{}),cli_plan(69,69,{}))=='e'*64)
     dw,de=F['dispatch'](root,p,site,role,old,'sqlite',{},[],der,openssl)
     ck(de['family']=='core-cumulative' and de['id']=='core' and de['native']['core_steps']=={})
+    # Dispatch's cheap signed selection must not bypass full verification
+    # by the native handler, even if the damaged item is not used by it.
+    for member in ('package.zip','manifest.json','stage.json','tree/payload/index.php'):
+        item=p/member;original=item.read_bytes();item.write_bytes(b'X'+original[1:])
+        prior=set(root.iterdir())
+        try:
+            reject(lambda:F['dispatch'](root,p,site,role,old,'sqlite',{},[],der,openssl))
+            ck(set(root.iterdir())==prior and files(site)==before)
+        finally: item.write_bytes(original)
     prior=set(root.iterdir())
     reject(lambda:F['dispatch'](root,p,site,role,old,'sqlite',{},[],der,openssl,expected='0'*64))
     reject(lambda:F['dispatch'](root,p,site,role,old,'postgresql',{},[],der,openssl))

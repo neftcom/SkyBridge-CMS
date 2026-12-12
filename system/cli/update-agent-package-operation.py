@@ -19,6 +19,7 @@ K,S,M,P,C,E,need=[T[n] for n in ('K','S','M','P','C','E','need')]
 ACTIVE=T['PREPARATION_PENDING']
 CATALOG='package-catalog-receipt.json'
 HISTORY='package-preparation-history'
+RETRY='package-preparation-retry.json'
 FORMAT='skybridge.cms.preparation-operation/1'
 TERMINAL=('prepared','failed','interrupted')
 PHASES=('downloading','preparing',*TERMINAL)
@@ -108,12 +109,17 @@ class Preparation:
             E['atomic'](self.history/name,j)
         else:
             need(self.validate(old)==j,'Conflicting terminal preparation history')
-        # History is durable before active removal. Recovery may repeat this.
+        # A completed stage from an interrupted preparation may be reused
+        # once. Store only a pointer to durable, validated operation history;
+        # neither the pointer nor an old receipt authorizes a new operation.
+        if j['phase']=='interrupted' and j['stage'] is not None:
+            E['atomic'](self.state/RETRY,{'id':j['id']})
+        # History and retry hint are durable before active removal.
         E['remove'](self.active)
         return j
 
     def recover(self,*,command=None):
-        """Close interrupted preparation without reusing/deleting unknown work."""
+        """Close interrupted preparation; retain only a known completed stage hint."""
         with self.transaction.lock(preparation=True,command=command):
             self.idle()
             j=self.read(self.state,ACTIVE)
@@ -139,6 +145,36 @@ class Preparation:
             self.validate(j)
             need(operation is None or j['id']==operation,'History identity differs')
             return j
+
+    def take_retry(self,j,der,openssl,limits):
+        """One-shot, non-authorizing retry of an interrupted exact stage.
+
+        The new catalogue selection has already been verified under the
+        common lock. Consume the hint before use so a later normal failure
+        cannot loop on stale state. A missing or corrupt package falls back
+        to a fresh signed download; the old history and stage are retained.
+        """
+        hint=self.read(self.state,RETRY)
+        if hint is None:
+            return None
+        P['shape'](hint,('id',),'Invalid preparation retry hint')
+        need(type(hint['id']) is str and ID.fullmatch(hint['id']),'Invalid retry identity')
+        old=self.read(self.history,hint['id']+'.json')
+        need(old is not None and self.validate(old)['id']==hint['id'] and
+             old['phase']=='interrupted' and old['stage'] is not None,'Invalid retry history')
+        E['remove'](self.state/RETRY)
+        keys=('family','component','source','target','backend','database_effect',
+              'offer_sha256','manifest_sha256')
+        if any(old[key]!=j[key] for key in keys):
+            return None
+        limits=S['budget'](S['DEFAULT_BUDGET'] if limits is None else limits)
+        try:
+            stage,_,_,_,receipt,_=K['reopen_stage'](self.state,old['stage'],self.site,
+                der,openssl,limits,families=(j['family'],))
+            need(receipt['offer_sha256']==j['offer_sha256'],'Retry stage offer differs')
+        except (ValueError,OSError,RuntimeError,TypeError,KeyError):
+            return None
+        return stage,receipt
 
     def prepare(self,raw,signature,der,openssl,core,backend,components,component_rows,
                 family,ident,expected_offer_sha256,limits=None,*,open_stream=None,command=None):
@@ -181,8 +217,12 @@ class Preparation:
                'reason':'','apply_authorized':False}
             j=self.save(j,'downloading')
             try:
-                stage,receipt=S['prepare'](message,sig,der,openssl,self.state,self.site,limits,
-                                           open_stream=open_stream)
+                retained=self.take_retry(j,der,openssl,limits)
+                if retained is None:
+                    stage,receipt=S['prepare'](message,sig,der,openssl,self.state,self.site,limits,
+                                               open_stream=open_stream)
+                else:
+                    stage,receipt=retained
                 need(receipt['offer_sha256']==expected_offer_sha256,'Stage offer differs')
                 j=self.save(j,'preparing',stage=stage.name)
                 work,evidence=D['prepare'](self.state,stage.name,self.site,self.role,core,backend,

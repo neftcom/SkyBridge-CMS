@@ -277,7 +277,13 @@ def build_native_zip(work,filename,members,role,limits):
     return {'bytes':size,'sha256':digest,'files':{n:r['bytes'] for n,(_,_,r) in sorted(members.items())}}
 
 
-def reopen_stage(root,stage_id,site,der,openssl,limits,*,families=('core-full','core-cumulative')):
+def read_stage_offer(root,stage_id,site,der,openssl,*,families):
+    """Select a signed offer only; this does not verify its payload or receipt.
+
+    Callers must never authorize, copy or execute payload from this result.
+    The chosen native handler must independently call reopen_stage before
+    preparing anything. No validation result is cached across calls.
+    """
     root=S['private_root'](root,site)
     need(type(stage_id) is str and STAGE_ID.fullmatch(stage_id),'Invalid package operation identity')
     stage=root/stage_id
@@ -290,6 +296,11 @@ def reopen_stage(root,stage_id,site,der,openssl,limits,*,families=('core-full','
     sig=metadata(stage,'offer.sig',role,64)
     offer=P['verify_offer'](raw,sig,der,openssl)
     need(offer['family'] in families,'Unexpected retained package family')
+    return stage,role,offer,raw,sig
+
+
+def reopen_stage(root,stage_id,site,der,openssl,limits,*,families=('core-full','core-cumulative')):
+    stage,role,offer,raw,sig=read_stage_offer(root,stage_id,site,der,openssl,families=families)
     a=offer['artifact']
     need(a['bytes']<=limits['archive_bytes'],'Archive exceeds preparation budget')
     transfer(stage,'package.zip',role,a,private=True)

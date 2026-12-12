@@ -124,12 +124,29 @@ with tempfile.TemporaryDirectory(prefix='cms-preparation-operation-') as name:
     ck(active['phase']=='preparing' and (stage/'stage.json').is_file())
     interrupted=op.recover()
     ck(interrupted['phase']=='interrupted' and stage.is_dir() and files(site)==before)
+    # Reuse the exact verified stage without a second network read or
+    # extraction. The new operation still obtains its own native evidence.
+    before_calls=len(calls)
+    retried,ev=prepare(download=lambda url:fail())
+    ck(retried['phase']=='prepared' and retried['id']!=interrupted['id'] and
+       retried['stage']==stage.name and retried['work']!=j['work'] and len(calls)==before_calls)
+    ck(ev['package_operation']==stage.name and not (state/A['RETRY']).exists())
+    # Corrupted retained archive is not used: a new signed download and
+    # stage are required. The interrupted history is not deleted or changed.
+    dispatcher['prepare']=lambda *args,**kwargs:fail()
+    try: reject(prepare,(Interrupted,))
+    finally: dispatcher['prepare']=original
+    damaged=op.recover();bad_stage=state/damaged['stage'];z=bad_stage/'package.zip'
+    data=z.read_bytes();z.write_bytes(b'X'+data[1:])
+    before_calls=len(calls);fresh,_=prepare()
+    ck(len(calls)==before_calls+1 and fresh['stage']!=damaged['stage'] and fresh['phase']=='prepared')
+    ck(op.status(damaged['id'])==damaged and z.read_bytes()!=data and files(site)==before)
     # A regular archive failure is archived rather than reported as success.
     reject(lambda:prepare(download=lambda url:io.BytesIO(b'corrupt')))
     ck(op.status() is None)
     history=state/A['HISTORY']
     records=[op.status(p.stem) for p in history.glob('*.json')]
-    ck(len(records)==4 and sorted(x['phase'] for x in records)==['failed','interrupted','interrupted','prepared'])
+    ck(len(records)==7 and sorted(x['phase'] for x in records)==['failed','interrupted','interrupted','interrupted','prepared','prepared','prepared'])
     failed=next(x for x in records if x['phase']=='failed')
     ck(failed['reason']=='preparation_failed' and failed['work'] is None)
     # Replay of a terminal publication after a process interruption is idempotent.
