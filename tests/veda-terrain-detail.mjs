@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 import assert from 'node:assert/strict';
 import {terrainDetailPacket,terrainDetailFits,terrainDetailCandidate,terrainDetailCameraCandidate,terrainDetailNavigate} from '../templates/admin/modules/veda/terrain-detail.js';
-import {viewportResponse,viewportFaceBounds} from '../templates/admin/modules/veda/viewport-transport.js';
+import {prepareRegionalFaceViewport,regionalVisibleViewport} from '../templates/admin/assets/core/terrain-region-selection.js';
+import {viewportResponse,viewportFaceBounds,prepareViewportFaceBounds} from '../templates/admin/modules/veda/viewport-transport.js';
 const h='a'.repeat(64),v=(x,y,w,z)=>({column_start:x,column_end:x+w,row_start:y,row_end:y+z});
 const count=v=>(v.column_end-v.column_start)*(v.row_end-v.row_start);
 const contained=(a,b)=>a.column_start>=b.column_start&&a.column_end<=b.column_end&&a.row_start>=b.row_start&&a.row_end<=b.row_end;
@@ -73,3 +74,56 @@ assert.equal(viewportResponse(coarseRaw,h,h,region,coarseView),coarseRaw);
 console.log('VEDA_COARSE_VIEWPORT_BOUNDARY=PASS complete intersecting stride patches, strict fine viewport');
 
 await import('./veda-terrain-evidence.mjs');
+
+// A prepared index owns its admitted lattice; changes of selection and
+// camera do not re-read any vertex indices from the original mesh.
+{
+    const columns=21,rows=26,native=[];
+    for(let y=0;y<25;y++)for(let x=0;x<20;x++){
+        const a=y*columns+x,b=a+1,c=a+columns,d=c+1;
+        native.push([a,b,d],[a,d,c]);
+    }
+    let reads=0;
+    const observed=native.map(f=>new Proxy(f,{get(target,key,receiver){
+        if(typeof key==='string'&&/^[012]$/.test(key))++reads;
+        return Reflect.get(target,key,receiver);
+    }}));
+    const reference=ids=>{
+        if(!ids.length)return null;
+        const vertices=ids.flatMap(id=>native[Number(id.slice(5))]),xs=vertices.map(n=>n%columns),ys=vertices.map(n=>Math.floor(n/columns));
+        return {column_start:Math.min(...xs),column_end:Math.max(...xs),row_start:Math.min(...ys),row_end:Math.max(...ys)};
+    };
+    const index=prepareRegionalFaceViewport(observed,columns,rows);
+    assert.equal(typeof index,'function');assert.equal(reads,6000);reads=0;
+    const all=native.map((_,i)=>'face-'+i),half=all.slice(200,700),last=reference(half);
+    for(let i=0;i<1000;i++){
+        const id=[all[i]];
+        assert.deepEqual(index(id),reference(id));
+        assert.deepEqual(index(half.slice()),last);
+    }
+    assert.equal(reads,0);
+    for(let i=0;i<1000;i+=7){
+        const ids=all.slice(i,Math.min(i+13,1000));
+        assert.deepEqual(index(ids),reference(ids));
+        assert.deepEqual(index(ids.slice().reverse()),reference(ids));
+    }
+    const ids=half.slice(),result=index(ids);result.column_end=0;ids[0]='face-999';
+    assert.deepEqual(index(half),last);assert.deepEqual(index(ids),reference(ids));
+    for(const bad of [[],['face-1000'],['face-01'],['face-1','face-1'],['face-0',null],Array(2)])assert.equal(index(bad),null);
+    assert.deepEqual(index(half),last);
+    const full=reference(all);
+    const admitted=prepareViewportFaceBounds(native,{columns,rows},full,1);
+    assert.deepEqual(admitted.bounds,full);assert.deepEqual(admitted.visible(half),last);
+    const original=index(['face-0']);native[0][0]=columns*rows;
+    assert.deepEqual(index(['face-0']),original);
+    assert.equal(prepareRegionalFaceViewport(native,columns,rows),null);
+    assert.equal(regionalVisibleViewport(native,['face-1'],columns,rows),null);
+    for(const malformed of [[],Array(1),[[0,0,1]],[[0,1,NaN]],[[0,1,columns*rows]],[[0,1,3.5]],[[0,1,,]]])
+        assert.equal(prepareRegionalFaceViewport(malformed,columns,rows),null);
+    // Two individually degenerate lattice bounds can still produce a
+    // non-degenerate conservative union, as in the stateless contract.
+    const vertical=prepareRegionalFaceViewport([[0,4,8],[1,5,9]],4,4);
+    assert.equal(vertical(['face-0']),null);
+    assert.deepEqual(vertical(['face-0','face-1']),v(0,0,1,2));
+    console.log('VEDA_PREPARED_NATIVE_FACE_VIEW=PASS 1000 faces, 2000 repeated queries, zero native vertex reads, changed subsets, immutable snapshot and refusal');
+}

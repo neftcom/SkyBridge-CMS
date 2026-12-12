@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 // One admitted lattice, shared by camera, plan and native analysis views.
 // This only chooses display rectangles; Position selects the actual stride.
-import {regionalViewportTransform,regionalVisibleViewport} from '../../assets/core/terrain-region-selection.js';
+import {regionalViewportTransform} from '../../assets/core/terrain-region-selection.js';
 import {solarWindowPlan} from './terrain-solar-windows.js';
-import {viewportFaceBounds} from './viewport-transport.js';
+import {prepareViewportFaceBounds} from './viewport-transport.js';
 const digest=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const area=v=>(v.column_end-v.column_start)*(v.row_end-v.row_start);
@@ -114,14 +114,15 @@ export function attachTerrainDetail(root,models,adapter,plan,signal){
         camera=scope?.querySelector('[data-region-camera-fit]');
     const field=form?.elements.namedItem('region_viewport'),spec=form?.elements.namedItem('region_spec'),stride=form?.elements.namedItem('region_stride');
     if(!p||!form?.id||!controls||!mount||!summary||!status||!refine||!density||!densityLabel||!field||!spec||!stride||!camera)return null;
-    let faces=null;
+    let faceView=null;
     try{
         const r=JSON.parse(spec.value).region;
         if(r.columns!==p.region.columns||r.rows!==p.region.rows||form.elements.namedItem('sky_region_plan')?.value!==p.plan_sha256||
             !same(JSON.parse(field.value),p.viewport)||camera.dataset.sourceSha256!==p.source_sha256)return null;
-        faces=JSON.parse(camera.dataset.regionCameraFit);
+        const faces=JSON.parse(camera.dataset.regionCameraFit);
         if(!Array.isArray(faces)||faces.length!==p.faces)return null;
-        if(!viewportFaceBounds(faces,r,p.viewport,p.stride))return null;
+        faceView=prepareViewportFaceBounds(faces,r,p.viewport,p.stride);
+        if(!faceView)return null;
     }catch{return null;}
     const home=controls.parentNode,after=controls.nextSibling;
     const buttons=[...controls.querySelectorAll('button[name="region_navigation"]')];
@@ -132,12 +133,12 @@ export function attachTerrainDetail(root,models,adapter,plan,signal){
     const candidate=()=>{
         let visible=null,pivot=null;
         if(root.dataset.activeView==='ground'&&(plan?.view()?.zoom??0)>0)
-            visible=regionalVisibleViewport(faces,plan.visibleFaces(),p.region.columns,p.region.rows);
+            visible=faceView.visible(plan.visibleFaces());
         else if(root.dataset.activeView==='sphere'&&!root.querySelector('[data-spatial-panel="'+(root.dataset.initialView==='unified'?'earth':'local')+'"]')?.hidden&&adapter.spatialLayers?.().terrain)
-            visible=regionalVisibleViewport(faces,adapter.visibleSurfaceFaces(),p.region.columns,p.region.rows);
+            visible=faceView.visible(adapter.visibleSurfaceFaces());
         const id=adapter.selected();
         if(/^face-(0|[1-9][0-9]{0,2})$/.test(id??'')){
-            const selected=regionalVisibleViewport(faces,[id],p.region.columns,p.region.rows);
+            const selected=faceView.visible([id]);
             if(selected)pivot={column:(selected.column_start+selected.column_end)/2,row:(selected.row_start+selected.row_end)/2};
         }
         return terrainDetailCandidate(p,visible,pivot);

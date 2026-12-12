@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "97d3edd17f0e59609801ebdde62c9e072ec6616b",
-  "local_candidate": "Unpublished work-branch audit checkpoint; shared structure provider snapshot and restored visualizer staging, strict TLS fixture and reviewed historical PostgreSQL manifest compatibility; full qualification pending.",
-  "inventory_sha256": "87824b1c3503ec2dde5823eb38c73e34989520bfcf2299b3e53218aee67ae73d",
+  "base_code_commit": "a05ff2249f2df8e50e024dc038ef6400e60bb003",
+  "local_candidate": "Unpublished work-branch visualizer audit checkpoint; prepared regional face bounds and exact viewport reuse; full qualification pending.",
+  "inventory_sha256": "179cdcb4e49715582a53730c4490b08cac44f978c855de6287e769a89f5b424e",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -938,8 +938,8 @@
     },
     {
       "path": "docs/visualizer.md",
-      "bytes": 46443,
-      "git_blob_sha1": "8ade81026bd71ec0410a6ccdfb0602a165c0e68f"
+      "bytes": 47007,
+      "git_blob_sha1": "a11427c86bdfcf1ec463c78377fe796ecc52c4f5"
     },
     {
       "path": "downloads/README.md",
@@ -7058,8 +7058,8 @@
     },
     {
       "path": "templates/admin/assets/core/terrain-region-selection.js",
-      "bytes": 12413,
-      "git_blob_sha1": "28d2c53a27b9fb64685f03c2546ac1dcda436ede"
+      "bytes": 13578,
+      "git_blob_sha1": "46e0baf24a7feade58e1422ec8eda033e66978e0"
     },
     {
       "path": "templates/admin/assets/core/visualizer-cesium-camera.js",
@@ -7958,8 +7958,8 @@
     },
     {
       "path": "templates/admin/modules/veda/terrain-detail.js",
-      "bytes": 13916,
-      "git_blob_sha1": "a96447e9e1a58d4f9e0101c51ef00687bf1340f4"
+      "bytes": 13810,
+      "git_blob_sha1": "d65db6128f6af480bc05eac6aa0c4f1f87f4fd9c"
     },
     {
       "path": "templates/admin/modules/veda/terrain-detail.php",
@@ -8093,8 +8093,8 @@
     },
     {
       "path": "templates/admin/modules/veda/viewport-transport.js",
-      "bytes": 5711,
-      "git_blob_sha1": "d712a6a25638a91dcfc3ab5d74287be49a9763ec"
+      "bytes": 5945,
+      "git_blob_sha1": "bad0db516ad9da730a5946441339da01f4f06fb7"
     },
     {
       "path": "templates/admin/modules/veda/workspace.css",
@@ -8103,8 +8103,8 @@
     },
     {
       "path": "templates/admin/modules/veda/workspace.js",
-      "bytes": 24824,
-      "git_blob_sha1": "0f5b5725e089c8c2b9299d6d76660adfc5ccc7e8"
+      "bytes": 24916,
+      "git_blob_sha1": "72dd8d8767040e76eaf0c60f117e54b792c915f7"
     },
     {
       "path": "templates/admin/modules/veda/workspace.php",
@@ -13018,8 +13018,8 @@
     },
     {
       "path": "tests/veda-terrain-detail.mjs",
-      "bytes": 6374,
-      "git_blob_sha1": "1fc6e30b31fd899bdf93f7deb6260fe82ef4845e"
+      "bytes": 9515,
+      "git_blob_sha1": "8b79488197c1eb12852e972e940550dad267ad44"
     },
     {
       "path": "tests/veda-terrain-evidence-browser.py",

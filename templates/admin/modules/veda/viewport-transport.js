@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: MIT
-import {regionalViewportTransform,regionalVisibleViewport} from '../../assets/core/terrain-region-selection.js';
+import {regionalViewportTransform,prepareRegionalFaceViewport} from '../../assets/core/terrain-region-selection.js';
 const digest=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
 // Position retains whole stride-aligned boundary patches. Their projected
 // triangles may extend outside a requested rectangle, but never by a full
 // stride, and each patch must intersect that rectangle.
-export function viewportFaceBounds(faces,region,view,stride){
+export function prepareViewportFaceBounds(faces,region,view,stride){
     if(![1,2,4,8,16,32,64,128,256].includes(stride)||!view||!Array.isArray(faces))return null;
     const columns=region.columns,rows=region.rows;
-    const bounds=regionalVisibleViewport(faces,faces.map((_,i)=>'face-'+i),columns,rows);
+    const visible=prepareRegionalFaceViewport(faces,columns,rows);
+    if(!visible)return null;
+    const bounds=visible(faces.map((_,i)=>'face-'+i));
     if(!bounds)return null;
     if(stride===1)return bounds.column_start>=view.column_start&&bounds.column_end<=view.column_end&&
-        bounds.row_start>=view.row_start&&bounds.row_end<=view.row_end?bounds:null;
+        bounds.row_start>=view.row_start&&bounds.row_end<=view.row_end?{bounds,visible}:null;
     const pairs=new Map();
     for(const f of faces){
         const xs=f.map(n=>n%columns),ys=f.map(n=>Math.floor(n/columns)),x=Math.min(...xs),X=Math.max(...xs),y=Math.min(...ys),Y=Math.max(...ys);
@@ -21,7 +23,10 @@ export function viewportFaceBounds(faces,region,view,stride){
         if(!part||((pairs.get(key)??0)&part))return null;
         pairs.set(key,(pairs.get(key)??0)|part);
     }
-    return [...pairs.values()].every(v=>v===3)?bounds:null;
+    return [...pairs.values()].every(v=>v===3)?{bounds,visible}:null;
+}
+export function viewportFaceBounds(faces,region,view,stride){
+    return prepareViewportFaceBounds(faces,region,view,stride)?.bounds??null;
 }
 export function viewportResponse(raw,plan,physical,region,wanted){
     if(raw?.format!==1||!digest(plan)||!digest(physical)||raw.plan!==plan||raw.physical!==physical||!digest(raw.source))return null;

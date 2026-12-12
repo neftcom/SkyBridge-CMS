@@ -21,7 +21,7 @@ import {attachObservationTime} from './time-display.js';
 import {mountLocalHud} from './local-hud.js';
 import {attachSpatialControls,initialSpatialPresentation} from './scene-controls.js';
 import {vedaLocale,vedaChartLocale} from './vendor-locale.js';
-import {regionalVisibleViewport,regionalCameraViewport,regionalViewportTransform} from '../../assets/core/terrain-region-selection.js';
+import {prepareRegionalFaceViewport,regionalCameraViewport,regionalViewportTransform} from '../../assets/core/terrain-region-selection.js';
 
 export {mountObserverGlobe} from './observer-globe.js';
 function attachPicking(host,adapter,panel,select,signal,pickHud=()=>false){
@@ -172,6 +172,8 @@ function attachCameraViewport(root,models,adapter,signal,onViewport){
     try {
         const faces=JSON.parse(button.dataset.regionCameraFit),region=JSON.parse(spec.value).region;
         if(!Array.isArray(faces)||faces.length!==models.observation.terrain_surface.faces||!faces.length)return;
+        const visibleViewport=prepareRegionalFaceViewport(faces,region.columns,region.rows);
+        if(!visibleViewport)return;
         const cameraPanel=root.dataset.initialView==='unified'?'earth':'local';
         const toolbar=root.querySelector('[data-spatial-panel="'+cameraPanel+'"] .panel-head');
         if(!toolbar||!form.id)return;
@@ -203,7 +205,7 @@ function attachCameraViewport(root,models,adapter,signal,onViewport){
             stop();if(busy||signal.aborted||document.hidden||(!ground&&!canCameraRegion())||(isAuto&&(gesturing||!auto.checked||snapshot()!==initial)))return;
             let view=ground;
             if(!view){
-                const visible=regionalVisibleViewport(faces,adapter.visibleSurfaceFaces(),region.columns,region.rows);
+                const visible=visibleViewport(adapter.visibleSurfaceFaces());
                 view=visible;
                 if(isAuto){
                     let current;try{current=JSON.parse(field.value);}catch{return;}
