@@ -357,3 +357,62 @@ console.log('CORE_SPATIAL_VIEW_REUSE=PASS exact mutable keys, camera, projection
     plane.w=0;assert.deepEqual(query(camera),expected);assert.equal(work,3000);
 }
 console.log('CORE_CESIUM_FACE_VIEW=PASS 1000 faces, zero repeated tests, exact plane changes and defensive results');
+
+
+// Delta painting is exact for every layer mask, including empty frames,
+// overlapping memberships, reordered IDs, and initialization after failure.
+{
+    const {createSpatialTimePainter,createActiveLinkUpdater}=await import(shared);
+    const ids=Array.from({length:512},(_,i)=>'sky-point-'+i+'-0');
+    const all=[...ids,'observer','grid-horizon','sky-track-0','face-0'];
+    let old=new Set(),mask={...fullMask,tracks:false},painted=new Map(),calls=0,visits=0,fail=false;
+    const paint=createSpatialTimePainter((next,changed,full)=>{
+        calls++;
+        if(fail){fail=false;throw Error('fixture paint');}
+        for(const id of full?all:changed){
+            visits++;
+            painted.set(id,spatialObjectVisible(id,mask,next));
+        }
+    });
+    const check=values=>{
+        const next=new Set(values);paint(old,next);old=next;
+        assert.deepEqual([...all].map(id=>painted.get(id)),all.map(id=>spatialObjectVisible(id,mask,next)));
+    };
+    check([]);assert.equal(calls,1);assert.equal(visits,all.length);
+    check(ids.slice(0,10));
+    let before=visits,draws=calls;
+    for(let i=0;i<200;i++)check(i%2?ids.slice(0,10).reverse():ids.slice(0,10));
+    assert.equal(calls,draws);assert.equal(visits,before);
+    check(ids.slice(5,15));assert.equal(visits-before,10);
+    check([]);assert.equal(visits-before,20);
+    for(const tracks of [false,true])for(const bodies of [false,true]){
+        mask={...fullMask,tracks,bodies};
+        // Explicit layer changes still perform the full native visibility pass.
+        for(const id of all)painted.set(id,spatialObjectVisible(id,mask,old));
+        for(let i=0;i<512;i+=7)check(ids.slice(i,i+10));
+    }
+    fail=true;assert.throws(()=>paint(old,new Set(ids.slice(3,8))),/fixture paint/);
+    before=visits;check(ids.slice(0,2));assert.equal(visits-before,all.length);
+    let writes=0,applied=null,failLink=false;
+    const updater=createActiveLinkUpdater(linkPoints,segments=>{
+        writes++;
+        if(failLink){failLink=false;throw Error('fixture link');}
+        applied=segments;
+    });
+    const pair=[{a:'a',b:'b'}];
+    assert(updater.set(pair,['a','b']));
+    for(let i=0;i<200;i++)assert(updater.set([{a:'a',b:'b'}],['b','a']));
+    assert.equal(writes,1);
+    assert.deepEqual(applied,visualizerActiveLinks(pair,['a','b'],linkPoints));
+    assert(!updater.set(pair,['a','old']));
+    assert(!updater.set([...pair,{a:'b',b:'a'}],['a','b']));
+    assert.equal(writes,1);
+    pair[0].b='old';assert.deepEqual(updater.links(),[{a:'a',b:'b'}]);
+    const snapshot=updater.links();snapshot[0].b='old';
+    assert.deepEqual(updater.links(),[{a:'a',b:'b'}]);
+    failLink=true;assert.throws(()=>updater.set(pair,['a','old']),/fixture link/);
+    assert.deepEqual(updater.links(),[]);
+    assert(updater.set(pair,['a','old']));assert.equal(writes,3);
+    assert(updater.set([],[]));assert(updater.set([],[]));assert.equal(writes,4);
+}
+console.log('CORE_SPATIAL_DELTA_PAINT=PASS membership parity, full repair, exact links, 200 idle updates');

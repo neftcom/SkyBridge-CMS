@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import {spatial,selectionState,visualizerActiveLinks,defaultSpatialLayers,spatialLayerMask,spatialObjectVisible,terrainColorMap,terrainPaletteChanges} from './renderer-shared.js';
+import {spatial,selectionState,createSpatialTimePainter,createActiveLinkUpdater,defaultSpatialLayers,spatialLayerMask,spatialObjectVisible,terrainColorMap,terrainPaletteChanges} from './renderer-shared.js';
 import {createThreeOrbitCamera,threeEnuVector} from '../core/visualizer-three-camera.js';
 import {createThreeZodiac} from '../astrology/zodiac-renderer.js';
 import {houseGeometry} from '../astrology/house-renderer.js';
@@ -72,7 +72,6 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
         const style=appearance.path(p.id),line=strokes.create(polylineSegments(p.points.map(id=>positions.get(id))),style.color,spatialStrokeWidth(style.width));
         scene.add(line.mesh);pathById.set(p.id,line);
     }
-    let activeLinks=[];
     const aspectLines=strokes.create([],'#c084fc',aspectStrokeWidth);
     aspectLines.mesh.visible=false;scene.add(aspectLines.mesh);
     let terrain=null,terrainMaterial=null,analysisMaterial=null,analysisColors=null,faceIds=[],faceIndex=new Map(),faceColors=[];
@@ -120,23 +119,29 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
         }
     };
     let layerMask=defaultSpatialLayers(),labelEpoch=new Set();
+    const refreshMarker=(id,m,active)=>{
+        m.visible=spatialObjectVisible(id,layerMask,active,layerOf);
+        if(labelById.has(id))labelById.get(id).visible=m.visible&&(!appearance.point(id).timed||active.has(id));
+    };
     const refreshVisibility=active=>{
         labelEpoch=active;
-        for(const [id,m] of markById){
-            m.visible=spatialObjectVisible(id,layerMask,active,layerOf);
-            if(labelById.has(id))labelById.get(id).visible=m.visible&&(!appearance.point(id).timed||active.has(id));
-        }
+        for(const [id,m] of markById)refreshMarker(id,m,active);
         for(const [id,p] of pathById)p.mesh.visible=spatialObjectVisible(id,layerMask,active,layerOf);
         if(terrain)terrain.visible=layerMask.terrain;
         if(shell)shell.mesh.visible=layerMask.horizon;
     };
-    const timePaint=(old,next)=>{
-        for(const id of new Set([...old,...next])){
+    const timePaint=createSpatialTimePainter((next,changed,full)=>{
+        for(const id of full?markById.keys():changed){
             const m=markById.get(id),style=appearance.point(id);
             if(m&&style.timed)m.scale.setScalar((next.has(id)?Math.max(style.size+5,10):style.size)/12);
+            if(!full){
+                if(m)refreshMarker(id,m,next);
+                const p=pathById.get(id);if(p)p.mesh.visible=spatialObjectVisible(id,layerMask,next,layerOf);
+            }
         }
-        refreshVisibility(next);render();
-    };
+        if(full)refreshVisibility(next);else labelEpoch=next;
+        render();
+    });
     const selection=selectionState(model.model_sha256,ids,(old,next)=>{paint(old,false);paint(next,true);render();},timePaint);
     const isSpatialObjectVisible=id=>ids.has(id)&&(
         markById.has(id)?markById.get(id).visible:
@@ -196,16 +201,15 @@ export function visualizerThree(T,host,model,OrbitControls,observerLabel='Observ
     // Static admitted mesh; construct bounds lazily only if native detail
     // is requested. Camera changes invalidate the exact frustum result.
     let faceBoxes=null;const faceView=spatialViewMemo();
+    const aspectLinks=createActiveLinkUpdater(positions,segments=>{
+        aspectLines.replace(segments);aspectLines.mesh.visible=segments.length>0;render();
+    });
     return {...selection,setSpatialLayers,spatialLayers:()=>({...layerMask}),isSpatialObjectVisible,
         cameraState(){return {model_sha256:model.model_sha256,frame:model.frame,...navigation.pose()};},
-        setAspectLinks(links){
-            const segments=visualizerActiveLinks(links,selection.timeObjects(),positions);if(segments===null)return false;
-            activeLinks=links.map(({a,b})=>({a,b}));
-            aspectLines.replace(segments);aspectLines.mesh.visible=segments.length>0;render();return true;
-        },
+        setAspectLinks:links=>aspectLinks.set(links,selection.timeObjects()),
         aspectLinkCount:()=>aspectLines.count(),pathStrokeWidth:id=>pathById.get(id)?.width()??null,
          observerVisible:()=>markById.get('observer')?.visible===true,
-        activeAspectLinks:()=>activeLinks.map(({a,b})=>({a,b})),
+        activeAspectLinks:aspectLinks.links,
         setZodiacRing:b=>zodiac?.set(b)??(b===null),zodiacSectorCount:()=>zodiac?.count()??0,setHouseRing:b=>houses?.set(b)??(b===null),
         houseMarkerCount:()=>houses?.count()??0,
         setSolarSample(sample,mode,enabled){

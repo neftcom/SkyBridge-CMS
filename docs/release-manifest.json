@@ -2,9 +2,9 @@
   "schema": "sps.release.manifest",
   "version": 1,
   "release": "0.2a.3-dev-cms-veda-integration",
-  "base_code_commit": "b9861223ddcd5c0a55a54913926160aa0b172ea4",
-  "local_candidate": "Unpublished schema-70 optimization checkpoint; independent retained zodiac and house presentation, exact fallback UTC transfer and isolated injected-failure browser scenario; full qualification pending.",
-  "inventory_sha256": "2b741d931a69f28d66512e5c729ad5aae91e9be39b9de293a6986c00f655ab28",
+  "base_code_commit": "82f803e0ad6f55aaebd986d9e9bf5b8df4fa6338",
+  "local_candidate": "Unpublished schema-70 optimization checkpoint; native 3D active-member delta painting, exact validated aspect-link reuse and same-count Cesium primitives; full qualification pending.",
+  "inventory_sha256": "532249afb535a961b165e9d0ac40fa7364e076a47e4ff585e1621d32965f273a",
   "files": [
     {
       "path": ".github/qualification-target.txt",
@@ -938,8 +938,8 @@
     },
     {
       "path": "docs/visualizer.md",
-      "bytes": 50744,
-      "git_blob_sha1": "a9abb72728b22ae3bf936a6a69bc9a0733451cc5"
+      "bytes": 51299,
+      "git_blob_sha1": "d16787326ac4cbe4cb0d4cd446340114d3125ebc"
     },
     {
       "path": "downloads/README.md",
@@ -7248,8 +7248,8 @@
     },
     {
       "path": "templates/admin/assets/spatial/renderer-cesium.js",
-      "bytes": 28439,
-      "git_blob_sha1": "7d98e89d14249f5bf6663337f3b15d57d3d14d94"
+      "bytes": 28917,
+      "git_blob_sha1": "dc0d28d614e2e1b34ee356439482797839e9caf0"
     },
     {
       "path": "templates/admin/assets/spatial/renderer-echarts.js",
@@ -7263,8 +7263,8 @@
     },
     {
       "path": "templates/admin/assets/spatial/renderer-shared.js",
-      "bytes": 8538,
-      "git_blob_sha1": "993e921b2c1501e486f57e38211355922e06d3ee"
+      "bytes": 9914,
+      "git_blob_sha1": "aefea387aa1fb7069e667d56f014322617226e14"
     },
     {
       "path": "templates/admin/assets/spatial/renderer-strokes.js",
@@ -7273,8 +7273,8 @@
     },
     {
       "path": "templates/admin/assets/spatial/renderer-three.js",
-      "bytes": 19600,
-      "git_blob_sha1": "534ddfa5a08f78ec8a700e16177f668e7348bfff"
+      "bytes": 19829,
+      "git_blob_sha1": "1bc24ee6d8291409b89e12a6e4413f484c6a5d8b"
     },
     {
       "path": "templates/admin/assets/style.min.css",
@@ -13088,8 +13088,8 @@
     },
     {
       "path": "tests/visualizer-vendor-links.mjs",
-      "bytes": 26256,
-      "git_blob_sha1": "53bfbdf52d6a7ff580263e249cbddb20ae09715f"
+      "bytes": 29284,
+      "git_blob_sha1": "10558d61fce7ccc28aabe549d718115a11f54c2d"
     },
     {
       "path": "tests/visualizer-vendor-stage.py",

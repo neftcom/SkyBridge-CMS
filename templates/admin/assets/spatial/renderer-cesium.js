@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {createGlobeWidget} from './cesium-widget.js';
-import {spatial,selectionState,visualizerActiveLinks,defaultSpatialLayers,spatialLayerMask,spatialObjectVisible,terrainColorMap,terrainPaletteChanges} from './renderer-shared.js';
+import {spatial,selectionState,createSpatialTimePainter,createActiveLinkUpdater,defaultSpatialLayers,spatialLayerMask,spatialObjectVisible,terrainColorMap,terrainPaletteChanges} from './renderer-shared.js';
 import {observeEarthCamera,createLocationPreview,earthDisplayShells,earthSkyProjection,earthEnuTransform,localCameraOrbit,earthResolutionScale,earthSurfaceVisible,createEarthLabelUpdater,createCesiumFaceVisibility,createObserverBillboard,spatialFontFamily,spatialLabelInk,referenceSphereLines,sphereGridStyle} from './renderer-location.js';
 import {createEarthNavigation,earthOverviewFitDistance,attachEarthOverviewZoom} from '../core/visualizer-cesium-camera.js';
 import {createCesiumZodiac} from '../astrology/zodiac-renderer.js';
@@ -187,30 +187,37 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,openi
         let layerMask=defaultSpatialLayers();
         const skyAllowed=()=>unified||!closeup;
         const syncGrid=()=>{if(skyShell)skyShell.show=skyAllowed()&&(unified?skyGridVisible:layerMask.horizon);};
+        const visible=(id,active)=>{
+            const layer=layerOf(id);
+            return spatialObjectVisible(id,layerMask,active,layerOf)&&(skyAllowed()||layer===null||layer==='terrain');
+        };
+        const refreshMarker=(id,p,active)=>{
+            p.show=visible(id,active);
+            if(labelById.has(id))labelById.get(id).show=p.show&&(!appearance.point(id).timed||active.has(id));
+        };
         const refreshVisibility=active=>{
             labelLayout.invalidate();
-            for(const [id,p] of markById){
-                const layer=layerOf(id);
-                p.show=spatialObjectVisible(id,layerMask,active,layerOf)&&(skyAllowed()||layer===null||layer==='terrain');
-                if(labelById.has(id))labelById.get(id).show=p.show&&(!appearance.point(id).timed||active.has(id));
-            }
-            for(const [id,p] of pathById){
-                const layer=layerOf(id);
-                p.show=spatialObjectVisible(id,layerMask,active,layerOf)&&(skyAllowed()||layer===null||layer==='terrain');
-            }
+            for(const [id,p] of markById)refreshMarker(id,p,active);
+            for(const [id,p] of pathById)p.show=visible(id,active);
             if(terrain)terrain.show=layerMask.terrain;
             syncGrid();
             if(aspectPaths)aspectPaths.show=skyAllowed();
             zodiac?.setViewVisible(skyAllowed());houses?.setViewVisible(skyAllowed());
             syncObserver();
         };
-        const timePaint=(old,next)=>{
-            for(const id of new Set([...old,...next])){
+        const timePaint=createSpatialTimePainter((next,changed,full)=>{
+            for(const id of full?markById.keys():changed){
                 const p=markById.get(id),style=appearance.point(id);
                 if(p&&style.timed)p.pixelSize=next.has(id)?Math.max(style.size+5,10):style.size;
+                if(!full){
+                    if(p)refreshMarker(id,p,next);
+                    const path=pathById.get(id);if(path)path.show=visible(id,next);
+                }
             }
-            refreshVisibility(next);s.requestRender();
-        };
+            if(full)refreshVisibility(next);
+            else {labelLayout.invalidate();syncObserver();}
+            s.requestRender();
+        });
         const selection=selectionState(model.model_sha256,ids,(old,next)=>{paint(old,false);paint(next,true);s.requestRender();},timePaint);
         const isSpatialObjectVisible=id=>ids.has(id)&&(
             markById.has(id)?markById.get(id).show:
@@ -312,6 +319,16 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,openi
         const faceView=createCesiumFaceVisibility(C,faceBounds);
         const visibleSurfaceFaces=()=>layerMask.terrain&&surface?.faces.length?faceView(v.camera):[];
         const onCameraChange=(callback,gesture)=>observeEarthCamera(v,cameraPose,callback,gesture);
+        let aspectRows=[];
+        const aspectLinks=createActiveLinkUpdater(positions,segments=>{
+            if(aspectRows.length===segments.length)segments.forEach((line,i)=>{aspectRows[i].positions=line;});
+            else {
+                aspectPaths.removeAll();aspectRows=[];
+                for(const line of segments)aspectRows.push(aspectPaths.add({positions:line,width:aspectStrokeWidth,
+                    material:C.Material.fromType('Color',{color:C.Color.fromCssColorString('#c084fc')})}));
+            }
+            s.requestRender();
+        });
         return {...selection,get terrainAvailable(){return overview.available();},reliefReady:overview.ready,
             get basemapReady(){return basemap.status==='ready';},get basemapStatus(){return basemap.status;},basemapSettled:basemap.settled,
             earthView,hasEarthObserver:earthNavigation.hasObserver,
@@ -342,13 +359,7 @@ export async function visualizerCesium(C,host,model,{locationPreview=false,openi
                 const rgba=terrain.getGeometryInstanceAttributes(id).color;
                 return '#'+Array.from(rgba.slice(0,3),v=>v.toString(16).padStart(2,'0')).join('');
             },
-            setAspectLinks(links){
-                if(!aspectPaths)return false;
-                const segments=visualizerActiveLinks(links,selection.timeObjects(),positions);if(segments===null)return false;
-                aspectPaths.removeAll();for(const line of segments)aspectPaths.add({positions:line,width:aspectStrokeWidth,
-                    material:C.Material.fromType('Color',{color:C.Color.fromCssColorString('#c084fc')})});
-                s.requestRender();return true;
-            },aspectLinkCount:()=>aspectPaths?.length??0,pathStrokeWidth:id=>pathById.get(id)?.width??null,setZodiacRing:b=>zodiac?.set(b)??(b===null),
+            setAspectLinks:links=>!!aspectPaths&&aspectLinks.set(links,selection.timeObjects()),aspectLinkCount:()=>aspectPaths?.length??0,pathStrokeWidth:id=>pathById.get(id)?.width??null,setZodiacRing:b=>zodiac?.set(b)??(b===null),
             zodiacSectorCount:()=>zodiac?.count()??0,setHouseRing:b=>houses?.set(b)??(b===null),
             houseMarkerCount:()=>houses?.count()??0,...(locationPreview?{setPreviewLocation}:{}),cameraState(){return {model_sha256:model.model_sha256,frame:model.frame,
                 position:xyz(v.camera.positionWC),direction:xyz(v.camera.directionWC),up:xyz(v.camera.upWC)};},

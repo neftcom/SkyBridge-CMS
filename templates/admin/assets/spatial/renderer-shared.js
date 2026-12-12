@@ -88,6 +88,38 @@ export function visualizerActiveLinks(links,active,positions){
     return out;
 }
 
+// Keep the full initialization/repair path, but thereafter update only
+// the symmetric difference of admitted active IDs. The order of the
+// source frame is still retained by selectionState, not by this painter.
+export function createSpatialTimePainter(apply){
+    let ready=false;
+    return (old,next)=>{
+        const changed=[];
+        for(const id of old)if(!next.has(id))changed.push(id);
+        for(const id of next)if(!old.has(id))changed.push(id);
+        if(ready&&!changed.length)return;
+        const full=!ready;ready=false;
+        apply(next,changed,full);
+        ready=true;
+    };
+}
+// Positions belong to this renderer's fixed admitted geometry. Validate
+// every request against current membership before reusing ordered links.
+// Failed native writes must not mark a partially applied update as ready.
+export function createActiveLinkUpdater(positions,apply){
+    let previous=null;
+    return {set(links,active){
+        const segments=visualizerActiveLinks(links,active,positions);
+        if(segments===null)return false;
+        if(previous&&previous.length===links.length&&
+            previous.every((v,i)=>v.a===links[i].a&&v.b===links[i].b))return true;
+        const next=links.map(({a,b})=>({a,b}));
+        previous=null;
+        apply(segments);
+        previous=next;return true;
+    },links:()=>previous?.map(({a,b})=>({a,b}))??[]};
+}
+
 // Closed presentation-layer contract for the existing observer model IDs.
 // The mask never changes a physical sample, model digest, selection group,
 // time frame or calculation input. Unknown auxiliary IDs remain visible.
